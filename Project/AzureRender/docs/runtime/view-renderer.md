@@ -32,7 +32,8 @@
 `kRendererProfile` 提供当前配置。使用多重采样时，`universal::resources` 指向多样本绘制附件，`universal::resolved` 指向解析后的单采样附件。
 场景可发布 `universal::opaqueColor`，供遮屏特性读取本视图的不透明快照。显示特性在声明结束前复制所需数据。
 
-API 19 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘制的扩展仍可实现 `registerPasses`。
+API 20 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘制的扩展仍可实现 `registerPasses`。
+相机数据持有[体积组件](../architecture/volume-components.md)的只读设置。场景扩展按当前 API 重新编译并注册。
 迁移旧渲染器时，将播放输入移至运行时，按 `SceneFrameData::playback` 读取时间和片段，使用当前接口重新编译并注册。
 
 ## 场景特性排序

@@ -1,4 +1,7 @@
 #include "render/features/EnvironmentSelection.hpp"
+#include "render/features/ocean/OceanViewSettings.hpp"
+#include "render/FeatureSettingsBag.hpp"
+#include "render/RenderSettings.hpp"
 #include "render/features/ocean/OceanSpectrum.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
@@ -165,6 +168,9 @@ void FftOceanFeature::prepareFoam() {
 
 void FftOceanFeature::prepare(const SceneFrameData& frame) {
     const auto* ocean = selectEnvironmentComponent(frame.sceneSnapshot.get(), settings_);
+    if (frame.renderSettings && frame.renderSettings->featureSettings)
+        if (const auto* view = frame.renderSettings->featureSettings->find<OceanViewSettings>())
+            view->apply(settings_);
     const auto* bed = ocean ? ocean->get<ShorelineComponent>() : nullptr;
     shore_ = {};
     bed_ = {};

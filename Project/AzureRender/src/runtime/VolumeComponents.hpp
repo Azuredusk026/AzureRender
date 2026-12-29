@@ -24,7 +24,8 @@ public:
     void blend(const ecs::World& world, ecs::Entity entity, float weight,
                const RenderSettings& base, FeatureSettingsBag& output) const override {
         if (const auto* source = world.tryGet<T>(entity)) {
-            auto& settings = output.getOrAdd<T>(id_, projection_ ? base.*projection_ : T{});
+            auto& settings = projection_ ? output.getOrAdd<T>(id_, base.*projection_)
+                                         : output.getOrAdd<T>(id_, T{});
             blend_(settings, *source, weight);
         }
     }

@@ -37,7 +37,8 @@ azurerender::ScreenFrameInput AzureRenderApp::screenInputs(const azurerender::Sc
     const auto* runtime = activeRuntime();
     const auto& settings = *frame.renderSettings;
     const auto* world = runtime && !settings.diagnosticView ? &runtime->world() : nullptr;
-    input.effects = screenEffects_.snapshot(world, world ? activeAssets() : nullptr, static_cast<float>(frame.timeSeconds));
+    input.effects = screenEffects_.snapshot(world, world ? activeAssets() : nullptr,
+                                            static_cast<float>(frame.timeSeconds), settings.featureSettings.get());
     input.hold = {runtime ? runtime->sceneRevision() : 0, renderExtent_.width, renderExtent_.height,
                   reinterpret_cast<std::uintptr_t>(runtime)};
     input.lens = settings.lens;

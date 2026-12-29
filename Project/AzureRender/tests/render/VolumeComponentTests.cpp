@@ -1,4 +1,8 @@
 #include "runtime/VolumeComponents.hpp"
+#include "render/features/ocean/OceanViewSettings.hpp"
+#include "render/features/screen_effects/ScreenEffectsSettings.hpp"
+#include "runtime/ScreenEffects.hpp"
+#include "runtime/LevelRenderSettings.hpp"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -44,6 +48,207 @@ Json envelope(const char* id, Json data) {
     return {{"type", id}, {"version", 1}, {"data", std::move(data)}};
 }
 
+void legacyDocuments() {
+    for (unsigned version = 1; version <= RenderSettings::kSchemaVersion; ++version) {
+        RenderSettings base;
+        decodeLevelRenderSettings(base, {{"schemaVersion", version},
+                                         {"faceThreshold", .75},
+                                         {"exposure", -1.25},
+                                         {"bloomStrength", .625},
+                                         {"lensRain", .5},
+                                         {"layeredLight", .25}});
+        check(base.grade.exposureEv == -1.25F && base.faceSdf.threshold == .75F && base.lens.rain == .5F &&
+                  base.bloom.strength == .625F && base.layered.light == .25F,
+              "Legacy feature fields changed");
+        const auto document = encodeLevelRenderSettings(base);
+        check(document.at("schemaVersion") == 20 && !document.contains("featureSettings"),
+              "Transient values persisted");
+        check(!document.contains("faceMirror") && !document.contains("faceShadowColor"),
+              "Default settings expanded previous level files");
+        RenderSettings copy;
+        copy.featureSettings = std::make_shared<const FeatureSettingsBag>();
+        decodeLevelRenderSettings(copy, Json::parse(document.dump()));
+        check(!copy.featureSettings, "Readback retained a previous camera snapshot");
+        check(encodeLevelRenderSettings(copy) == document, "Legacy feature values changed after save and reload");
+        rejected([&] { decodeLevelRenderSettings(copy, {{"schemaVersion", 21}, {"bloomStrength", 0}}); },
+                 "Unsupported");
+        check(encodeLevelRenderSettings(copy) == document, "Rejected migration mutated a view");
+    }
+    RenderSettings face;
+    const Json edit{{"faceMirror", true}, {"noseShadow", .125}, {"jawShadow", .25},
+                    {"faceShadowColor", {.125, .25, .5, .75}}};
+    decodeLevelRenderSettings(face, edit);
+    const auto saved = encodeLevelRenderSettings(face);
+    for (const auto& [key, value] : edit.items())
+        check(saved.at(key) == value, "Face controls dropped on save");
+    RenderSettings loaded;
+    decodeLevelRenderSettings(loaded, Json::parse(saved.dump()));
+    check(loaded.faceSdf.mirrorHorizontal && loaded.faceSdf.noseShadowStrength == .125F &&
+              loaded.faceSdf.jawShadowStrength == .25F && loaded.faceSdf.shadowColor == face.faceSdf.shadowColor,
+          "Face controls dropped on load");
+    rejected([&] { decodeLevelRenderSettings(loaded, {{"faceMirror", false},
+                                                     {"faceShadowColor", {1, 0, 0, 1, 0}}}); },
+             "faceShadowColor");
+    check(encodeLevelRenderSettings(loaded) == saved, "Invalid face controls changed a view");
+    RenderSettings sampling;
+    check(!encodeLevelRenderSettings(sampling).contains("shadowFilter"), "Inherited filter became explicit");
+    for (unsigned value = 0; value <= 5; ++value) {
+        decodeLevelRenderSettings(sampling, {{"shadowFilter", value}});
+        check(encodeLevelRenderSettings(sampling).at("shadowFilter") == value, "Filter selection did not round trip");
+    }
+    for (const Json& invalid : Json::array({-1, 6, 1.5, true, "nearest", nullptr}))
+        rejected([&] { decodeLevelRenderSettings(sampling, {{"shadowFilter", invalid}}); }, "shadowFilter");
+    check(sampling.shadow.filter == MainLightShadowFilter::Tent7, "Invalid filter changed the active camera");
+    RenderSettings initial;
+    initial.grade.lut.asset = "preserve-lut";
+    check(migrateRenderSettings(initial, 13).grade.lut.asset.empty() &&
+              migrateRenderSettings(initial, 14).grade.lut.asset == "preserve-lut",
+          "LUT migration threshold changed");
+}
+
+void sparseLegacyChannels() {
+    auto registry = makeRuntimeComponentRegistry();
+    registry.seal();
+    for (const auto channel : {Volume::Exposure, Volume::Threshold}) {
+        ecs::World world;
+        const auto id = world.createEntity();
+        registry.install(Volume::kTypeId, world, id, envelope(Volume::kTypeId, {
+            {"enabled", true}, {"channelMask", static_cast<int>(channel)}}));
+        registry.install(ScreenLensSettings::kVolumeId, world, id,
+                         envelope(ScreenLensSettings::kVolumeId, {{"rain", .75}}));
+        RenderSettings view;
+        view.grade.exposureEv = 1.25F;
+        view.bloom.threshold = 2.F;
+        ecs::applyActivePostProcessVolume(world, view, 0, .5F, std::nullopt, registry.volumeRules(), UINT32_MAX);
+        const auto* bag = view.featureSettings.get();
+        check(bag && bag->find<ScreenLensSettings>() && view.lens.rain == .75F,
+              "Typed volume lost its layer");
+        if (channel == Volume::Exposure)
+            check(bag->find<GradeSettings>() && !bag->find<BloomSettings>() && view.bloom.threshold == 2.F &&
+                      view.grade.exposureEv == 0.F, "A legacy grade installed a bloom override");
+        else
+            check(bag->find<BloomSettings>() && !bag->find<GradeSettings>() && view.grade.exposureEv == 1.25F &&
+                      view.bloom.threshold == 1.05F, "A legacy bloom installed a grade override");
+    }
+}
+
+void builtinVolumes() {
+    auto registry = makeRuntimeComponentRegistry();
+    registry.seal();
+    ecs::World world;
+    const auto layer = world.createEntity();
+    const auto lower = world.createEntity();
+    const auto upper = world.createEntity();
+    const auto add = [&](const char* id, Json fields) {
+        registry.install(id, world, layer, envelope(id, std::move(fields)));
+    };
+    add(Volume::kTypeId, {{"enabled", true}, {"priority", 2}, {"channelMask", 0}, {"weight", .5}, {"layer", 1}});
+    add(BloomSettings::kVolumeId, {{"threshold", 4}, {"scatter", .75}, {"enabled", false}});
+    add(GradeSettings::kVolumeId, {{"exposureEv", 3}, {"temperature", 20}, {"fringeGreen", .02}, {"toneCurve", 1}});
+    add(ScreenLensSettings::kVolumeId, {{"rain", .5}});
+    add(FaceSdfSettings::kVolumeId, {{"mirrorHorizontal", true}, {"threshold", .25}, {"shadowA", 0}});
+    add(Layered2DSettings::kVolumeId, {{"view", 4}, {"weather", .25}});
+    add(OceanViewSettings::kVolumeId, {{"foamScale", 2}, {"roughnessBias", -.5}, {"reflectionScale", .5}});
+    add(ScreenEffectsSettings::kVolumeId, {{"noiseOpacity", .5}, {"glitch", false}});
+    const auto legacy = [&](ecs::Entity id, int priority, int ev, float weight) {
+        registry.install(Volume::kTypeId, world, id,
+                         envelope(Volume::kTypeId, {{"enabled", true},
+                                                    {"priority", priority},
+                                                    {"channelMask", static_cast<int>(Volume::Exposure)},
+                                                    {"exposureEv", ev},
+                                                    {"weight", weight},
+                                                    {"layer", 0}}));
+    };
+    legacy(lower, 1, 1, 1);
+    legacy(upper, 3, 0, .5F);
+    ecs::World reopened;
+    const auto another = reopened.createEntity();
+    for (const auto id : {Volume::kTypeId, BloomSettings::kVolumeId, GradeSettings::kVolumeId,
+                          FaceSdfSettings::kVolumeId, ScreenLensSettings::kVolumeId, Layered2DSettings::kVolumeId,
+                          OceanViewSettings::kVolumeId, ScreenEffectsSettings::kVolumeId}) {
+        const auto bytes = registry.encode(id, world, layer).dump();
+        registry.install(id, reopened, another, Json::parse(bytes));
+        check(registry.encode(id, reopened, another).dump() == bytes, "Built-in volume changed on disk");
+    }
+    auto sample = [&](std::uint32_t mask) {
+        RenderSettings out;
+        out.grade.lut.asset = "keep-loaded";
+        out.grade.sourceJitterPixels = {.25F, -.25F};
+        out.bloom.strength = .5F;
+        out.bloom.threshold = 2.F;
+        check(ecs::applyActivePostProcessVolume(world, out, 0, .25F, std::nullopt, registry.volumeRules(), mask),
+              "No matching volume");
+        return out;
+    };
+    const auto mixed = sample(3);
+    const auto* bag = mixed.featureSettings.get();
+    check(bag && bag->find<GradeSettings>() && bag->find<BloomSettings>() && bag->find<ScreenLensSettings>() &&
+              bag->find<Layered2DSettings>() && bag->find<FaceSdfSettings>() && bag->find<OceanViewSettings>() &&
+              bag->find<ScreenEffectsSettings>(),
+          "Missing feature projection");
+    check(mixed.grade.exposureEv == 1 && bag->find<GradeSettings>()->exposureEv == 1 &&
+              mixed.grade.whiteBalance[0] == 10 && mixed.grade.lensDispersion[0] == .01F &&
+              mixed.grade.toneCurve == ToneCurve::Neutral && mixed.grade.sourceJitterPixels[0] == .25F &&
+              mixed.grade.lut.asset == "keep-loaded",
+          "Mixed legacy and typed grade order or resource ownership");
+    check(mixed.bloom.enabled && mixed.bloom.strength == .25F && mixed.bloom.threshold == 3 &&
+              mixed.bloom.scatter == .5F && mixed.lens.rain == .25F,
+          "Bloom energy, inherited scatter or lens was lost");
+    check(mixed.faceSdf.threshold == .375F && mixed.faceSdf.mirrorHorizontal &&
+              mixed.faceSdf.shadowColor[3] == .275F && mixed.layered.view == 4 && mixed.layered.weather == .625F,
+          "Face and layer controls did not reach the view");
+    OceanSurfaceComponent surface;
+    bag->find<OceanViewSettings>()->apply(surface);
+    check(surface.foamCoverage == 1.5F && surface.skyReflectionStrength == .75F &&
+              surface.surfaceRoughness == .025F,
+          "Ocean did not consume bounded camera controls");
+    game::ScreenGlitch glitch;
+    glitch.cameraActive = true;
+    world.componentArray<game::ScreenGlitch>().insert(layer, glitch);
+    ScreenEffectResolver effects;
+    const auto filtered = effects.snapshot(&world, nullptr, 0, bag);
+    check(!filtered.glitch && filtered.noiseOpacity == .25F &&
+              effects.snapshot(&world, nullptr, 0).glitch.has_value() &&
+              effects.snapshot(nullptr, nullptr, 0, bag).noiseOpacity == 0,
+          "Disabled overlay leaked a camera request");
+    world.componentArray<game::ScreenNoise>().insert(layer, game::ScreenNoise{.5F, .5F, "missing"});
+    FeatureSettingsBag disabled;
+    auto& options = disabled.getOrAdd(ScreenEffectsSettings::kVolumeId, ScreenEffectsSettings{});
+    options.noise = false;
+    options.noiseOpacity = .8F;
+    check(effects.snapshot(&world, nullptr, 0, &disabled).noiseOpacity == 0,
+          "Disabled noise resolved a timeline or left a static layer");
+    bool missing = false;
+    try { (void)effects.snapshot(&world, nullptr, 0, bag); }
+    catch (const std::logic_error&) { missing = true; }
+    check(missing, "A second camera lost the enabled noise timeline");
+    const auto other = sample(1);
+    check(!other.featureSettings && other.grade.exposureEv == .5F && !other.bloom.scatter &&
+              bag->find<GradeSettings>()->exposureEv == 1,
+          "Volume mask or prior camera isolation changed");
+    rejected(
+        [&] {
+            registry.validate(BloomSettings::kVolumeId, envelope(BloomSettings::kVolumeId, {{"scatter", -.5}}));
+        },
+        "scatter");
+    rejected(
+        [&] {
+            registry.validate(FaceSdfSettings::kVolumeId, envelope(FaceSdfSettings::kVolumeId, {{"shadowG", 2}}));
+        },
+        "outside");
+    const auto before = mixed.featureSettings;
+    auto rejectedView = mixed;
+    world.tryGet<Layered2DSettings>(layer)->view = 90;
+    rejected(
+        [&] {
+            ecs::applyActivePostProcessVolume(world, rejectedView, 0, .25F, std::nullopt, registry.volumeRules(),
+                                              3);
+        },
+        "2D layer");
+    check(rejectedView.featureSettings == before && rejectedView.grade.exposureEv == 1 &&
+              rejectedView.layered.view == 4,
+          "Failed camera blend published a partial view");
+}
 void resolve() {
     auto registry = makeRuntimeComponentRegistry();
     installGrain(registry);
@@ -135,6 +340,9 @@ void resolve() {
 } // namespace
 
 int main() try {
+    legacyDocuments();
+    sparseLegacyChannels();
+    builtinVolumes();
     resolve();
     return 0;
 } catch (const std::exception& error) {

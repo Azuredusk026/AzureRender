@@ -57,6 +57,8 @@ struct PostProcessVolumeComponent {
         Vibrance = 1 << 18
     };
     static constexpr std::int32_t kAllChannels = (Vibrance << 1) - 1;
+    static constexpr std::int32_t kBloomChannels = Energy | Threshold | Knee | Scatter;
+    static constexpr std::int32_t kGradeChannels = kAllChannels & ~kBloomChannels;
     std::int32_t channelMask = -1;
     std::int32_t toneMode = 2; // 0 disabled, 1 neutral, 2 ACES
     float fringeGreen = 0, fringeBlue = 0;
@@ -122,14 +124,16 @@ inline float postProcessWeight(const PostProcessVolumeComponent& v, double secon
     return v.channelMask == 0 ? 0.F : volumeInfluence(v, seconds, observer);
 }
 
-inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVolumeComponent& v, float weight,
-                                   float defaultScatter) noexcept {
-    const auto mix = [weight](float& base, float value, float lo, float hi) {
+inline auto volumeChannelMixer(float weight) noexcept {
+    return [weight](float& base, float value, float lo, float hi) {
         if (!std::isfinite(value)) return;
         const float target = std::clamp(value, lo, hi);
         base = weight == 1 ? target : base + weight * (target - base);
     };
-    auto& grade = settings.grade;
+}
+
+inline void blendGradeChannels(GradeSettings& grade, const PostProcessVolumeComponent& v, float weight) noexcept {
+    const auto mix = volumeChannelMixer(weight);
     using V = PostProcessVolumeComponent;
     if (v.affects(V::Exposure)) mix(grade.exposureEv, v.exposureEv, -8, 8);
     if (v.affects(V::Saturation)) mix(grade.saturation, v.saturation, 0, 2);
@@ -156,7 +160,12 @@ inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVo
         mix(grade.lensDispersion[0], v.fringeGreen, -.05F, .05F);
         mix(grade.lensDispersion[1], v.fringeBlue, -.05F, .05F);
     }
-    auto& bloom = settings.bloom;
+}
+
+inline void blendBloomChannels(BloomSettings& bloom, const PostProcessVolumeComponent& v,
+                               float weight, float defaultScatter) noexcept {
+    const auto mix = volumeChannelMixer(weight);
+    using V = PostProcessVolumeComponent;
     if (v.affects(V::Threshold)) mix(bloom.threshold, v.bloomThreshold, 0, 8);
     if (v.affects(V::Knee, v.overrideBloomShape))
         mix(bloom.softKnee, v.bloomSoftKnee, 0, 1);
@@ -178,6 +187,14 @@ inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVo
         mix(bloom.strength, v.bloomEnabled ? v.bloomStrength : 0.F, 0, 2);
         bloom.enabled = bloom.strength > 0;
     }
+}
+
+inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVolumeComponent& v,
+                                   float weight, float defaultScatter) noexcept {
+    if (v.channelMask & PostProcessVolumeComponent::kGradeChannels)
+        blendGradeChannels(settings.grade, v, weight);
+    if (v.channelMask & PostProcessVolumeComponent::kBloomChannels)
+        blendBloomChannels(settings.bloom, v, weight, defaultScatter);
 }
 
 // Start each evaluation from the view's authored settings. A zero channel

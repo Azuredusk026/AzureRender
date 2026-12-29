@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ecs/World.hpp"
-#include "render/ScreenLensSettings.hpp"
+#include "render/features/lens/ScreenLensSettings.hpp"
 
 #include <algorithm>
 

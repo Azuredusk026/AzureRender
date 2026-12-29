@@ -1,4 +1,6 @@
 #include "runtime/ScreenEffects.hpp"
+#include "render/FeatureSettingsBag.hpp"
+#include "render/features/screen_effects/ScreenEffectsSettings.hpp"
 #include "runtime/ScreenCameraSource.hpp"
 #include "runtime/Level.hpp"
 
@@ -32,23 +34,28 @@ template <class Effect> const Effect* strongest(const ecs::World& world) {
 } // namespace
 
 ScreenEffectView ScreenEffectResolver::resolve(const ecs::World* world, const AssetDatabase* assets,
-                                               float seconds) {
+                                               float seconds, const FeatureSettingsBag* settings) {
     if (!world) {
         reset();
         return {};
     }
+    const auto* effects = settings ? settings->find<ScreenEffectsSettings>() : nullptr;
+    if (effects) effects->validate();
     ScreenEffectView view;
-    view.blackout = strongest<game::ScreenBlackout>(*world);
-    view.chromatic = strongest<game::ScreenChromatic>(*world);
-    view.move = strongest<game::ScreenMove>(*world);
-    view.glitch = strongest<game::ScreenGlitch>(*world);
-    view.signal = strongest<ScreenSignal>(*world);
-    if (const auto* holds = world->findComponentArray<game::ScreenFrameHold>()) {
+    if (!effects || effects->blackout) view.blackout = strongest<game::ScreenBlackout>(*world);
+    if (!effects || effects->chromatic) view.chromatic = strongest<game::ScreenChromatic>(*world);
+    if (!effects || effects->move) view.move = strongest<game::ScreenMove>(*world);
+    if (!effects || effects->glitch) view.glitch = strongest<game::ScreenGlitch>(*world);
+    if (!effects || effects->signal) view.signal = strongest<ScreenSignal>(*world);
+    if (const auto* holds = world->findComponentArray<game::ScreenFrameHold>();
+        holds && (!effects || effects->frameHold)) {
         const auto& values = holds->dense();
         view.frameHold = std::any_of(values.begin(), values.end(), [](const auto& hold) { return hold.active; });
     }
 
-    if (const auto* sources = world->findComponentArray<game::ScreenNoise>()) {
+    if (effects && effects->noise) view.noiseOpacity = effects->noiseOpacity;
+    if (const auto* sources = world->findComponentArray<game::ScreenNoise>();
+        sources && (!effects || effects->noise)) {
         for (const auto& noise : sources->dense()) {
             float opacity = noise.opacity;
             if (opacity > 0 && noise.unstable > 0 && !noise.instabilityTimeline.empty()) {
@@ -71,8 +78,8 @@ ScreenEffectView ScreenEffectResolver::resolve(const ecs::World* world, const As
 }
 
 ScreenEffectInputs ScreenEffectResolver::snapshot(const ecs::World* world, const AssetDatabase* assets,
-                                                   float seconds) {
-    const auto view = resolve(world, assets, seconds);
+                                                   float seconds, const FeatureSettingsBag* settings) {
+    const auto view = resolve(world, assets, seconds, settings);
     const auto path = [assets](const std::string& reference) {
         if (!assets) throw std::logic_error("Screen texture input requires an asset database");
         return assets->resolveReference(reference);

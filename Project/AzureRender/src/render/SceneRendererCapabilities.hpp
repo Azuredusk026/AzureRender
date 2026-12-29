@@ -32,7 +32,7 @@ struct RendererSceneState {
 // renderer is loaded, so a scene renderer can never silently depend on a
 // resource the engine does not provide.
 struct SceneRendererCapabilities {
-    static constexpr std::uint32_t kApiVersion = 19;
+    static constexpr std::uint32_t kApiVersion = 20;
 
     bool requiresSceneDepth = true;
     bool requiresSceneNormal = true;

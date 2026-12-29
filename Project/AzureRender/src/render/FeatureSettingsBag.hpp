@@ -22,6 +22,9 @@ public:
     }
 
     template<class T>
+    [[nodiscard]] const T* find() const { return find<T>(T::kVolumeId); }
+
+    template<class T>
     T& getOrAdd(const std::string& typeId, const T& initial) {
         if (typeId.empty()) throw std::invalid_argument("Empty volume settings type id");
         auto& entry = entries_.try_emplace(typeId, initial).first->second;

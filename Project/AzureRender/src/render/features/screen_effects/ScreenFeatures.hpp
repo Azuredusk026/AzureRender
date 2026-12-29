@@ -1,7 +1,7 @@
 #pragma once
 
 #include "render/ResourceAccessProfile.hpp"
-#include "render/ScreenLensSettings.hpp"
+#include "render/features/lens/ScreenLensSettings.hpp"
 #include "render/features/screen_effects/DisplayGeometry.hpp"
 #include "render/features/screen_effects/DisplayPipelines.hpp"
 #include "render/features/screen_effects/ScreenComposition.hpp"

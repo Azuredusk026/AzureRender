@@ -17,7 +17,7 @@ inline const reflection::Registry& renderEnvironmentRegistry() {
             withEditor(property("skyColor", "背景颜色", &RenderSettings::sky, &SkySettings::color, 0, 1), "linear RGB", 3, false),
             withEditor(property("skyIntensity", "天空亮度", &RenderSettings::sky, &SkySettings::intensity, 0, 32), "", 3, false),
             withEditor(property("skyRotation", "天空朝向", &RenderSettings::sky, &SkySettings::rotationDegrees, -360, 360), "deg", 1, false),
-            withEditor(property("exposure", "曝光", &RenderSettings::grade, &GradeSettings::exposureEv, -8, 8), "EV", 2, false),
+            withEditor(property("exposure", "曝光", static_cast<GradeSettings RenderSettings::*>(&RenderSettings::grade), &GradeSettings::exposureEv, -8, 8), "EV", 2, false),
         }));
         return result;
     }();

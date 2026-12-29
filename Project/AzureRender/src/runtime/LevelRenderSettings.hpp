@@ -1,6 +1,7 @@
 #pragma once
 #include "render/RenderSettings.hpp"
 #include "runtime/PostProcessControls.hpp"
+#include "runtime/volume/LevelSurfaceControls.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
@@ -136,18 +137,10 @@ inline ShadowCascadeFractions decodeShadowCascadeFractions(const nlohmann::json&
     return result;
 }
 
-inline nlohmann::json encodeLayered2DSettings(const RenderSettings::Layered& value) {
-    nlohmann::json result = nlohmann::json::object();
-    if (value.view) result["layeredView"] = value.view;
-    if (value.light != 1.F) result["layeredLight"] = value.light;
-    if (value.weather != 1.F) result["layeredWeather"] = value.weather;
-    if (value.blur != 1.F) result["layeredBlur"] = value.blur;
-    return result;
-}
 inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     nlohmann::json result = {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
         {"showcasePreset",settings.showcasePreset},{"background",settings.characterPresentation.backgroundEnabled},{"platform",settings.characterPresentation.platformEnabled},
-        {"faceSdf",settings.faceSdf.enabled},{"faceThreshold",settings.faceSdf.threshold},{"faceSoftness",settings.faceSdf.softness},{"outline",settings.outline.strength},
+        {"outline",settings.outline.strength},
         {"shadowRadius",settings.shadow.maximumFilterRadiusTexels},
         {"saturation",settings.grade.saturation},{"contrast",settings.grade.contrast},{"tint",settings.grade.tint},{"toneMapping",settings.grade.toneMappingEnabled},
         {"gradeLut",{{"schemaVersion",ColorGradingLutSettings::kSchemaVersion},{"asset",settings.grade.lut.asset},{"exposureMultiplier",settings.grade.lut.exposureMultiplier}}},
@@ -156,6 +149,8 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"outlineDepth",settings.outline.depthThreshold},{"outlineNormal",settings.outline.normalThreshold},{"outlineColor",settings.outline.color},
         {"stylized",settings.stylizedLightingEnabled},{"sceneLighting",settings.sceneLightingEnabled},{"environmentSpecularModel",std::string(environmentSpecularModelName(settings.environmentSpecularModel))},{"innerOutline",settings.innerOutlineEnabled},{"silhouetteOutline",settings.silhouetteOutlineEnabled},
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
+    if (settings.shadow.filter)
+        result["shadowFilter"] = static_cast<std::uint32_t>(*settings.shadow.filter);
     if (!settings.shadow.cascadeFractions.empty())
         result["shadowCascadeFractions"] = encodeShadowCascadeFractions(settings.shadow.cascadeFractions);
     result.update(encodePostControls(settings, true));
@@ -170,6 +165,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     if (settings.renderPath != RenderSettings::RenderPath::Traditional)
         result["renderPath"] = static_cast<unsigned>(settings.renderPath);
     if (settings.localLightStrength != 1.F) result["localLightStrength"] = settings.localLightStrength;
+    result.update(encodeFaceSdfSettings(settings.faceSdf));
     result.update(encodeLayered2DSettings(settings.layered));
     result.update(encodeRenderEnvironment(settings));
     return result;
@@ -202,21 +198,9 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
             throw std::invalid_argument("Local light strength must be between 0 and 2");
         settings.localLightStrength = strength.get<float>();
     }
-    if (data.contains("layeredView")) {
-        const auto& view = data.at("layeredView");
-        if (!view.is_number_integer() || view < 0 || view > 6) throw std::invalid_argument("Invalid 2D view");
-        settings.layered.view = view.get<unsigned>();
-    }
-    const auto layered = [&](const char* name, float& targetValue) {
-        if (!data.contains(name)) return;
-        const auto& value = data.at(name);
-        if (!value.is_number() || !std::isfinite(value.get<double>()) || value < 0 || value > 2)
-            throw std::invalid_argument(std::string("Invalid 2D scale: ") + name);
-        targetValue = value.get<float>();
-    };
-    layered("layeredLight", settings.layered.light);
-    layered("layeredWeather", settings.layered.weather);
-    layered("layeredBlur", settings.layered.blur);
+    settings.featureSettings.reset();
+    decodeLayered2DSettings(settings.layered, data);
+    decodeFaceSdfSettings(settings.faceSdf, data);
     if(data.contains("unlitEffects")) {
         if(version<20)throw std::invalid_argument("unlit effects require render settings version 20");
         decodeUnlitEffectFrame(settings.unlitEffects,data.at("unlitEffects"));
@@ -239,12 +223,16 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.cameraNear=data.value("cameraNear",settings.cameraNear);
     settings.cameraFar=data.value("cameraFar",settings.cameraFar);
     settings.shadowDistance=data.value("shadowDistance",settings.shadowDistance);
+    if (const auto it = data.find("shadowFilter"); it != data.end()) {
+        if (!it->is_number_integer() || *it < 0 || *it > static_cast<unsigned>(MainLightShadowFilter::Tent7))
+            throw std::invalid_argument("Invalid shadowFilter");
+        settings.shadow.filter = static_cast<MainLightShadowFilter>(it->get<unsigned>());
+    }
     if (data.contains("shadowCascadeFractions"))
         settings.shadow.cascadeFractions = decodeShadowCascadeFractions(data.at("shadowCascadeFractions"));
     settings.showcasePreset=data.value("showcasePreset",settings.showcasePreset);
     settings.characterPresentation.backgroundEnabled=data.value("background",settings.characterPresentation.backgroundEnabled);
     settings.characterPresentation.platformEnabled=data.value("platform",settings.characterPresentation.platformEnabled);
-    settings.faceSdf.enabled=data.value("faceSdf",settings.faceSdf.enabled);settings.faceSdf.threshold=data.value("faceThreshold",settings.faceSdf.threshold);settings.faceSdf.softness=data.value("faceSoftness",settings.faceSdf.softness);
     settings.outline.strength=data.value("outline",settings.outline.strength);settings.shadow.maximumFilterRadiusTexels=data.value("shadowRadius",settings.shadow.maximumFilterRadiusTexels);
     decodePostControls(settings, data);
     if (data.contains("sourceJitterPixels")) {

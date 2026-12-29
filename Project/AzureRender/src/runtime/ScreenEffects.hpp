@@ -12,6 +12,7 @@
 namespace azurerender {
 
 class AssetDatabase;
+class FeatureSettingsBag;
 namespace ecs {
 class World;
 }
@@ -30,8 +31,10 @@ struct ScreenEffectView {
 class ScreenEffectResolver {
   public:
     // A null world disables all effects, including frame hold on diagnostic views.
-    [[nodiscard]] ScreenEffectView resolve(const ecs::World* world, const AssetDatabase* assets, float seconds);
-    [[nodiscard]] ScreenEffectInputs snapshot(const ecs::World*, const AssetDatabase*, float seconds);
+    [[nodiscard]] ScreenEffectView resolve(const ecs::World*, const AssetDatabase*, float seconds,
+                                           const FeatureSettingsBag* settings = nullptr);
+    [[nodiscard]] ScreenEffectInputs snapshot(const ecs::World*, const AssetDatabase*, float seconds,
+                                              const FeatureSettingsBag* settings = nullptr);
     void reset() noexcept { curves_.clear(); }
 
   private:

@@ -98,7 +98,7 @@ RenderSettings migrateRenderSettings(
         throw std::invalid_argument("Multisample anti-aliasing requires RenderSettings version 19");
     if(sourceSchemaVersion<18&&settings.antiAliasing>2)
         throw std::invalid_argument("Temporal anti-aliasing requires RenderSettings version 18");
-    if (sourceSchemaVersion < 14) settings.grade.lut = {};
+    settings.migrateFeatures(sourceSchemaVersion);
     if (sourceSchemaVersion < 15) settings.environmentSpecularModel=EnvironmentSpecularModel::LegacySchlick;
     if(sourceSchemaVersion<16)settings.screenSpaceReflection={};
     if(sourceSchemaVersion<17)settings.nprLighting={};
@@ -136,18 +136,8 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.pipeline) settings.pipeline->validate();
     validateScreenSpaceReflection(settings.screenSpaceReflection);
     validateNprLighting(settings.nprLighting);
-    const auto requireRange = [](
-                                  const float value,
-                                  const float minimum,
-                                  const float maximum,
-                                  const char* name) {
-        if (!std::isfinite(value) || value < minimum || value > maximum) {
-            throw std::invalid_argument(
-                std::string(name) + " must be within "
-                + std::to_string(minimum) + " and "
-                + std::to_string(maximum));
-        }
-    };
+    using feature::requireRange;
+    settings.validateFeatures();
     if(settings.pathTraceSamples<1||settings.pathTraceSamples>65536||settings.pathTraceBounces<1||settings.pathTraceBounces>16) throw std::invalid_argument("Path tracing requires 1..65536 samples and 1..16 bounces");
     if(environmentSpecularModelName(settings.environmentSpecularModel)=="unknown")
         throw std::invalid_argument("Unknown environment specular model");
@@ -164,15 +154,6 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.antiAliasing > 4) throw std::invalid_argument("Unknown anti-aliasing quality");
     if (static_cast<unsigned>(settings.renderPath) > 2) throw std::invalid_argument("Unknown render path");
     requireRange(settings.localLightStrength, 0.F, 2.F, "localLightStrength");
-    if (settings.layered.view > 6) throw std::invalid_argument("Unknown 2D layer view");
-    requireRange(settings.layered.light, 0.F, 2.F, "layeredLight");
-    requireRange(settings.layered.weather, 0.F, 2.F, "layeredWeather");
-    requireRange(settings.layered.blur, 0.F, 2.F, "layeredBlur");
-    requireRange(settings.lens.rain, 0.F, 1.F, "lensRain");
-    requireRange(settings.lens.ripple, 0.F, 1.F, "lensRipple");
-    requireRange(settings.lens.radius, 0.F, 12.F, "lensRadius");
-    requireRange(settings.lens.focus, .01F, 100000.F, "lensFocus");
-    requireRange(settings.lens.range, .01F, 100000.F, "lensRange");
     requireRange(settings.styleMaskStrength, 0.0F, 2.0F, "styleMaskStrength");
     requireRange(settings.cameraNear,.01F,10,"cameraNear");
     requireRange(settings.cameraFar,.01F,5000,"cameraFar");
@@ -180,7 +161,7 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.cameraNear>=settings.cameraFar || settings.shadowDistance<=settings.cameraNear
         || settings.shadowDistance>settings.cameraFar)
         throw std::invalid_argument("Camera requires near < shadowDistance <= far");
-    settings.shadow.cascadeFractions.validate(settings.cameraNear, settings.shadowDistance);
+    settings.shadow.validate(settings.cameraNear, settings.shadowDistance);
     requireRange(
         settings.diffuseBandThreshold,
         0.05F,
@@ -192,32 +173,8 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.diagnosticView > 4) {
         throw std::invalid_argument("diagnosticView must be within 0 and 4");
     }
-    requireRange(settings.faceSdf.threshold, 0.0F, 1.0F, "faceSdf.threshold");
-    requireRange(settings.faceSdf.softness, 0.001F, 0.5F, "faceSdf.softness");
-    requireRange(
-        settings.faceSdf.noseShadowStrength,
-        0.0F,
-        1.0F,
-        "faceSdf.noseShadowStrength");
-    requireRange(
-        settings.faceSdf.jawShadowStrength,
-        0.0F,
-        1.0F,
-        "faceSdf.jawShadowStrength");
-    for (const float channel : settings.faceSdf.shadowColor) {
-        requireRange(channel, 0.0F, 1.0F, "faceSdf.shadowColor channel");
-    }
-    requireRange(settings.bloom.threshold, 0.0F, 8.0F, "bloom.threshold");
     validateUnlitEffectFrame(settings.unlitEffects);
-    requireRange(settings.bloom.strength, 0.0F, 2.0F, "bloom.strength");
-    requireRange(settings.bloom.softKnee, 0.0F, 1.0F, "bloom.softKnee");
-    if (settings.bloom.scatter) requireRange(*settings.bloom.scatter, 0.0F, 1.0F, "bloom.scatter");
     requireRange(settings.outline.strength, 0.0F, 2.0F, "outline.strength");
-    requireRange(
-        settings.shadow.maximumFilterRadiusTexels,
-        1.0F,
-        16.0F,
-        "shadow.maximumFilterRadiusTexels");
     requireRange(
         settings.outline.depthThreshold,
         0.001F,
@@ -231,36 +188,7 @@ void validateRenderSettings(const RenderSettings& settings) {
     for (const float channel : settings.outline.color) {
         requireRange(channel, 0.0F, 8.0F, "outline.color channel");
     }
-    requireRange(settings.grade.exposureEv, -8.0F, 8.0F, "grade.exposureEv");
-    if (settings.grade.toneCurve != ToneCurve::Aces && settings.grade.toneCurve != ToneCurve::Neutral)
-        throw std::invalid_argument("Unknown grade.toneCurve");
-    for (const float value : settings.grade.whiteBalance)
-        requireRange(value, -100.0F, 100.0F, "grade.whiteBalance");
-    requireRange(settings.grade.lutContribution, 0.0F, 1.0F, "grade.lutContribution");
-    requireRange(settings.grade.saturation, 0.0F, 2.0F, "grade.saturation");
-    requireRange(settings.grade.vibrance, -2.0F, 3.0F, "grade.vibrance");
-    requireRange(settings.grade.contrast, 0.0F, 2.0F, "grade.contrast");
-    if(!std::isfinite(settings.grade.lut.exposureMultiplier)||settings.grade.lut.exposureMultiplier<=0
-        ||settings.grade.lut.exposureMultiplier>65536.F)
-        throw std::invalid_argument("grade.lut.exposureMultiplier must be finite and in (0,65536]");
-    if(settings.grade.lut.asset.size()>4096||settings.grade.lut.asset.find('\0')!=std::string::npos)
-        throw std::invalid_argument("grade.lut.asset reference is invalid");
-    for (const float channel : settings.grade.tint) {
-        requireRange(channel, 0.0F, 2.0F, "grade.tint channel");
-    }
-    for (const float channel : settings.grade.lift) {
-        requireRange(channel, -1.0F, 1.0F, "grade.lift channel");
-    }
-    for (const float channel : settings.grade.gamma) {
-        requireRange(channel, 0.2F, 4.0F, "grade.gamma channel");
-    }
-    for (const float coefficient : settings.grade.lensDispersion)
-        requireRange(coefficient, -0.05F, 0.05F, "grade.lensDispersion");
-    for (const float offset : settings.grade.sourceJitterPixels)
-        requireRange(offset, -0.5F, 0.5F, "grade.sourceJitterPixels");
-    requireRange(settings.grade.vignetteStrength, 0.0F, 1.0F, "grade.vignetteStrength");
-    requireRange(settings.grade.vignetteInner, 0.0F, 2.0F, "grade.vignetteInner");
-    requireRange(settings.grade.vignetteOuter, 0.05F, 3.0F, "grade.vignetteOuter");
+
 }
 
 }  // namespace azurerender

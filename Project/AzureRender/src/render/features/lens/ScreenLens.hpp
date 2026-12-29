@@ -1,6 +1,6 @@
 #pragma once
 
-#include "render/ScreenLensSettings.hpp"
+#include "render/features/lens/ScreenLensSettings.hpp"
 #include "render/UniversalResourceData.hpp"
 #include <memory>
 

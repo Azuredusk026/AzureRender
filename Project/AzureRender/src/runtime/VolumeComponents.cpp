@@ -1,34 +1,14 @@
 #include "runtime/VolumeComponents.hpp"
-#include <cmath>
+#include "runtime/volume/DisplayVolumes.hpp"
+#include "runtime/volume/SurfaceVolumes.hpp"
+#include <algorithm>
+#include <vector>
 
 namespace azurerender {
 
 void registerBuiltinVolumes(ComponentRegistry& registry) {
-    using Lens = ScreenLensSettings;
-    using reflection::property;
-    auto type = reflection::reflectedType<Lens>("azure.volume.lens", 1, {
-        property("rain", "雨滴", &Lens::rain, 0, 1),
-        property("ripple", "涟漪", &Lens::ripple, 0, 1),
-        property("radius", "模糊半径", &Lens::radius, 0, 12),
-        property("focus", "焦距", &Lens::focus, .01, 100000),
-        property("range", "清晰范围", &Lens::range, .01, 100000),
-        property("weatherFirst", "先处理天气", &Lens::weatherFirst, 0, 1)});
-    registerVolumeComponent<Lens>(registry, std::move(type), "镜头体积",
-        [](Lens& out, const Lens& source, float weight) {
-            const auto valid = [](float v, float lo, float hi) {
-                return std::isfinite(v) && v >= lo && v <= hi;
-            };
-            if (!valid(source.rain, 0, 1) || !valid(source.ripple, 0, 1) ||
-                !valid(source.radius, 0, 12) || !valid(source.focus, .01F, 100000) ||
-                !valid(source.range, .01F, 100000))
-                throw std::invalid_argument("Invalid lens volume settings");
-            for (const auto field : {&Lens::rain, &Lens::ripple, &Lens::radius, &Lens::focus, &Lens::range}) {
-                const auto target = source.*field;
-                auto& value = out.*field;
-                value = weight == 1 ? target : value + (target - value) * weight;
-            }
-            if (weight >= .5F) out.weatherFirst = source.weatherFirst;
-        }, &RenderSettings::lens);
+    volume::registerDisplay(registry);
+    volume::registerSurfaces(registry);
 }
 
 namespace ecs {
@@ -56,50 +36,69 @@ bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, 
     for (const auto& [id, rule] : rules)
         if (!rule || rule->typeId() != id)
             throw std::invalid_argument("Invalid volume component: " + id);
-    // A full legacy grade can hide a weaker grade but cannot hide unrelated
-    // extensions. Keep the no-extension, full-weight path allocation-free.
-    Entry base{};
-    std::vector<Entry> grades, features;
+    // A lone legacy volume needs neither a settings bag nor a sort.
+    Entry first{};
+    std::vector<Entry> active;
+    bool extended = false;
     for (std::size_t i = 0; i < volumes->dense().size(); ++i) {
         const auto& v = volumes->dense()[i];
         const auto entity = volumes->entities()[i];
         if (!v.enabled || !world.valid(entity) || v.layer >= 32 || !(volumeMask & (1u << v.layer))) continue;
         const Entry entry{&v, entity, volumeInfluence(v, seconds, observer)};
         if (!entry.weight) continue;
-        if (std::any_of(rules.begin(), rules.end(), [&](const auto& rule) {
-                return rule.second->present(world, entity);
-            })) features.push_back(entry);
-        if (!v.channelMask) continue;
-        if (entry.weight == 1 && v.channelMask == -1 && !v.overrideWhiteBalance &&
-            !v.overrideBloomShape && !v.overrideLutContribution) {
-            if (!base.volume || weaker(base, entry)) base = entry;
-        } else {
-            grades.push_back(entry);
-        }
+        const bool typed = std::any_of(rules.begin(), rules.end(), [&](const auto& rule) {
+            return rule.second->present(world, entity);
+        });
+        if (!typed && !v.channelMask) continue;
+        extended |= typed;
+        if (!first.volume) first = entry;
+        else active.push_back(entry);
+    }
+    if (!extended && active.empty()) {
+        if (first.volume) blendPostProcessVolume(settings, *first.volume, first.weight, defaultScatter);
+        settings.featureSettings.reset();
+        return first.volume != nullptr;
     }
 
-    // Resolve into private storage first. A rejected blend leaves the former
-    // frame and the caller's authored base intact.
-    std::shared_ptr<FeatureSettingsBag> result;
-    if (!features.empty()) {
-        result = std::make_shared<FeatureSettingsBag>();
-        std::sort(features.begin(), features.end(), weaker);
-        for (const auto& entry : features)
-            for (const auto& rule : rules)
-                rule.second->blend(world, entry.entity, entry.weight, settings, *result);
+    active.push_back(first);
+    std::sort(active.begin(), active.end(), weaker);
+    if (!extended) {
+        for (const auto& e : active) blendPostProcessVolume(settings, *e.volume, e.weight, defaultScatter);
+        settings.featureSettings.reset();
+        return true;
     }
-    if (grades.empty()) {
-        if (base.volume) blendPostProcessVolume(settings, *base.volume, 1, defaultScatter);
-    } else {
-        if (base.volume) grades.push_back(base);
-        std::sort(grades.begin(), grades.end(), weaker);
-        for (const auto& entry : grades)
-            blendPostProcessVolume(settings, *entry.volume, entry.weight, defaultScatter);
+
+    // Legacy channels and typed components share priority, falloff and time.
+    // The typed values win ties on the same entity. Resolve privately so a
+    // failed extension cannot publish a partial camera or mutate another view.
+    auto result = std::make_shared<FeatureSettingsBag>();
+    for (const auto& e : active) {
+        if (e.volume->channelMask & PostProcessVolumeComponent::kGradeChannels) {
+            auto& grade = result->getOrAdd(GradeSettings::kVolumeId, settings.grade);
+            blendGradeChannels(grade, *e.volume, e.weight);
+        }
+        if (e.volume->channelMask & PostProcessVolumeComponent::kBloomChannels) {
+            auto& bloom = result->getOrAdd(BloomSettings::kVolumeId, settings.bloom);
+            blendBloomChannels(bloom, *e.volume, e.weight, defaultScatter);
+        }
+        if (const auto* source = world.tryGet<BloomSettings>(e.entity);
+            source && source->scatter && rules.count(BloomSettings::kVolumeId)) {
+            auto& bloom = result->getOrAdd(BloomSettings::kVolumeId, settings.bloom);
+            if (!bloom.scatter) bloom.scatter = defaultScatter;
+        }
+        for (const auto& rule : rules)
+            rule.second->blend(world, e.entity, e.weight, settings, *result);
     }
-    if (result)
-        for (const auto& rule : rules) rule.second->project(*result, settings);
-    settings.featureSettings = std::move(result);
-    return base.volume || !grades.empty() || settings.featureSettings;
+    RenderSettings next = settings;
+    // Custom registries may lack the built-in projection rules.
+    if (!rules.count(GradeSettings::kVolumeId))
+        if (const auto* grade = result->find<GradeSettings>()) next.grade = *grade;
+    if (!rules.count(BloomSettings::kVolumeId))
+        if (const auto* bloom = result->find<BloomSettings>()) next.bloom = *bloom;
+    for (const auto& rule : rules) rule.second->project(*result, next);
+    next.featureSettings = std::move(result);
+    settings = std::move(next);
+    return true;
 }
 
 bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, double seconds,

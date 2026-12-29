@@ -1,11 +1,11 @@
 #pragma once
 
 #include "extensions/SceneType.hpp"
-#include "render/CascadedShadow.hpp"
+#include "render/features/shadows/ShadowSettings.hpp"
 #include "extensions/SceneSettings.hpp"
 #include "render/EnvironmentSpecular.hpp"
 #include "render/ScreenSpaceReflection.hpp"
-#include "render/ScreenLensSettings.hpp"
+#include "render/features/FeatureDefaults.hpp"
 #include "render/NprLighting.hpp"
 #include "assets/UnlitTextureLayers.hpp"
 #include "render/CameraViewDescriptor.hpp"
@@ -26,29 +26,6 @@ void registerRenderSettings(SettingRegistry& registry);
 
 inline constexpr std::uint32_t kShowcasePresetVersion = 1;
 
-struct FaceSdfSettings {
-    static constexpr std::uint32_t kSchemaVersion = 1;
-
-    bool enabled = true;
-    bool mirrorHorizontal = false;
-    float threshold = 0.50F;
-    float softness = 0.08F;
-    float noseShadowStrength = 0.0F;
-    float jawShadowStrength = 0.0F;
-    std::array<float, 4> shadowColor{0.55F, 0.36F, 0.34F, 0.55F};
-};
-
-struct BloomSettings {
-    static constexpr std::uint32_t kSchemaVersion = 1;
-
-    bool enabled = true;
-    float threshold = 1.05F;
-    float strength = 0.16F;
-    float softKnee = 0.0F;
-    // An absent override inherits the render host's pyramid spread.
-    std::optional<float> scatter;
-};
-
 struct OutlineSettings {
     static constexpr std::uint32_t kSchemaVersion = 1;
 
@@ -57,50 +34,6 @@ struct OutlineSettings {
     float depthThreshold = 0.18F;
     float normalThreshold = 0.20F;
     std::array<float, 3> color{0.008F, 0.013F, 0.022F};
-};
-
-struct ColorGradingLutSettings {
-    static constexpr std::uint32_t kSchemaVersion = 1;
-    std::string asset;
-    float exposureMultiplier = 1.0F;
-    // Resolved by the content layer. Authoring serialization retains asset.
-    std::filesystem::path resolvedAsset;
-    std::string resourceFingerprint;
-};
-
-enum class ToneCurve : std::uint8_t { Aces, Neutral };
-
-struct GradeSettings {
-    static constexpr std::uint32_t kSchemaVersion = 2;
-
-    float exposureEv = 0.0F;
-    float saturation = 1.0F;
-    float contrast = 1.0F;
-    std::array<float, 3> tint{1.0F, 1.0F, 1.0F};
-    std::array<float, 3> lift{0.0F, 0.0F, 0.0F};
-    std::array<float, 3> gamma{1.0F, 1.0F, 1.0F};
-    float vignetteStrength = 0.0F;
-    float vignetteInner = 0.45F;
-    float vignetteOuter = 1.15F;
-    bool toneMappingEnabled = true;
-    ColorGradingLutSettings lut;
-    // Green and blue radial sampling offsets relative to red in normalized UV.
-    std::array<float, 2> lensDispersion{};
-    // Known displacement of a captured sample in HDR input pixels (+right, +down).
-    std::array<float, 2> sourceJitterPixels{};
-    ToneCurve toneCurve = ToneCurve::Aces;
-    std::array<float, 2> whiteBalance{}; // Temperature and tint in [-100, 100].
-    float lutContribution = 1.0F;
-    // Adaptive chroma in scene-linear space. Independent of display saturation.
-    float vibrance = 0.F;
-};
-
-struct ShadowSettings {
-    static constexpr std::uint32_t kSchemaVersion = 1;
-
-    // Maximum PCSS penumbra radius measured in shadow-map texels.
-    float maximumFilterRadiusTexels = 8.0F;
-    ShadowCascadeFractions cascadeFractions;
 };
 
 struct CharacterPresentationSettings {
@@ -117,9 +50,9 @@ struct SkySettings {
     float rotationDegrees = 0.F;
 };
 
-struct RenderSettings {
+struct RenderSettings : FeatureDefaults {
     static constexpr std::uint32_t kSchemaVersion = 20;
-    bool faceSdfFeature=true,showcasePlatformFeature=true;
+    bool showcasePlatformFeature = true;
     // 0: off, 1: edge adaptive, 2: four-sample supersampling, 3: native temporal, 4: per-sample MSAA.
     std::uint32_t antiAliasing = 1;
     float cameraNear = .1F;
@@ -143,10 +76,6 @@ struct RenderSettings {
     RenderPath renderPath = RenderPath::Traditional;
     // View-only controls for the optional same-pixel lighting pass.
     float localLightStrength = 1.0F;
-    struct Layered {
-        unsigned view = 0;
-        float light = 1.F, weather = 1.F, blur = 1.F;
-    } layered;
     unsigned localLightView = 0;
     bool stylizedLightingEnabled = true;
     // Explicit local lights and authored environment, without showcase fill/rim.
@@ -162,12 +91,8 @@ struct RenderSettings {
     bool silhouetteOutlineEnabled = true;
     std::uint32_t diagnosticView = 0;
     std::array<float, 2> morphWeights{{0.0F, 0.0F}};
-    FaceSdfSettings faceSdf;
-    BloomSettings bloom;
-    ScreenLensSettings lens;
     OutlineSettings outline;
     ShadowSettings shadow;
-    GradeSettings grade;
     SceneSettings sceneSettings;
     CharacterPresentationSettings characterPresentation;
     SkySettings sky;
@@ -181,7 +106,7 @@ struct RenderSettings {
     static constexpr std::uint32_t kMaxScalePercent = 100;
     std::uint32_t scalePercent = kMaxScalePercent;
     bool msaaEdgeFilter = false;
-    // Resolved per view. Authored values live in versioned ECS components.
+    // Immutable per-view overrides from versioned volume components.
     std::shared_ptr<const FeatureSettingsBag> featureSettings;
 };
 
