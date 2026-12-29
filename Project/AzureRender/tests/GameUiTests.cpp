@@ -15,7 +15,10 @@ struct TestRenderer: Rml::RenderInterface {
         if (vertices.size()==4 && vertices[0].colour.alpha>0) panel=vertices[0].colour;
         return ++next;
     }
-    void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle)override{}
+    unsigned texturedDraws=0;
+    void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle texture)override{
+        if (texture) ++texturedDraws;
+    }
     void ReleaseGeometry(Rml::CompiledGeometryHandle)override{}
     Rml::TextureHandle LoadTexture(Rml::Vector2i& size,const Rml::String& source)override{if(!std::filesystem::is_regular_file(azurerender::nativeFilePath(std::filesystem::u8path(source))))return 0;lastImage=source;size={16,16};++imageLoads;return ++next;}
     bool previewRendered = false;
@@ -31,6 +34,21 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testOverlayFont(const std::filesystem::path& folder, const std::filesystem::path& font,
+                            TestRenderer& renderer) {
+    const auto path=folder/"overlay-font.rml";
+    std::ofstream(path) << R"(<rml><head><style>
+        body { font-family: AzureGame; font-size: 24px; }
+    </style></head><body><div id="caption"></div></body></rml>)";
+    azurerender::GameUi overlay(path,font,renderer);
+    overlay.resize(640,360,1);
+    overlay.setText("caption","Line");
+    overlay.update(1.0/60.0);
+    const auto before=renderer.texturedDraws;
+    overlay.render();
+    if (renderer.texturedDraws==before) throw std::runtime_error("RML overlay produced no font texture");
+}
+
 static void testStyle(const std::filesystem::path& folder, const std::filesystem::path& font,
                       TestRenderer& renderer) {
     const auto path=folder/"style.rml";
@@ -458,6 +476,7 @@ int main(int argc,char** argv){
   bool rejected=false;try{ui.setText("missing","text");}catch(const std::exception&){rejected=true;}
   if(!rejected)throw std::runtime_error("Unknown UI element must be rejected");
   const auto folder=std::filesystem::temp_directory_path()/std::filesystem::u8path(u8"azure-ui 中文 🌟 relative-image");std::filesystem::create_directories(folder);
+  testOverlayFont(folder,argv[2],renderer);
   const auto font=folder/"font.ttf";std::filesystem::copy_file(argv[2],font,std::filesystem::copy_options::overwrite_existing);
   const auto image=folder/std::filesystem::u8path(u8"精灵.svg");std::ofstream(image)<<"<svg width='16' height='16'/>";
   std::ofstream(folder/"scene.azure2d")<<u8R"({"schemaVersion":1,"size":[640,360],"items":[{"id":"tile","kind":"sprite","rect":[0,0,16,16],"image":"精灵.svg"}]})";
