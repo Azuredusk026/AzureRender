@@ -43,6 +43,10 @@ struct SkyLayer {
     std::array<float, 3> hazeColor{.6F, .7F, .85F};
     std::array<float, 3> cloudLightDirection{0.F, -1.F, 0.F};
     float cloudSunHighlightFalloff = 16.F;
+    // A distant horizon bank has its own silhouette and optical coverage.
+    float cloudBankHeight = 0.F;
+    float cloudBankVariation = 0.F;
+    float cloudBankOpacity = 1.F;
 };
 
 } // namespace azurerender::scene

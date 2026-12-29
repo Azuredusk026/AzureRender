@@ -174,7 +174,7 @@ class SourceScenarios:
         post, volumes = _volumes(self.lights, name)
         sky, atmosphere = self.sky.select(name, bake["environment"])
         if sky.get("cloudLighting"):
-            sky["cloudLightDirection"] = sources["mainLight"]["direction"]
+            sky.setdefault("cloudLightDirection", sources["mainLight"]["direction"])
         visibility = self._visible(name)
         # Only static sky substitutes belong to the sky patch. Inactive platform rigs
         # retain their own Animator and are selected during equipment compilation.

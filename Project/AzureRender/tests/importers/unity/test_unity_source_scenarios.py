@@ -41,10 +41,13 @@ class SourceScenarios(unittest.TestCase):
         data += block(40, "MonoBehaviour", m_GameObject=ref(7), skyZenithColor=color(.1, .2, .4),
                       skyHorizonColor=color(.23, .45, .7), ambientLightZenithColor=color(.51, .61, .75),
                       ambientLightMultiplier=2, starColor=color(20, 20, 20), galaxyIntensity=.8,
-                      weatherModule=ref(41), cloudCohesion=.71, cloudColor=color(.31, .32, .62),
+                      weatherModule=ref(41), timeModule=ref(43), sunDirection=90, sunPitch=0,
+                      cloudCohesion=.71, cloudColor=color(.31, .32, .62),
                       cloudHighlightColor=color(4.9, 5.1, 2.3), highAltitudeCloudColor=color(.5, 1, 1.25),
                       ambientLightHorizonColor=color(.01, .21, .51), cloudSunHighlightFalloff=11.5)
-        data += block(41, "MonoBehaviour", m_GameObject=ref(7), borderHeight=.25, borderEffect=1, cumulus=.1)
+        data += block(41, "MonoBehaviour", m_GameObject=ref(7), borderHeight=.25, borderEffect=.8,
+                      borderVariation=.9, cumulus=.1)
+        data += block(43, "MonoBehaviour", m_GameObject=ref(7), modifiedDayPercentage=.75)
         data += block(42, "MeshRenderer", m_GameObject=ref(8), m_CastShadows=0, m_ReceiveShadows=0)
         scene.write_text(data)
         self.project = Project(root)
@@ -89,7 +92,10 @@ class SourceScenarios(unittest.TestCase):
         self.assertEqual(sky["color"], [.51, .61, .75])
         self.assertEqual(sky["intensity"], 2)
         self.assertEqual(sky["starIntensity"], 8)
-        self.assertEqual(sky["cloudCoverage"], .25)
+        self.assertEqual(sky["cloudCoverage"], .1)
+        self.assertEqual((sky["cloudBankHeight"], sky["cloudBankOpacity"], sky["cloudBankVariation"]), (.25, .8, .9))
+        for value, expected in zip(sky["cloudLightDirection"], [-1, 0, 0]):
+            self.assertAlmostEqual(value, expected)
         self.assertNotIn("replaceNodes", sky)
         self.assertEqual(source.audit["scenarios"]["dawn"]["atmosphere"]["stars"], [20, 20, 20])
         sky = scenario_lighting(self.c, "other")["sky"]
@@ -107,6 +113,7 @@ class SourceScenarios(unittest.TestCase):
 
     def test_cloud_hdr_controls_come_from_the_timed_atmosphere(self):
         from unity_source_scenarios import compile_lighting
+        self.c.docs["40"].data.pop("timeModule")
         compile_lighting(self.c)
         first = scenario_lighting(self.c, "dawn")
         sky = first["sky"]

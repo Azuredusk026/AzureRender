@@ -47,6 +47,7 @@ vec3 skyStars(vec2 uv, float footprint, float cells, float seed, vec2 radii) {
 }
 
 #include "sky_weather.glsl"
+#include "sky_atmosphere.glsl"
 
 vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, float horizon,
                      SkyDetail detail, vec2 screen) {
@@ -70,12 +71,12 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
         vec3 ray = detail.incident.xyz;
         float len2 = dot(ray, ray);
         vec3 sun = len2 > 1e-8 ? -ray * inversesqrt(len2) : vec3(0, 1, 0);
-        phase = pow(clamp(.5 + .5 * dot(direction, sun), 0., 1.), detail.highlight.w);
-        // Integrate more haze along shallow rays. Only the forward lobe can
-        // inject HDR sunlight. Ambient sky brightness remains independent.
-        float path = exp2(-max(altitude, 0.) * 9.);
+        sky = skyScatter(sky, direction, sun, altitude, detail, phase);
         haze = mix(haze, detail.haze.rgb, authored);
-        sky = mix(sky, detail.haze.rgb + phase * detail.highlight.rgb, authored * path);
+        // The source supplies a stellar radiance. Atmospheric contrast falls
+        // as the sun rises, even if a non-zero stellar field is still bound.
+        float dark = 1. - smoothstep(-.25, .035, sun.y);
+        stars *= mix(1., dark / (1. + stars), authored);
     }
     float upper = smoothstep(-.12, .04, altitude);
     if (detail.effects.x > 0.0)
@@ -102,12 +103,14 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
                 if (detail.effects.w > 1.5)
                     field += .61 * gain * skyStars(shifted, pixel, 2048., -8., vec2(.090, .125));
             }
-            sky += vec3(.064, .078, .10) * (group * dust * upper * polarFade * stars * detail.layers.z);
+            sky += vec3(.064, .078, .10) * (group * dust * upper * polarFade * stars * detail.layers.z)
+                 * mix(1., .16, authored);
         }
         field *= min(detail.layers.w, 1.);
         float peak = max(field.r, max(field.g, field.b));
-        sky += field * (stars * upper * polarFade / (1.0 + .18 * peak));
+        sky += field * (stars * upper * polarFade / (1.0 + mix(.18, 4., authored) * peak));
     }
+    sky = skyCloudBank(sky, uv, altitude, pixel * tau, phase, polarFade, detail);
     if (coverage > 0.0) {
         vec2 p = uv * vec2(32.0, 47.0) + vec2(3.7, -1.2);
         float bank = skyNoise(p, 32.0);

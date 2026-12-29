@@ -1,7 +1,7 @@
 """Derive a native sky from the selected Unity atmosphere, weather FX and baked ambient light."""
 from __future__ import annotations
 
-from math import isfinite
+from math import cos, isfinite, radians, sin, tau
 
 from unity_master import enum_members
 from unity_mesh import vector
@@ -26,6 +26,15 @@ def _rgb(value):
 def _ambient(color, multiplier):
     factor = max(1., *color)
     return {"color": [v / factor for v in color], "intensity": _number(multiplier) * factor}
+
+
+def _solar_ray(atmosphere, day):
+    """Parent yaw and roll, then a local daily pitch. Convert the forward ray to native -Z."""
+    yaw = radians(_number(atmosphere["sunDirection"]))
+    roll = radians(_number(atmosphere.get("sunPitch", 0)))
+    pitch = tau * (day - .25)
+    x, y, z = sin(roll) * sin(pitch), -cos(roll) * sin(pitch), cos(pitch)
+    return [cos(yaw) * x + sin(yaw) * z, y, sin(yaw) * x - cos(yaw) * z]
 
 
 def _weather(compiler, service, enumeration):
@@ -114,7 +123,10 @@ class Atmospheres:
                 coverage = _number(effect["overrides"]["cumulusCoverage"])
         height = _number(params.get("borderHeight", q.get("borderHeight", 0)))
         border = _number(params.get("borderEffect", q.get("borderEffect", 0)))
-        sky["cloudCoverage"] = min(1., max(coverage, height * border))
+        variation = _number(params.get("borderVariation", q.get("borderVariation", 0)))
+        sky["cloudCoverage"] = min(1., coverage)
+        if height > 0:
+            sky.update(cloudBankHeight=height, cloudBankVariation=variation, cloudBankOpacity=border)
         if "cloudCohesion" in q:
             sky["cloudDepth"] = _number(q["cloudCohesion"])
         fields = ("cloudColor", "cloudHighlightColor", "highAltitudeCloudColor")
@@ -130,9 +142,11 @@ class Atmospheres:
                     controls[key] = [v * scale for v, scale in zip(clouds[key], factors, strict=True)]
             sky.update(controls)
         record = dict(atmosphere, fileID=source.source_id, stars=stars, clouds=clouds, cumulus=coverage,
-                      borderHeight=height, borderEffect=border)
+                      borderHeight=height, borderEffect=border, borderVariation=variation)
         if time:
             record["time"] = {"fileID": time.source_id, "day": _number(time.data["modifiedDayPercentage"])}
+            if "sunDirection" in q and controls:
+                sky["cloudLightDirection"] = _solar_ray(q, record["time"]["day"])
         if weather:
             record["weatherModule"] = weather.source_id
         return sky, record

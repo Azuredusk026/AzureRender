@@ -45,9 +45,9 @@ inline void writeSkyLayer(const scene::SceneDescription& scene, std::array<float
         detail.tint = pack(layer->particleTint, layer->backgroundScale - 1.F);
         detail.cloud = pack(layer->cloudColor, layer->cloudLighting);
         detail.highlight = pack(layer->cloudHighlightColor, layer->cloudSunHighlightFalloff);
-        detail.highCloud = pack(layer->highAltitudeCloudColor, 0.F);
-        detail.haze = pack(layer->hazeColor, 0.F);
-        detail.incident = pack(layer->cloudLightDirection, 0.F);
+        detail.highCloud = pack(layer->highAltitudeCloudColor, layer->cloudBankHeight);
+        detail.haze = pack(layer->hazeColor, layer->cloudBankVariation);
+        detail.incident = pack(layer->cloudLightDirection, layer->cloudBankOpacity);
         break;
     }
 }
