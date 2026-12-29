@@ -23,6 +23,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyGraphState_ = {};
         storyGraphSearch_.clear();
         storyChoices_.reset();
+        storyVariables_.reset();
+        storyCastId_.clear();
         storyLayout_.reset();
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
@@ -220,6 +222,13 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             return;
         }
         drawStoryChoices(document,*current,idle);
+        const auto reference=drawStoryVariables(document,*current,idle);
+        if (!reference.empty()) {
+            select(reference);
+            storyGraphState_.focus=ui::GraphFocus::Selected;
+            ImGui::EndDisabled();
+            return;
+        }
         const bool chinese = ui::language()==ui::Language::Chinese;
         const auto exportText = [&](bool chapters, const std::string& target) {
             const auto result = session_->edit("story.locale.export", {{"byChapter",chapters},{"locale",target}});
@@ -508,7 +517,14 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         factor("Panel opacity","panelOpacity",storySkinOpacity_,0.F,1.F);
         ImGui::SeparatorText("Cast manager");
         if (document.contains("cast") && !document.at("cast").empty()) {
-            if (storyCastId_.empty()) storyCastId_ = document.at("cast").begin().key();
+            // History, external reload and a failed duplicate must leave
+            // the inspector attached to an actor in the current snapshot.
+            const auto& cast=document.at("cast");
+            if (refreshed || !cast.contains(storyCastId_)) {
+                if (!cast.contains(storyCastId_)) storyCastId_=cast.begin().key();
+                storyCastName_=cast.at(storyCastId_).value("name",storyCastId_);
+                storyCastColor_=cast.at(storyCastId_).value("color","");
+            }
             if (ImGui::BeginCombo("Cast actor", storyCastId_.c_str())) {
                 for (const auto& actor : document.at("cast").items())
                     if (ImGui::Selectable(actor.key().c_str(), actor.key() == storyCastId_)) {
@@ -517,11 +533,14 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 ImGui::EndCombo();
             }
             const auto& actor = document.at("cast").at(storyCastId_);
-            if (storyCastName_.empty()) storyCastName_ = actor.value("name", storyCastId_);
-            if (storyCastColor_.empty()) storyCastColor_ = actor.value("color", "");
-            if (ui::inputText("Cast name", storyCastName_)) static_cast<void>(session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "name"}, {"value", storyCastName_}}, "story.cast.name"));
-            if (ImGui::BeginCombo("Cast color", storyCastColor_.c_str())) {
-                for (const auto& color : skin.value("colors", Json::object()).items())
+            if (ui::inputText("Cast name", storyCastName_)) {
+                if (!session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "name"}, {"value", storyCastName_}}, "story.cast.name"))
+                    storyError_=session_->lastError();
+            }
+            observeWidget("story.cast.name");
+            if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
+            if (skin.contains("colors") && ImGui::BeginCombo("Cast color", storyCastColor_.c_str())) {
+                for (const auto& color : skin.at("colors").items())
                     if (ImGui::Selectable(color.key().c_str(), color.key() == storyCastColor_)) {
                         storyCastColor_ = color.key();
                         static_cast<void>(session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "color"}, {"value", storyCastColor_}}, "story.cast.color"));
@@ -532,16 +551,12 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 auto copy = actor;
                 const auto id = storyCastId_ + "-copy";
                 copy["name"] = storyCastName_ + " Copy";
-                static_cast<void>(session_->edit("cast-add", {{"id", id}, {"actor", copy}}));
-                storyCastId_ = id;
-                storySnapshotRevision_ = 0;
+                if (session_->edit("cast-add", {{"id", id}, {"actor", copy}})) {
+                    storyCastId_ = id;
+                    storySnapshotRevision_ = 0;
+                } else storyError_=session_->lastError();
             }
-        }
-        ImGui::SeparatorText("Global variables");
-        if (ui::inputText("Variable name", storyVariableId_)) {}
-        if (!storyVariableId_.empty() && ui::button("Add string variable", {ui::ButtonVariant::Default})) {
-            static_cast<void>(session_->edit("variable-set", {{"id", storyVariableId_}, {"value", ""}}));
-            storyVariableId_.clear(); storySnapshotRevision_ = 0;
+            observeWidget("story.cast.copy");
         }
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("Transition", &storyDraftTransition_, 0.F, 8.F, "%.2f s"))

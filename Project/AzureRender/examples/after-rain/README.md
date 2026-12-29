@@ -20,6 +20,8 @@
 章节的加载、维护与迁移见[分章节工程](../../docs/runtime/story-chapters.md)。编辑器内打开 Story Writing，选择章节下的对白节点即可改写。修改演出时可用时间轴定位，保存后从项目试玩进入标题页。
 
 [检查剧本](../../docs/runtime/story-checks.md)可从诊断跳到对应章节。
+在[剧本变量](../../docs/runtime/story-variables.md)查找 `signals`，可定位到呼号累加和插值显示处。
+在[编辑选项](../../docs/runtime/story-choices.md)修改回答、去向、条件和赋值。
 在[界面布局](../../docs/runtime/story-layout.md)调整对话框、立绘、选项与存读按钮。
 在[时间轴](../../docs/runtime/visual-novel.md#story-timeline)编辑配音的起点和终点。
 选择 `Export strings` 导出角色、对白、选项与页面文案。

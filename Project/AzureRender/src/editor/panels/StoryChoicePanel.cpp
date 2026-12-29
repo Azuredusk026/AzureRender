@@ -1,6 +1,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/panels/StoryExpressionControls.hpp"
 #include "editor/panels/StoryGraphView.hpp"
+#include "editor/panels/StoryListItem.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/localization/Localization.hpp"
 
@@ -16,7 +17,7 @@ namespace story {
 // indices, never positions in the filtered list or translated labels.
 struct ChoiceDraft {
     using Json=nlohmann::json;
-    std::string node, search, targetSearch, message;
+    std::string node, search, targetSearch, variableSearch, message;
     std::uint64_t generation=0;
     std::size_t index=0, count=0;
     int position=1;
@@ -33,6 +34,7 @@ struct ChoiceDraft {
 
     void select(const Json& choices,std::size_t row,bool copy=false) {
         message.clear();
+        variableSearch.clear();
         removing=false;
         index=row;
         count=choices.size();
@@ -85,30 +87,6 @@ std::string destination(const Json& row) {
     return row.value("next",tr("请选择去向","Select a destination"));
 }
 
-// A separate text draw keeps user-authored ## and % out of ImGui's label
-// parser. The clipper only instantiates rows inside the visible viewport.
-bool listItem(int id,bool active,const std::string& main,const std::string& detail,float dpi) {
-    const auto theme=ui::ThemeTokens::dark();
-    ImGui::PushID(id);
-    const auto p=ImGui::GetCursorScreenPos();
-    const float line=ImGui::GetTextLineHeightWithSpacing();
-    const bool chosen=ImGui::Selectable("##row",active,0,{0,2*line+10*dpi});
-    auto* draw=ImGui::GetWindowDrawList();
-    const auto put=[&](const std::string& label,const ImVec4& color,float top) {
-        const auto end=label.find_first_of("\r\n");
-        draw->AddText({p.x+8*dpi,p.y+5*dpi+top},ImGui::GetColorU32(color),
-                      label.data(),label.data()+std::min(label.size(),end));
-    };
-    put(main,active ? theme.accent : theme.text,0);
-    put(detail,theme.muted,line);
-    ImGui::PopID();
-    return chosen;
-}
-
-float itemPitch(float dpi) {
-    return 2*ImGui::GetTextLineHeightWithSpacing()+10*dpi+ImGui::GetStyle().ItemSpacing.y;
-}
-
 template<class Observe>
 void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe observe) {
     ImGui::TextDisabled(tr("原稿  %zu / %zu","Choices  %zu / %zu"),rows.size(),limit);
@@ -129,7 +107,7 @@ void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe 
     if (state.visible.empty()) ImGui::TextDisabled("%s",rows.empty() ? tr("新建第一个选项","Create the first choice")
                                                                     : tr("没有匹配项","No matching choices"));
     ImGuiListClipper clip;
-    clip.Begin(static_cast<int>(state.visible.size()),itemPitch(dpi));
+    clip.Begin(static_cast<int>(state.visible.size()),story::itemPitch(dpi));
     while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
         const auto index=state.visible[i];
         const auto& row=rows[index];
@@ -138,7 +116,7 @@ void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe 
         auto info=destination(row);
         if (row.contains("when") && !row.at("when").empty()) info+=tr("    有条件","    Conditional");
         if (row.contains("set") && !row.at("set").empty()) info+=tr("    赋值","    Sets values");
-        if (listItem(static_cast<int>(index),index==state.index,label,info,dpi))
+        if (story::listItem(static_cast<int>(index),index==state.index,label,info,dpi))
             state.select(rows,index);
         observe("row."+position);
     }
@@ -200,14 +178,14 @@ void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float
     }
     if (state.matches.empty()) ImGui::TextDisabled("%s",tr("没有匹配的节点","No matching nodes"));
     ImGuiListClipper clip;
-    clip.Begin(static_cast<int>(state.matches.size()),itemPitch(dpi));
+    clip.Begin(static_cast<int>(state.matches.size()),story::itemPitch(dpi));
     while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
         const auto index=state.matches[i];
         const auto& node=nodes.at(index-1);
         const auto& id=node.at("id").get_ref<const std::string&>();
         const auto title=id+"    /    "+graph.section(index);
         const auto excerpt=story::graphSpeaker(doc,node)+"    "+node.at("text").get<std::string>();
-        if (listItem(static_cast<int>(index),value.value("next","")==id,title,excerpt,dpi)) {
+        if (story::listItem(static_cast<int>(index),value.value("next","")==id,title,excerpt,dpi)) {
             value.erase("link");value["next"]=id;chosen=true;
         }
         observe("target.node."+id);
@@ -245,12 +223,17 @@ void drawFields(Draft& state,const Json& doc,const story::GraphView& graph,float
     const bool columns=ImGui::GetContentRegionAvail().x>=500*dpi;
     static const auto empty=Json::object();
     const auto& variables=doc.contains("variables") ? doc.at("variables") : empty;
+    if (variables.size()>8) {
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.54F);
+        ui::inputText(tr("查找变量","Find variable"),state.variableSearch);
+        observe("variables.search");
+    }
     const auto rules=[&](bool conditions) {
         ImGui::SeparatorText(conditions ? tr("显示条件","Visible when") : tr("选择后赋值","On selection"));
         ImGui::TextDisabled("%s",conditions ? tr("勾选的条件必须全部满足","All enabled conditions must match")
                                            : tr("在进入目标之前执行","Apply before entering the destination"));
         ImGui::Spacing();
-        story::editExpressions(state.value,variables,conditions,dpi,"",observe);
+        story::editExpressions(state.value,variables,conditions,dpi,"",observe,state.variableSearch);
     };
     if (columns) {
         if (ImGui::BeginTable("conditions",2,ImGuiTableFlags_SizingStretchSame|ImGuiTableFlags_BordersInnerV)) {

@@ -51,6 +51,11 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="variables":
+            self.send("start",42,"next",74,"next",52,"next",74,"@vars-first","quicksave",
+                      "option-6",48,"@vars-follow","rollback","@vars-back","save","card-1",
+                      "rollback","@vars-before","save","card-2","next",74,"@vars-again",
+                      "save","card-3","quickload","@vars-quick","save","card-4")
         elif route=="authored":
             self.send("start",42,"next",74,"next",52,"next",62,"@authored-list","option-5",
                       48,"@authored-result","quicksave","rollback","@authored-back",
@@ -284,8 +289,8 @@ def prior_progress(source, output):
 
 def run(player, output, route, width, height, profile=None, package=None, layout=None):
     output = output.resolve()
-    if route=="authored" and package is None:
-        raise ValueError("Publish the project from tools/test_story_choices.py before this replay")
+    if route in ("authored", "variables") and package is None:
+        raise ValueError("This replay requires the published copy from the corresponding authoring test")
     if route=="upgrade" and profile is not None and output.is_relative_to(profile.resolve()):
         raise ValueError("Choose a separate evidence directory")
     output.mkdir(parents=True, exist_ok=False)
@@ -422,6 +427,19 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="variables":
+        # Only a fresh entry into the line may add 3.25. Loading or
+        # rolling back to it must retain its checkpoint without adding twice.
+        after = dict(beacon=False, light=False, reply=0, signals=1, station="雾港", tide=5.75)
+        before = dict(after, beacon=True, station="灯塔", tide=2.5)
+        assert slot("2")[3] == "code" and dict(slot("2")[7]) == before
+        first = read(next(profile.glob("project-*/save-rain.json")))["payload"]
+        for restored in (first, slot("quick"), slot("3"), slot("4")):
+            assert restored[3] == "answer" and dict(restored[7]) == after
+            assert "雾港" in restored[13] and "5.75" in restored[13] and "{" not in restored[13]
+            assert [row[3] for row in restored[15]] == ["call", "charts", "code"]
+            assert dict(restored[15][-1][7]) == before
+            assert restored[14].startswith("rgb1:") and len(restored[14]) == 82949
     elif route=="authored":
         # Visible row five corresponds to source row six after a condition
         # hides the first branch. A stale visible index would lead elsewhere.
@@ -571,7 +589,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","authored","upgrade"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","authored","variables","upgrade"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

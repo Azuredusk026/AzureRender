@@ -300,6 +300,7 @@ Android 的触控、打包与帧时未列入本次验收。
 
 [章节文件](story-chapters.md)说明项目拆分与跨章节修改。
 [布局编辑](story-layout.md)说明如何在视口调整界面和立绘区域。
+[剧本变量](story-variables.md)说明如何设置初值、定位引用和编排每句的赋值。
 
 写作操作通过 `story.node.patch`、`story.timeline.key`、`story.hotspot.edit` 等命令进入 `EditRegistry`。
 操作先校验 `StoryDocument`，再写回现有 `.azluadata` 数据表。

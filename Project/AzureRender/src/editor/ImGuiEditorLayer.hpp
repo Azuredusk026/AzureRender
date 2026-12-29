@@ -28,7 +28,7 @@ namespace azurerender {
 class HostFrontend;
 namespace ui { class PreviewImage; }
 class GameUiPreview;
-namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct ChoiceDraft; }
+namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct ChoiceDraft; struct VariableDraft; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -152,7 +152,8 @@ private:
     float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::shared_ptr<story::ChoiceDraft> storyChoices_;
-    std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_, storyVariableId_;
+    std::shared_ptr<story::VariableDraft> storyVariables_;
+    std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_;
     enum class StoryMode { Writing, Timeline, Explore, Layout };
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
@@ -192,6 +193,7 @@ private:
     void drawWorkbenchPresetsPanel();
     void drawStoryWritingPanel();
     std::string drawStoryChecks(bool idle);
+    std::string drawStoryVariables(const nlohmann::json& document,const nlohmann::json& node,bool idle);
     void drawStoryChoices(const nlohmann::json& document,const nlohmann::json& node,bool idle);
     void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
     void drawStoryHotspots(const nlohmann::json& document);

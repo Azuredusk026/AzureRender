@@ -12,13 +12,15 @@ namespace azurerender::story {
 // scalar form for == and assignment compatible with the director's v1 data.
 template <typename Observe>
 void editExpressions(nlohmann::json& row, const nlohmann::json& variables,
-                     bool condition, float dpi, const char* prefix, Observe observe) {
+                     bool condition, float dpi, const char* prefix, Observe observe,
+                     const std::string& search={}) {
     using Json = nlohmann::json;
     const bool zh = ui::language()==ui::Language::Chinese;
     const auto* field = condition ? "when" : "set";
     ImGui::PushID(field);
     if (variables.empty()) ImGui::TextDisabled("%s", zh ? "先在写作面板声明变量。" : "Declare a variable in Writing.");
     for (const auto& [name, value] : variables.items()) {
+        if (!search.empty() && name.find(search)==std::string::npos) continue;
         ImGui::PushID(name.c_str());
         const auto widget = std::string(prefix) + field + "." + name;
         bool enabled = row.contains(field) && row.at(field).contains(name);
