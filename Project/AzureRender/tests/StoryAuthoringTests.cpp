@@ -2,6 +2,7 @@
 #include "StoryDiagnosticsCases.hpp"
 #include "StoryGraphViewCases.hpp"
 #include "StoryChoiceCases.hpp"
+#include "StoryVariableCases.hpp"
 #include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
@@ -93,6 +94,9 @@ void chapterFiles(const std::filesystem::path& project) {
         require(session.edit("history.redo") && raw(table)==rootBytes && raw(first)==firstBytes &&
                 raw(second)==secondBytes && raw(manifest)==setBytes,"Redo split changed bytes");
         require(!session.edit("story.source.split"),"Splitting the same chapter set twice was accepted");
+        variable_test::editCatalog(session);
+        require(raw(table)==rootBytes && raw(first)==firstBytes && raw(second)==secondBytes && raw(manifest)==setBytes,
+                "Variable edits failed to restore the exact source files");
         choice_test::editBranch(session);
         require(raw(table)==rootBytes && raw(first)==firstBytes && raw(second)==secondBytes && raw(manifest)==setBytes,
                 "Choice edits failed to restore chapter bytes");

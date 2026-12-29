@@ -188,6 +188,9 @@
 | `story.source.status` | 空对象 | 检查与重载次数、版本序号、诊断和图形绑定复用次数 |
 | `story.source.reload` | 空对象 | 立即核对两个文件和挂载引用，返回更新后的状态 |
 | `story.source.watch` | 布尔值 `enabled` | 设置当前文档的自动检查开关 |
+| `story.variable.references` | 可选名称和偏移量 | [查询变量读写位置](story-variables.md#查找引用) |
+| `variable-set`、`variable-remove` | 名称、初值及校验参数 | [维护剧本声明](story-variables.md#编辑操作) |
+| `story.node.assign` | 节点、原赋值表与新赋值表 | 一次修改节点进入时的整组赋值 |
 | `story.choice.edit` | 节点、原稿位置、动作及[分支参数](story-choices.md#分支编辑操作) | 一步新增、替换、移动或删除选项 |
 | `story.preview.play` | `node`，可选 `seconds` | 以独立数据表快照进入试玩，时间范围为 0 至 86400 秒 |
 

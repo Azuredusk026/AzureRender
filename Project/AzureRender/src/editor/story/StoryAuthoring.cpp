@@ -5,6 +5,7 @@
 #include "editor/story/StoryTimeline.hpp"
 #include "editor/story/StoryLayout.hpp"
 #include "editor/story/StoryChoices.hpp"
+#include "editor/story/StoryDiagnostics.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <algorithm>
 #include <cmath>
@@ -215,29 +216,46 @@ void castDelete(Json& document, const Json& parameters) {
     bumpRevision(document);
 }
 
-void variableSet(Json& document, const Json& parameters) {
-    const auto id = parameters.at("id").get<std::string>();
-    const auto& value = parameters.at("value");
-    if (!value.is_boolean() && !value.is_number() && !value.is_string()) throw std::invalid_argument("Story variable initial value must be scalar");
-    document["variables"][id] = value;
+void editVariable(const EditorContext& context, Json& document, const Json& parameters, bool remove) {
+    const auto id=parameters.at("id").get<std::string>();
+    const bool exists=document.contains("variables") && document.at("variables").contains(id);
+    const bool guarded=parameters.contains("expected");
+    if (parameters.value("create",false) && (guarded || exists))
+        throw std::invalid_argument("Choose an unused variable name: "+id);
+    if (guarded && (!exists || document.at("variables").at(id)!=parameters.at("expected")))
+        throw std::invalid_argument("The variable has changed. Refresh its initial value.");
+    if (remove) {
+        const auto result=variableReferences(context,document,id);
+        const auto& sites=result.at("variables").at(id).at("sites");
+        if (!sites.empty()) {
+            const auto& first=sites.front();
+            throw std::invalid_argument("Variable still in use: "+first.at("file").get<std::string>()+
+                " / "+first.at("node").get<std::string>()+" / "+first.at("field").get<std::string>());
+        }
+        if (!result.at("complete").get<bool>())
+            throw std::invalid_argument("Incomplete reference scan: "+result.at("error").at("message").get<std::string>());
+        document.at("variables").erase(id);
+    } else {
+        const auto& value=parameters.at("value");
+        if (!value.is_boolean() && !value.is_number() && !value.is_string())
+            throw std::invalid_argument("Story variable initial value must be scalar");
+        if (guarded) {
+            const auto& before=parameters.at("expected");
+            if (value.is_number()!=before.is_number() || value.is_string()!=before.is_string())
+                throw std::invalid_argument("An initial value must retain the declared variable type.");
+        }
+        document["variables"][id]=value;
+    }
     bumpRevision(document);
 }
 
-void variableRemove(Json& document, const Json& parameters) {
-    const auto id = parameters.at("id").get<std::string>();
-    if (!document.value("variables", Json::object()).contains(id)) throw std::invalid_argument("Unknown story variable: " + id);
-    for (const auto& node : document.at("nodes")) {
-        for (const auto* field : {"set", "when"}) if (node.contains(field) && node.at(field).contains(id))
-            throw std::invalid_argument("Story variable is still referenced");
-        for (const auto& choice : node.value("choices", Json::array()))
-            for (const auto* field : {"set", "when"}) if (choice.contains(field) && choice.at(field).contains(id))
-                throw std::invalid_argument("Story variable is still referenced");
-    }
-    for (const auto& row : document.value("hotspots", Json::array()))
-        for (const auto* field : {"set", "when"}) if (row.contains(field) && row.at(field).contains(id))
-            throw std::invalid_argument("Story variable is still used in an exploration hotspot");
-    document["variables"].erase(id);
-    bumpRevision(document);
+void assignOnEntry(Json& document,const Json& parameters) {
+    auto& node=nodeById(document,parameters.at("node").get<std::string>());
+    if (node.value("set",Json::object())!=parameters.at("expected"))
+        throw std::invalid_argument("Entry assignments changed. Reopen this line before editing.");
+    const auto& value=parameters.at("value");
+    if (value.empty()) node.erase("set");
+    else node["set"]=value;
 }
 
 void skinPatch(Json& document, const Json& parameters) {
@@ -386,8 +404,9 @@ Json patchNode(EditorSession& session, const Json& parameters) {
     else if (operation == "cast-add") castAdd(candidate, parameters);
     else if (operation == "cast-patch") castPatch(candidate, parameters);
     else if (operation == "cast-delete") castDelete(candidate, parameters);
-    else if (operation == "variable-set") variableSet(candidate, parameters);
-    else if (operation == "variable-remove") variableRemove(candidate, parameters);
+    else if (operation == "variable-set" || operation == "variable-remove")
+        editVariable(session.context(),candidate,parameters,operation=="variable-remove");
+    else if (operation == "assign") assignOnEntry(candidate,parameters);
     else if (operation == "skin-patch") skinPatch(candidate, parameters);
     else patch(candidate, parameters);
     const auto revision = candidate.value("revision", 0);

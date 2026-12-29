@@ -25,6 +25,14 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.add({"story.check", 1, object(), false, false, false},
         [](EditorContext& context, const Json&) { return story::checkSources(context); });
 
+    registry.add({"story.variable.references",1,object({
+            {"id",text(64)},{"offset",{{"type","integer"},{"minimum",0},{"maximum",4294967295u}}}}),
+            false,false,false},
+        [&session](EditorContext& context,const Json& args) {
+            return story::variableReferences(context,session.storySource().document(),
+                                             args.value("id",""),args.value("offset",std::size_t{0}));
+        });
+
     registry.add({"story.describe", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return session.storySource().describe(); });
 
@@ -131,6 +139,15 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             request["operation"] = "timeline";
             return story::patchNode(session, request);
         }, checkpoint, {false, false, "", false, story::historyScope});
+    const Json terms={{"type","object"},{"additionalProperties",true}};
+    registry.addSession({"story.node.assign",1,object({
+            {"node",text(256)},{"expected",terms},{"value",terms}},{"node","expected","value"}),
+            false,false,true},
+        [&session](EditorContext&,const Json& args) {
+            auto request=args;
+            request["operation"]="assign";
+            return story::patchNode(session,request);
+        },checkpoint,{false,false,"",false,story::historyScope});
     registry.addSession({"story.node.patch", 1, object({
             {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
             {"choice", choiceIndex},
@@ -176,8 +193,9 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registerCatalogMutation("cast-add", {{"id", text(64)}, {"actor", Json::object()}}, {"id", "actor"});
     registerCatalogMutation("cast-patch", {{"id", text(64)}, {"field", text(32)}, {"value", Json::object()}}, {"id", "field", "value"});
     registerCatalogMutation("cast-delete", {{"id", text(64)}}, {"id"});
-    registerCatalogMutation("variable-set", {{"id", text(64)}, {"value", Json::object()}}, {"id", "value"});
-    registerCatalogMutation("variable-remove", {{"id", text(64)}}, {"id"});
+    registerCatalogMutation("variable-set", {{"id", text(64)}, {"value", Json::object()},
+        {"create", {{"type","boolean"}}}, {"expected", Json::object()}}, {"id", "value"});
+    registerCatalogMutation("variable-remove", {{"id", text(64)}, {"expected", Json::object()}}, {"id"});
     registerCatalogMutation("skin-patch", {{"field", text(32)}, {"value", Json::object()}}, {"field", "value"});
 }
 } // namespace azurerender

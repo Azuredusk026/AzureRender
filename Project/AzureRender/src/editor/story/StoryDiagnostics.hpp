@@ -15,6 +15,11 @@ namespace source { struct Files; }
 // invalid candidate, executes project Lua or mutates the editing history.
 nlohmann::json checkSources(const EditorContext& context);
 
+// Return a bounded page of source and locale references, using the same
+// syntax and module ownership as the static checker. No Lua is evaluated.
+nlohmann::json variableReferences(const EditorContext&, const nlohmann::json& document,
+                                  const std::string& name={}, std::size_t offset=0);
+
 namespace diagnostics {
 using Json=nlohmann::json;
 struct Report {
@@ -25,7 +30,10 @@ struct Report {
 
     void add(const char* severity, const char* code, const std::string& node,
              const std::string& field, const std::string& message, const std::string& file={});
+    void inspect(const Json& story, const source::Files& files);
     UiCaption::Fields defaults;
+    Json usage; // null for ordinary graph checks
+    std::size_t offset=0;
     bool rich=false;
     std::set<std::string> reads, writes;
     void variable(const std::string& name, const std::string& node, const std::string& field,
@@ -36,6 +44,7 @@ struct Report {
 };
 void flow(Report&, const Json&);
 void skin(Report&, const EditorContext&, const source::Files&, const Json&, const std::string& name);
+void languageTables(Report&, const EditorContext&, const source::Files&, const Json&, lua_data::ModuleBudget&);
 void resources(Report&, const EditorContext&, const source::Files&, const Json&, lua_data::ModuleBudget&);
 } // namespace diagnostics
 } // namespace story

@@ -81,14 +81,6 @@ class Graph {
     std::vector<Edge> global_;
     std::deque<std::size_t> pending_;
 
-    void inspect(const Json& row, const std::string& id, const std::string& field) {
-        for (const auto& [name,expr] : optional(row,"when").items())
-            report_.variable(name,id,field+"when."+name,true,false);
-        for (const auto& [name,expr] : optional(row,"set").items())
-            report_.variable(name,id,field+"set."+name,expr.is_object(),true);
-        if (row.contains("text")) report_.caption(row.at("text").get_ref<const std::string&>(),id,field+"text");
-    }
-
     void connect(std::vector<Edge>& edges, const Json& row, const std::string& id,
                  const std::string& field, Route route) {
         const char* key=route==Route::hotspot ? "node" : row.contains("link") ? "link" : "next";
@@ -117,11 +109,9 @@ class Graph {
         for (std::size_t i=0; i<lines_.size(); ++i) {
             auto& line=lines_[i];
             const auto& row=rows_[i];
-            inspect(row,line.id,"");
             std::size_t n=0;
             for (const auto& choice : optional(row,"choices")) {
                 const auto prefix="choices["+std::to_string(n++)+"].";
-                inspect(choice,line.id,prefix);
                 connect(line.edges,choice,line.id,prefix,Route::choice);
             }
             if (row.contains("next") || row.contains("link")) connect(line.edges,row,line.id,"",Route::advance);
@@ -129,7 +119,6 @@ class Graph {
         for (const auto& area : optional(story_,"hotspots")) {
             const auto source=area.value("source","");
             const auto field="hotspots."+area.value("id","")+".";
-            inspect(area,source,field);
             const auto index=nodes_.find(source);
             if (!source.empty() && index==nodes_.end())
                 report_.add("error","missing-target","",field+"source","Unknown hotspot source '"+source+"'.");

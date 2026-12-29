@@ -100,6 +100,12 @@ void tables(Report& report, const EditorContext& context, const source::Files& f
 }
 } // namespace
 
+void languageTables(Report& report, const EditorContext& context, const source::Files& files,
+                    const Json& story, lua_data::ModuleBudget& budget) {
+    const auto manifest=parseLuaLibrarySet(Json::parse(*files.manifest));
+    tables(report,context,files,manifest,story,budget);
+}
+
 void resources(Report& report, const EditorContext& context, const source::Files& files,
                const Json& story, lua_data::ModuleBudget& budget) {
     namespace fs=std::filesystem;
