@@ -66,6 +66,8 @@
     {"name":"ui_video","managed":"UiVideo","parameters":[{"name":"id","type":"string"},{"name":"reference","type":"string"}],"result":"boolean","mutating":true},
     {"name":"ui_video_pause","managed":"UiVideoPause","parameters":[{"name":"id","type":"string"},{"name":"paused","type":"boolean"}],"result":"void","mutating":true},
     {"name":"ui_video_state","managed":"UiVideoState","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false},
-    {"name":"ui_style_factor","managed":"UiStyleFactor","parameters":[{"name":"id","type":"string"},{"name":"property","type":"string"},{"name":"factor","type":"number"}],"result":"void","mutating":true}
+    {"name":"ui_style_factor","managed":"UiStyleFactor","parameters":[{"name":"id","type":"string"},{"name":"property","type":"string"},{"name":"factor","type":"number"}],"result":"void","mutating":true},
+    {"name":"read_save_guarded","managed":"ReadSaveGuarded","parameters":[{"name":"slot","type":"string"}],"result":"value","mutating":false},
+    {"name":"commit_save","managed":"CommitSave","parameters":[{"name":"slot","type":"string"},{"name":"ticket","type":"string"},{"name":"payload","type":"value"}],"result":"string","mutating":true}
   ]
 }

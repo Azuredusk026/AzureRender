@@ -1,6 +1,7 @@
 #pragma once
 #include "runtime/GameRuntime.hpp"
 #include "scripting/BindingDescriptor.hpp"
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -42,6 +43,8 @@ public:
     static nlohmann::json encode(const ScriptObject&);
     static ScriptObject decode(const nlohmann::json&);
 private:
+    nlohmann::json readSaveGuarded(const std::string& slot);
+    const char* commitSave(const std::string& slot, const std::string& ticket, const nlohmann::json& payload);
     void checkThread() const;
     void guard(const ScriptObject&,bool mutating);
     void effect(std::function<void()>,bool structural=false);
@@ -62,6 +65,8 @@ private:
     std::function<void(std::string,std::string)> ui_;
     std::function<GameUi*()> uiDocument_;
     std::shared_ptr<ProjectSaveStore> saveStore_;
+    struct SaveTicket { std::string slot, id, bytes; };
+    std::deque<SaveTicket> saveTickets_;
     std::shared_ptr<IMediaLibraryService> media_;
 };
 }

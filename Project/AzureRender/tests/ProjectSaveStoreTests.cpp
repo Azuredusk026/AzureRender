@@ -47,6 +47,17 @@ int main(int argc, char** argv) {
               "Preview state must stay within one script session");
         check(first.read("pomodoro").is_null(), "Missing slot must be empty");
         check(!fs::exists(root), "Read must not create a save directory");
+        // A card records the content it displayed, not just an occupied flag.
+        const auto missing = first.observe("guard");
+        check(missing.bytes && missing.bytes->empty() && missing.payload.is_null() && !fs::exists(root),
+              "Observing a new slot must leave the profile untouched");
+        const auto memory = preview.observe("guard");
+        check(memory.bytes && memory.bytes->empty() && preview.publishIfCurrent("guard", *memory.bytes, pref)
+              && !preview.publishIfCurrent("guard", *memory.bytes, 2), "Preview creation must check vacancy");
+        const auto saved = preview.observe("guard");
+        preview.write("guard", 7);
+        check(saved.bytes && !saved.bytes->empty() && !preview.publishIfCurrent("guard", *saved.bytes, 3)
+              && preview.read("guard") == 7, "Stale preview approval cannot replace newer progress");
         const auto content = first.contentDirectory("media");
         const auto staging = first.contentDirectory("media", azurerender::SaveContentDirectory::Staging);
         check(content != staging && content.parent_path() == staging.parent_path(), "Content and staging must have separate locations");
@@ -63,6 +74,30 @@ int main(int argc, char** argv) {
         check(preview.writeIfUnchanged("pomodoro", pref, Json::array({1, 9})), "Session conditional commit must accept its current snapshot");
         check(!preview.writeIfUnchanged("pomodoro", pref, Json::array({1, 10})), "Session conditional commit must reject stale snapshots");
         first.write("pomodoro", pref);
+        check(first.publishIfCurrent("guard", *missing.bytes, pref), "Guarded creation rejected an empty slot");
+        const auto second = ProjectSaveStore(root, "Room/Case");
+        check(!second.publishIfCurrent("guard", *missing.bytes, 2), "Stale creation replaced another save");
+        const auto seen = first.observe("guard");
+        check(seen.bytes && !seen.bytes->empty() && seen.payload == pref, "Card lost its current snapshot");
+        const auto newer = Json::array({2, 30, 8});
+        second.write("guard", newer);
+        check(!first.publishIfCurrent("guard", *seen.bytes, 3) && first.read("guard") == newer,
+              "A same-size edit made after inspection was overwritten");
+        const auto refreshed = first.observe("guard");
+        check(refreshed.bytes && first.publishIfCurrent("guard", *refreshed.bytes, pref), "Refreshed save must work");
+        const auto manual = content.parent_path() / "save-guard.json";
+        const auto beforeEdit = first.observe("guard");
+        std::ofstream(manual, std::ios::binary | std::ios::app) << " ";
+        check(beforeEdit.bytes && !second.publishIfCurrent("guard", *beforeEdit.bytes, 2),
+              "The write guard must compare exact bytes even when the JSON still matches");
+        for (const auto& defect : {std::string{}, std::string("{broken"), std::string(R"({"schemaVersion":1})"),
+                                   std::string(R"({"schemaVersion":99,"payload":false})"), std::string(1024*1024+1,'s')}) {
+            std::ofstream(manual, std::ios::binary | std::ios::trunc) << defect;
+            check(!first.observe("guard").bytes && !first.publishIfCurrent("guard", "", pref),
+                  "Unavailable and future containers must not be mistaken for a vacant slot");
+            std::ifstream checkFile(manual, std::ios::binary);
+            check(std::string(std::istreambuf_iterator<char>(checkFile), std::istreambuf_iterator<char>()) == defect, "A protected file was modified");
+        }
         check(other.read("pomodoro").is_null(), "Distinct project identities must have distinct slots");
         check(ProjectSaveStore(root, "Room/Case").read("pomodoro") == pref, "Second store must load the exact value");
         check(first.read("settings").is_null(), "Different slot must remain independent");

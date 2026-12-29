@@ -6,6 +6,8 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/ProjectSaveStore.hpp"
 #include "runtime/IMediaLibraryService.hpp"
+#include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <set>
 #include <stdexcept>
@@ -114,6 +116,7 @@ void ScriptBindingHost::commitInitialization(const std::function<void()>& retire
 }
 void ScriptBindingHost::close() noexcept {
     media_.reset();
+    saveTickets_.clear();
     updating_=false;exitRequested_=false;
     cancelInitialization();callback_=false;closed_=true;levels_=nullptr;level_={};audio_={};transport_=nullptr;ui_={};uiDocument_={};saveStore_.reset();
 }
@@ -132,6 +135,7 @@ void ScriptBindingHost::setUiProvider(std::function<GameUi*()> provider) {checkT
 void ScriptBindingHost::setSaveStore(std::shared_ptr<ProjectSaveStore> store) {
     checkThread();
     if(!store)throw std::invalid_argument("Project save store must be available");
+    saveTickets_.clear();
     saveStore_=std::move(store);
 }
 void ScriptBindingHost::setMediaService(std::shared_ptr<IMediaLibraryService> service) {
@@ -150,6 +154,48 @@ ScriptObject ScriptBindingHost::decode(const Json& value) {
     return {{static_cast<ecs::Entity>(entity),value.at("generation").get<std::uint64_t>()},
             value.at("node").get<std::string>(),value.at("revision").get<std::uint64_t>()};
 }
+// Keep exact file bytes on the host. A small single-use ticket fits the
+// script transport even when the old and new payloads are both close to 1 MiB.
+Json ScriptBindingHost::readSaveGuarded(const std::string& slot) {
+    if (!saveStore_) return Json::array({"protected"});
+    ProjectSaveSnapshot view;
+    try {
+        view=saveStore_->observe(slot);
+        if (view.bytes && !view.bytes->empty()) validateScriptValue(view.payload);
+    } catch (const std::invalid_argument&) {
+        return Json::array({"protected"});
+    } catch (const std::system_error&) {
+        return Json::array({"protected"});
+    }
+    if (!view.bytes) return Json::array({"protected"});
+    static std::atomic<std::uint64_t> serial{0};
+    constexpr std::size_t MaxTickets=8;
+    if (saveTickets_.size()==MaxTickets) saveTickets_.pop_front();
+    const bool present=!view.bytes->empty();
+    saveTickets_.push_back({slot,std::to_string(++serial),std::move(*view.bytes)});
+    auto result=Json::array({present ? "ready" : "empty",saveTickets_.back().id});
+    if (present) result.push_back(std::move(view.payload));
+    return result;
+}
+
+const char* ScriptBindingHost::commitSave(const std::string& slot, const std::string& ticket, const Json& payload) {
+    if (staging_) throw std::logic_error("Use write_save for staged initialization");
+    if (!saveStore_) return "denied";
+    const auto it=std::find_if(saveTickets_.begin(),saveTickets_.end(),[&](const SaveTicket& item) {
+        return item.id==ticket && item.slot==slot;
+    });
+    if (it==saveTickets_.end()) return "changed";
+    auto bytes=std::move(it->bytes);
+    saveTickets_.erase(it);
+    try {
+        return saveStore_->publishIfCurrent(slot,bytes,payload) ? "saved" : "changed";
+    } catch (const std::invalid_argument&) {
+        return "denied";
+    } catch (const std::system_error&) {
+        return "denied";
+    }
+}
+
 Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& method,const Json& args) {
     checkThread();
     if(method=="id") {
@@ -297,6 +343,9 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         exitRequested_=true;
         return nullptr;
     }
+    if(method=="read_save_guarded")return readSaveGuarded(args[0].get_ref<const std::string&>());
+    if(method=="commit_save")
+        return commitSave(args[0].get_ref<const std::string&>(),args[1].get_ref<const std::string&>(),args[2]);
     if(method=="read_save")
         return saveStore_ ? saveStore_->read(args[0].get<std::string>()) : Json(nullptr);
     if(method=="try_write_save") {

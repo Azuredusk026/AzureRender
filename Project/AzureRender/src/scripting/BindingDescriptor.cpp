@@ -15,6 +15,9 @@ void value(const nlohmann::json& input,unsigned depth=0) {
         throw std::invalid_argument("Script values require a scalar or dense array");
 }
 }
+void validateScriptValue(const nlohmann::json& input) {
+    value(input);
+}
 const BindingDescriptor& scriptBinding(const std::string& name) {
     for(const auto& binding:kScriptBindings)if(name==binding.name)return binding;
     throw std::invalid_argument("Unknown script binding: "+name);
@@ -27,7 +30,7 @@ void validateScriptArguments(const BindingDescriptor& binding,const nlohmann::js
         if((type=="string" && !arg.is_string()) || (type=="boolean" && !arg.is_boolean()) ||
            (type=="number" && !arg.is_number()) || (type=="array" && !arg.is_array()))
             throw std::invalid_argument("Script binding parameter type mismatch");
-        value(arg);
+        validateScriptValue(arg);
     }
 }
 }

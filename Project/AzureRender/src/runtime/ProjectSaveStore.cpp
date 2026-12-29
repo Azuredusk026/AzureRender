@@ -36,8 +36,15 @@ std::string encodeProjectId(const std::string& id) {
     return name;
 }
 
-Json readDocument(const fs::path& path) {
-    if (fs::is_symlink(path)) throw std::invalid_argument("Save file must not be a symbolic link");
+Json readDocument(const fs::path& path, std::optional<std::string>* observed = nullptr) {
+    if (observed) observed->reset();
+    const auto status = fs::symlink_status(path);
+    if (status.type() == fs::file_type::not_found) {
+        if (observed) observed->emplace();
+        return nullptr;
+    }
+    if (fs::is_symlink(status)) throw std::invalid_argument("Save file must not be a symbolic link");
+    if (!fs::is_regular_file(status)) return nullptr;
 #ifdef _WIN32
     const auto file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
@@ -65,6 +72,8 @@ Json readDocument(const fs::path& path) {
     if (!result.is_object() || !result.contains("schemaVersion") ||
         !result.at("schemaVersion").is_number_unsigned())
         return nullptr;
+    if (observed && result.at("schemaVersion") == SchemaVersion && result.contains("payload"))
+        *observed = std::move(bytes);
     return result;
 }
 
@@ -97,19 +106,39 @@ Json ProjectSaveStore::read(const std::string& slot) const {
         const auto found = session_.find(slot);
         return found == session_.end() ? Json(nullptr) : found->second;
     }
+    return observeFile(slot).payload;
+}
+
+ProjectSaveSnapshot ProjectSaveStore::observe(const std::string& slot) const {
+    validateSlot(slot);
+    if (directory_.empty()) {
+        const std::lock_guard lock(sessionMutex_);
+        const auto found = session_.find(slot);
+        if (found == session_.end()) return {std::string{}, nullptr};
+        return {found->second.dump(), found->second};
+    }
+    return observeFile(slot);
+}
+
+ProjectSaveSnapshot ProjectSaveStore::observeFile(const std::string& slot) const {
     const auto target = path(slot);
     const auto lockPath = directory_ / (".save-" + slot + ".lock");
+    ProjectSaveSnapshot snapshot;
     auto lockedDocument = [&] {
         const FileLock lock(lockPath, FileLockMode::Shared);
-        return readDocument(target);
+        return readDocument(target, &snapshot.bytes);
     };
     const auto coordinated = fs::exists(lockPath);
-    auto document = coordinated ? lockedDocument() : readDocument(target);
+    auto document = coordinated ? lockedDocument() : readDocument(target, &snapshot.bytes);
     // A legacy slot gains its coordination file before its first current write.
     if (!coordinated && fs::exists(lockPath)) document = lockedDocument();
-    if (document.is_null() || document.at("schemaVersion") != SchemaVersion || !document.contains("payload"))
-        return nullptr;
-    return document.at("payload");
+    if (snapshot.bytes && !snapshot.bytes->empty()) snapshot.payload = std::move(document.at("payload"));
+    return snapshot;
+}
+
+bool ProjectSaveStore::publishIfCurrent(const std::string& slot, const std::string& observedBytes,
+                                        const Json& payload) const {
+    return commit(slot, payload, nullptr, &observedBytes);
 }
 
 void ProjectSaveStore::write(const std::string& slot, const Json& payload) const {
@@ -131,27 +160,34 @@ fs::path ProjectSaveStore::contentDirectory(const std::string& name, SaveContent
     return child;
 }
 
-bool ProjectSaveStore::commit(const std::string& slot, const Json& payload, const Json* expected) const {
+bool ProjectSaveStore::commit(const std::string& slot, const Json& payload, const Json* expected,
+                              const std::string* observedBytes) const {
     validateSlot(slot);
     const auto data = Json{{"schemaVersion", SchemaVersion}, {"payload", payload}}.dump();
     if (data.size() > MaxSaveBytes) throw std::invalid_argument("Save slot exceeds one MiB");
     if (directory_.empty()) {
         const std::lock_guard lock(sessionMutex_);
         const auto found = session_.find(slot);
-        const auto current = found == session_.end() ? Json(nullptr) : found->second;
-        if (expected && current != *expected) return false;
+        if (expected && (found == session_.end() ? !expected->is_null() : found->second != *expected))
+            return false;
+        if (observedBytes && (found == session_.end() ? !observedBytes->empty() : found->second.dump() != *observedBytes))
+            return false;
         session_[slot] = payload;
         return true;
     }
     const auto target = path(slot);
     fs::create_directories(directory_);
     const FileLock lock(directory_ / (".save-" + slot + ".lock"));
-    const auto existing = readDocument(target);
+    std::optional<std::string> currentBytes;
+    const auto existing = readDocument(target, observedBytes ? &currentBytes : nullptr);
+    if (observedBytes && (!currentBytes || *currentBytes != *observedBytes)) return false;
     if (!existing.is_null() && existing.at("schemaVersion").get<std::uint64_t>() > SchemaVersion)
         throw std::invalid_argument("Newer save version must be preserved");
-    const auto current = existing.is_null() || existing.at("schemaVersion") != SchemaVersion
-        || !existing.contains("payload") ? Json(nullptr) : existing.at("payload");
-    if (expected && current != *expected) return false;
+    if (expected) {
+        const bool hasPayload = !existing.is_null() && existing.at("schemaVersion") == SchemaVersion
+            && existing.contains("payload");
+        if (hasPayload ? existing.at("payload") != *expected : !expected->is_null()) return false;
+    }
 
     static std::atomic<std::uint64_t> sequence{0};
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
