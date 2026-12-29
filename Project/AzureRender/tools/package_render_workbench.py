@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 
 import artifact_budget
+import study_launcher
 from artifact_cleanup import inspect_tree
 from artifact_maintenance import database, digest, managed_environment, real_path, rows, write_json
 from build_game import read_json, verify_notices
@@ -51,8 +52,8 @@ exit /b %errorlevel%
 """.replace("\n", "\r\n").encode("ascii")
 USAGE = """渲染管线工作台
 
-双击 OpenWorkbench.cmd，在本机打开独立的研究工程副本。
-首次启动选择 Workbench 布局。编辑器偏好与缓存保存在 project/.azure/。
+双击 OpenStudy.exe 进入答辩演示，双击 OpenWorkbench.exe 进入完整工作台。
+OpenWorkbench.cmd 供命令行回放使用。编辑器偏好与缓存保存在 project/.azure/。
 启动后直接进入 Portrait。三个镜头均使用已校正的待机姿态。
 点击 Study Focus 聚焦角色，在 NPR Study 选择 Detail 或 Path Compare。
 切换镜头会保留渲染路径、折痕描边、局部补光强度与视口工具栏设置。
@@ -135,7 +136,8 @@ def release_files():
     config = dict(re.findall(r"^(\w+):\w+=(.*)$", cache, re.MULTILINE))
     require(config["CMAKE_BUILD_TYPE"] == "Release" and real_path(config["CMAKE_HOME_DIRECTORY"]) == ROOT,
             "Expected the current Release configuration")
-    crt = real_path(Path(config["AZURE_MSVC_REDIST_ROOT"]) / "x64/Microsoft.VC143.CRT")
+    redist = real_path(Path(config["AZURE_MSVC_REDIST_ROOT"]) / "x64")
+    crt = real_path(redist / "Microsoft.VC143.CRT")
     ports = real_path(Path(config["VCPKG_INSTALLED_DIR"]) / config["VCPKG_TARGET_TRIPLET"] / "bin")
     files = {Path("bin/AzureRender.exe"): (RELEASE / "AzureRender.exe", "msvc-release")}
     for dll in RELEASE.glob("*.dll"):
@@ -143,6 +145,10 @@ def release_files():
         files[Path("bin") / dll.name] = (dll, "vcpkg/" + config["VCPKG_TARGET_TRIPLET"])
     for dll in crt.glob("*.dll"):
         files[Path("bin") / dll.name] = (dll, "Microsoft.VC143.CRT")
+    # DirectXTex.dll imports the MSVC OpenMP runtime in addition to the standard CRT.
+    omp = real_path(redist / "Microsoft.VC143.OpenMP/vcomp140.dll")
+    regular_file(omp)
+    files[Path("bin") / omp.name] = (omp, "Microsoft.VC143.OpenMP")
     for name in PUBLIC:
         files[SHARE / "assets_public" / name] = (ROOT / "assets_public" / name, "assets_public")
     for name in project_files(STUDY):
@@ -181,7 +187,7 @@ def checked_inventory(root):
     fingerprint = digest(source)
     manifest = read_json(source)
     require(manifest["schemaVersion"] == 1 and manifest["usage"] == "local-noncommercial"
-            and manifest["entry"] == "OpenWorkbench.cmd", "Unsupported workbench manifest")
+            and manifest["entry"] in ("OpenWorkbench.cmd", "OpenStudy.exe"), "Unsupported workbench manifest")
     inspect_tree(root)  # Include generated editor preferences and cache directories in the link check.
     inventory = {}
     checked_parents = set()
@@ -189,7 +195,8 @@ def checked_inventory(root):
         path = relative(entry["path"])
         require(path not in inventory and path != Path(MANIFEST) and entry["source"],
                 f"Duplicate or incomplete entry: {path}")
-        require(path.parts[0] in ("bin", "share", "project") or path in (Path("OpenWorkbench.cmd"), Path("LOCAL-USE.txt")),
+        require(path.parts[0] in ("bin", "share", "project") or
+                path.as_posix() in ("OpenWorkbench.cmd", "LOCAL-USE.txt", *study_launcher.ENTRIES),
                 f"Unexpected package file: {path}")
         require(not path.is_relative_to(SHARE / "captures") and not path.is_relative_to("project/.azure"),
                 f"User file in package inventory: {path}")
@@ -219,6 +226,15 @@ def verify_package(directory):
                 SHARE / "runtime-build.json", SHARE / "shaders/editor_ui.frag.spv"}
     required.update(SHARE / "assets_public" / name for name in PUBLIC)
     presentation = manifest.get("presentation") == "upright-lines"
+    if manifest["entry"] == "OpenStudy.exe":
+        required.add(Path("bin/vcomp140.dll"))
+        require(presentation and manifest.get("background") == "rdc-upright-line-space-2",
+                "Unexpected study background")
+        required.update(Path(name) for name in study_launcher.ENTRIES)
+        required.update(SHARE / "shaders" / (name + ".frag.spv") for name in
+                        ("background", "background_samples", "background_bindless", "background_bindless_samples"))
+        require(inventory.get(Path("OpenStudy.exe")) == inventory.get(Path("OpenWorkbench.exe")),
+                "Study launcher mismatch")
     required.update(Path("project") / path for path in project_files(root / "project", project_digests,
                                                                    presentation=presentation))
     require(all(Path("project") / name in required for name in project_digests), "Unexpected managed project file")
@@ -256,6 +272,18 @@ def apply_presentation(stage, run, sources):
                 or path in (Path("project/npr-study.json"), Path("project/assets/idle.json"))
                 or path.suffix == ".azurelevel"):
             sources[path] = "presentation_preview.py (upright-lines)"
+    study_launcher.build_entries(stage, run, sources)
+
+
+def write_inventory(stage, sources):
+    records = [dict(path=path.as_posix(), source=source, size=(stage / path).stat().st_size,
+                    sha256=digest(stage / path)) for path, source in sorted(sources.items())]
+    policy = dict(entry="OpenWorkbench.cmd")
+    if Path("OpenStudy.exe") in sources:
+        policy.update(entry="OpenStudy.exe", background="rdc-upright-line-space-2",
+                      launcherSourceSha256=digest(study_launcher.SOURCE))
+    write_json(stage / MANIFEST, dict(schemaVersion=1, usage="local-noncommercial", **policy,
+                                     presentation="upright-lines", toolSha256=digest(__file__), files=records))
 
 
 def pack(task, *, stage_only=False):
@@ -283,10 +311,7 @@ def pack(task, *, stage_only=False):
     for name in ("OpenWorkbench.cmd", "LOCAL-USE.txt"):
         sources[Path(name)] = "tools/package_render_workbench.py"
     apply_presentation(stage, run, sources)
-    records = [dict(path=path.as_posix(), source=source, size=(stage / path).stat().st_size,
-                    sha256=digest(stage / path)) for path, source in sorted(sources.items())]
-    write_json(stage / MANIFEST, dict(schemaVersion=1, usage="local-noncommercial", entry="OpenWorkbench.cmd",
-                                     presentation="upright-lines", toolSha256=digest(__file__), files=records))
+    write_inventory(stage, sources)
     report = verify_package(stage)
     real_path(destination.parent).mkdir(exist_ok=True)
     # A failed candidate stays in the managed task. Windows rename refuses an existing destination.

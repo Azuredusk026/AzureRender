@@ -2,21 +2,21 @@
 
 首次使用请看[演示与人工验收手册](演示与人工验收.md)，按图检查三条路径、计时与草稿参数。
 
-本工程供非商用答辩使用。通过 [OpenStudy.cmd](OpenStudy.cmd) 启动原生编辑器。
+本工程供非商用答辩使用。在引擎目录双击 `dist/npr-workbench/OpenStudy.exe` 进入角色演示。
 在已打开的编辑器中，也可选择 [project.azureproject](project.azureproject)。
 [答辩演示](答辩演示.md)按 15 分钟陈述、10 分钟实机操作与 15 分钟问答组织。
 进入工程后角色自动待机。保持编辑模式即可操作右侧的 NPR Study 面板。
 
 ## 预览姿态
 
-`OpenStudy.cmd` 优先打开本机工作台包中的答辩副本。
-副本使用正直待机动作 clip 0 和纯灰墙地与白色弧线背景。
+演示副本使用正直待机动作 clip 0 和 [RDC 白线空间](../../docs/acceptance/demo-upright-line-space-2026-12-27.md)。
+白色菱格和水平光带由背景着色器绘制，粉蓝渐变与角色材质分开处理。
 启动后直接展示角色与 `NPR Study` 控件。
-使用渲染工作台时，双击独立包的 `dist/npr-workbench/OpenWorkbench.cmd`。
+使用渲染工作台时，双击独立包的 `dist/npr-workbench/OpenWorkbench.exe`。
 两个入口共用演示资源，各自保存布局。
 
-原工程保留 clip 9。设置环境变量 `AZURE_STUDY_BASELINE=1` 后，
-再运行 `OpenStudy.cmd` 可打开原工程。
+[OpenStudy.cmd](OpenStudy.cmd) 供命令行回放和原工程复验。它优先选择本机工作台中的答辩副本。
+原工程保留 clip 9。设置环境变量 `AZURE_STUDY_BASELINE=1` 后运行该脚本可打开原工程。
 演示读数仅用于现场说明，正式计时按原实验清单复验。
 三个镜头的校正姿态随演示关卡加载。角色保留原待机时间。
 姿态预设调整头部角度、嘴角高度和上眼睑轮廓。
@@ -75,7 +75,8 @@
 
 本机已准备莱万汀、待机动作和角色材质。展示范围按项目持有人的非商用说明执行。
 Git 保存关卡和 [输入清单](inputs.json)。原模型、纹理和抓帧文件均留在本机。
-随论文提交和对外分发需另行核对许可。
+取得面向评委的资源授权后，可按[工作台打包说明](../../docs/runtime/workbench-launch.md#评委单文件版)生成单文件 EXE。
+该文件仅供获授权的评委验收，公开分发须另行核对许可。
 
 在引擎根目录运行以下命令可恢复本机副本并校验散列。
 

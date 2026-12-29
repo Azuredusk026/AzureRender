@@ -6,9 +6,11 @@ import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import build_game
 import package_render_workbench as package
+import study_launcher
 
 
 class StudyInputRules(unittest.TestCase):
@@ -47,8 +49,10 @@ class StudyInputRules(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Embedded portrait pose"):
                 verify(project, presentation=True)
             shader = preview["shader_variant"](preview["SHADER_SOURCE"].read_text(encoding="utf-8"))
-            self.assertIn("depth < 0.0 ? wall : floorColor", shader)
-            self.assertNotIn("softbox", shader)
+            self.assertIn("min(diagonalA, diagonalB)", shader)
+            self.assertIn("mix(color * tint", shader)
+            self.assertIn("horizonMask", shader)
+            self.assertNotIn("floorColor", shader)
         self.assertEqual(preview["source_identity"](), original)
 
     def test_launchers_use_the_startup_scene_without_scripted_document_switches(self):
@@ -124,6 +128,65 @@ class WorkbenchPackageRules(unittest.TestCase):
         package.write_json(self.root / package.MANIFEST,
                            dict(schemaVersion=1, entry="OpenWorkbench.cmd",
                                 usage="local-noncommercial", files=self.files))
+
+    def with_exe(self):
+        sources = {Path(item["path"]): item["source"] for item in self.files}
+        sources[self.write("bin/vcomp140.dll", b"fixture").relative_to(self.root)] = "test"
+        for name in study_launcher.ENTRIES:
+            sources[self.write(name, b"MZ window").relative_to(self.root)] = "test"
+        for variant in ("", "_samples", "_bindless", "_bindless_samples"):
+            shader = package.SHARE / "shaders" / f"background{variant}.frag.spv"
+            self.write(shader, b"background")
+            sources[shader] = "test"
+        package.write_inventory(self.root, sources)
+        return sources
+
+    def test_gui_package_includes_the_openmp_dependency_of_directxtex(self):
+        sources = self.with_exe()
+        del sources[Path("bin/vcomp140.dll")]
+        package.write_inventory(self.root, sources)
+        with self.assertRaisesRegex(ValueError, "vcomp140"):
+            package.verify_package(self.root)
+
+    def test_gui_entry_and_workbench_must_have_matching_bytes_and_four_shaders(self):
+        sources = self.with_exe()
+        package.verify_package(self.root)
+        self.write("OpenStudy.exe", b"MZ different")
+        package.write_inventory(self.root, sources)
+        with self.assertRaisesRegex(ValueError, "launcher mismatch"):
+            package.verify_package(self.root)
+        self.write("OpenStudy.exe", b"MZ window")
+        del sources[package.SHARE / "shaders/background_bindless.frag.spv"]
+        package.write_inventory(self.root, sources)
+        with self.assertRaisesRegex(ValueError, "Missing entries"):
+            package.verify_package(self.root)
+
+    def test_examiner_copy_is_opt_in_and_excludes_unlisted_and_user_files(self):
+        with self.assertRaisesRegex(ValueError, "distribution rights"):
+            study_launcher.assessor_copy(self.root, self.output.parent, False)
+        self.with_exe()
+        self.write("project/.azure/cache/demo", b"cache")
+        self.write("project/notes.txt", b"private")
+        self.write(package.SHARE / "captures/test.png", b"private")
+        package.verify_package(self.root)
+        manifest = package.read_json(self.root / package.MANIFEST)
+        info = study_launcher.payload(self.root, manifest, self.output)
+        lines = (self.output / "Study.index").read_text(encoding="utf-8").splitlines()
+        expected = {entry["path"]: entry["sha256"] for entry in manifest["files"]
+                    if entry["path"].startswith(("bin/", "share/", "project/"))}
+        with zipfile.ZipFile(self.output / "Study.zip") as archive:
+            self.assertEqual(set(archive.namelist()), set(expected) | {"ASSESSMENT.txt"})
+            self.assertIn(b"examiners", archive.read("ASSESSMENT.txt"))
+            self.assertEqual(info["files"], len(lines))
+            self.assertEqual({line.split("\t")[1]: line.split("\t")[0] for line in lines[:-1]}, expected)
+
+    def test_assessment_rechecks_content_and_rejects_cache_and_traversal(self):
+        for path, message in (("project/.azure/x", "Unexpected"), ("project/../x", "Invalid"),
+                              ("bin/AzureRender.exe", "changed")):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as temp:
+                manifest = {"files": [{"path": path, "sha256": "wrong"}]}
+                with self.assertRaisesRegex(ValueError, message):
+                    study_launcher.payload(self.root, manifest, Path(temp))
 
     def test_stage_beside_live_package_and_refuse_either_existing_destination(self):
         run = self.output.parent

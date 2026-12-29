@@ -2,9 +2,9 @@
 
 ## 打开工作台
 
-在 Windows x64 本机双击 `dist/npr-workbench/OpenWorkbench.cmd`。
+在 Windows x64 本机双击 `dist/npr-workbench/OpenWorkbench.exe`。
 首次启动采用 `workbench` 布局。编辑器打开包内的研究工程副本。
-窗口初始尺寸为 1600 × 900。界面比例为系统缩放的 0.82 倍。
+窗口最大初始尺寸为 1600 × 900。较小的工作区按 16∶9 缩小。界面比例为系统缩放的 0.82 倍。
 项目内的渲染目标尺寸由工程配置决定。
 
 启动器按自身目录定位 `bin/AzureRender.exe` 和 `project/project.azureproject`。
@@ -13,10 +13,10 @@
 导入元数据位于各资产旁，设备报告位于包内 `captures/`。
 窗口和资源设置仅对本次启动生效。
 
-答辩时双击 [OpenStudy.cmd](../../projects/npr-study/OpenStudy.cmd)。
+答辩时双击 `dist/npr-workbench/OpenStudy.exe`。
 该入口直接打开角色视口和 `NPR Study` 面板。
 工作台入口可从右侧标签栏选择同一面板。
-两个入口均使用包内的 clip 0 和纯灰墙地与白色弧线背景。
+两个入口均使用包内的 clip 0 和 RDC 白色菱格背景。背景着色器叠加水平光带和渐变。
 两个入口分别将布局存入 `defense-editor/study-focus` 和 `workbench-editor/study-focus`。
 点击 `Study Focus` 可只保留视口和研究面板。
 点击 `Render Pipeline Workbench` 可恢复完整工作台。
@@ -25,17 +25,22 @@
 本机可打开 `dist/npr-workbench/captures/study-ux-20261229/index.html`。
 图解按讲解顺序排列，可切换同一镜头的补光、折痕和路径截图。
 启动帧、逐像素对照和适用范围见[演示界面验收](../acceptance/workbench/study-ux-2026-12-29.md)。
+白线空间、双击入口和授权评委版见[交付验收](../acceptance/workbench/study-distribution-2026-12-29.md)。
 
 两个演示入口都启用[管线缓存分段预热](pipeline-cache-checkpoints.md)。
 冷启动时允许并发准备场景和材质管线。
 设备、驱动与着色器匹配时可复用已保存的缓存。
-首次启动请等待视口显示角色，准备完成后再开始讲解。
+启动器从当前配置的日志读取本次运行的进度，提示角色载入和管线创建阶段。
+首次启动可能需要数分钟。等待视口显示角色，准备完成后再开始讲解。
 这些设置仅对包内编辑器进程生效。
 
 工作台操作见[草稿预设](workbench-presets.md)和[动画预览](animation-workbench.md)。
 整包可在本机可写目录间移动，双击运行无需 Python 或源码目录。
 运行设备需具备兼容的 Vulkan 驱动。逐通道计时由面板按需启用。
 本机包仅覆盖编辑器和研究工程所需资源。
+两个 EXE 都是 Windows 图形启动器。保留同级的 `bin`、`share`、`project` 三个目录。
+命令行回放使用 `OpenWorkbench.cmd` 或 [OpenStudy.cmd](../../projects/npr-study/OpenStudy.cmd)。
+设置 `AZURE_STUDY_BASELINE=1` 后，仅后一个脚本进入论文原工程。
 
 ## 比较渲染路径
 
@@ -96,11 +101,13 @@ python -B tools/package_render_workbench.py verify
 它在安装与复制前分别检查磁盘预算。
 `RuntimeShaders` 和 `AzureNotices` 由当前构建的 CMake 安装入口提供。
 工具核对编辑器及运行库、着色器、许可和项目输入后发布目录。
+`bin` 中包含 VC143 CRT 和 `DirectXTex.dll` 所需的 OpenMP 运行库 `vcomp140.dll`。
 
-打包需要 Vulkan SDK 的 `glslc.exe`。
+打包需要 Vulkan SDK 的 `glslc.exe`、Python 的 Pillow 包和 Windows 的 .NET Framework 4.x 编译器。
+工具用[启动器源文件](../../tools/StudyLauncher.cs)生成两份同内容入口，文件名决定初始工作区。
 工具调用[预览配置](../../experiments/thesis/tools/npr_study/presentation_preview.py)处理副本。
 它在包内写入待机动作、姿态和三景背景，编译四个背景着色器变体。
-清单以 `presentation: upright-lines` 标记演示包。
+清单以 `presentation: upright-lines` 标记演示包，`background` 记录 `rdc-upright-line-space-2`。
 启动时直接读取三景关卡中的动画表情和 0.85 折痕强度。
 原始研究工程使用 clip 9 和 0.48 折痕强度。
 
@@ -112,6 +119,28 @@ python -B tools/package_render_workbench.py verify
 已有工作台仍在使用时，在打包命令末尾追加 `--stage-only`。
 候选包生成在当前任务的 `npr-workbench/` 下。生成前确认该目录尚未创建。
 该选项保留现有工作台及其工程。移动与自检使用新的候选包。
+
+## 评委单文件版
+
+先确认模型、纹理、动作和程序的交付授权覆盖指定评委。仅在授权范围内运行以下命令。
+将 `$candidate` 指向已核验的候选包，或将其设为 `dist/npr-workbench`。
+
+```powershell
+$candidate = Join-Path $run 'npr-workbench'
+python -B $queue run --owner $owner --task study-assessor --run $name --kind build --estimate 120 --timeout 145 --command python -B tools/study_launcher.py --package $candidate --run $run --reviewer-authorized
+```
+
+[打包工具](../../tools/study_launcher.py)输出 `$run/Study.exe` 和本机验收记录 `$run/assessor-copy.json`。
+只交付单个 EXE，可按课程要求改名。文件包含清单内的引擎、依赖、着色器、授权素材、许可声明与评审说明。
+开发脚本、缓存、终端记录、未登记的用户文件和抓图留在本机。
+
+双击进入研究面板。Windows x64 需具备 .NET Framework 4.5 或以上版本和兼容的 Vulkan 显卡驱动。
+演示第三条路径需要设备和驱动支持 `VK_KHR_dynamic_rendering_local_read`。
+程序把文件展开到 `%LOCALAPPDATA%\AzureRender\Study\<版本>\`，逐项核对 SHA-256 后启动引擎。
+同一版本再次打开会校验原有内容并复用缓存。预留约 2 GB 可用空间。
+发现资源变化时先关闭程序，移走并保留对应版本目录，再重新打开评委版。
+启动参数 `--workbench` 进入完整工作台。`--smoke` 运行 40 帧并在对应编辑器配置目录下写入 `smoke.json`。
+GPU 验收通过调度执行，先在无源码和外部运行库搜索路径的独立目录中验证首次启动，再复核缓存启动。
 
 ## 更新现有工作台
 
