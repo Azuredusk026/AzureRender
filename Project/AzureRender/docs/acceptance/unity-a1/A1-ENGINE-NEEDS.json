@@ -154,7 +154,13 @@
   "evidence": "phase6-master-runtime.md",
   "pack11": {
     "scope": "固定包 pack11 的光照与材质视觉验收",
-    "status": "needs-native-review",
+    "status": "native-capture-pending",
+    "nativeReview": {
+      "record": "docs/acceptance/a2-source-response-2026-12-30.md",
+      "evidenceRoot": "build/runs/20261230-062630-a2-source-response-b61461",
+      "release": "520ca488a228c8768992b82537e843c574591c586f81e7b85eb5b8fad4dcffc0",
+      "basis": "原生契约在独立样本和关卡加载路径通过。保留本页固定包原始观测，四时段复核使用同源派生样本。"
+    },
     "owner": "A2A3",
     "basis": "顶层 status 与 items 对应原有十项运行时接口。pack11 按源材质、实际灯组、原始后期和四时段画面独立复核。visualManifest 标记取样时的清单，manifest 标记仅更新配套动画后的清单。",
     "evidenceRoot": "build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/tmp/runtime-contract-evidence/day4",
@@ -225,7 +231,9 @@
           "shaders/stylized_toon_surface.glsl",
           "schemas/azure_render_material.schema.json"
         ],
-        "status": "needs-native-review"
+        "nativeCommit": "9ff7519eb",
+        "nativeContracts": [16593, 16605],
+        "status": "native-contract-verified"
       },
       {
         "id": "point-and-scenario-shadows",
@@ -260,7 +268,9 @@
           "src11-reading4-shadows.json",
           "src11-showcase-shadows.json"
         ],
-        "status": "needs-native-review"
+        "nativeCommit": "1d843bae2",
+        "nativeContracts": [16593, 16608],
+        "status": "native-contract-verified"
       },
       {
         "id": "beautify-urp-order",
@@ -294,7 +304,9 @@
           "src11-chroma.json"
         ],
         "reference": "c * (1 + s * (1 - saturate(max(c) - min(c))) * (c - dot(c, [0.299, 0.587, 0.114])))",
-        "status": "needs-native-review"
+        "nativeCommit": "99693dd9f",
+        "nativeContracts": [16593, 16596],
+        "status": "native-contract-verified"
       },
       {
         "id": "atmosphere-textures-fog",
@@ -345,7 +357,9 @@
           "src11-windows.json",
           "src11-reading4-optics.json"
         ],
-        "status": "needs-native-review"
+        "nativeCommit": "60259fdfb",
+        "nativeContracts": [16596, 16601],
+        "status": "native-contract-verified"
       }
     ]
   }
