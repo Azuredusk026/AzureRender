@@ -2,6 +2,7 @@
 #include "AzureRenderInternal.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "extensions/ISceneRenderer.hpp"
+#include "render/ColorGradingLut.hpp"
 #include "render/MainLightShadowSettings.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 
