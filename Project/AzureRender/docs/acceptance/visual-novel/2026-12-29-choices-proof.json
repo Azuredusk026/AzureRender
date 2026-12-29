@@ -1,0 +1,924 @@
+{
+  "schemaVersion": 1,
+  "revision": "d8fc70a15b93ec9400671b15f4d52b2be7b555d3",
+  "commandRevision": "a039653a866a41bb87ae522d4cb669d5327d3d0c",
+  "run": "20261229-061044-vn-player-19325a",
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "dispatch": {
+    "branch-command-before": {
+      "id": 15778,
+      "state": "failed"
+    },
+    "branch-commands": {
+      "id": 15779,
+      "state": "succeeded"
+    },
+    "branch-keys": {
+      "id": 15780,
+      "state": "succeeded"
+    },
+    "branch-controls": {
+      "id": 15781,
+      "state": "succeeded"
+    },
+    "branch-panel": {
+      "id": 15782,
+      "state": "succeeded"
+    },
+    "branch-hotspots": {
+      "id": 15783,
+      "state": "succeeded"
+    },
+    "branch-native": {
+      "id": 15784,
+      "state": "succeeded"
+    },
+    "branch-filter-pre": {
+      "id": 15785,
+      "state": "failed"
+    },
+    "branch-filter": {
+      "id": 15786,
+      "state": "succeeded"
+    },
+    "branch-suite": {
+      "id": 15787,
+      "state": "succeeded"
+    },
+    "picker-install": {
+      "id": 15788,
+      "state": "failed"
+    },
+    "picker-publish": {
+      "id": 15789,
+      "state": "succeeded"
+    },
+    "branch-package": {
+      "id": 15790,
+      "state": "succeeded"
+    },
+    "branch-play": {
+      "id": 15791,
+      "state": "succeeded"
+    },
+    "branch-window": {
+      "id": 15792,
+      "state": "succeeded"
+    },
+    "branch-movie": {
+      "id": 15793,
+      "state": "succeeded"
+    }
+  },
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ],
+  "installation": {
+    "files": 3023,
+    "bytes": 504635664,
+    "inventorySha256": "9c71e1cf78338c81a762c38a31f83a32c922bea8dd0f8779b1d7fbf64c4cd568",
+    "editorSha256": "d9c08a1b62f9819ad0050c8094f7138e02cde5d4a4be62198479674dbba0ef8e",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "resourceCheck": "b1556b7163259ab0cc9d519df0d27b0a4a8a5512d6a046b21692ab1e734231ca",
+    "changes": [
+      "bin/AzureRender.exe",
+      "share/AzureRender/CHANGELOG.md",
+      "share/AzureRender/docs/runtime/edit-operations.md",
+      "share/AzureRender/docs/runtime/story-choices.md",
+      "share/AzureRender/docs/runtime/visual-novel.md",
+      "share/AzureRender/edit-operations.md"
+    ],
+    "archiveSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310"
+  },
+  "short": {
+    "editor": "d9c08a1b62f9819ad0050c8094f7138e02cde5d4a4be62198479674dbba0ef8e",
+    "actions": [
+      "tab.story-writing",
+      "story.choice.open",
+      "story.choice.row.6",
+      [
+        "text",
+        "[b]unfinished"
+      ],
+      "story.choice.apply",
+      "story.choice.reset",
+      [
+        "text",
+        "Cancel this draft"
+      ],
+      "story.choice.cancel",
+      "story.choice.open",
+      [
+        "search",
+        "relay"
+      ],
+      "story.choice.row.6",
+      [
+        "text",
+        "向岸台转发 {signals} 组呼号"
+      ],
+      "story.choice.target",
+      [
+        "target.search",
+        "wind"
+      ],
+      "story.choice.target.node.wind",
+      "story.choice.when.signals",
+      "story.choice.when.signals.op",
+      "story.choice.when.signals.op.ge",
+      [
+        "when.signals.value",
+        "1"
+      ],
+      "story.choice.set.reply.op",
+      "story.choice.set.reply.op.add",
+      [
+        "set.reply.value",
+        "19"
+      ],
+      "story.choice.set.light",
+      "story.choice.set.light.value",
+      "story.choice.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.choice.open",
+      "story.choice.row.6",
+      [
+        "position",
+        "2"
+      ],
+      "story.choice.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "story.choice.open",
+      "story.choice.row.6",
+      "story.choice.duplicate",
+      [
+        "key",
+        "extra"
+      ],
+      [
+        "text",
+        "备用信道"
+      ],
+      "story.choice.apply",
+      "story.choice.open",
+      "story.choice.row.7",
+      "story.choice.remove",
+      "story.choice.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Undo",
+      "story.choice.open",
+      "story.choice.add",
+      [
+        "text",
+        "追加选项"
+      ],
+      "story.choice.target",
+      "story.choice.target.node.home",
+      "story.choice.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "story.choice.open",
+      "story.choice.row.1",
+      "story.choice.when.signals",
+      "story.choice.when.signals.op",
+      "story.choice.when.signals.op.ge",
+      [
+        "when.signals.value",
+        "2"
+      ],
+      "story.choice.apply"
+    ],
+    "pictures": {
+      "choices-start": "754a709ebd81f54f50983055fcade5f19fb210ba9902945701a4b4cf6b3a5ed1",
+      "choices-rejected": "69d362ff8c8311f7b182d83981447fc082b01a86594a27afb5ded8cbf1df6ca2",
+      "choices-target": "a923727a0763acceeb5cb1770de2aa455b01bf10cac74999433f3c57fdbd6d39",
+      "choices-edit": "4b41f1d3ff17d96dc14aee49226b7025bb324abc3e35bad693355a207e00d1cf",
+      "choices-move": "83e4af49296519526ba98f735e16b1d0fa35c1cead5450b8ea8b2607d4e23af1",
+      "choices-remove": "41026ea3e16ebcfd746d3ee19069159e147567f6b718f05a52621b991aec9e49"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "replacement": {
+      "id": "relay",
+      "text": "向岸台转发 {signals} 组呼号",
+      "next": "wind",
+      "when": {
+        "signals": {
+          "op": ">=",
+          "value": 1
+        }
+      },
+      "set": {
+        "reply": {
+          "op": "+=",
+          "value": 19
+        },
+        "light": true
+      }
+    },
+    "sheet": "4e730b68344d6178aac93c6b25feb602636e14c1ac4981bde9236fec6771cd88",
+    "protected": 6,
+    "visibleChoice": 5,
+    "targets": [
+      "wind",
+      "home"
+    ]
+  },
+  "tall": {
+    "editor": "d9c08a1b62f9819ad0050c8094f7138e02cde5d4a4be62198479674dbba0ef8e",
+    "actions": [
+      "tab.story-writing",
+      "story.choice.open",
+      [
+        "search",
+        "unmatched-source"
+      ],
+      [
+        "search",
+        "channel-511"
+      ],
+      "story.choice.duplicate",
+      "story.choice.add",
+      [
+        "text",
+        "守听 {signals} 组呼号"
+      ],
+      "story.choice.when.station",
+      "story.choice.when.station.op",
+      "story.choice.when.station.op.ne",
+      [
+        "when.station.value",
+        "南岸"
+      ],
+      "story.choice.set.station",
+      [
+        "set.station.value",
+        "北岸"
+      ],
+      "story.choice.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo"
+    ],
+    "pictures": {
+      "choices-empty": "daa4fad40bfcf6fc6ed4424547d995ca629e158100e984e7b35eb782ac50a1ee",
+      "choices-511": "0d9a73222e7724a24c3a022b13c8b76f834152a4683c5858fc60261bdea493a3"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "sheet": "9afd97dab4050f2d3c0fbd6d5af0966a903a89231ec6b5d8f4ff26eb0e0bedbe",
+    "protected": 6,
+    "originalChoice": 511,
+    "count": 512,
+    "replacement": {
+      "id": "channel-511",
+      "text": "守听 {signals} 组呼号",
+      "next": "relay",
+      "set": {
+        "reply": 511,
+        "station": "北岸"
+      },
+      "when": {
+        "station": {
+          "op": "!=",
+          "value": "南岸"
+        }
+      }
+    }
+  },
+  "graph": {
+    "clicks": [
+      "tab.story-writing",
+      "story.source.split",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.locale.export",
+      "story.locale.kit",
+      "story.locale.kit.target.en",
+      "story.check",
+      "story.issue.0",
+      "story.check.close",
+      "story.check",
+      "story.check.fit",
+      "story.check.focus",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.back",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.locate",
+      "story.check",
+      "story.check.filter.1",
+      "story.issue.0",
+      "story.check.locate",
+      "story.check",
+      "story.check.again",
+      "story.check.again",
+      "story.issue.0",
+      "story.check.again",
+      "story.check.close",
+      "story.source.reload",
+      "story.check",
+      "story.check.routes",
+      "story.check.route.113",
+      "story.check.locate",
+      "story.source.reload"
+    ],
+    "images": {
+      "graph-translation-kit.png": "049554fe5e6e9e97cb71fa25194be7d685026caad4430d71abd2ecdccfd42d77",
+      "graph-translation-issue.png": "f9c71bda2b535e9507c4b581721d5669a5d063bc87b59631c2e7adc9155b9e50",
+      "graph-overview.png": "6955089567b008f02572c92a6c6df4e58edd5d2d6bda4e697a77a03e4bdea51f",
+      "graph-routes.png": "37b71fb0abc5828f5f14d90371dea7993374ba4700109979c228d12e86262ada",
+      "graph-recording.png": "c42145aba43458c8ce21c2103e084340da9b02039f8d186541b11aa399feba4c",
+      "graph-located.png": "fec45a31bf298f3bf5f1191098fc784976be81572f1c749fa24f82f928aa790c",
+      "graph-restored.png": "5337911ab7b49724c1f513488dbe31e8974d26821178dc54786fc8ae0bf9fbbc",
+      "graph-control.png": "067aeea4a5ed2a9b1a15ca80204a22a8a64a0edff9d6138419393b0dcbb7824f",
+      "graph-filtered.png": "3a2d9c920748f2a3bc1235a3f9f1e70de742de72caa0d82747b141009e5fa235"
+    },
+    "keys": 127,
+    "sixthChoice": "relay",
+    "filteredRoute": "home",
+    "located": "home"
+  },
+  "hotspot": {
+    "editor": "5c5f42cabe4ac25fa2a2c9094c87de7cbfb45f55035740f9b32e1f78ae1a1567",
+    "gestures": [
+      "hotspots-new",
+      "hotspots-created",
+      "hotspots-moved",
+      "hotspots-resized",
+      "hotspots-corner-0",
+      "hotspots-corner-1",
+      "hotspots-corner-2"
+    ],
+    "conditions": {
+      "id": "area-1",
+      "label": "Inspect lamp",
+      "layer": "beacon",
+      "node": "quiet",
+      "rect": [
+        256.0,
+        103.75,
+        122.5,
+        102.0
+      ],
+      "set": {
+        "clues": {
+          "op": "-=",
+          "value": 1
+        }
+      },
+      "source": "pan",
+      "when": {
+        "clues": {
+          "op": ">=",
+          "value": 1
+        }
+      }
+    },
+    "corners": [
+      3,
+      0,
+      1,
+      2
+    ],
+    "deleteUndo": true,
+    "reopen": true
+  },
+  "package": {
+    "archiveSha256": "1097e0db04fd2e90bf1c2153996f4948df24096cd81c16846a7cf048a1671dd7",
+    "manifestSha256": "36ba245b439c8fff2a5ba7f9ed3eea84c20108a14fabdf9bebba5d3887f08f41",
+    "files": 1217,
+    "assets": 25,
+    "archiveBytes": 171792198,
+    "stages": [
+      "starting",
+      "validate-project",
+      "runtime",
+      "validate-package",
+      "index",
+      "startup",
+      "verify",
+      "archive",
+      "verify-archive"
+    ],
+    "verified": true
+  },
+  "replay": {
+    "player": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "sizes": {
+      "authored-list": [
+        1280,
+        720
+      ],
+      "authored-result": [
+        1280,
+        720
+      ],
+      "authored-back": [
+        1280,
+        720
+      ],
+      "authored-restored": [
+        1280,
+        720
+      ]
+    },
+    "size": [
+      1280,
+      720
+    ],
+    "route": "authored",
+    "clicks": [
+      "vn-start",
+      "vn-next",
+      "vn-next",
+      "vn-next",
+      "vn-option-5",
+      "vn-quicksave",
+      "vn-rollback",
+      "vn-save",
+      "vn-card-1",
+      "vn-quickload",
+      "vn-save",
+      "vn-card-2"
+    ],
+    "pictures": {
+      "authored-list": "4b20147a7b8d9f8bca7b61106e1e1d2a130ed96b9c23608beb817fc9cf990cff",
+      "authored-result": "7be70ca2effd121700c6b80911d1823a8a1d923ddfb9d87b242b8a5fa538adf8",
+      "authored-back": "2e22136b16b6df9f342a8e9c3937655678791ed8d61213f245ece284c4dd3445",
+      "authored-restored": "4587a3b6a2c6367146a5af7186c08e5adbf9f7c90f424ab526c6e350d9c3f052"
+    },
+    "audioStarts": 32,
+    "uiDrawCalls": 7409,
+    "frames": 353,
+    "steps": 40,
+    "states": {
+      "1": {
+        "node": "answer",
+        "line": "收到 1 组呼号。我摸到台下的发报键。应该怎样回复？",
+        "variables": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ]
+      },
+      "2": {
+        "node": "wind",
+        "line": "雨快停了。再过一阵，天边就会亮起来。",
+        "variables": {
+          "light": true,
+          "reply": 19,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code",
+          "answer"
+        ]
+      },
+      "quick": {
+        "node": "wind",
+        "line": "雨快停了。再过一阵，天边就会亮起来。",
+        "variables": {
+          "light": true,
+          "reply": 19,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code",
+          "answer"
+        ]
+      }
+    },
+    "scriptErrors": [],
+    "presentationErrors": []
+  },
+  "window": {
+    "passed": true,
+    "frames": 632,
+    "player": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "archive": "1097e0db04fd2e90bf1c2153996f4948df24096cd81c16846a7cf048a1671dd7",
+    "edited": "4e730b68344d6178aac93c6b25feb602636e14c1ac4981bde9236fec6771cd88",
+    "clicks": [
+      [
+        17,
+        26,
+        [
+          171,
+          233
+        ]
+      ],
+      [
+        78,
+        87,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        171,
+        180,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        245,
+        254,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        338,
+        347,
+        [
+          777,
+          238
+        ]
+      ],
+      [
+        407,
+        416,
+        [
+          159,
+          518
+        ]
+      ],
+      [
+        438,
+        447,
+        [
+          335,
+          518
+        ]
+      ],
+      [
+        467,
+        476,
+        [
+          792,
+          422
+        ]
+      ],
+      [
+        501,
+        510,
+        [
+          210,
+          180
+        ]
+      ],
+      [
+        535,
+        544,
+        [
+          247,
+          518
+        ]
+      ],
+      [
+        566,
+        575,
+        [
+          792,
+          422
+        ]
+      ],
+      [
+        600,
+        609,
+        [
+          465,
+          180
+        ]
+      ]
+    ],
+    "events": 24,
+    "validationScript": false,
+    "physicalInput": false,
+    "audioStarts": 32,
+    "states": {
+      "1": {
+        "sha256": "2af38bdfeb9b6d27546ad46857de58364e8c4f9fb372ffaa67fcb3e711e6a78b",
+        "node": "answer",
+        "line": "收到 1 组呼号。我摸到台下的发报键。应该怎样回复？",
+        "variables": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ]
+      },
+      "2": {
+        "sha256": "ce13c33a25efd5f85321ef065ba13a6866f83db8934d0676bd1db3d0cb552170",
+        "node": "wind",
+        "line": "雨快停了。再过一阵，天边就会亮起来。",
+        "variables": {
+          "light": true,
+          "reply": 19,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code",
+          "answer"
+        ]
+      },
+      "quick": {
+        "sha256": "7227424878f2c0b8eeae2b77c8bef186af4db419950c55bde9d55b7ddf8b2224",
+        "node": "wind",
+        "line": "雨快停了。再过一阵，天边就会亮起来。",
+        "variables": {
+          "light": true,
+          "reply": 19,
+          "signals": 1
+        },
+        "history": [
+          "call",
+          "charts",
+          "code",
+          "answer"
+        ]
+      }
+    },
+    "framesByName": {
+      "menu": {
+        "index": 11,
+        "sha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+      },
+      "branch": {
+        "index": 325,
+        "sha256": "30f6cb23f921dae5cd0711c0541a3e2043f73d51750e6ee8fcb47bae4c0d68e1"
+      },
+      "picked": {
+        "index": 396,
+        "sha256": "cb6a85d95122869c1384ef34fb28acebc2526844e3e2eb835b01ab31915872b6"
+      },
+      "returned": {
+        "index": 460,
+        "sha256": "8a63d24a2b55ed19d4357e13c8e973e28d16e6bd4d9a8f342b494b5b822e690a"
+      },
+      "save-grid": {
+        "index": 493,
+        "sha256": "7d8e21d61c04a1af2eab168ed920fecff65c1cd3a173e0e1a97ebf62cd1152d4"
+      },
+      "read": {
+        "index": 560,
+        "sha256": "9f0de3440ea48b5914964401a430ee60b9cc4fa13164d145655046a76883562b"
+      },
+      "stored": {
+        "index": 594,
+        "sha256": "6c85c19747a67d96713624056c5382e85a691d0fcdbef645df4469f1307bf665"
+      }
+    }
+  },
+  "movie": {
+    "filename": "分支选择与回退.mp4",
+    "frames": 632,
+    "fps": 30,
+    "extent": [
+      960,
+      540
+    ],
+    "encoder": "libx264",
+    "inputSequenceSha256": "f65e4ae757d80be9b821c06ae54a94f5a27f30b7f2ab21889d4c1c67cdc8fa09",
+    "sound": false,
+    "fileSha256": "bea63bfe0ba473cadf6752179e7bac777d063ddc259adb7277feae0fe9ddb727",
+    "bytes": 7274951,
+    "meanAbsoluteRgbError": [
+      [
+        11,
+        2.7048
+      ],
+      [
+        325,
+        2.5078
+      ],
+      [
+        396,
+        2.4958
+      ],
+      [
+        460,
+        2.5562
+      ],
+      [
+        493,
+        1.5797
+      ],
+      [
+        560,
+        2.4901
+      ],
+      [
+        594,
+        1.6206
+      ]
+    ]
+  },
+  "captures": {
+    "choices-start.png": {
+      "sha256": "754a709ebd81f54f50983055fcade5f19fb210ba9902945701a4b4cf6b3a5ed1",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-rejected.png": {
+      "sha256": "69d362ff8c8311f7b182d83981447fc082b01a86594a27afb5ded8cbf1df6ca2",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-target.png": {
+      "sha256": "a923727a0763acceeb5cb1770de2aa455b01bf10cac74999433f3c57fdbd6d39",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-edit.png": {
+      "sha256": "4b41f1d3ff17d96dc14aee49226b7025bb324abc3e35bad693355a207e00d1cf",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-move.png": {
+      "sha256": "83e4af49296519526ba98f735e16b1d0fa35c1cead5450b8ea8b2607d4e23af1",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-remove.png": {
+      "sha256": "41026ea3e16ebcfd746d3ee19069159e147567f6b718f05a52621b991aec9e49",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "choices-empty.png": {
+      "sha256": "daa4fad40bfcf6fc6ed4424547d995ca629e158100e984e7b35eb782ac50a1ee",
+      "extent": [
+        1600,
+        900
+      ]
+    },
+    "choices-511.png": {
+      "sha256": "0d9a73222e7724a24c3a022b13c8b76f834152a4683c5858fc60261bdea493a3",
+      "extent": [
+        1600,
+        900
+      ]
+    },
+    "publish-result.png": {
+      "sha256": "68308ea383a3e0be5d5d04b4c73d0eb128ef6bb3c3e1d574a44bb5ab35c3d1b6",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "publish-setup.png": {
+      "sha256": "2577a2bf82866acb5a70870ebc0e936172263afe99899f387e129f57d1b5b182",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "verify-result.png": {
+      "sha256": "b063b3c4a436f4dbcdd5104ef45d433048960c421aa7ee3c1aa9c635f673c013",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "authored-list.png": {
+      "sha256": "4b20147a7b8d9f8bca7b61106e1e1d2a130ed96b9c23608beb817fc9cf990cff",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "authored-result.png": {
+      "sha256": "7be70ca2effd121700c6b80911d1823a8a1d923ddfb9d87b242b8a5fa538adf8",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "authored-back.png": {
+      "sha256": "2e22136b16b6df9f342a8e9c3937655678791ed8d61213f245ece284c4dd3445",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "authored-restored.png": {
+      "sha256": "4587a3b6a2c6367146a5af7186c08e5adbf9f7c90f424ab526c6e350d9c3f052",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "window-menu.png": {
+      "sha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-branch.png": {
+      "sha256": "30f6cb23f921dae5cd0711c0541a3e2043f73d51750e6ee8fcb47bae4c0d68e1",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-picked.png": {
+      "sha256": "cb6a85d95122869c1384ef34fb28acebc2526844e3e2eb835b01ab31915872b6",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-returned.png": {
+      "sha256": "8a63d24a2b55ed19d4357e13c8e973e28d16e6bd4d9a8f342b494b5b822e690a",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-save-grid.png": {
+      "sha256": "7d8e21d61c04a1af2eab168ed920fecff65c1cd3a173e0e1a97ebf62cd1152d4",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-read.png": {
+      "sha256": "9f0de3440ea48b5914964401a430ee60b9cc4fa13164d145655046a76883562b",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-stored.png": {
+      "sha256": "6c85c19747a67d96713624056c5382e85a691d0fcdbef645df4469f1307bf665",
+      "extent": [
+        960,
+        540
+      ]
+    }
+  }
+}
