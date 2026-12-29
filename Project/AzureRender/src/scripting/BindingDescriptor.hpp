@@ -12,6 +12,7 @@ struct BindingDescriptor {
     std::size_t arity;
 };
 const BindingDescriptor& scriptBinding(const std::string& name);
+void validateScriptRecord(const nlohmann::json&);
 void validateScriptValue(const nlohmann::json&);
 void validateScriptArguments(const BindingDescriptor&,const nlohmann::json&);
 }

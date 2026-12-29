@@ -3,6 +3,7 @@
   "apiVersion": 1,
   "properties": [{"name": "id", "type": "string", "access": "read-only"}],
   "methods": [
+    {"name":"service","managed":"Service","parameters":[{"name":"channel","type":"string"},{"name":"operation","type":"string"},{"name":"request","type":"record"}],"result":"record","mutating":true},
     {"name":"find","managed":"Find","parameters":[{"name":"id","type":"string"}],"result":"object?","mutating":false},
     {"name":"interaction_target","managed":"InteractionTarget","parameters":[],"result":"string","mutating":false},
     {"name":"has","managed":"Has","parameters":[{"name":"type","type":"string"}],"result":"boolean","mutating":false},

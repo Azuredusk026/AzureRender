@@ -7,7 +7,7 @@ import re
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
-TYPES={'string','boolean','number','array','value'}
+TYPES={'string','boolean','number','array','value','record'}
 RESULTS=TYPES|{'void','object?'}
 
 def validate(document):
@@ -64,12 +64,13 @@ def artifacts(document):
         'public sealed partial class AzureObject {',
         '    public const uint BindingVersion = '+str(document['apiVersion'])+';',
         '    public string Id => Host.Invoke(Handle,"id",new JsonArray())!.GetValue<string>();']
-    managed_type={'string':'string','boolean':'bool','number':'float','array':'float[]','value':'JsonNode?'}
+    managed_type={'string':'string','boolean':'bool','number':'float','array':'float[]','value':'JsonNode?','record':'JsonObject'}
     returns={**managed_type,'void':'void','object?':'AzureObject?'}
     for method in document['methods']:
         params=method['parameters'];args=[]
         for p in params:
             if p['type']=='value':args.append(p['name']+'?.DeepClone()')
+            elif p['type']=='record':args.append(p['name']+'.DeepClone()')
             elif p['type']=='array':args.append('ArrayValue('+p['name']+')')
             else:args.append('JsonValue.Create('+p['name']+')')
         invocation='Host.Invoke(Handle,'+json.dumps(method['name'])+',new JsonArray('+','.join(args)+'))'
@@ -78,6 +79,7 @@ def artifacts(document):
         if result=='void':body=invocation+';'
         elif result=='object?':body='return ObjectResult('+invocation+');'
         elif result=='value':body='return '+invocation+';'
+        elif result=='record':body='return '+invocation+'!.AsObject();'
         else:body='return '+invocation+'!.GetValue<'+returns[result]+'>();'
         cs.append(signature+' { '+body+' }')
     cs+=['}','']

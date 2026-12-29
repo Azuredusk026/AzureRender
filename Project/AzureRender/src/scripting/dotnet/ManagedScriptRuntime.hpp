@@ -9,6 +9,7 @@ public:
     ManagedScriptRuntime(RuntimeLifecycle&,GameRuntime&,AssetDatabase&,const nlohmann::json&);
     ~ManagedScriptRuntime() override;
     void initialize() override;
+    bool setPreviewDataset(ScriptDatasetSnapshot) override;
     void fixedStep(double) override;
     void dispatch(const PhysicsEvent&) override;
     void dispatchInteraction(const InteractionTarget&) override;

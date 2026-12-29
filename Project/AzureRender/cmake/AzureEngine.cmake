@@ -140,7 +140,12 @@ endif()
 add_custom_target(AzureScriptBindingCheck
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_script_bindings.py" --check
     VERBATIM)
-add_library(AzureScriptingHost STATIC src/scripting/BindingDescriptor.cpp src/scripting/ScriptBindingHost.cpp src/scripting/ScriptHostSession.cpp)
+add_library(AzureScriptingHost STATIC
+    src/scripting/BindingDescriptor.cpp
+    src/scripting/ScriptBindingHost.cpp
+    src/scripting/ScriptHostSession.cpp
+    src/scripting/ScriptDatasets.cpp
+)
 target_link_libraries(AzureScriptingHost PUBLIC AzureRuntime)
 add_dependencies(AzureScriptingHost AzureScriptBindingCheck)
 option(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE "Enable trusted managed scripting prototypes" OFF)

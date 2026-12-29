@@ -1,6 +1,7 @@
 #include "scripting/ScriptBindingHost.hpp"
 #include "runtime/ComponentCodec.hpp"
 #include "runtime/GameUi.hpp"
+#include "runtime/SceneServices.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/PresentationRuntime.hpp"
@@ -62,10 +63,18 @@ void ScriptBindingHost::beginUpdate() {
     beginCallback();
     updating_=true;
 }
+void ScriptBindingHost::beginUpdate(const ScriptObject& caller, std::function<Json()> tables) {
+    guard(caller,false);
+    auto copy = caller;
+    beginUpdate();
+    caller_ = std::move(copy);
+    readTables_ = std::move(tables);
+}
+
 void ScriptBindingHost::endCallback(bool success) {
     checkThread();if(!callback_)throw std::logic_error("Script callback is not active");
     if(success && updating_ && exitRequested_)game_.requestPlayerExit();
-    updating_=false;exitRequested_=false;
+    updating_=false;exitRequested_=false;caller_={};readTables_={};
     const bool initialization=staging_;callback_=false;staging_=false;
     if(initialization && !success)cancelInitialization();
 }
@@ -117,7 +126,7 @@ void ScriptBindingHost::commitInitialization(const std::function<void()>& retire
 void ScriptBindingHost::close() noexcept {
     media_.reset();
     saveTickets_.clear();
-    updating_=false;exitRequested_=false;
+    updating_=false;exitRequested_=false;caller_={};readTables_={};
     cancelInitialization();callback_=false;closed_=true;levels_=nullptr;level_={};audio_={};transport_=nullptr;ui_={};uiDocument_={};saveStore_.reset();
 }
 void ScriptBindingHost::effect(std::function<void()> action,bool structural) {
@@ -206,6 +215,19 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
     if(method=="alive")return valid(object);
     guard(object,binding.mutating);
     const auto entity=object.identity.entity;
+    if(method=="service") {
+        if(!updating_ || staging_ || !valid(caller_))throw std::logic_error("A scene service needs a live update caller");
+        const auto* channels=runtime_.world().tryGet<SceneServices>(entity);
+        if(!channels)throw std::invalid_argument("Entity does not provide scene services: "+object.node);
+        const auto& operation=args[1].get_ref<const std::string&>();
+        if(operation.empty() || operation.size()>96)throw std::invalid_argument("Invalid scene operation");
+        auto service=channels->get(args[0].get_ref<const std::string&>());
+        const SceneServiceCall call{runtime_,game_,caller_.identity,object.identity,
+                                    uiDocument_?uiDocument_():nullptr,saveStore_.get(),transport_,readTables_};
+        auto result=service->call(call,operation,args[2]);
+        validateScriptRecord(result);
+        return result;
+    }
     if(method=="media_entries") return media_ ? media_->entries(args[0]) : Json::array();
     if(method=="try_media_entries") {
         if(!media_)return Json::array({false,Json::array(),"Media service unavailable"});

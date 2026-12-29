@@ -7,6 +7,9 @@
 
 namespace azurerender::application {
 
+// Composition roots may register more runtime systems before constructing a game.
+// Applications copy the catalog. Sessions never mutate the process catalog.
+SystemRegistry& systemCatalog();
 SystemRegistry systems();
 nlohmann::json configuration(const Project& project);
 std::unique_ptr<GameRuntime> createGame(RuntimeLifecycle& runtime, const Project& project);

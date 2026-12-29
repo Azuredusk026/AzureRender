@@ -1,6 +1,7 @@
 #include "scripting/dotnet/ManagedScriptRuntime.hpp"
 #include "scripting/dotnet/ManagedModule.hpp"
 #include "scripting/ScriptHostSession.hpp"
+#include "scripting/ScriptDatasets.hpp"
 #include "scripting/GeneratedBindings.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <chrono>
@@ -34,7 +35,14 @@ struct ManagedScriptRuntime::Impl {
     std::shared_ptr<ScriptBindingHost> host;
     ScriptHostSession session;
     ManagedModule module;
-    struct Entry {ScriptObject object;std::string asset,attempted;bool active=false;};
+    ScriptDatasets datasets{assets};
+    struct Entry {
+        ScriptObject object;
+        std::string asset,librarySet,attempted;
+        bool active=false;
+        std::shared_ptr<const ScriptDatasets::Sources> attemptedData,acceptedData;
+    };
+    bool synchronized=false;
     std::map<ecs::Entity,Entry> entries;
     std::vector<std::string> errors;
     std::vector<StructuredDiagnostic> diagnostics;
@@ -78,7 +86,9 @@ struct ManagedScriptRuntime::Impl {
     }
     void callback(Entry& entry,const std::string& name,Json parameters=Json::object()) {
         if(!entry.active)return;
-        if(name=="update")host->beginUpdate();
+        if(name=="update")host->beginUpdate(entry.object,[&entry]{
+            return entry.acceptedData->values();
+        });
         else host->beginCallback();
         try {
             parameters["operation"]="callback";parameters["id"]=entry.object.node;parameters["callback"]=name;
@@ -103,27 +113,46 @@ struct ManagedScriptRuntime::Impl {
             error(entry.asset+": "+failure.what(),entry.object.node,entry.asset);return false;
         }
     }
+    void refresh(Entry& entry,bool probe=false) {
+        const auto code=source(entry.asset);
+        auto tables=std::make_shared<const ScriptDatasets::Sources>(
+            datasets.load(entry.librarySet,probe ? entry.attemptedData.get() : nullptr));
+        if (!tables->libraries.empty())
+            throw std::invalid_argument("Managed scripts accept data tables only");
+        if (entry.attemptedData && entry.attempted==code.fingerprint && !(*entry.attemptedData!=*tables)) {
+            if (entry.acceptedData==entry.attemptedData) entry.acceptedData=tables;
+            entry.attemptedData=std::move(tables);
+            return;
+        }
+        // Stage every table first. An invalid edit may not replace a live
+        // program's data source, even when the assembly itself is unchanged.
+        static_cast<void>(tables->values());
+        entry.attemptedData=tables;
+        if (prepare(entry,code)) entry.acceptedData=std::move(tables);
+    }
     void synchronize() {
         open();
+        synchronized=true;
         if(revision!=runtime.sceneRevision()) {
             for(auto& entry:entries)command({{"operation","closeObject"},{"id",entry.second.object.node}});
             entries.clear();revision=runtime.sceneRevision();
         }
         for(auto it=entries.begin();it!=entries.end();) {
             const auto* script=runtime.world().tryGet<game::Script>(it->first);
-            if(!script || !script->enabled || script->asset!=it->second.asset || !host->valid(it->second.object)) {closeEntry(it->second);it=entries.erase(it);}else ++it;
+            if(!script || !script->enabled || script->asset!=it->second.asset ||
+               script->librarySet!=it->second.librarySet || !host->valid(it->second.object)) {closeEntry(it->second);it=entries.erase(it);}else ++it;
         }
         runtime.world().each<game::Script>([&](auto entity,const auto& script) {
             if(!script.enabled || script.asset.empty() || entries.count(entity))return;
-            auto inserted=entries.emplace(entity,Entry{host->object(runtime.nodeId(entity)),script.asset,{},false});
-            try{prepare(inserted.first->second,source(script.asset));}catch(const std::exception& failure){error(script.asset+": "+failure.what(),runtime.nodeId(entity),script.asset);}
+            auto inserted=entries.emplace(entity,Entry{host->object(runtime.nodeId(entity)),script.asset,script.librarySet});
+            try{refresh(inserted.first->second);}catch(const std::exception& failure){error(script.asset+": "+failure.what(),runtime.nodeId(entity),script.asset);}
         });
     }
-    void reload() {
+    void reload(bool probe=false) {
         synchronize();
         if(backend=="nativeaot"){error("NativeAOT reload requires a rebuilt module and a new process");return;}
         for(auto& entry:entries)try {
-            const auto content=source(entry.second.asset);if(content.fingerprint!=entry.second.attempted)prepare(entry.second,content);
+            refresh(entry.second,probe);
         }catch(const std::exception& failure){error(entry.second.asset+": "+failure.what(),entry.second.object.node,entry.second.asset);}
     }
     void shutdown() noexcept {
@@ -138,10 +167,16 @@ ManagedScriptRuntime::ManagedScriptRuntime(RuntimeLifecycle& runtime,GameRuntime
 }
 ManagedScriptRuntime::~ManagedScriptRuntime(){shutdown();}
 void ManagedScriptRuntime::initialize(){impl_->open();}
+bool ManagedScriptRuntime::setPreviewDataset(ScriptDatasetSnapshot data) {
+    impl_->open();
+    if (impl_->synchronized) throw std::logic_error("Install dataset previews before running scripts");
+    impl_->datasets.installPreview(std::move(data));
+    return true;
+}
 void ManagedScriptRuntime::fixedStep(double delta) {
     if(!std::isfinite(delta) || delta<0)throw std::invalid_argument("Script step requires finite nonnegative delta");
     impl_->synchronize();const auto now=std::chrono::steady_clock::now();
-    if(impl_->backend=="coreclr" && now>=impl_->nextPoll){impl_->nextPoll=now+std::chrono::milliseconds(500);impl_->reload();}
+    if(impl_->backend=="coreclr" && now>=impl_->nextPoll){impl_->nextPoll=now+std::chrono::milliseconds(500);impl_->reload(true);}
     for(auto& entry:impl_->entries)impl_->callback(entry.second,"update",{{"delta",delta}});
 }
 void ManagedScriptRuntime::dispatch(const PhysicsEvent& event) {

@@ -8,12 +8,17 @@
 
 namespace azurerender::application {
 
-SystemRegistry systems() {
-    SystemRegistry registry;
-    gameplay::registerSharedSystems(registry);
-    registerProjectSystems(registry);
-    return registry;
+SystemRegistry& systemCatalog() {
+    static auto catalog = [] {
+        SystemRegistry registry;
+        gameplay::registerSharedSystems(registry);
+        registerProjectSystems(registry);
+        return registry;
+    }();
+    return catalog;
 }
+
+SystemRegistry systems() { return systemCatalog(); }
 
 nlohmann::json configuration(const Project& project) {
     // A missing profile identifies legacy projects. An explicit empty list is authoritative.
