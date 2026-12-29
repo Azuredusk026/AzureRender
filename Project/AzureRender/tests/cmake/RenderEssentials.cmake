@@ -70,6 +70,11 @@ add_test(NAME AzureRender.SceneMaterialFrame COMMAND AzureSceneMaterialFrameTest
 add_executable(AzureRenderOnlyProjectTests tests/RenderOnlyProjectTests.cpp)
 target_link_libraries(AzureRenderOnlyProjectTests PRIVATE AzureRenderOnly AzureGameplay)
 add_test(NAME AzureEngine.RenderOnlyProject COMMAND AzureRenderOnlyProjectTests)
+add_executable(AzureCameraTargetViewsTests tests/render/CameraTargetViewsTests.cpp)
+target_link_libraries(AzureCameraTargetViewsTests PRIVATE AzureRuntime)
+add_dependencies(AzureCameraTargetViewsTests AzureRuntimeShaders)
+add_test(NAME AzureEngine.CameraTargetViews COMMAND AzureCameraTargetViewsTests "${SHADER_BINARY_DIR}")
+
 add_executable(AzureScreenEffectsTests tests/ScreenEffectsTests.cpp)
 target_link_libraries(AzureScreenEffectsTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.ScreenEffects COMMAND AzureScreenEffectsTests)

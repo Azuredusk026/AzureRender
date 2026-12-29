@@ -1,4 +1,6 @@
 #include "runtime/ScreenEffects.hpp"
+#include "runtime/ScreenCameraSource.hpp"
+#include "runtime/Level.hpp"
 
 #include "assets/image/ImageCodec.hpp"
 #include "ecs/World.hpp"
@@ -126,6 +128,37 @@ float ScreenEffectResolver::modulation(const AssetDatabase& assets, const game::
     const float a = curve[(left + length) % length];
     const float b = curve[(left + length + 1) % length];
     return 1.F - std::min(noise.unstable, 1.F) * (a + weight * (b - a));
+}
+
+CameraTargetViews::Requests ScreenCameraSource::preload(const Level& level) {
+    const auto usesTarget = [](const auto& node) { return node.second.contains("azure.screen-glitch"); };
+    if (!std::any_of(level.components.begin(), level.components.end(), usesTarget)) return {};
+    return {{color, resolution}};
+}
+
+CameraTargetViews::Requests ScreenCameraSource::collect(const ScreenEffectInputs& effects, const RenderCamera& view,
+                                                       const RendererProfile& profile) {
+    if (!profile.enables("screen-glitch") || !effects.glitch) return {};
+    const auto& layer = *effects.glitch;
+    CameraTextureRequest request{color, resolution};
+    request.sample = layer.ratio > 0;
+    if (layer.cameraActive) {
+        request.camera = view;
+        auto& camera = request.camera->view;
+        camera.referenceCalibration.reset();
+        camera.projection = CameraProjectionKind::Perspective;
+        camera.projectionOffsetX = camera.projectionOffsetY = 0.F;
+        camera.fov = layer.fieldOfView * .017453292519943295F;
+        camera.nearPlane = layer.nearPlane;
+        camera.farPlane = layer.farPlane;
+    }
+    return {std::move(request)};
+}
+
+std::optional<ScreenSample> ScreenCameraSource::sample(const CameraTargetViews::Samples& samples) {
+    const auto found = samples.find(color);
+    if (found == samples.end()) return std::nullopt;
+    return ScreenSample{found->second.view, found->second.resource};
 }
 
 } // namespace azurerender
