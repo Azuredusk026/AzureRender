@@ -325,8 +325,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
                   "runtime_novel": ("runtime_episodes", "runtime_special", "runtime_conversation",
                                     "runtime_direction", "runtime_scenario_effects")}
     canvas_uri, = [q["asset"] for q in libs["tables"] if q["name"] == "canvas"]
-    if data.load(canvas_uri)["value"]["actor"].get("departures"):
-        companions["runtime_actor"] = ("runtime_departures",)
+    binding = data.load(canvas_uri)["value"]["actor"]
+    companions["runtime_actor"] = tuple("runtime_"+service for key, service in (
+        ("departures", "departures"), ("cycle", "activities")) if binding.get(key))
     allowed = {"assets:/" + k.replace("_", "-") + ".lua": (k, *companions.get(k, ())) for k in sources}
     if mount["asset"] != "assets:/unity-controls.lua":
         raise ValueError("Unexpected controller entry")

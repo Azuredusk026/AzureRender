@@ -1,0 +1,93 @@
+-- Exercise policy with synthetic names, a non-initial desk and no source numeric IDs.
+dofile("tools/importers/unity/runtime_activities.lua")
+local function loop(k) return {state=k,value=k,duration=1} end
+local plan={
+    work={"a","b","c"},rest={"read","nap","sip","forward","music"},first={"read","sip","music"},
+    home="a",initial={rest="read",work="c"},seconds={},desk={a="left",b="center",c="right"},
+    hot="sip",sleep="nap",restricted="forward",requiredDesk="left",sleepChance=100,
+    clickDelay=3,clickChance=100,changeDelay=15,changeChance=100,wait=500,chance=0,
+    paths={},rows={}
+}
+for _,key in ipairs(plan.work) do
+    plan.paths[key]={}
+    for _,other in ipairs(plan.work) do if key~=other then plan.paths[key][other]=key..other end end
+    plan.rows[key]={base=loop(key)}
+end
+for _,key in ipairs(plan.rest) do plan.seconds[key]={10,10} plan.rows[key]={base=loop(key)} end
+plan.rows.music.alternative=loop("other")
+plan.rows.music.probability=50
+plan.rows.nap.sleep={gain=100,loss=100,threshold=70,probability=100,interval={1,1},hold=.5,
+    asleep=loop("asleep"),wake=loop("jump"),finish={state="done",automatic="short",duration=2}}
+plan.rows.sip.tea={initial=1,interval={1,1},add=1,take=1,cooldown={0,0},delay={1,1},
+    maker={value="maker",path={"start","pour","end"}},rates={.2,.8},increment=1,rest=10,
+    hot=loop("hot"),warm=loop("warm"),cool={trigger="cool",path={"cooling"}},stretch=loop("stretch")}
+local drink,hot,blocked,roll=nil,false,false,0
+local audio={refill=function()return drink end,hot=function()return hot end}
+local function make()
+    return Activities.open(plan,audio,function()return roll end,function()return blocked end)
+end
+local cycle=make()
+assert(cycle.current("rest").base.state=="read")
+assert(cycle.move("work","left",1)=="ac" and not cycle.current("rest"))
+assert(cycle.move("rest","right",8)=="ca")
+assert(not cycle.clicked(9,"left"))
+assert(cycle.clicked(12,"left"))
+assert(cycle.current("rest").base.state=="sip")
+assert(cycle.move("work","right",17)=="ca")
+assert(cycle.move("work","left",32)=="ab")
+assert(cycle.current("work").base.state=="b")
+assert(not cycle.move("rest","center",36))
+assert(cycle.current("rest").base.state=="music")
+roll=.99
+cycle.enter("rest")
+assert(cycle.current("rest").base.state=="other")
+roll=0
+cycle=make()
+drink="hot"
+cycle.move("rest","left",2)
+cycle.enter("rest")
+local function tick(name,now,dt)
+    return cycle.step(dt or 1,name,now,"left",true)
+end
+local kind,row=tick("sip",3)
+assert(kind=="motion" and row.value=="maker" and cycle.holding())
+assert(tick("elsewhere",4)=="wait")
+kind,row=tick("start",5)
+assert(kind=="motion" and row.value=="sip" and cycle.holding())
+drink,hot=nil,true
+assert(tick("pour",6)=="wait")
+assert(tick("end",7)=="wait")
+assert(tick("sip",8)=="wait" and not cycle.holding())
+roll=.6
+tick("sip",9)
+kind,row=tick("sip",10)
+assert(kind=="motion" and row.value=="hot")
+kind,row=tick("hot",11)
+assert(kind=="motion" and row.value=="sip")
+tick("sip",12)
+assert(not cycle.holding())
+-- A touch while falling asleep cannot wake the actor, and the jump waits for its voice.
+plan.first={"read","nap"}
+roll=0
+cycle=make()
+cycle.move("rest","left",12)
+cycle.enter("rest")
+assert(cycle.protected())
+kind,row=tick("nap",13)
+assert(kind=="motion" and row.state=="asleep")
+assert(cycle.touch("falling")==nil)
+assert(cycle.touch("asleep").state=="jump" and cycle.holding())
+blocked=true
+assert(tick("jump",14)=="wait")
+blocked=false
+assert(tick("jump",15)=="wait")
+assert(tick("jump",15.4,.4)=="wait")
+kind,row=tick("jump",15.5,.1)
+assert(kind=="motion" and row.state=="done")
+assert(tick("short",15.6,.1)=="rotate")
+assert(cycle.current("rest").base.state~="nap")
+cycle=make()
+cycle.move("rest","left",12)
+cycle.enter("rest")
+tick("nap",13)
+assert(tick("asleep",14)=="rotate")

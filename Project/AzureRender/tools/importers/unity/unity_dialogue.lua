@@ -216,7 +216,8 @@ local function speak()
         if row.text and (row.op=="Text" or row.op=="VoiceText" or row.op=="PomodoroVoiceText") then
             spoken.index,spoken.elapsed=n,0
             local timing=Account.actor.timing
-            if timing and timing.applies(row) and not (Account.actor.away and Account.actor.away()) then
+            if timing and timing.applies(row) and not (Account.actor.away and Account.actor.away())
+                    and not (Account.actor.protected and Account.actor.protected()) then
                 if timing.after(row) then
                     spoken.after=row
                     deliver(row)

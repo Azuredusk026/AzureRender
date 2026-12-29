@@ -69,3 +69,9 @@ class Evidence(unittest.TestCase):
         compiled = data.runtime("actor", published=False)
         data.asset.return_value.read_text.return_value = compiled.removeprefix("do\n").removesuffix("\nend\n")
         self.assertIn("function Departures.open", data.runtime("actor"))
+        data.view["actor"]["cycle"] = {"rows": {"a": {}}}
+        with self.assertRaisesRegex(ValueError, "Outdated"):
+            data.runtime("actor")
+        activity = data.runtime("actor", published=False)
+        self.assertTrue(activity.startswith(compiled.removesuffix("\nend\n")))
+        self.assertIn("function Activities.open", activity)

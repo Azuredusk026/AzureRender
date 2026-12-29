@@ -202,6 +202,9 @@ function update(dt)
             Account.actor=Actor.open(view.actor,function(id) return self:find(id) end,Account.gear,Account.audio)
         end
         if view.novel then Dialogue.init(showMenu) end
+        if view.actor and view.actor.cycle then
+            Account.actor.activities(view.novel and Dialogue.voicing)
+        end
         if view.actor and view.actor.departures then
             Account.actor.departures(datasets.master.departures,view.equipment.props,Account.profile,
                 function() return timerInteraction(),not open and not arrival end,
@@ -260,12 +263,14 @@ function update(dt)
     if view.actor then
         local away=Account.actor.away and Account.actor.away()
         local tap=not open and not away and clicked(view.actor.trigger)
+        if tap and Account.actor.touch and Account.actor.touch() then tap=false end
         if tap and view.novel then
             local reaction=timerInteraction()
             if Dialogue.interact(reaction) then return end
             if Dialogue.disconnected() then tap=false end
         end
-        local invite=view.novel and not tap and not away and Dialogue.invitation(timerInteraction())
+        local safe=not (Account.actor.protected and Account.actor.protected())
+        local invite=view.novel and not tap and not away and safe and Dialogue.invitation(timerInteraction())
         if Account.actor.step(dt,timerPhase(),tap,invite) then
             if curtain then curtain.leave() else self:request_player_exit() end
             return

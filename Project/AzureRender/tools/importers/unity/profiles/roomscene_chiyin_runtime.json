@@ -207,6 +207,7 @@
         "current": "CurrentTimeSelfTalkSelector", "worked": "WorkedTimeSelfTalkSelector", "exit": "GameEndTalkSelector"
       },
       "input": "MotionType", "face": "Facial", "talk": "Enable_Talk", "look": "LookScale",
+      "cycle": "_nextActionSelector",
       "work": {"base": "WorkBase003", "controller": "_stateWorkReport", "move": "Wild002_FromPcToReport",
         "weighted": true},
       "rest": {"base": "BreakBase002", "controller": "_stateBreakReadBook", "move": "Wild002_FromReportToPc",
