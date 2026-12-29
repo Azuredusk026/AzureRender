@@ -41,3 +41,17 @@
 `ScreenComposition` 按声明顺序处理显示底图、读取前一层副本的滤镜、叠加层和 HUD。图像复制、目标重用和读回均在渲染图声明资源用途。编辑视口可以独立指定显示尺寸和外层界面输出尺寸。
 
 定格捕获保存未绘制 HUD 的合成结果。回放只读取已提交的定格图像。外层界面在实时、捕获和回放三种状态下都能绘制。
+
+## 特性生命周期
+
+`ViewRenderer::openScreen` 为一个输出版本建立 `ScreenFeatures`。每个视图独立注册 `IExecutableRenderFeature` 工厂，按 `RendererProfile.features` 选择实例。相同事件按注册顺序声明。
+
+| 事件 | 特性 |
+| --- | --- |
+| `BeforePostProcess` | `layered-2d`、`lens` |
+| `PostProcess` | `bloom`、`display` |
+| `AfterPostProcess` | `screen-chromatic`、`screen-move`、`screen-glitch`、`screen-blackout`、`screen-noise`、`screen-signal`、`frame-hold` |
+
+帧槽退休后，宿主传入 `ScreenFrameInput` 并调用 `prepareFrame`。此时可以装载贴图、分配资源、替换特效实例和更新描述符。`renderFrame` 通过黑板提供本视图的相机、光源、阴影、图资源与显示遮罩，按实际启用的特性组装渲染图。
+
+帧输入存活至队列接受提交或录制失败。成功时调用 `submitted` 发布定格历史，失败时调用 `abandoned` 放弃候选。所有使用该输出版本的提交完成后才能调用 `closeScreen`。

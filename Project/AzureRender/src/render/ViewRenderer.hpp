@@ -7,6 +7,11 @@
 
 namespace azurerender {
 
+struct ScreenFrameInput;
+struct ScreenConfiguration;
+struct ScreenStatus;
+class ScreenFeatures;
+
 struct ViewFrameInput {
     const SceneFrameData& frame;
     RenderContext& context;
@@ -16,6 +21,7 @@ struct ViewFrameInput {
     TemporalReconstruction* temporal = nullptr;
     std::optional<std::size_t> cameraSlot;
     std::optional<std::uint64_t> shadowHistory;
+    const ScreenFrameInput* screen = nullptr;
     std::string label() const { return cameraSlot ? "view-" + std::to_string(*cameraSlot) : "main"; }
 };
 
@@ -24,6 +30,7 @@ struct RenderedView {
     RenderGraph::ResourceId displayMask = UINT32_MAX;
     unsigned displayHistory = 0;
     bool temporal = false;
+    std::size_t scenePassCount = 0;
 };
 
 // View-specific state is never shared between simultaneously scheduled cameras.
@@ -31,11 +38,21 @@ struct RenderedView {
 class ViewRenderer final {
 public:
     explicit ViewRenderer(RendererProfile profile = RendererProfile::named("standard-3d"));
+    ~ViewRenderer();
+    ViewRenderer(ViewRenderer&&) noexcept;
+    ViewRenderer& operator=(ViewRenderer&&) noexcept;
     const RendererProfile& profile() const noexcept { return profile_; }
     void configure(RendererProfile profile);
+    void openScreen(const RenderContext&, const RenderTargetPool&, const ScreenConfiguration&);
+    void closeScreen() noexcept;
+    const ScreenStatus& screenStatus() const noexcept;
+    void prepareFrame(const ViewFrameInput&);
+    void submitted(std::uint64_t) noexcept;
+    void abandoned() noexcept;
     RenderedView renderFrame(const ViewFrameInput&, RenderGraph&);
 
 private:
     RendererProfile profile_;
+    std::unique_ptr<ScreenFeatures> screen_;
 };
 } // namespace azurerender

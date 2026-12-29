@@ -1,5 +1,6 @@
 #include "render/ViewRenderer.hpp"
 #include "render/DepthBarrierAspects.hpp"
+#include "render/features/screen_effects/ScreenFeatures.hpp"
 
 namespace azurerender {
 namespace {
@@ -25,6 +26,36 @@ SceneGraphResources importTargets(RenderGraph& graph, const ViewFrameInput& inpu
 } // namespace
 
 ViewRenderer::ViewRenderer(RendererProfile profile) { configure(std::move(profile)); }
+
+ViewRenderer::~ViewRenderer() = default;
+ViewRenderer::ViewRenderer(ViewRenderer&&) noexcept = default;
+ViewRenderer& ViewRenderer::operator=(ViewRenderer&&) noexcept = default;
+
+void ViewRenderer::openScreen(const RenderContext& context, const RenderTargetPool& targets,
+                              const ScreenConfiguration& config) {
+    screen_ = std::make_unique<ScreenFeatures>(context, targets, config, profile_);
+}
+
+void ViewRenderer::closeScreen() noexcept { screen_.reset(); }
+
+const ScreenStatus& ViewRenderer::screenStatus() const noexcept {
+    static const ScreenStatus empty{};
+    return screen_ ? screen_->status() : empty;
+}
+
+void ViewRenderer::prepareFrame(const ViewFrameInput& input) {
+    if (!input.screen) return;
+    if (!screen_) throw std::logic_error("No screen generation attached to this view");
+    screen_->prepare(profile_, input);
+}
+
+void ViewRenderer::submitted(std::uint64_t serial) noexcept {
+    if (screen_) screen_->submitted(serial);
+}
+
+void ViewRenderer::abandoned() noexcept {
+    if (screen_) screen_->abandoned();
+}
 
 void ViewRenderer::configure(RendererProfile profile) {
     profile.validate();
@@ -78,6 +109,8 @@ RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph&
             result.displayHistory = 1U + temporal->preparedDisplayMaskIndex();
         }
     }
+    if (input.screen && !screen_) throw std::logic_error("Screen target closed before declaration");
+    result.scenePassCount = input.screen ? screen_->declare(graph, input, result) : graph.passes().size();
     return result;
 }
 } // namespace azurerender

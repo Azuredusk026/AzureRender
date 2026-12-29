@@ -1,6 +1,8 @@
 #include "render/features/screen_effects/DisplayBindings.hpp"
 #include "render/features/screen_effects/ScreenComposition.hpp"
 #include "render/RenderSettings.hpp"
+#include "render/ViewRenderer.hpp"
+#include "render/features/screen_effects/ScreenFeatures.hpp"
 #include "render/RenderTargetPool.hpp"
 #include "rhi/NullRhi.hpp"
 
@@ -89,13 +91,91 @@ void checkComposition(rhi::NullRhi& backend) {
     run();
     require(draws == "HI", "Replay consumes the held scene without reapplying effects");
 }
+
+void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
+    RenderTargetPool targets(backend, backend.allocator(),
+        {{48, 32}, VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_D32_SFLOAT, VK_FORMAT_R8G8B8A8_UNORM}, 2);
+    const auto layout = DisplayBindings::createLayout(backend);
+    const auto sampler = backend.createSampler({});
+    rhi::RenderPassDesc desc;
+    desc.attachments.push_back({VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED,
+                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true, true});
+    const auto pass = backend.createRenderPass(desc);
+    RenderSettings settings;
+    RenderContext context;
+    context.rhi = &backend;
+    context.allocator = &backend.allocator();
+    context.renderExtent = {48, 32};
+    context.shaderDirectory = shaders;
+    context.shadowImage = targets.at(1).depth.image;
+    context.shadowImageView = targets.at(1).depthView;
+    context.shadowSampler = sampler;
+    context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
+    context.sceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+    ScreenConfiguration config;
+    config.passes = {layout, pass, pass, true, false};
+    config.sampler = sampler;
+    config.format = VK_FORMAT_R8G8B8A8_UNORM;
+    config.extent = context.renderExtent;
+    ViewRenderer renderer({"limited", {"display", "frame-hold"}});
+    renderer.openScreen(context, targets, config);
+    SceneFrameData frame;
+    frame.renderSettings = &settings;
+    ScreenFrameInput screen;
+    screen.output.image = targets.at(1).color.image;
+    screen.output.extent = screen.output.display.extent = context.renderExtent;
+    screen.output.display.renderPass = pass;
+    screen.output.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    screen.effects.frameHold = true;
+    screen.effects.chromatic = ScreenEffectInputs::Chromatic{"absent.png", "absent.png", 1.F};
+    screen.hold = {55, 48, 32, 9};
+    const ViewFrameInput input{frame, context, targets, nullptr, nullptr, nullptr, {}, {}, &screen};
+    const auto record = [&](bool submit, bool capture) {
+        RenderGraph graph;
+        renderer.prepareFrame(input);
+        const auto calls = backend.calls.size();
+        renderer.renderFrame(input, graph);
+        const auto& passes = graph.passes();
+        require(capture == std::any_of(passes.begin(), passes.end(), [](const auto& p) {
+            return p.name == "hold-scene-color"; }), "Unexpected hold history after submission or cancellation");
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        rhi::NullCommandRecorder commands;
+        graph.execute(&commands);
+        for (auto i = calls; i < backend.calls.size(); ++i)
+            require(backend.calls[i].name.find("create") == std::string::npos, "Created a resource during recording");
+        if (submit) renderer.submitted(++screen.submitted);
+        else renderer.abandoned();
+    };
+    record(false, true);
+    record(true, true);
+    record(true, false);
+    ++screen.hold.revision;
+    record(false, true);
+    --screen.hold.revision;
+    record(true, false);
+    screen.effects.frameHold = false;
+    screen.completed = screen.submitted;
+    record(true, false);
+    renderer.configure(RendererProfile::named("standard-3d"));
+    bool failed = false;
+    try { renderer.prepareFrame(input); } catch (const std::exception&) { failed = true; }
+    require(failed, "Enabling chromatic must resolve the deliberately missing texture");
+    screen.effects.chromatic.reset();
+    record(true, false);
+    renderer.closeScreen();
+    backend.destroyRenderPass(pass);
+    backend.destroySampler(sampler);
+    backend.destroyDescriptorSetLayout(layout);
+}
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 2, "Expected a color grading asset");
+    require(argc == 3, "Expected a color grading asset and shaders");
     rhi::NullRhi backend;
     checkBindings(backend, argv[1]);
     checkComposition(backend);
+    checkLifecycle(backend, argv[2]);
     const auto stats = backend.allocator().statistics();
     require(!stats.liveImages && !stats.liveBuffers, "View targets leaked");
     return 0;
