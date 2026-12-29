@@ -11,22 +11,13 @@
 #include "plugins/narrative/authoring/StoryDiagnostics.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <algorithm>
-#include <cmath>
-#include <limits>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
 namespace azurerender::story {
 namespace {
 using Json = nlohmann::json;
-
-Json& choice(Json& node, const Json& parameters) {
-    const auto index = parameters.at("choice").get<std::size_t>();
-    if (!node.contains("choices") || !node.at("choices").is_array() || index >= node.at("choices").size())
-        throw std::invalid_argument("Unknown story choice");
-    return node.at("choices").at(index);
-}
-
 } // namespace
 
 Json& nodeById(Json& document, const std::string& id) {
@@ -269,130 +260,15 @@ void assignOnEntry(Json& document,const Json& parameters) {
 }
 
 void skinPatch(Json& document, const Json& parameters) {
-    const auto field = parameters.at("field").get<std::string>();
-    if (field == "theme") {
-        if (!parameters.at("value").is_string()) throw std::invalid_argument("Skin theme requires a string");
-        document["skin"][field] = parameters.at("value");
-    } else if (field == "layout") {
-        if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin layout requires an object");
-        document["skin"][field] = parameters.at("value");
-        return; // Layout edits preserve the save revision.
-    } else if (field == "colors") {
-        if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin colors require an object");
-        document["skin"][field] = parameters.at("value");
-    } else throw std::invalid_argument("Unknown skin field: " + field);
-    bumpRevision(document);
-}
-
-void patch(Json& document, const Json& parameters) {
-    const auto id = parameters.at("node").get<std::string>();
-    auto& nodes = document.at("nodes");
-    const auto found = std::find_if(nodes.begin(), nodes.end(),
-        [&](const auto& node) { return node.value("id", std::string{}) == id; });
-    if (found == nodes.end()) throw std::invalid_argument("Unknown story node: " + id);
-    auto& node = *found;
-    const auto field = parameters.at("field").get<std::string>();
-    const auto& value = parameters.at("value");
-    if (field == "duration") {
-        if (!value.is_number() || !std::isfinite(value.get<double>()) || value < 0 || value > 86400)
-            throw std::invalid_argument("Expected a nonnegative duration");
-        node["duration"] = value;
-        return;
-    }
-    if (field == "ending") {
-        if (!value.is_boolean()) throw std::invalid_argument("Expected an ending flag");
-        if (value.get<bool>()) node["ending"] = true;
-        else node.erase("ending");
-        return;
-    }
-    if (field == "text" || field == "speaker" || field == "speakerActor" || field == "preset" || field == "theme" || field == "next") {
-        if (!value.is_string()) throw std::invalid_argument("Story text fields require a string");
-        if (field == "next") node.erase("input");
-        if (field == "next" && value == "") node.erase("next");
-        else if (field == "speaker") { node["speaker"] = value; node.erase("speakerActor"); }
-        else if (field == "speakerActor") { node["speakerActor"] = value; node.erase("speaker"); }
-        else node[field] = value;
-        return;
-    }
-    if (field == "expression") {
-        if (!value.is_string() || !node.contains("actors") || !node.at("actors").is_array() || node.at("actors").empty())
-            throw std::invalid_argument("Expression editing requires an actor placement");
-        auto& actors = node.at("actors");
-        const auto actor = parameters.value("actor", actors.front().value("actor", std::string{}));
-        const auto placed = std::find_if(actors.begin(), actors.end(),
-            [&](const auto& item) { return item.value("actor", std::string{}) == actor; });
-        if (placed == actors.end()) throw std::invalid_argument("Unknown actor placement");
-        (*placed)["expression"] = value;
-        return;
-    }
-    if (field == "transition") {
-        if (!value.is_number() || !std::isfinite(value.get<double>()) || value.get<double>() < 0 || value.get<double>() > 86400)
-            throw std::invalid_argument("Transition must be between 0 and 86400 seconds");
-        node[field] = value;
-        return;
-    }
-    if (field == "choiceText" || field == "choiceNext" || field == "choiceLink" || field == "choiceWhen" || field == "choiceSet") {
-        auto& selected = choice(node, parameters);
-        if (field == "choiceText") {
-            if (!value.is_string()) throw std::invalid_argument("Choice text requires a string");
-            selected["text"] = value;
-        } else if (field == "choiceNext" || field == "choiceLink") {
-            if (!value.is_string() || value.get<std::string>().empty()) throw std::invalid_argument("Choice target requires a string");
-            selected[field == "choiceNext" ? "next" : "link"] = value;
-            selected.erase("input");
-            selected.erase(field == "choiceNext" ? "link" : "next");
-        } else {
-            if (!value.is_object()) throw std::invalid_argument("Choice conditions require an object");
-            selected[field == "choiceWhen" ? "when" : "set"] = value;
-        }
-        return;
-    }
-    if (field == "choiceAdd") {
-        const auto index=node.contains("choices") ? node.at("choices").size() : 0;
-        editChoice(document,node,{{"action","add"},{"index",index},{"value",value}});
-        return;
-    }
-    if (field == "choiceRemove") {
-        editChoice(document,node,{{"action","remove"},{"index",parameters.at("choice")},
-                                  {"expected",choice(node,parameters)}});
-        return;
-    }
-    if (field == "pose") {
-        const auto actor = parameters.at("actor").get<std::string>();
-        if (!node.contains("actors") || !node.at("actors").is_array()) throw std::invalid_argument("Node has no actor placements");
-        const auto placed = std::find_if(node["actors"].begin(), node["actors"].end(), [&](const auto& item) { return item.value("actor", "") == actor; });
-        if (placed == node["actors"].end()) throw std::invalid_argument("Unknown actor placement");
-        if (value.contains("offset")) (*placed)["offset"] = value.at("offset");
-        if (value.contains("scale")) (*placed)["scale"] = value.at("scale");
-        if (value.contains("opacity")) (*placed)["opacity"] = value.at("opacity");
-        return;
-    }
-    if (field == "audioCue") {
-        if (!value.is_object() || !value.value("entity", Json()).is_string() || value.value("entity", "").empty())
-            throw std::invalid_argument("Audio cue requires an entity");
-        const auto volume = value.value("volume", 1.0);
-        const auto fade = value.value("fadeSeconds", 0.0);
-        if (!std::isfinite(volume) || volume < 0 || volume > 1 || !std::isfinite(fade) || fade < 0 || fade > 10)
-            throw std::invalid_argument("Audio cue values are outside their ranges");
-        if (!node.contains("audio")) node["audio"] = Json::array();
-        auto& cues = node["audio"];
-        const auto found = std::find_if(cues.begin(), cues.end(), [&](const auto& item) { return item.value("entity", "") == value.at("entity"); });
-        Json cue = {{"entity", value.at("entity")}, {"volume", volume}, {"fadeSeconds", fade}};
-        if (found == cues.end()) cues.insert(cues.begin(), std::move(cue));
-        else {
-            if (found->contains("start")) cue["start"] = found->at("start");
-            *found = std::move(cue);
-        }
-        return;
-    }
-    if (field == "audioRemove") {
-        if (!node.contains("audio") || !node["audio"].is_array()) return;
-        const auto entity = value.get<std::string>();
-        auto& cues = node["audio"];
-        cues.erase(std::remove_if(cues.begin(), cues.end(), [&](const auto& item) { return item.value("entity", "") == entity; }), cues.end());
-        return;
-    }
-    throw std::invalid_argument("Unknown Story writing field: " + field);
+    static const std::map<std::string,Json::value_t> types{
+        {"theme",Json::value_t::string},{"layout",Json::value_t::object},{"colors",Json::value_t::object}
+    };
+    const auto& field=parameters.at("field").get_ref<const std::string&>();
+    const auto& value=parameters.at("value");
+    const auto it=types.find(field);
+    if (it==types.end() || it->second!=value.type()) throw std::invalid_argument("Invalid skin field: "+field);
+    document["skin"][field]=value;
+    if (field!="layout") bumpRevision(document);
 }
 
 } // namespace
@@ -416,7 +292,7 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
         return [edit](EditorSession&,Json& doc,const Json& args){ edit(doc,args); };
     };
     static const std::map<std::string,Mutation> edits{
-        {"patch",simple(patch)}, {"insert",simple(insertNode)}, {"delete",deleteNode},
+        {"patch",simple(patchLine)}, {"insert",simple(insertNode)}, {"delete",deleteNode},
         {"reorder",simple(reorderNode)}, {"style",simple(StoryLayout::style)}, {"layout",simple(StoryLayout::edit)},
         {"hotspot",simple(editHotspot)}, {"cast-add",simple(castAdd)}, {"cast-patch",simple(castPatch)},
         {"cast-delete",simple(castDelete)}, {"assign",simple(assignOnEntry)}, {"skin-patch",simple(skinPatch)},
@@ -449,7 +325,7 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
         {"pose",[](EditorSession&,Json& doc,const Json& args) {
             auto request=args;
             request["field"]="pose";
-            patch(doc,request);
+            patchLine(doc,request);
         }}
     };
     return authoredEdit(session,operation,edits.at(operation));

@@ -570,6 +570,18 @@ int main(int argc, char** argv) try {
                 readStory(storyPath)["hotspots"] == original["hotspots"], "Removing wrong hotspot");
         require(bool(session.edit("history.undo")) && bool(session.edit("history.undo")) && readStory(storyPath) == original,
                 "Undo after deletion lost previous revision");
+        {
+            const auto* entry=session.edits().registry().find("story.node.patch");
+            require(entry!=nullptr,"Missing dialogue mutation");
+            const auto& names=entry->descriptor.parameters.at("properties").at("field").at("enum");
+            require(std::count(names.begin(),names.end(),"text")==1 &&
+                    std::count(names.begin(),names.end(),"choiceNext")==1 &&
+                    std::count(names.begin(),names.end(),"pose")==1,"Incomplete dialogue field schema");
+            const auto before=raw(storyPath);
+            require(!session.edit("story.node.patch",{{"node","signal"},{"field","command"},{"value","other"}}) &&
+                    !session.edit("story.node.patch",{{"node","signal"},{"field","duration"},{"value","fast"}}) &&
+                    raw(storyPath)==before,"Invalid line field changed the source");
+        }
         const auto changed = session.edit("story.node.patch", {
             {"node", "signal"}, {"field", "text"}, {"value", "Here it is, editor."}});
         require(static_cast<bool>(changed), "Story text patch was rejected");

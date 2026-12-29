@@ -136,7 +136,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             false,false,true},
         story::authoringHandler(session,"assign"),checkpoint,{false,false,"",false,story::historyScope});
     registry.addSession({"story.node.patch", 1, object({
-            {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
+            {"node", text(256)}, {"field", story::lineFieldSchema()}, {"value", Json::object()},
             {"choice", choiceIndex},
             {"actor", text(64)}}, {"node", "field", "value"}), false, false, true},
         story::authoringHandler(session,"patch"), checkpoint, nodeHistory);

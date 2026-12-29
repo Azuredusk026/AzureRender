@@ -11,6 +11,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/authoring/StoryLayoutPreview.cpp
     src/plugins/narrative/authoring/TimelineAudition.cpp
     src/plugins/narrative/authoring/StoryAuthoring.cpp
+    src/plugins/narrative/authoring/StoryLineEdits.cpp
     src/plugins/narrative/authoring/StoryChoices.cpp
     src/plugins/narrative/authoring/StoryCast.cpp
     src/plugins/narrative/authoring/StorySourceFiles.cpp
