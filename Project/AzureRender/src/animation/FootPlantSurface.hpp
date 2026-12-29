@@ -23,10 +23,10 @@ inline std::optional<FootPlantTarget> movingSupport(FootPlantState& state, const
 
 // Test the final markers against the probed tangent plane. An active IK
 // lock alone does not guarantee that the foot could reach the ground.
-inline bool soleTouches(const Vector3& probe, float lift, const Vector3& normal,
+inline bool soleTouches(const Vector3& surface, float clearance, const Vector3& normal,
                         const Vector3& heel, const Vector3& forefoot) {
     const auto gap = [&](const Vector3& point) {
-        return std::abs(internal::dot(internal::subtract(point, probe), normal) - lift * normal[1]);
+        return std::abs(internal::dot(internal::subtract(point, surface), normal) - clearance * normal[1]);
     };
     return std::min(gap(heel), gap(forefoot)) < .035F;
 }

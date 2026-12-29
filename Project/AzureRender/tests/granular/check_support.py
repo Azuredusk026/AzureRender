@@ -40,6 +40,7 @@ def measure(path, bed):
     points = []
     booms = []
     supported = []
+    unloaded = []
     entry_travel = []
     resting = []
     contacts = []
@@ -69,6 +70,8 @@ def measure(path, bed):
             continue
         points.append([[foot[k] for k in ("heel", "sole")] for foot in feet["feet"]])
         supported.append(all(foot["down"] for foot in feet["feet"]))
+        unloaded.extend(not foot["down"] and min(foot["confidence"], foot["weight"]) >= .99
+                        for foot in feet["feet"])
     require(len(points) >= 60, "稳定滑行帧不足")
     require(len(resting) >= 12 and contacts, "缺少停止后的双足姿态或有效落脚")
     # Sample the actual collision triangles for all phases in one pass.
@@ -77,7 +80,11 @@ def measure(path, bed):
     signed, idle, loaded = np.split(markers[..., 1] - heights(bed, markers),
                                     [2 * len(points), 2 * (len(points) + len(resting))])
     gaps = np.abs(signed)
+    # A single missing event restarts the runner's pressure history. Check
+    # only fully weighted soles with both ends within 2 mm of the mesh.
+    missed = int(np.count_nonzero(np.asarray(unloaded) & (gaps.max(axis=1) < .002)))
     return dict(steadyFrames=len(points), plantedFrames=sum(supported), minBoomM=min(booms),
+                missedLoadedSoles=missed,
                 maxEntryFootStepM=max(entry_travel),
                 restingFrames=len(resting), restingP95M=float(np.percentile(np.abs(idle), 95)),
                 restingWorstM=float(np.abs(idle).max()),
@@ -90,6 +97,7 @@ def validate(result):
     require(result["minBoomM"] >= 5, "下坡镜头过近")
     require(result["maxEntryFootStepM"] < .32, "切入滑行时单帧前掌移动过大")
     require(result["plantedFrames"] >= .98 * result["steadyFrames"], "持续滑行时双足离地")
+    require(result["missedLoadedSoles"] == 0, "整只鞋底贴地且负荷稳定时丢失接触")
     require(result["absP95M"] < .04 and result["absP99M"] < .06, "滑行时鞋底与坡面距离过大")
     require(result["maxContactGapM"] < .05, "标为踩地时脚跟和前掌均远离支撑面")
     require(result["restingP95M"] < .03 and result["restingWorstM"] < .055, "停步后仍有悬空或穿地")

@@ -20,7 +20,7 @@ std::optional<FootPlantFrame::Contact> FootPlantFrame::query(
             const float lift=hit->position[1]-point[1]+feet.soleClearance;
             if (joint==leg.joints[2] && &marker==markers.data()) primary=lift;
             if (!best || lift>best->lift)
-                best=Contact{lift,hit->position[1],hit->normal,{}};
+                best=Contact{lift,hit->position,hit->normal,{}};
         }
     };
     sample(leg.joints[2],leg.markers);

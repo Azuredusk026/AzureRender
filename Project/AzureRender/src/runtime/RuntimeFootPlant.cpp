@@ -200,7 +200,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
         if (supported || nearLanding || takingOff)
             in.contact=query(leg,ceiling,sliding || (supported && in.confidence>=settings.acquire) ? slope : minimumY);
         if (resting && in.contact && in.contact->primaryLift &&
-            std::abs(in.contact->height-capsuleBase)<=settings.maximumCorrection &&
+            std::abs(in.contact->height()-capsuleBase)<=settings.maximumCorrection &&
             std::abs(in.contact->lift)<=settings.maximumCorrection)
             in.restingAnchor=addVectors(in.ankle,{0,in.contact->lift,0});
         if (supported && leg.state.planted) leg.state.anchor=addVectors(leg.state.anchor,scaleVector(platform,static_cast<float>(delta)));
@@ -220,7 +220,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
     for (unsigned i=0; i<2; ++i) {
         auto& leg=feet.legs[i];
         const auto& in=inputs[i];
-        auto target=in.contact && supported && std::abs(in.contact->height-capsuleBase)<.09F &&
+        auto target=in.contact && supported && std::abs(in.contact->height()-capsuleBase)<.09F &&
             in.contact->primaryLift && footSupportTarget(in.ankle,*in.contact->primaryLift) ?
             footSupportTarget(in.ankle,in.contact->lift) : std::nullopt;
         if (in.restingAnchor) target=in.restingAnchor;
@@ -290,8 +290,8 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                         // rise. Compute height relative to the unshifted foot.
                         offset[1]=capsuleBase+actor->stepHeight*.5F-in.sole[1];
                         const auto edge=query(leg,ceiling,minimumY,offset);
-                        if (edge && edge->height>capsuleBase+feet.soleClearance+.001F &&
-                            edge->height<=ceiling+.001F)
+                        if (edge && edge->height()>capsuleBase+feet.soleClearance+.001F &&
+                            edge->height()<=ceiling+.001F)
                             upcomingLift=std::max(upcomingLift,edge->lift+offset[1]+.001F);
                     }
                 }
@@ -363,7 +363,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                     const auto advance=scaleVector(relative,std::min(feet.bendLimits->anticipationSeconds,
                         feet.probeDistance/std::max(.001F,vectorLength(relative))));
                     const auto approaching=query(leg,ceiling,slope,advance);
-                    if (approaching && std::abs(approaching->height-capsuleBase)<.09F) {
+                    if (approaching && std::abs(approaching->height()-capsuleBase)<.09F) {
                         const auto allowed=bend->previewLift(point,normalize(up))/vectorLength(up);
                         lift=std::max(lift,std::min({approaching->lift,allowed,feet.swingLift}));
                     }
@@ -392,9 +392,12 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             auto& sole = contacts->soles[i];
             sole.heel = transformPosition(ankle, leg.markers[1]);
             sole.forefoot = transformPosition(ankle, leg.markers[0]);
-            sole.down = supported && in.confidence >= settings.acquire &&
-                        (!sliding || leg.state.weight >= settings.acquire) && in.contact && in.contact->primaryLift &&
-                        foot_plant::soleTouches(in.sole,*in.contact->primaryLift,in.contact->normal,sole.heel,sole.forefoot);
+            // A moving support can ride on the heel while the forefoot probe
+            // crosses an edge. Use the point and normal of the same hit.
+            sole.down = supported && in.confidence >= settings.acquire && in.contact &&
+                        (sliding ? leg.state.weight >= settings.acquire : in.contact->primaryLift.has_value()) &&
+                        foot_plant::soleTouches(in.contact->position,feet.soleClearance,in.contact->normal,
+                                                sole.heel,sole.forefoot);
         }
         if (observe) feet.observation["feet"].push_back({{"confidence",in.confidence},{"planted",leg.state.planted},
             {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},

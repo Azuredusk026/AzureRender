@@ -45,9 +45,10 @@ void support() {
         check(low && low->weight < .17F, "Contact phase limit ignored");
         check(!movingSupport(leg, {}, 1.F, 1. / hz, .1F) && leg.weight == 0, "Missed probe retains weight");
     }
-    const Vector3 probe{0, .12F, 0}, n{0, .8F, .6F};
-    check(soleTouches(probe, -.12F, n, {0, .15F, -.2F}, {0, .08F, 0}), "Heel on slope was missed");
-    check(!soleTouches(probe, -.12F, n, {0, .23F, -.2F}, {0, .09F, 0}), "Airborne sole stamped");
+    const Vector3 hit{0, .15F, -.2F}, n{0, .8F, .6F};
+    check(soleTouches(hit, .01F, n, {0, .16F, -.2F}, {0, .08F, 0}), "Heel on slope was missed");
+    check(soleTouches(hit, .01F, n, {0, .23F, -.2F}, {0, .01F, 0}), "Load moved to forefoot");
+    check(!soleTouches(hit, .01F, n, {0, .23F, -.2F}, {0, .09F, 0}), "Airborne sole stamped");
 }
 
 void traversal() {

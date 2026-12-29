@@ -60,7 +60,12 @@ struct FootPlantFrame {
     AssetPose& pose;
     double delta;
 
-    struct Contact { float lift, height; Vector3 normal; std::optional<float> primaryLift; };
+    struct Contact {
+        float lift;
+        Vector3 position, normal;
+        std::optional<float> primaryLift;
+        float height() const { return position[1]; }
+    };
     struct LegInput {
         Vector3 ankle, sole;
         std::optional<Contact> contact;
