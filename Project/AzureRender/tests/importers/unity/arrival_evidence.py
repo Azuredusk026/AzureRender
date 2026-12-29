@@ -387,6 +387,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
     if activity:
         from speech_evidence import activity_replay
         report["activity"] = activity_replay(data, level, tables, library, code + before + script, activity)
+        if tables["canvas"]["actor"].get("cycle"):
+            from speech_evidence import activity_cycle
+            report["cycle"] = activity_cycle(data, level, tables, library, code + before + script, activity)
         if tables["canvas"]["actor"].get("departures"):
             from speech_evidence import departures
             report["departures"] = departures(data, level, tables, library, code + before + script, activity)

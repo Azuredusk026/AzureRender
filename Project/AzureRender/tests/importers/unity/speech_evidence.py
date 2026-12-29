@@ -182,3 +182,25 @@ def departures(data, level, tables, library, setup, executable):
             or result["voices"] < result["trips"] + count or not result["sounds"] or not result["events"]):
         raise ValueError("Incomplete departure routes")
     return result
+
+
+def activity_cycle(data, level, tables, library, setup, executable):
+    """Measure each scheduled role, actual desk path and intermediate skin on the mounted graph."""
+    canvas = tables["canvas"]
+    actor = canvas["actor"]
+    node, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(node["components"]["azure.animator"]["data"]["asset"])
+    code = setup + (HERE/"replay_activity_cycle.lua").read_text("utf8")
+    result = native_replay(executable, library, graph, code)
+    plan = actor["cycle"]
+    choices = [q for item in plan["rows"].values() for q in item.get("weights", {}).get("choices", ())
+               if q["add"] > 0]
+    slots = [g for g in canvas["equipment"]["groups"] if g.get("sites")]
+    expected = dict(activities=len(plan["work"])+len(plan["rest"]), gestures=len(choices),
+                    flips=sum("repeatGesture" in q for q in choices), desks=sum(map(len, plan["paths"].values())),
+                    surfaces=sum(len(group["keys"]) for group in slots), wakes=2, drinks=3, maker=1,
+                    interludes=len(plan["wild"]))
+    if (not slots or any(result[k] != v for k, v in expected.items()) or
+            not result["events"] or not result["wakeVoices"] or result["voices"] < result["wakeVoices"]):
+        raise ValueError("Incomplete activity cycle or prop transfer")
+    return result
