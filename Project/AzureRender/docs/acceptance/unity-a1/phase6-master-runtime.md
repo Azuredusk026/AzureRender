@@ -1201,3 +1201,39 @@ python -B tests/importers/unity/entry_ui_evidence.py "$run/project" "$run/tmp/co
 - 播放器 SHA-256 为 `8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a`。
 - `core-binary-8aab66c0.json` 和同名日志保存结果。`A1-ROOMSCENE-PACKAGE.json` 保留两次项目检查，登记 345 项摘要。
 - 调度 15482 至 15721 的 56 个 A1 任务均串行执行。唯一的 GPU 任务为 15482。项目检查仅加载和校验资源。
+
+## pack10 光照合流与固定包复核
+
+固定目录为 `build/runs/20261227-225503-a1-uv-hull-project-6ef6bb`。
+本节的证据文件位于该目录的 `tmp/runtime-contract-evidence/day4`。
+`Start-Room.cmd` 默认打开五阶段入口，`Start-Room.cmd --direct` 打开常驻房间。两者使用同一工程设置层。
+
+### 发布输入与内容核对
+
+提交 `80e0a5af8` 使用[原生光照参数](../../../tools/native_render/roomscene-lighting.json)
+合入四组光照、四种时段的天空参数和八条皮肤、发丝、衣料材质规则。
+参数来源为 `20261229-044012-a2-native-light-b15200/published-final`。
+保留 pack9 的装饰、剧情、离席、活动、计时预设和启动流程。
+工程设置沿用该批次 `line-i` 的五项取值，随同[运行时配置](../../../tools/importers/unity/profiles/roomscene_chiyin_runtime.json)
+发布至 `project/config/engine-settings.json`。阴影质量为 1，过滤为 4，辉光为四级，
+抗锯齿为 2，并启用超采样线条过滤。
+
+- `final-merge.json` 保存光照合入前后的配置摘要。含工程设置的最终摘要见 `final-delta.json`。
+  `lighting-hud.azurelevel` 与 `flow-3.azurelevel` 的四组光照及 29 个天空条目逐项匹配独立光照样本。
+- 调度 15837 合并准备和组装时超出时限，15839 从已校验的输入继续组装。
+  加入工程设置后，15842 重新准备输入，15843 完成发布并返回 0，调度器在收尾时记录超时。
+  15845 独立复核全部 6,141 项输出，共 871,581,976 字节。与 pack9 相比，18 个文件更新，新增工程设置文件。
+  玩法脚本、主表、交互控件和界面布局摘要保持一致。
+- `project/unity-import.json` 的 SHA-256 为
+  `700eb9fa08390d95da7a093f22961be99b0ecd0841f0a4e97ad73bbec2c6874c`。
+  `tmp/final-pack9-record.json` 与 `tmp/final-pack9-mutable.zip` 保留上次包记录和可变输出。
+- [发布测试](../../../tests/importers/unity/test_unity_profile_publication.py)覆盖光照重复应用、导出与刷新、无效值及本地编辑保护。
+  15851 因时限中断，保留 105 项完整通过记录。15854、15856 仅执行剩余的 231 项和 158 项。
+  `final-regression.json` 按唯一用例名称核对 494 项 Python 测试和 40 项 Release Lua 检查，全部通过。
+
+### 实拍的检查条件
+
+调度 15847 在 `--check-project` 模型检查阶段达到时限。15849 的常驻房间索引用时 43.19 秒，
+关卡准备用时 57.96 秒，加载场景资源时超时。两次均未取得可验收帧。
+中断时的隔离进度档与输入逐字节一致，已归档。调度 15482 保留为历史入口记录。
+当前包的实拍须同时核对导入清单、Release 播放器、着色器、原生设置来源、交互步骤、实拍像素与原版客户区。
