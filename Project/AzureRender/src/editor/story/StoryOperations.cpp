@@ -3,7 +3,9 @@
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include "editor/story/StoryAuthoring.hpp"
+#include "editor/story/StoryCast.hpp"
 #include "editor/story/StoryDiagnostics.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include "editor/story/StorySourceSession.hpp"
 #include "editor/story/StoryStrings.hpp"
 
@@ -31,6 +33,14 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         [&session](EditorContext& context,const Json& args) {
             return story::variableReferences(context,session.storySource().document(),
                                              args.value("id",""),args.value("offset",std::size_t{0}));
+        });
+
+    registry.add({"story.cast.plan", 1, object({{"source", text(64)}}, {"source"}), false, false, false},
+        [&session](EditorContext&, const Json& args) {
+            const auto& document = session.storySource().document();
+            const auto& scene = session.workbenchPresets().sequence().scene();
+            if (!scene) throw std::invalid_argument("Open a layered scene to inspect cast layers.");
+            return story::castPlan(document, *scene, args.at("source").get<std::string>());
         });
 
     registry.add({"story.describe", 1, object(), false, false, false},
@@ -190,6 +200,15 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
                 return story::patchNode(session, request);
             }, checkpoint, {false, false, "", false, story::historyScope});
     };
+    registerCatalogMutation("story.cast.copy", {
+        {"source", text(64)}, {"id", text(64)}, {"name", text(256)}, {"expected", terms},
+        {"mapping", {{"type", "object"}, {"additionalProperties", text(64)}}}},
+        {"source", "id", "name", "expected", "mapping"});
+    registerCatalogMutation("story.cast.stage", {
+        {"node", text(256)}, {"action", text(12)}, {"id", text(64)}, {"from", text(64)},
+        {"expected", {{"type", "array"}, {"maxItems", 128}}}, {"expression", text(64)},
+        {"offset", {{"type", "array"}, {"minItems", 2}, {"maxItems", 2}, {"items", {{"type", "number"}}}}}},
+        {"node", "action", "id", "expected"});
     registerCatalogMutation("cast-add", {{"id", text(64)}, {"actor", Json::object()}}, {"id", "actor"});
     registerCatalogMutation("cast-patch", {{"id", text(64)}, {"field", text(32)}, {"value", Json::object()}}, {"id", "field", "value"});
     registerCatalogMutation("cast-delete", {{"id", text(64)}}, {"id"});

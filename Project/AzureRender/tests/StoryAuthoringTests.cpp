@@ -3,6 +3,7 @@
 #include "StoryGraphViewCases.hpp"
 #include "StoryChoiceCases.hpp"
 #include "StoryVariableCases.hpp"
+#include "StoryCastCases.hpp"
 #include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
@@ -472,6 +473,7 @@ int main(int argc, char** argv) try {
     layout_test::contract(project);
     diagnostics_test::graphPages();
     diagnostics_test::storyGraph(project);
+    cast_test::contracts(project);
     chapterFiles(project);
     reloadChecks(project);
     sharedStory(project);

@@ -5,6 +5,7 @@
 #include "editor/story/StoryTimeline.hpp"
 #include "editor/story/StoryLayout.hpp"
 #include "editor/story/StoryChoices.hpp"
+#include "editor/story/StoryCast.hpp"
 #include "editor/story/StoryDiagnostics.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <algorithm>
@@ -402,6 +403,17 @@ Json patchNode(EditorSession& session, const Json& parameters) {
     else if (operation == "reorder") reorderNode(candidate, parameters);
     else if (operation == "bind-draft") bindDraft(candidate, session.workbenchPresets(), session.context(), parameters);
     else if (operation == "cast-add") castAdd(candidate, parameters);
+    else if (operation == "story.cast.copy") {
+        const auto& scene = session.workbenchPresets().sequence().scene();
+        if (!scene) throw std::invalid_argument("Open a layered scene before copying a cast actor.");
+        auto actor = copyCast(candidate, *scene, parameters);
+        castAdd(candidate, {{"actor", std::move(actor)}, {"id", parameters.at("id")}});
+    }
+    else if (operation == "story.cast.stage") {
+        auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
+        editCastPlacement(candidate, node, parameters);
+        bumpRevision(candidate);
+    }
     else if (operation == "cast-patch") castPatch(candidate, parameters);
     else if (operation == "cast-delete") castDelete(candidate, parameters);
     else if (operation == "variable-set" || operation == "variable-remove")
