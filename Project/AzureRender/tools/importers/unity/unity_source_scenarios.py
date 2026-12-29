@@ -10,6 +10,7 @@ from unity_scenarios import probe_grid, scenario_lighting
 from unity_source import external, local
 from unity_source_atmosphere import Atmospheres
 from unity_volume_types import volume_type
+from unity_urp_display import camera_output
 
 # Identity values prevent the edit-time scene's last Volume from bleeding into another selection.
 _IDENTITY = {"exposure": 0, "contrast": 1, "saturation": 1, "gradeLift": [0.] * 3, "gradeGamma": [1.] * 3,
@@ -46,7 +47,8 @@ def _volumes(lights, name):
         if volume_type(c.project, obj) == "Volume":
             chosen.append(obj)
     target = SimpleNamespace(project=c.project, output=c.output, settings={}, environment=[])
-    compile_volumes(target, chosen)
+    camera = camera_output(lights, name)
+    compile_volumes(target, chosen, camera=camera)
     for row in target.environment:
         if row["type"] == "Volume":
             row["components"] = [v.source_id for v in chosen if
@@ -55,7 +57,7 @@ def _volumes(lights, name):
     distance = lights.pipeline["pipeline"].get("m_ShadowDistance")
     if distance is not None and distance > 0:
         post["shadowDistance"] = distance
-    return post, target.environment
+    return post, target.environment, camera
 
 
 def _bloom_levels(environment):
@@ -220,7 +222,7 @@ class SourceScenarios:
         name = variant["name"]
         data, bake = _baked(self.compiler, variant)
         sources = self.lights.select(name, data.get("lightSourceDatas", []))
-        post, volumes = _volumes(self.lights, name)
+        post, volumes, camera = _volumes(self.lights, name)
         sky, atmosphere = self.sky.select(name, bake["environment"])
         if sky.get("cloudLighting"):
             sky.setdefault("cloudLightDirection", sources["mainLight"]["direction"])
@@ -232,7 +234,7 @@ class SourceScenarios:
         if hidden:
             sky["replaceNodes"] = hidden
         self.audit["scenarios"][name] = {"main": sources["main"], "lights": sources["lights"],
-                                         "volumes": volumes, "atmosphere": atmosphere, "bake": bake,
+                                         "volumes": volumes, "camera": camera, "atmosphere": atmosphere, "bake": bake,
                                          "visibility": visibility}
         return {"mainLight": sources["mainLight"], "interiorLights": sources["interiorLights"],
                 "sky": sky, "renderSettings": post}
@@ -286,6 +288,8 @@ def compile_lighting(compiler, *, refresh_probes=False):
     config["lightingScenarios"] = table
     settings = config.setdefault("projectSettings", {})
     records = list(source.audit["scenarios"].values())
+    if all(r["camera"].get("antiAliasing") == 1 for r in records):
+        settings.setdefault("render.antiAliasing", 1)
     settings.update(shadow_settings(source.lights.pipeline["pipeline"], [r["main"] for r in records]))
     levels = max(_bloom_levels(row["volumes"]) for row in records)
     if levels:

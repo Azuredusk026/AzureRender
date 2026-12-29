@@ -158,6 +158,13 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 项目色彩空间取自 `ProjectSettings.asset` 的 `m_ActiveColorSpace`。在线性空间中，Bloom 阈值取源值平方，对比度按 `1 + (contrast - 1) / 2.2` 换算。
 `turboMode` 将 Bloom 强度乘 2，`bloomSpread` 映射到 0.05 至 0.95。超过原生上限的换算值会记录警告。
 
+导入器按时段选择唯一启用且输出到屏幕的 `MainCamera`，读取附加相机数据和选定的 URP Renderer。
+当活动 Beautify 的 `renderPassEvent` 小于 550 时，对比度先于 URP 色阶生效。
+全局线性调色将对比度合入 `gradeLift` 和 `tint`，保留 `gradeGamma`，并将末级 `contrast` 置为 1。
+相机来源不唯一、开启色调映射或换算结果超出字段范围时保留原有通道顺序。
+时段报告的 `camera` 记录所选组件、抗锯齿模式、渲染事件和可用的顺序换算结果。
+各时段主相机都使用 FXAA 时，未指定抗锯齿的工程采用原生尺寸的边缘过滤。显式工程设置优先。
+
 源管线声明 `m_AdditionalLightsRenderingMode` 时，点光和聚光按 URP 的距离平方倒数和范围窗衰减。
 模式 0 禁用附加灯，模式 1 和 2 都使用原生逐像素求值。缺少该字段时沿用 `smooth-inverse-square`。
 自适应色度和散射使用引擎自身的计算模型。源算子选择 `Linear` 时关闭色调映射。
@@ -190,26 +197,26 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 采样报告的 `medianProbeSpacing` 和 `spacing` 分别记录源间距中位数和实际网格步长。
 `Volume` 的活动覆盖项提供调色、亮度和泛光参数。亮度倍率以二为底取对数，得到曝光补偿值。
 
-| 时段 | 主光强度 | 实时室内灯数 | 亮度倍率 | 泛光强度 | 泛光阈值 |
+| 时段 | 主光强度 | 实时室内灯数 | 亮度倍率 | 原生泛光强度 | 线性泛光阈值 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 日间 | 0.70 | 3 | 1.295 | 0.30 | 1.1 |
-| 日落 | 0.40 | 3 | 0.81 | 0.15 | 1.1 |
-| 夜间 | 0.15 | 4 | 1.05 | 0.28 | 1.1 |
-| 阴天 | 0.30 | 4 | 0.63 | 0.88 | 1.1 |
+| 日间 | 0.70 | 3 | 1.295 | 0.60 | 1.21 |
+| 日落 | 0.40 | 3 | 0.81 | 0.30 | 1.21 |
+| 夜间 | 0.15 | 4 | 1.05 | 0.56 | 1.21 |
+| 阴天 | 0.30 | 4 | 0.63 | 1.76 | 1.21 |
 
-静态预览表从无光天空材质的底色与贴图计算线性渐变。上部和中部各取三分之一高度的通道中位数，按共同峰值分离颜色与强度。
-源场景导入使用对应时段的大气、天气效果、星色与主光方向。特殊窗景保留独立天气、动画和前景。
+静态预览表保存源场景的四组基础天空、灯光与后期参数。导入时按当前大气、天气和光源重新生成。
+特殊窗景保留独立天气、动画和前景。
 
 角色材质按[风格化赛璐璐契约](stylized-toon-material.md)直接读取材质参数和纹理。示例只保留材质标识和分类作为后备。
 独立使用[角色材质参数](character-material-profile.md)的项目可在 `materials` 中按类别设置 `angelRing`、`hair` 或 `softShadow`。
 
 本例从源渲染管线的主光阴影和活动泛光层级得到以下渲染设置。命令行同名选项可用于独立复查。
-细线过滤由主视口超采样合成阶段执行，默认关闭。它能抑制高反差细边的帧间跳动，也会降低局部锐度。
+源相机使用原生尺寸的边缘过滤。切换到超采样时可另行开启 `render.ssaaLineFilter`。
 
 ```text
 --set render.mainLightShadowQuality=2 --set render.mainLightShadowFilter=5
 --set render.bloomPyramidLevels=6 --set render.bloomWide=true
---set render.antiAliasing=2 --set render.ssaaLineFilter=true
+--set render.antiAliasing=1
 ```
 
 ## 常驻切换

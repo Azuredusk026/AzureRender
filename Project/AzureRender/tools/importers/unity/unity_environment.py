@@ -102,7 +102,7 @@ def write_trackballs(compiler, trackballs, owners, settings):
                     tint=bounded(tint, 0, 2, "gain").tolist())
 
 
-def compile_volumes(compiler, volumes):
+def compile_volumes(compiler, volumes, *, camera=None):
     base_balls, base_owners = {}, {}
     base_beautify = BeautifyStack()
     runtime_priority = None
@@ -216,6 +216,10 @@ def compile_volumes(compiler, volumes):
         compiler.environment.append(record)
     base_beautify.apply(compiler, compiler.settings)
     write_trackballs(compiler, base_balls, base_owners, compiler.settings)
+    if (camera and runtime_priority is None and "contrast" in base_beautify.values
+            and not base_beautify.values.get("disabled")):
+        from unity_urp_display import compose_early_contrast
+        camera["contrastBeforeGrade"] = compose_early_contrast(compiler.settings, camera)
 
 
 def transform_matrix(compiler,key):
