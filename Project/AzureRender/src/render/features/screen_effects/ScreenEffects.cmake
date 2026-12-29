@@ -1,6 +1,7 @@
 target_sources(AzureRenderCore PRIVATE
     src/render/features/screen_effects/DisplayBindings.cpp
-    src/render/features/screen_effects/DisplayPipelines.cpp)
+    src/render/features/screen_effects/DisplayPipelines.cpp
+    src/render/features/screen_effects/ScreenComposition.cpp)
 
 if(BUILD_TESTING)
     add_executable(AzureScreenFeatureTests tests/render/ScreenFeatureTests.cpp)
