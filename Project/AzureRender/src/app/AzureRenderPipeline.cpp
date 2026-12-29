@@ -241,10 +241,10 @@ void AzureRenderApp::createFramebuffers() {
     swapchainFramebuffers_.resize(gpu_.output().views.size());
     for (std::size_t index = 0; index < gpu_.output().views.size(); ++index) {
         const std::array attachments = {
-            sceneColorImageViews_[index],
-            materialStencil_ ? depthStencilViews_[index] : depthImageViews_[index],
-            normalImageViews_[index],
-            displayMaskImageViews_[index],
+            sceneTargets_->at(index).colorView,
+            sceneTargets_->at(index).depthAttachment(),
+            sceneTargets_->at(index).normalView,
+            sceneTargets_->at(index).maskView,
         };
         VkFramebufferCreateInfo createInfo{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
         createInfo.renderPass = renderPass_;

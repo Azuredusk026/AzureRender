@@ -467,12 +467,7 @@ void AzureRenderApp::recordCommandBuffer(
     azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer, false, rhi_->dynamicRenderingCommands());
     sceneContext.commands = &commandRecorder;
     sceneContext.sceneFramebuffer = sceneMultisampling_?sceneMultisampling_->framebuffer(sceneContext.currentFrame):swapchainFramebuffers_[imageIndex];
-    if(!sceneMultisampling_){
-        sceneContext.sceneDepthImage=depthImages_[imageIndex].image;sceneContext.sceneDepthView=depthImageViews_[imageIndex];
-        sceneContext.sceneColorImages={sceneColorImages_[imageIndex].image,normalImages_[imageIndex].image,displayMaskImages_[imageIndex].image};
-        sceneContext.sceneColorViews={sceneColorImageViews_[imageIndex],normalImageViews_[imageIndex],displayMaskImageViews_[imageIndex]};
-        sceneContext.sceneDepthAttachmentView=materialStencil_ ? depthStencilViews_[imageIndex] : depthImageViews_[imageIndex];
-    }
+    if (!sceneMultisampling_) sceneTargets_->at(imageIndex).bind(sceneContext);
     if (timestampActive()) {
         sceneContext.timestampQueryPool =
             timestampQueryPools_[gpu_.sync().slot()];
@@ -492,13 +487,13 @@ void AzureRenderApp::recordCommandBuffer(
         return graph.importImage(name, state, view);
     };
     azurerender::SceneGraphResources resources{
-        importAttachment("scene-color", sceneColorImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, sceneColorImageViews_[imageIndex]),
-        importAttachment("scene-depth", depthImages_[imageIndex].image,
+        importAttachment("scene-color", sceneTargets_->at(imageIndex).color.image, VK_IMAGE_ASPECT_COLOR_BIT, sceneTargets_->at(imageIndex).colorView),
+        importAttachment("scene-depth", sceneTargets_->at(imageIndex).depth.image,
             azurerender::depthBarrierAspects(depthFormat_),
-            depthImageViews_[imageIndex]),
-        importAttachment("scene-normal", normalImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, normalImageViews_[imageIndex]),
+            sceneTargets_->at(imageIndex).depthView),
+        importAttachment("scene-normal", sceneTargets_->at(imageIndex).normal.image, VK_IMAGE_ASPECT_COLOR_BIT, sceneTargets_->at(imageIndex).normalView),
         importAttachment("shadow-map", shadowImage_.image, azurerender::depthBarrierAspects(shadowFormat_))};
-    resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);
+    resources.displayMask=importAttachment("display-mask",sceneTargets_->at(imageIndex).mask.image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};
     outputState.image = gpu_.output().images[imageIndex];
     // Match the attachment's final layout before a capture transitions the output.
@@ -655,7 +650,7 @@ void AzureRenderApp::recordCommandBuffer(
         bloom = bloomPyramid_->schedule(graph, imageIndex, resources.color, effectiveRenderSettings_.bloom.threshold,
                                         effectiveRenderSettings_.bloom.softKnee);
     bloomAppliedLevels_ = bloom.count;
-    const auto gradeIndex = imageIndex + (bloom.count ? sceneColorImageViews_.size() : 0);
+    const auto gradeIndex = imageIndex + (bloom.count ? sceneTargets_->size() : 0);
     const bool showcaseDisplay = qa_.showcase;
     const auto format = gpu_.output().format;
     const bool encodeSrgb = format != VK_FORMAT_B8G8R8A8_SRGB && format != VK_FORMAT_R8G8B8A8_SRGB;

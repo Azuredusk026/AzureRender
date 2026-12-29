@@ -410,8 +410,8 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"sceneRenderWidth\": " << sceneRenderExtent_.width << ",\n"
         << "  \"sceneRenderHeight\": " << sceneRenderExtent_.height << ",\n"
         << "  \"sceneDisplayMaskFormat\": \"R8_UNORM\",\n"
-        << "  \"sceneDisplayMaskImages\": " << displayMaskImages_.size() << ",\n"
-        << "  \"sceneDisplayMaskBytes\": " << std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height*displayMaskImages_.size() << ",\n"
+        << "  \"sceneDisplayMaskImages\": " << (sceneTargets_ ? sceneTargets_->size() : 0) << ",\n"
+        << "  \"sceneDisplayMaskBytes\": " << std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height*(sceneTargets_ ? sceneTargets_->size() : 0) << ",\n"
         << "  \"shadowDistance\": " << effectiveRenderSettings_.shadowDistance << ",\n"
         << (fractionReport.empty() ? std::string{} : "  \"shadowCascadeFractions\": " + fractionReport + ",\n")
         << "  \"mainLightShadowFilter\": " << azurerender::mainLightShadowFilterReport(mainLightShadow_).dump()

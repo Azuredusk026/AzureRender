@@ -42,9 +42,7 @@ bool AzureRenderApp::recreateSwapchain() {
     cleanupSwapchain();
     createSwapchain();
     createEditorViewportResources();
-    createSceneColorResources();
-    createDepthResources();
-    createNormalResources();
+    createSceneTargets();
     createRenderPass();
     createPostProcessRenderPass();
     if (gameUiRenderer_ && previousFormat != gpu_.output().format) {
@@ -114,9 +112,7 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     renderExtent_ = view;
     updateSceneRenderExtent();
     createEditorViewportResources();
-    createSceneColorResources();
-    createDepthResources();
-    createNormalResources();
+    createSceneTargets();
     createFramebuffers();
     createPostProcessFramebuffers();
     createPostProcessDescriptorSets();
@@ -204,14 +200,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
     destroyImages(
         editorViewportImageViews_,
         editorViewportImages_);
-    destroyImages(
-        sceneColorImageViews_,
-        sceneColorImages_);
-    for (const auto view : depthStencilViews_) if (view) rhi_->destroyImageView(view);
-    depthStencilViews_.clear();
-    destroyImages(depthImageViews_, depthImages_);
-    destroyImages(normalImageViews_, normalImages_);
-    destroyImages(displayMaskImageViews_,displayMaskImages_);
+    sceneTargets_.reset();
 
     if (destroySampler && editorViewportSampler_ != VK_NULL_HANDLE) {
         vkDestroySampler(gpu_.info().device, editorViewportSampler_, nullptr);

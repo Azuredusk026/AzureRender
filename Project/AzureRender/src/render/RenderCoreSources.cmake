@@ -35,6 +35,7 @@ add_library(AzureRenderCore STATIC
     src/render/features/layered2d/Layered2D.cpp
     src/render/features/layered2d/LayeredParticles.cpp
     src/render/features/lens/ScreenLens.cpp
+    src/render/RenderTargetPool.cpp
     src/render/RenderViewService.cpp
     src/render/RenderViewOutput.cpp
     src/render/SpatialAntiAliasing.cpp

@@ -27,6 +27,7 @@
 #include "assets/GltfLoader.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/BloomPyramid.hpp"
+#include "render/RenderTargetPool.hpp"
 #include "render/ColorGradingLutGpu.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
 #include "render/FrameHold.hpp"
@@ -248,8 +249,7 @@ private:
     std::vector<azurerender::rhi::GpuImage> editorViewportImages_;
     std::vector<VkImageView> editorViewportImageViews_;
     VkSampler editorViewportSampler_ = VK_NULL_HANDLE;
-    std::vector<azurerender::rhi::GpuImage> sceneColorImages_;
-    std::vector<VkImageView> sceneColorImageViews_;
+    std::unique_ptr<azurerender::RenderTargetPool> sceneTargets_;
     std::vector<VkFramebuffer> swapchainFramebuffers_;
     std::vector<VkFramebuffer> postProcessFramebuffers_;
     azurerender::SceneUpscalingHistory sceneUpscaling_;
@@ -266,14 +266,7 @@ private:
     bool temporalRequested_=false;
     std::string temporalFallback_;
     std::vector<VkFramebuffer> editorUiFramebuffers_;
-    std::vector<azurerender::rhi::GpuImage> depthImages_;
-    std::vector<VkImageView> depthImageViews_;
-    std::vector<VkImageView> depthStencilViews_;
     VkFormat normalFormat_ = VK_FORMAT_R8G8B8A8_UNORM;
-    std::vector<azurerender::rhi::GpuImage> normalImages_;
-    std::vector<VkImageView> normalImageViews_;
-    std::vector<azurerender::rhi::GpuImage> displayMaskImages_;
-    std::vector<VkImageView> displayMaskImageViews_;
     VkFormat shadowFormat_ = VK_FORMAT_UNDEFINED;
     azurerender::rhi::GpuImage shadowImage_;
     VkImageView shadowImageView_ = VK_NULL_HANDLE;
@@ -368,9 +361,7 @@ private:
     void openDevice();
     void createSwapchain();
     void createEditorViewportResources();
-    void createSceneColorResources();
-    void createDepthResources();
-    void createNormalResources();
+    void createSceneTargets();
     void createShadowResources();
     void createRenderPass();
     void createPostProcessRenderPass();

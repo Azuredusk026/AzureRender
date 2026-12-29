@@ -380,9 +380,7 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
             + std::to_string(runOptions_.height));
     }
     createEditorViewportResources();
-    createSceneColorResources();
-    createDepthResources();
-    createNormalResources();
+    createSceneTargets();
     createRenderPass();
     createPostProcessRenderPass();
     createEditorUiRenderPass();
@@ -518,18 +516,11 @@ void AzureRenderApp::createTemporalResources(){
             throw std::runtime_error("Temporal geometry requires six vertex storage bindings");
         if(std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height>azurerender::TemporalReconstruction::kMaximumBytes/(azurerender::TemporalReconstruction::kBytesPerPixel+azurerender::TemporalReconstruction::kDisplayMaskBytesPerPixel))
             throw std::invalid_argument("Temporal resources exceed the combined view budget");
-        std::vector<azurerender::TemporalSceneSource> sources;
-        sources.reserve(sceneColorImages_.size());
-        for (std::size_t i = 0; i < sceneColorImages_.size(); ++i) {
-            sources.push_back({sceneColorImages_[i].image, sceneColorImageViews_[i],
-                               depthImages_[i].image, depthImageViews_[i],
-                               displayMaskImages_[i].image, displayMaskImageViews_[i]});
-        }
         std::string shaders=resourceLocator_.shaderDirectory().u8string();
         shaders=applicationFrontend_->shaderDirectory(std::move(shaders));
         sharedMotion_ = std::make_unique<azurerender::MotionVectorTarget>(
-            *rhi_, gpu_.allocator(), sceneRenderExtent_, depthFormat_, depthImageViews_);
-        temporalReconstruction_=std::make_unique<azurerender::TemporalReconstruction>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,std::move(sources),shaders,sharedMotion_.get());
+            *rhi_, gpu_.allocator(), sceneRenderExtent_, depthFormat_, sceneTargets_->depthViews());
+        temporalReconstruction_ = sceneTargets_->temporal(shaders, sharedMotion_.get());
     }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
     updateTemporalDisplayDescriptors();
 }
@@ -556,24 +547,9 @@ void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
     // renderers neither allocate a target nor disable later capable renderers.
     if (!multisampleTargets_ && multisampleAllocationError_.empty()) {
         try {
-            if(materialStencil_&&!engineSettings_->get("render.multisampleStencil").get<bool>())
-                throw std::runtime_error("Material stencil requires the single-sample scene target");
-            const auto count=engineSettings_->get("render.msaaSamples").get<int>();
-            if(count!=2&&count!=4)throw std::runtime_error("Scene multisampling requires two or four samples");
-            const auto samples=count==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
-            if(!rhi_->supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
-            std::vector<azurerender::SceneMultisampleDestination> destinations;
-            destinations.reserve(sceneColorImages_.size());
-            for (std::size_t i = 0; i < sceneColorImages_.size(); ++i) {
-                const auto depthView = materialStencil_ ? depthStencilViews_[i] : depthImageViews_[i];
-                destinations.push_back({
-                    {sceneColorImages_[i].image, depthImages_[i].image,
-                     normalImages_[i].image, displayMaskImages_[i].image},
-                    {sceneColorImageViews_[i], depthView, normalImageViews_[i], displayMaskImageViews_[i]}});
-            }
-            multisampleTargets_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
-                azurerender::SceneSecondaryResolve::Average, static_cast<std::uint32_t>(kMaxFramesInFlight),
-                std::move(destinations), context.shaderDirectory, false, samples, nullptr, previous);
+            multisampleTargets_ = sceneTargets_->multisample(
+                context, engineSettings_->get("render.msaaSamples").get<unsigned>(),
+                engineSettings_->get("render.multisampleStencil").get<bool>(), previous);
         } catch (const std::exception& error) {
             multisampleAllocationError_ = error.what();
         }
@@ -687,7 +663,7 @@ void AzureRenderApp::buildRenderContext(
     context.sceneColorFormat = kHdrSceneColorFormat;
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
-    context.displayMaskEnabled=!displayMaskImages_.empty();
+    context.displayMaskEnabled=sceneTargets_ != nullptr;
     context.localReadEnabled=gpu_.info().localReadEnabled;
     bindSceneSamples(context, sceneMultisampling_);
     context.shadowFormat = shadowFormat_;

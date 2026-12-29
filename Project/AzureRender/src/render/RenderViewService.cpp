@@ -1,5 +1,6 @@
 #include "render/SceneRenderExtent.hpp"
 #include "RenderViewService.hpp"
+#include "RenderTargetPool.hpp"
 #include "RenderViewOutput.hpp"
 #include "TemporalReconstruction.hpp"
 #include "SceneMultisampling.hpp"
@@ -34,9 +35,8 @@ struct View {
     std::unique_ptr<TemporalReconstruction> temporal;
     std::string temporalFallback,multisampleFallback;
     std::unique_ptr<SceneMultisampling> multisampling;
-    std::array<rhi::GpuImage,5> images{};
-    std::array<VkImageView,5> views{};
-    VkImageView depthStencilView=VK_NULL_HANDLE;
+    std::unique_ptr<RenderTargetPool> targets;
+    rhi::GpuImage shadow{};
     VkRenderPass scenePass=VK_NULL_HANDLE,shadowPass=VK_NULL_HANDLE;
     VkFramebuffer framebuffer=VK_NULL_HANDLE,shadowFramebuffer=VK_NULL_HANDLE;
     VkSampler sampler=VK_NULL_HANDLE;
@@ -57,9 +57,8 @@ struct View {
         if(sampler)rhi.destroySampler(sampler);
         if(scenePass)rhi.destroyRenderPass(scenePass);
         if(shadowPass)rhi.destroyRenderPass(shadowPass);
-        if(depthStencilView)rhi.destroyImageView(depthStencilView);
-        for(const auto view:views)if(view)rhi.destroyImageView(view);
-        for(auto& image:images)if(image.image)context.allocator->destroyImage(image);
+        if(context.shadowImageView && shadow.image) rhi.destroyImageView(context.shadowImageView);
+        if(shadow.image) context.allocator->destroyImage(shadow);
     }
 };
 }
@@ -103,14 +102,16 @@ struct RenderViewService::State {
         auto& rhi=*context.rhi;
         const auto shadowExtent=std::max(1u,context.shadowMapSize);
         const std::array<VkFormat,5> formats{context.sceneColorFormat,context.depthFormat,context.normalFormat,context.shadowFormat,VK_FORMAT_R8_UNORM};
-        for(std::size_t i=0;i<5;++i){
-            const bool depth=i==1 || i==3;const auto width=i==3?shadowExtent:context.renderExtent.width;
-            const auto height=i==3?shadowExtent:context.renderExtent.height;
-            view->images[i]=context.allocator->createImage2D(width,height,formats[i],
-                (depth?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-                |(i==2 ? VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT : 0));
-            view->views[i]=rhi.createImageView(view->images[i].image,formats[i],depth?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT,1);
-        }
+        const bool depthStencil = (depthBarrierAspects(formats[1]) & VK_IMAGE_ASPECT_STENCIL_BIT) != 0;
+        const RenderTargetLayout layout{context.renderExtent, formats[0], formats[1], formats[2], depthStencil, true};
+        view->targets = std::make_unique<RenderTargetPool>(rhi, *context.allocator, layout, 1);
+        const auto& slot = view->targets->at(0);
+        slot.bind(context);
+        context.shadowImageView = VK_NULL_HANDLE;
+        view->shadow = context.allocator->createImage2D(shadowExtent, shadowExtent, formats[3],
+            VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        context.shadowImage = view->shadow.image;
+        context.shadowImageView = rhi.createImageView(view->shadow.image, formats[3], VK_IMAGE_ASPECT_DEPTH_BIT, 1);
         rhi::RenderPassDesc pass;
         pass.attachments={{formats[0],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false},
             {formats[1],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true},
@@ -122,25 +123,18 @@ struct RenderViewService::State {
             parent->attachments.at(parent->depthAttachment).clearStencil;
         pass.attachments[1].clearStencil=stencil;
         view->scenePass=rhi.createRenderPass(pass);
-        // The framebuffer uses both aspects. Depth sampling keeps its single-aspect view.
-        const auto depthAspects=depthBarrierAspects(formats[1]);
-        if(depthAspects & VK_IMAGE_ASPECT_STENCIL_BIT)
-            view->depthStencilView=rhi.createImageView(view->images[1].image,formats[1],depthAspects,1);
         context.scenePassDescription=std::make_shared<const rhi::RenderPassDesc>(pass);
-        context.sceneDepthImage=view->images[1].image;context.sceneDepthView=view->views[1];
-        context.sceneColorImages={view->images[0].image,view->images[2].image,view->images[4].image};
         rhi::RenderPassDesc shadow;shadow.attachments={{formats[3],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
         shadow.depthAttachment=0;shadow.externalReadDependency=true;view->shadowPass=rhi.createRenderPass(shadow);
-        const auto depthAttachment=view->depthStencilView ? view->depthStencilView : view->views[1];
-        context.sceneDepthAttachmentView=depthAttachment;
-        context.sceneColorViews={view->views[0],view->views[2],view->views[4]};
-        view->framebuffer=rhi.createFramebuffer({view->scenePass,{view->views[0],depthAttachment,view->views[2],view->views[4]},context.renderExtent.width,context.renderExtent.height});
-        view->shadowFramebuffer=rhi.createFramebuffer({view->shadowPass,{view->views[3]},shadowExtent,shadowExtent});
+        view->framebuffer = rhi.createFramebuffer({view->scenePass,
+            {slot.colorView, slot.depthAttachment(), slot.normalView, slot.maskView},
+            context.renderExtent.width, context.renderExtent.height});
+        view->shadowFramebuffer = rhi.createFramebuffer({view->shadowPass, {context.shadowImageView},
+                                                          shadowExtent, shadowExtent});
         view->sampler=rhi.createSampler({VK_FILTER_LINEAR,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,0,false});
         context.sceneRenderPass=view->scenePass;context.sceneFramebuffer=view->framebuffer;
         context.shadowRenderPass=view->shadowPass;context.shadowFramebuffer=view->shadowFramebuffer;
-        context.shadowImage=view->images[3].image;
-        context.shadowImageView=view->views[3];context.shadowSampler=view->sampler;
+        context.shadowSampler=view->sampler;
         if (descriptor.featureIds) {
             if (!pipelineFactory) throw std::invalid_argument("Render view has no executable pipeline factory");
             view->renderer = pipelineFactory(descriptor.rendererId, *descriptor.featureIds);
@@ -151,26 +145,17 @@ struct RenderViewService::State {
         validateSceneRendererCapabilities(view->renderer->capabilities());
         if(descriptor.settings.antiAliasing==3){
             if(view->renderer->capabilities().supportsMotionVectors){
-                try{view->temporal=std::make_unique<TemporalReconstruction>(rhi,*context.allocator,context.renderExtent,context.depthFormat,
-                    std::vector<TemporalSceneSource>{{view->images[0].image,view->views[0],view->images[1].image,view->views[1],view->images[4].image,view->views[4]}},context.shaderDirectory);
+                try{view->temporal=view->targets->temporal(context.shaderDirectory);
                     context.motionOutput=&view->temporal->motion();}
                 catch(const std::exception& error){view->temporalFallback=error.what();}
             }else view->temporalFallback="Renderer does not provide motion vectors";
         }
         if(descriptor.settings.antiAliasing==4){
             try{
-                if(stencil && !descriptor.multisampleStencil)throw std::runtime_error("Material stencil requires the single-sample scene target");
-                if(descriptor.msaaSamples!=2 && descriptor.msaaSamples!=4)
-                    throw std::runtime_error("Scene multisampling requires two or four samples");
-                if(context.sceneColorFormat!=VK_FORMAT_R16G16B16A16_SFLOAT)
-                    throw std::runtime_error("Multisample resolve requires an RGBA16F scene color target");
-                const auto samples=descriptor.msaaSamples==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
-                if(!view->renderer->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
-                if(!rhi.supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
-                view->multisampling=std::make_unique<SceneMultisampling>(rhi,*context.allocator,context.renderExtent,context.depthFormat,context.normalFormat,
-                    SceneSecondaryResolve::Average,context.maxFramesInFlight,std::vector<SceneMultisampleDestination>{{
-                        {view->images[0].image,view->images[1].image,view->images[2].image,view->images[4].image},
-                        {view->views[0],depthAttachment,view->views[2],view->views[4]}}},context.shaderDirectory,false,samples);
+                if(!view->renderer->capabilities().supportsMultisampleShading)
+                    throw std::runtime_error("Renderer does not provide multisample shading");
+                view->multisampling = view->targets->multisample(context, descriptor.msaaSamples,
+                                                                 descriptor.multisampleStencil || !stencil);
                 context.rasterizationSamples=view->multisampling->samples();
                 if (descriptor.reuseMsaaAttachments)
                     context.snapshotAttachments = view->multisampling->snapshotAttachments();
@@ -185,7 +170,7 @@ struct RenderViewService::State {
         }
         const std::array<VkImageView,2> displayHistory=view->temporal
             ?std::array<VkImageView,2>{view->temporal->displayMaskView(0),view->temporal->displayMaskView(1)}:std::array<VkImageView,2>{};
-        view->output=std::make_unique<RenderViewOutput>(context,view->views[0],view->sampler,descriptor.transfer,view->views[4],displayHistory);
+        view->output=std::make_unique<RenderViewOutput>(context,slot.colorView,view->sampler,descriptor.transfer,slot.maskView,displayHistory);
         if(!deferLoad){view->renderer->onLoad(context);view->loaded=true;}
         return view;
     }
@@ -287,13 +272,19 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         view->frame.swapchainWidth=view->context.renderExtent.width;view->frame.swapchainHeight=view->context.renderExtent.height;
         view->frame.projectionExtent = view->descriptor.extent;
         view->renderer->updateFrame(view->frame);
-        auto import=[&](std::size_t i){rhi::ImageBarrierDesc initial{};initial.image=view->images[i].image;
-            initial.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
-            if(i==1)initial.aspectMask=depthBarrierAspects(view->context.depthFormat);
-            if(i==3)initial.aspectMask=depthBarrierAspects(view->context.shadowFormat);
-            return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,view->views[i]);};
-        SceneGraphResources resources{import(0),import(1),import(2),import(3)};
-        resources.displayMask=import(4);
+        const auto& target = view->targets->at(0);
+        auto import = [&](std::size_t i, VkImage image, VkImageView imageView, VkImageAspectFlags aspect) {
+            rhi::ImageBarrierDesc initial{};
+            initial.image = image;
+            initial.aspectMask = aspect;
+            return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,imageView);
+        };
+        SceneGraphResources resources{
+            import(0,target.color.image,target.colorView,VK_IMAGE_ASPECT_COLOR_BIT),
+            import(1,target.depth.image,target.depthView,depthBarrierAspects(view->context.depthFormat)),
+            import(2,target.normal.image,target.normalView,VK_IMAGE_ASPECT_COLOR_BIT),
+            import(3,view->shadow.image,view->context.shadowImageView,depthBarrierAspects(view->context.shadowFormat))};
+        resources.displayMask=import(4,target.mask.image,target.maskView,VK_IMAGE_ASPECT_COLOR_BIT);
         bool temporalReady=false;std::array<RenderGraph::ResourceId,2> motion{};
         if(view->temporal){motion=view->temporal->importMotion(graph,"view-"+std::to_string(index));resources.motion=motion[0];resources.motionSurfaceDepth=motion[1];
             const auto* rendererState=view->renderer->sceneState();
@@ -385,7 +376,7 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
         {"frameExtent",{view.frame.swapchainWidth,view.frame.swapchainHeight}},
         {"projectionExtent",{view.frame.projectionExtent.width,view.frame.projectionExtent.height}},
         {"renderCameraPosition",view.frame.camera.view.position},{"renderCameraTarget",view.frame.camera.view.target},{"cameraPosition",view.descriptor.cameraPosition},{"cameraTarget",view.descriptor.cameraTarget},
-        {"renderCount",view.renderCount},{"colorImage",reinterpret_cast<std::uintptr_t>(view.images[0].image)},
+        {"renderCount",view.renderCount},{"colorImage",reinterpret_cast<std::uintptr_t>(view.targets->at(0).color.image)},
         {"lastRenderSubmission",view.lastRenderSubmission},{"submittedRenderCount",view.submittedRenderCount},
         {"sceneAttachmentFormats",{view.context.sceneColorFormat,view.context.depthFormat,view.context.normalFormat}},
         {"displayMaskFormat",VK_FORMAT_R8_UNORM},{"displayMaskBytes",std::uint64_t(view.context.renderExtent.width)*view.context.renderExtent.height},

@@ -47,65 +47,12 @@ void AzureRenderApp::createEditorViewportResources() {
     }
 }
 
-void AzureRenderApp::createSceneColorResources() {
-    sceneColorImages_.resize(gpu_.output().images.size());
-    sceneColorImageViews_.resize(gpu_.output().images.size());
-
-    for (std::size_t index = 0; index < gpu_.output().images.size(); ++index) {
-        sceneColorImages_[index] = gpu_.allocator().createImage2D(
-            sceneRenderExtent_.width,
-            sceneRenderExtent_.height,
-            kHdrSceneColorFormat,
-            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
-        sceneColorImageViews_[index] = rhi_->createImageView(
-            sceneColorImages_[index].image,
-            kHdrSceneColorFormat,
-            VK_IMAGE_ASPECT_COLOR_BIT, 1);
-    }
-}
-
-void AzureRenderApp::createDepthResources() {
+void AzureRenderApp::createSceneTargets() {
     depthFormat_ = findDepthFormat(materialStencil_);
-    depthImages_.resize(gpu_.output().images.size());
-    depthImageViews_.resize(gpu_.output().images.size());
-    if (materialStencil_) depthStencilViews_.resize(gpu_.output().images.size());
-
-    for (std::size_t index = 0; index < gpu_.output().images.size(); ++index) {
-        depthImages_[index] = gpu_.allocator().createImage2D(
-            sceneRenderExtent_.width,
-            sceneRenderExtent_.height,
-            depthFormat_,
-            VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
-                | VK_IMAGE_USAGE_SAMPLED_BIT);
-        depthImageViews_[index] = rhi_->createImageView(
-            depthImages_[index].image, depthFormat_, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
-        if (materialStencil_)
-            depthStencilViews_[index] = rhi_->createImageView(depthImages_[index].image, depthFormat_,
-                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 1);
-    }
-}
-
-void AzureRenderApp::createNormalResources() {
-    normalImages_.resize(gpu_.output().images.size());
-    normalImageViews_.resize(gpu_.output().images.size());
-    displayMaskImages_.resize(gpu_.output().images.size());
-    displayMaskImageViews_.resize(gpu_.output().images.size());
-    for (std::size_t index = 0; index < gpu_.output().images.size(); ++index) {
-        normalImages_[index] = gpu_.allocator().createImage2D(
-            sceneRenderExtent_.width,
-            sceneRenderExtent_.height,
-            normalFormat_,
-            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT
-                | VK_IMAGE_USAGE_SAMPLED_BIT);
-        normalImageViews_[index] = rhi_->createImageView(
-            normalImages_[index].image,
-            normalFormat_,
-            VK_IMAGE_ASPECT_COLOR_BIT, 1);
-        displayMaskImages_[index]=gpu_.allocator().createImage2D(sceneRenderExtent_.width,sceneRenderExtent_.height,
-            VK_FORMAT_R8_UNORM,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-        displayMaskImageViews_[index] = rhi_->createImageView(
-            displayMaskImages_[index].image, VK_FORMAT_R8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-    }
+    const azurerender::RenderTargetLayout layout{
+        sceneRenderExtent_, kHdrSceneColorFormat, depthFormat_, normalFormat_, materialStencil_};
+    sceneTargets_ = std::make_unique<azurerender::RenderTargetPool>(
+        *rhi_, gpu_.allocator(), layout, gpu_.output().images.size());
 }
 
 void AzureRenderApp::createShadowResources() {

@@ -92,7 +92,7 @@ void AzureRenderApp::createBloomPyramid() {
     try {
         const auto code = azurerender::readBinaryFile((resourceLocator_.shaderDirectory() / "bloom_downsample.comp.spv").u8string());
         bloomPyramid_ = std::make_unique<azurerender::BloomPyramid>(
-            *rhi_, sceneRenderExtent_, levels, budget, sceneColorImageViews_, code,
+            *rhi_, sceneRenderExtent_, levels, budget, sceneTargets_->colorViews(), code,
             engineSettings_->get("render.bloomWide").get<bool>());
         bloomSpread_ = static_cast<unsigned>(spread * 255.F + .5F);
     } catch (const std::exception& e) {
@@ -147,12 +147,12 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
         const VkDescriptorBufferInfo gridInfo{groundGridUniforms_[index].buffer,0,sizeof(GroundGridUniform)};
         VkDescriptorImageInfo normalInfo{};
         normalInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        normalInfo.imageView = normalImageViews_[index];
+        normalInfo.imageView = sceneTargets_->at(index).normalView;
         normalInfo.sampler = screenAttachmentSampler_;
         VkDescriptorImageInfo depthInfo{};
         depthInfo.imageLayout =
             VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-        depthInfo.imageView = depthImageViews_[index];
+        depthInfo.imageView = sceneTargets_->at(index).depthView;
         depthInfo.sampler = screenAttachmentSampler_;
         VkDescriptorImageInfo shadowInfo{};
         shadowInfo.imageLayout =
@@ -161,10 +161,10 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
         shadowInfo.sampler = shadowSampler_;
         VkDescriptorImageInfo sceneColorInfo{};
         sceneColorInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        sceneColorInfo.imageView = sceneColorImageViews_[index];
+        sceneColorInfo.imageView = sceneTargets_->at(index).colorView;
         sceneColorInfo.sampler = screenAttachmentSampler_;
         const VkDescriptorImageInfo lutInfo{colorGradingLut_->sampler(),colorGradingLut_->view(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        const VkDescriptorImageInfo displayMaskInfo{screenAttachmentSampler_,displayMaskImageViews_[index],VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        const VkDescriptorImageInfo displayMaskInfo{screenAttachmentSampler_,sceneTargets_->at(index).maskView,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
         std::array<VkWriteDescriptorSet, 10> writes{};
         writes[0] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
         writes[0].dstSet = postProcessDescriptorSets_[index];
@@ -226,7 +226,7 @@ void AzureRenderApp::updateTemporalDisplayDescriptors(){
         std::array<VkDescriptorImageInfo,2> images{};std::array<VkWriteDescriptorSet,2> writes{};
         for(unsigned history=0;history<2;++history){
             images[history]={screenAttachmentSampler_,temporalReconstruction_&&temporalReconstruction_->hasDisplayMask()
-                ?temporalReconstruction_->displayMaskView(history):displayMaskImageViews_.at(index % displayMaskImageViews_.size()),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+                ?temporalReconstruction_->displayMaskView(history):sceneTargets_->at(index % sceneTargets_->size()).maskView,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
             writes[history]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};writes[history].dstSet=postProcessDescriptorSets_[index];
             writes[history].dstBinding=7+history;writes[history].descriptorCount=1;writes[history].descriptorType=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             writes[history].pImageInfo=&images[history];
