@@ -141,7 +141,8 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     }
     buildSceneState();
     view_.playback = frame.playback;
-    publishInstanceSnapshot(frame, occlusion);
+    outlineFeature_.prepare(frame);
+    publishInstanceSnapshot(occlusion);
     if (reflection_.planar || lighting_.indirectLight) prepareLocalTransport(frame);
     prepareMotion();
 }
@@ -181,8 +182,7 @@ RecordingBufferSet CharacterSceneRenderer::prepareRecordingBuffers(SceneOcclusio
     return buffers;
 }
 
-void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame,
-                                                     SceneOcclusionPass::Output occlusion) {
+void CharacterSceneRenderer::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion) {
     SceneInstanceSnapshot snapshot;
     snapshot.settings = *view_.settings;
     snapshot.frameIndex = static_cast<std::uint32_t>(view_.currentFrame);
@@ -206,21 +206,7 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
             if (!skin_.cullingEnabled || (shadows_.instanceShadowCascadeMasks[slot] & bit)) spans.append(skin_.sceneInstances[slot]);
         }
     }
-    auto& nodeOpacities = snapshot.nodeWorldOpacities;
-    const bool fade = !frame.fadingTarget.empty() && frame.targetOpacity < 1.F;
-    const auto hasOpacity = [&](const auto& instance) {
-        const auto& values = skin_.instancePoses.at(instance.sourceIndex).pose->nodeWorldOpacities;
-        return std::any_of(values.begin(), values.end(), [](float value) { return value != 1.F; });
-    };
-    if (fade || std::any_of(skin_.sceneInstances.begin(), skin_.sceneInstances.end(), hasOpacity)) {
-        nodeOpacities.reserve(skin_.sceneInstances.size());
-        for (const auto& instance : skin_.sceneInstances) {
-            nodeOpacities.push_back(skin_.instancePoses.at(instance.sourceIndex).pose->nodeWorldOpacities);
-            if (fade && instance.nodeId == frame.fadingTarget)
-                for (float& opacity : nodeOpacities.back())
-                    opacity *= std::clamp(frame.targetOpacity, 0.F, 1.F);
-        }
-    }
+    snapshot.nodeWorldOpacities = std::move(skin_.nodeOpacities);
     // Resolve stable slot names after visibility and material binding. A hidden
     // target contributes no instances until its renderer becomes visible.
     for (const auto& node : view_.scene.nodes) {
@@ -244,7 +230,7 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
             snapshot.emissionGains.bind(instance.sourceIndex, index, control->gain);
         }
     }
-    prepareOutlineMaskResources(nodeOpacities, snapshot.buffers);
+    outlineFeature_.publishMask(snapshot.buffers);
     snapshot.instances = std::move(skin_.sceneInstances);
     snapshot.visibleSpans = std::move(skin_.visibleSpansByMeshKey);
     snapshot.indirectOffsets = std::move(skin_.indirectInstanceOffsets);
@@ -252,13 +238,6 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
     snapshot.objectShadowPages = std::move(shadows_.objectShadowPages);
     skin_.snapshot = std::move(snapshot).freeze();
     skin_.visibleInstances.clear();
-}
-
-SceneMaterialFrame CharacterSceneRenderer::materialFrame() const noexcept {
-    const bool temporal = skin_.motion.enabled() && view_.settings && view_.settings->antiAliasing == 3 &&
-                          view_.state.temporalFrame;
-    return {temporal && view_.state.temporalFrame->previous.has_value(),
-            temporal || view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT};
 }
 
 void CharacterSceneRenderer::prepareTemporalFrame(const SceneFrameData& frame) {
@@ -344,7 +323,7 @@ void CharacterSceneRenderer::prepareMotion() {
                      outline_.projectionEnabled ? outline_.projection.get() : nullptr,
                      {outline_.masks[view_.currentFrame].view, outline_.masks[view_.currentFrame].sampler},
                      view_.cameraPosition,
-                     materialFrame()});
+                     view_.materialFrame(skin_.motion.enabled())});
 }
 
 bool CharacterSceneRenderer::prepareGpuTransparentIndices(std::size_t total, const Vector3& forward) {

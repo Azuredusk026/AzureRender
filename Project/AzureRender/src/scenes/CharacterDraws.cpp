@@ -122,7 +122,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
     if (opaque && surface_.surfaceOverlays.enabled() && (!snapshot->singlePassOpaqueActive || replaySurfaceOverlays))
         recordSurfaceOverlays(*snapshot, commands, SceneSurfaceOverlays::Target::Color, counters);
     if (opaque)
-        recordOutlineShells(context, *snapshot, commands, snapshot->visibleSpans, OutlineShellPass::Color,
+        outlineFeature_.recordOutlineShells(context, *snapshot, commands, snapshot->visibleSpans, OutlineAndPostFeature::OutlineShellPass::Color,
                             counters);
     if (opaque && lighting_.fog) {
         const auto descriptor =
@@ -286,7 +286,7 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         }
         // BLEND has no mask threshold. Reserve its cutoff word for filtered overlay replay.
         const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot.singlePassOpaqueActive;
-        auto materialConstants = materialFrame().push(material, globalMaterialBase + primitive.materialIndex);
+        auto materialConstants = view_.materialFrame(skin_.motion.enabled()).push(material, globalMaterialBase + primitive.materialIndex);
         materialConstants.emissiveStrength *= emissionGain;
         if (const auto wave = RefractionOscillation::from(material); wave.angularSpeed != 0.F) {
             // Read exactly the time already published for this recording slot.

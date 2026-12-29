@@ -60,14 +60,6 @@ VkFormat CharacterSceneRenderer::snapshotSurfaceFormat(const RenderContext& cont
 void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     view_.rasterizationSamples = context.rasterizationSamples;
     reflection_.surfaceFormat = snapshotSurfaceFormat(context);
-    outline_.maskViewExtent = context.renderExtent;
-    outline_.maskMaxDimension = context.descriptorLimits.maxImageDimension2D;
-    rhi::RenderPassDesc maskPass;
-    maskPass.attachments = {{VK_FORMAT_R8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED,
-                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true, true, false}};
-    maskPass.attachments[0].samples = context.rasterizationSamples;
-    maskPass.externalReadDependency = true;
-    outline_.maskPass = device_.rhi->createRenderPass(maskPass);
     if (surface_.surfaceRadianceCapable && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         SurfaceRadianceCache::supported(*device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight)))
         try {
@@ -255,12 +247,6 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
 void CharacterSceneRenderer::releaseSnapshotAttachments() {
     surface_.staticDraws.invalidate();
     for (std::size_t i = 0; i < mesh::kMaxFramesInFlight; ++i) {
-        if (outline_.maskFramebuffers[i]) device_.rhi->destroyFramebuffer(outline_.maskFramebuffers[i]);
-        outline_.maskFramebuffers[i] = VK_NULL_HANDLE;
-        auto& mask = outline_.masks[i];
-        if (mask.view) device_.rhi->destroyImageView(mask.view);
-        device_.allocator->destroyImage(mask.image);
-        mask = {};
         if (surface_.overlayDepthFramebuffers[i]) device_.rhi->destroyFramebuffer(surface_.overlayDepthFramebuffers[i]);
         surface_.overlayDepthFramebuffers[i] = VK_NULL_HANDLE;
         if (surface_.overlayDepthViews[i]) device_.rhi->destroyImageView(surface_.overlayDepthViews[i]);
@@ -395,8 +381,6 @@ void CharacterSceneRenderer::destroyOverlayDepth() {
     surface_.singlePassOpaqueActive = false;
     if (surface_.overlayDepthPass) device_.rhi->destroyRenderPass(surface_.overlayDepthPass);
     surface_.overlayDepthPass = VK_NULL_HANDLE;
-    if (outline_.maskPass) device_.rhi->destroyRenderPass(outline_.maskPass);
-    outline_.maskPass = VK_NULL_HANDLE;
 }
 
 } // namespace azurerender

@@ -68,7 +68,11 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     auto& sceneMaterials = preparation ? preparation->materials() : localMaterials;
     const auto initialMaterialHits = sceneMaterials.hits;
     const auto predecodedProfiles = prepareMeshes(context, layout, sceneMaterials, blocking);
-    queueOutlineProjection(context);
+    if (outlineFeature_.configureProjection())
+        enqueueLoad("outline projection", loadTimings_.materialUploadMs,
+                    [this, limit = context.descriptorLimits.maxStorageBufferRange] {
+                        outlineFeature_.uploadProjection(limit);
+                    });
     configureMaterialAccess(context);
     queueViewResources(context);
     loadTimings_.cpuPrepareMs =
@@ -265,28 +269,6 @@ void CharacterSceneRenderer::queueMeshUpload(std::size_t key) {
     }
 }
 
-void CharacterSceneRenderer::queueOutlineProjection(const RenderContext& context) {
-    const auto hasProjection = [](const LoadedAsset& mesh) {
-        return std::any_of(mesh.materials.begin(), mesh.materials.end(),
-                           [](const AssetMaterial& material) { return material.outlineSurface.present; });
-    };
-    outline_.projectionEnabled = std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), hasProjection);
-    if (outline_.projectionEnabled)
-        enqueueLoad("outline projection", loadTimings_.materialUploadMs,
-                    [this, limit = context.descriptorLimits.maxStorageBufferRange] {
-                        std::vector<LoadedAsset*> meshes;
-                        meshes.reserve(inventory_.meshes.size());
-                        for (auto& mesh : inventory_.meshes) meshes.push_back(&mesh);
-                        for (auto* mesh : meshes)
-                            for (auto& material : mesh->materials)
-                                if (material.outlineSurface.present)
-                                    restoreMaterialPixel(material, AssetMaterial::PixelKind::OutlineMask);
-                        const auto data = buildOutlineProjectionData(meshes, limit);
-                        outline_.projection = std::make_unique<OutlineProjectionResources>(*device_.allocator, limit);
-                        outline_.projection->initialize(data, inventory_.materials.cache());
-                    });
-}
-
 void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& context) {
     // The full material inventory must fit an ordinary descriptor layout.
     // Combined image samplers consume both sampler and sampled-image limits;
@@ -467,6 +449,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
         "descriptors", loadTimings_.descriptorsMs,
         [this, context] {
             shadowFeature_.attach(context);
+            outlineFeature_.attach(context);
             createOverlayDepth(context);
             rebuildSceneBindings();
         },

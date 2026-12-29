@@ -237,6 +237,7 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
         return;
     }
     shadowFeature_.detach(context);
+    outlineFeature_.detach(context);
     bindings_.descriptors.reset();
     skinningFeature_.detach(context);
     for (auto& buffer : bindings_.uniformBuffers) {
@@ -270,8 +271,6 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     surface_.transparentPrimitivesByMesh.clear();
     inventory_.meshes.resize(1);
     inventory_.gpu.reset();
-    outline_.projection.reset();
-    outline_.projectionEnabled = false;
     inventory_.materials.clear();
     for (auto& material : inventory_.meshes.front().materials)
         for (auto& prepared : material.preparedPixels) prepared.reset();

@@ -80,7 +80,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
     if (colorRequired && surface_.surfaceOverlays.enabled())
         recordSurfaceOverlays(snapshot, commands, SceneSurfaceOverlays::Target::Snapshot);
     if (depthShell && !colorRequired)
-        recordOutlineShells(context, snapshot, commands, snapshot.visibleSpans, OutlineShellPass::SnapshotDepth);
+        outlineFeature_.recordOutlineShells(context, snapshot, commands, snapshot.visibleSpans, OutlineAndPostFeature::OutlineShellPass::SnapshotDepth);
 }
 
 void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
@@ -189,7 +189,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 if (counters) ++counters->descriptorSetBinds;
             }
             if (counters && !prefill && !ordinaryColor && !classColor) ++counters->pipelineBinds;
-            auto material = materialFrame().push(m, materialBase + primitive.materialIndex);
+            auto material = view_.materialFrame(skin_.motion.enabled()).push(m, materialBase + primitive.materialIndex);
             if (visibilityInputs) {
                 const auto& hair = m.projectedHairRamp;
                 float normalMode = hair.present ? (hair.materialSnapshotNormal ? 2.F : 1.F) : 0.F;
@@ -298,39 +298,14 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
         // Finish this resource's depth footprint before a later resource can
         // contribute background colors or normals behind the expanded shell.
         if (colorRequired)
-            recordOutlineShells(context, snapshot, commands, spans, OutlineShellPass::SnapshotDepth, counters,
+            outlineFeature_.recordOutlineShells(context, snapshot, commands, spans, OutlineAndPostFeature::OutlineShellPass::SnapshotDepth, counters,
                                 spanIndex);
     };
     for (std::size_t spanIndex = 0; spanIndex < spans.size(); ++spanIndex) recordSpan(spanIndex, false);
     // Resolve the nearest ordinary or protected surface before any respecting draw.
     if (stencilEnabled)
         for (std::size_t spanIndex = 0; spanIndex < spans.size(); ++spanIndex) recordSpan(spanIndex, true);
-    if (referenceDepth) recordOutlineShells(context, snapshot, commands, spans, OutlineShellPass::ReferenceDepth);
-}
-
-void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
-                                                 const SceneInstanceSnapshot& snapshot,
-                                                 rhi::ICommandRecorder& commands,
-                                                 const std::vector<scene::InstanceSpan>& spans,
-                                                 OutlineShellPass pass, SceneSubmissionCounters* counters,
-                                                 std::optional<std::size_t> spanIndex) {
-    using Target = SceneOutlinePass::Target;
-    const auto target = pass == OutlineShellPass::Color            ? Target::Color
-                        : pass == OutlineShellPass::ReferenceDepth ? Target::ReferenceDepth
-                                                                   : Target::SnapshotDepth;
-    const auto& pipelines = bindings_.graphics.view();
-    SceneOutlinePass::record(
-        {target, outline_.projectionEnabled,
-         target == Target::ReferenceDepth && surface_.referencePass.ready() && surface_.referencePass.targets().stencilEnabled(),
-         materialFrame()},
-        {pipelines.outline, pipelines.depth.outline, pipelines.layout, bindings_.sampling, bindings_.descriptors.sets(),
-         totalMaterialCount(), context.currentFrame, bindings_.bindlessTextures},
-        snapshot, commands, spans,
-        [this](std::uint32_t key) -> SceneOutlinePass::Mesh {
-            const auto& range = inventory_.materials.range(key);
-            return {inventory_.meshes.at(key), range.first, range.textureBase};
-        },
-        counters, spanIndex);
+    if (referenceDepth) outlineFeature_.recordOutlineShells(context, snapshot, commands, spans, OutlineAndPostFeature::OutlineShellPass::ReferenceDepth);
 }
 
 VkPipeline CharacterSceneRenderer::hairIntegralPipeline(const AssetMaterial& material, bool mirrored,

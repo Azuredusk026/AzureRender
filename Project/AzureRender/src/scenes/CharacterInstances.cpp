@@ -543,6 +543,22 @@ void SkinningAndCullingFeature::prepare(const SceneFrameData& frame) {
     for (const auto* instance : skin_.visibleInstances)
         spans.append(*instance);
 
+    auto& nodeOpacities = skin_.nodeOpacities;
+    nodeOpacities.clear();
+    const bool fade = !frame.fadingTarget.empty() && frame.targetOpacity < 1.F;
+    const auto hasOpacity = [&](const auto& instance) {
+        const auto& values = skin_.instancePoses.at(instance.sourceIndex).pose->nodeWorldOpacities;
+        return std::any_of(values.begin(), values.end(), [](float value) { return value != 1.F; });
+    };
+    if (fade || std::any_of(skin_.sceneInstances.begin(), skin_.sceneInstances.end(), hasOpacity)) {
+        nodeOpacities.reserve(skin_.sceneInstances.size());
+        for (const auto& instance : skin_.sceneInstances) {
+            nodeOpacities.push_back(skin_.instancePoses.at(instance.sourceIndex).pose->nodeWorldOpacities);
+            if (fade && instance.nodeId == frame.fadingTarget)
+                for (float& opacity : nodeOpacities.back())
+                    opacity *= std::clamp(frame.targetOpacity, 0.F, 1.F);
+        }
+    }
     uploadInstances();
     const auto meshForOcclusion = [this](std::size_t key) -> const LoadedAsset& {
         return inventory_.meshes.at(key);

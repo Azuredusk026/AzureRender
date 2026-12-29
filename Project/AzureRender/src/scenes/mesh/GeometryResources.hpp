@@ -74,6 +74,7 @@ struct GeometryResources {
     std::vector<scene::SceneInstance> sceneInstances;
     std::vector<const scene::SceneInstance*> visibleInstances;
     std::vector<InstancePose> instancePoses;
+    std::vector<std::vector<float>> nodeOpacities;
     std::size_t bindPoseCachedCopies = 0, bindPoseSharedInstances = 0;
     std::vector<SkinningDispatch> dispatches;
     std::vector<NodeAnimationFrame> animationFrames;

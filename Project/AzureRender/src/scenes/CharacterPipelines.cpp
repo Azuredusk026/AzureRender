@@ -68,36 +68,13 @@ void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
     surface_.surfaceOverlays.reset();
     bindings_.sampling.reset();
     bindings_.graphics.reset();
-    outline_.localPass.reset();
+    outlineFeature_.releaseLocalPass();
 }
 
 void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context) {
     auto materialContext = context;
-    if (localLighting_) {
-        auto* backend = dynamic_cast<rhi::VulkanRhi*>(device_.rhi);
-        if (!backend || !context.displayMaskEnabled || context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT)
-            throw std::invalid_argument(
-                "NPR lighting requires a Vulkan single-sample material view with coverage");
-        const auto shader = [&](const char* file) {
-            return readBinaryFile(context.shaderDirectory + "/" + file);
-        };
-        const bool stencil = context.depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT ||
-                             context.depthFormat == VK_FORMAT_D24_UNORM_S8_UINT ||
-                             context.depthFormat == VK_FORMAT_D16_UNORM_S8_UINT;
-        outline_.localPass = std::make_unique<rhi::VulkanLocalReadPass>(
-            *backend,
-            rhi::VulkanLocalReadPass::Setup{
-                context.sceneColorFormat,
-                context.normalFormat,
-                context.depthFormat,
-                stencil,
-                context.localReadEnabled,
-                context.maxFramesInFlight,
-                context.graphicsQueueFamily,
-                shader("fullscreen_triangle.vert.spv"),
-                {shader("npr_light.frag.spv"), shader("npr_subpass.frag.spv"), shader("npr_dynamic.frag.spv")}});
-        materialContext.sceneRenderPass = outline_.localPass->materialPass();
-    }
+    if (localLighting_)
+        materialContext.sceneRenderPass = outlineFeature_.createLocalPass(context);
     bindings_.graphics.build(*device_.rhi, [&](ScenePipelineResources::View& pending) {
         populateGraphicsPipelines(materialContext, pending);
     });

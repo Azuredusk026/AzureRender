@@ -67,7 +67,7 @@
 #include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionResources.hpp"
-#include "scenes/mesh/OutlineResources.hpp"
+#include "scenes/mesh/OutlineAndPostFeature.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
 #include "scenes/SceneShadowBinding.hpp"
 #include "scenes/StaticSnapshotReuse.hpp"
@@ -121,7 +121,7 @@ public:
                              RenderGraphBlackboard&) override;
     void onUnload(const RenderContext& context) override;
     void retireLocalRead(unsigned slot, rhi::LocalReadReport& report) override {
-        if (outline_.localPass) outline_.localPass->retire(slot, report);
+        outlineFeature_.retireLocalRead(slot, report);
     }
     void appendHudText(std::ostringstream& text) const override;
     [[nodiscard]] const RendererSceneState* sceneState() const noexcept override;
@@ -155,8 +155,7 @@ private:
     void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
     SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_};
     ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
-    friend class CharacterOutlineFeature;
-    CharacterOutlineFeature outlineFeature_{*this};
+    OutlineAndPostFeature outlineFeature_{device_, view_, inventory_, bindings_, skin_, surface_, outline_};
     friend class CharacterReflectionFeature;
     CharacterReflectionFeature reflectionFeature_{*this};
     void declareMotionInputs(RenderGraph&, RenderGraph::PassId, const RenderContext&,
@@ -165,7 +164,6 @@ private:
     void initializeMotion(const RenderContext&);
     void prepareMotion();
     void prepareTemporalFrame(const SceneFrameData&);
-    SceneMaterialFrame materialFrame() const noexcept;
     void releaseGraphicsPipelines() noexcept;
     struct PipelineBuild;
     static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
@@ -186,7 +184,6 @@ private:
     std::size_t prepareMeshes(const RenderContext&, const scene::ResourceLayout&, SceneMaterialCache&,
                               bool blocking);
     void queueMeshUpload(std::size_t key);
-    void queueOutlineProjection(const RenderContext&);
     void configureMaterialAccess(const RenderContext&);
     void queueViewResources(const RenderContext&);
     void enqueueLoad(std::string label, double& elapsed, std::function<void()> action, bool alwaysReport = false);
@@ -235,9 +232,6 @@ private:
     void destroyOpaqueSsrResolveDescriptors() noexcept;
     void recordSinglePassOpaqueResolve(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
                                        rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters);
-    void prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities, RecordingBufferSet& buffers);
-    void recordOutlineMask(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                           rhi::ICommandRecorder& commands);
     VkFormat snapshotSurfaceFormat(const RenderContext&) const;
     void createSnapshotAttachments(const RenderContext&, SceneMultisampling::SourcePassLease previous = {});
     void releaseSnapshotAttachments();
@@ -258,17 +252,9 @@ private:
     void recordDepthCoverage(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
                              rhi::ICommandRecorder& commands, DepthCoverageMode mode,
                              SceneSubmissionCounters* counters = nullptr);
-    enum class OutlineShellPass { Color, SnapshotDepth, ReferenceDepth };
-    void recordOutlineShells(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                             rhi::ICommandRecorder& commands, const std::vector<scene::InstanceSpan>& spans,
-                             OutlineShellPass pass, SceneSubmissionCounters* counters = nullptr,
-                             std::optional<std::size_t> spanIndex = std::nullopt);
-
     bool prepareStaticDraws(const RenderContext&, std::uint64_t previous);
 
     const bool localLighting_;
-    RenderGraph::PassId declareLocalLighting(RenderGraph&, const SceneGraphResources&, const RenderContext&,
-                                             rhi::VulkanLocalReadPass::Draw, rhi::VulkanLocalReadPass::Draw);
     bool prepareGpuTransparentIndices(std::size_t, const internal::Vector3&);
 
     SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&) const;
@@ -312,7 +298,7 @@ private:
                        bool snapshotSurfaceOverlay = false, bool allowConservative = false,
                        bool projectedHistoryLayer = false);
     void buildSceneState();
-    void publishInstanceSnapshot(const SceneFrameData&, SceneOcclusionPass::Output);
+    void publishInstanceSnapshot(SceneOcclusionPass::Output);
     RecordingBufferSet prepareRecordingBuffers(SceneOcclusionPass::Output);
 };
 

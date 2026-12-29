@@ -168,6 +168,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     destroyOverlayDepth();
     skinningFeature_.resize(context);
     shadowFeature_.resize(context);
+    outlineFeature_.resize(context);
     createOverlayDepth(context);
     rebuildSceneBindings();
     createGraphicsPipeline(context);
@@ -178,7 +179,7 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     // Optional targets can choose different attachment formats or become available
     // under a different pixel budget. Re-evaluate their full resource profile.
-    if (outline_.localPass) outline_.localPass->releaseTargets();
+    outlineFeature_.releaseLocalTargets();
     if ((!outline_.localPass && context.sceneRenderPass != bindings_.sampling.renderPass()) ||
         context.rasterizationSamples != view_.rasterizationSamples ||
         bool(surface_.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
@@ -199,7 +200,7 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     view_.settings = context.renderSettings;
     surface_.radianceSelection.reset();
     skinningFeature_.resize(context);
-    outline_.maskViewExtent = context.renderExtent;
+    outlineFeature_.resize(context);
     const auto previous = surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourcePassLease() : nullptr;
     surface_.snapshotMultisampling.reset();
     releaseSnapshotAttachments();
@@ -292,7 +293,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
     const Report::Frame frame{slot,
                               skin_.occlusion,
                               skin_.motion,
-                              materialFrame().temporalSamples,
+                              view_.materialFrame(skin_.motion.enabled()).temporalSamples,
                               bindings_.sampling,
                               view_.qaIsolationMode,
                               view_.scene.irradianceVolume.sampling,

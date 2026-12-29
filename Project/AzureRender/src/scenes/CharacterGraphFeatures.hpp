@@ -74,15 +74,6 @@ class CharacterGraphFeature : public IExecutableRenderFeature {
     CharacterSceneRenderer &renderer_;
 };
 
-class CharacterOutlineFeature final : public CharacterGraphFeature {
-  public:
-    using CharacterGraphFeature::CharacterGraphFeature;
-    std::string_view name() const noexcept override { return "character.outline"; }
-    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::OpaqueScene; }
-    void declarePasses(RenderGraph &, const SceneGraphResources &, const RenderContext &,
-                       RenderGraphBlackboard &) override;
-};
-
 class CharacterReflectionFeature final : public CharacterGraphFeature {
   public:
     using CharacterGraphFeature::CharacterGraphFeature;

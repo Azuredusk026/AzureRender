@@ -2,9 +2,11 @@
 
 #include "scenes/mesh/MeshShaderData.hpp"
 #include "render/RenderSettings.hpp"
+#include "render/scene_passes/SceneMaterialFrame.hpp"
 #include "render/SceneRendererCapabilities.hpp"
 #include "render/ScenePlaybackSnapshot.hpp"
 #include "render/RenderMath.hpp"
+#include "render/TemporalViewState.hpp"
 #include "scene/SceneTransformCache.hpp"
 
 namespace azurerender::mesh {
@@ -45,6 +47,11 @@ struct MeshViewData {
     internal::Vector3 frameCharacterLight{0, 1, 0};
     std::uint64_t cachedSceneLayoutGeneration = 0;
     RendererSceneState state;
+    SceneMaterialFrame materialFrame(bool motionEnabled) const noexcept {
+        const bool temporal = motionEnabled && settings && settings->antiAliasing == 3 && state.temporalFrame;
+        return {temporal && state.temporalFrame->previous.has_value(),
+                temporal || rasterizationSamples != VK_SAMPLE_COUNT_1_BIT};
+    }
 };
 
 } // namespace azurerender::mesh

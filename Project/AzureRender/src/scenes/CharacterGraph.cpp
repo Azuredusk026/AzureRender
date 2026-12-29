@@ -296,7 +296,9 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
         finishMaterialDraws(*frozenContext, commands);
     };
 
-    if (outline_.localPass) return declareLocalLighting(graph, resources, context, materialDraws, afterMaterials);
+    if (outline_.localPass)
+        return outlineFeature_.declareLocalLighting(graph, resources, context, mainPassDescription(context).clearValues,
+                                                    materialDraws, afterMaterials);
     const auto main =
         graph.addGraphicsPass("character-main", mainPassDescription(context), materialDraws, afterMaterials);
     // Ordered stencil draws must surround transparency in the same command buffer.
