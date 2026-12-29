@@ -1,5 +1,6 @@
 #pragma once
 
+#include "render/features/FeatureIndexRange.hpp"
 #include "render/features/granular/SurfaceEvolution.hpp"
 
 #include <bitset>
@@ -8,8 +9,7 @@
 
 namespace azurerender::granular {
 
-// Each index directly encodes a lattice point. The unchanged outer region
-// lives at the beginning of each frame slot's index buffer.
+// Each index is a lattice point relative to an integer instance origin.
 constexpr int tileUnits = 32;
 constexpr int outerRadius = 104;
 constexpr int localRadius = windowRadius + 2;
@@ -19,8 +19,18 @@ constexpr unsigned coordinateBits = 13;
 constexpr unsigned coordinateMask = (1U << coordinateBits) - 1U;
 constexpr int encodedOrigin = outerRadius * tileUnits;
 static_assert(2 * encodedOrigin <= coordinateMask && 2 * coordinateBits < 32);
-constexpr std::size_t coarseIndices = (4 * outerRadius * outerRadius - localTiles) * 2 * 2 * 6;
-constexpr std::size_t maxIndices = coarseIndices + localTiles * tileUnits * tileUnits * 6;
+constexpr int coarseStep = tileUnits / 2;
+constexpr int outerBlock = 4;
+static_assert(outerRadius % outerBlock == 0 && localRadius % outerBlock == 0);
+constexpr unsigned outerInstances = (4 * outerRadius * outerRadius - localTiles) / (outerBlock * outerBlock);
+constexpr unsigned fineStart = 1 + outerInstances; // instance 0 draws unoffset transition cells
+constexpr unsigned maxInstances = fineStart + localTiles;
+constexpr unsigned blockIndices = outerBlock * outerBlock * 2 * 2 * 6;
+constexpr unsigned fineIndices = tileUnits * tileUnits * 6;
+constexpr unsigned fixedIndices = blockIndices + fineIndices;
+// Each of a tile's four coarse cells has at most two subdivided edges.
+constexpr unsigned maxIndices = fixedIndices + localTiles * 4 * (2 * coarseStep + 2) * 3;
+using GridDraws = std::array<FeatureIndexRange, 3>;
 
 struct Refinement {
     std::bitset<localTiles> mask;
@@ -39,6 +49,6 @@ private:
     std::array<std::int64_t, localTiles> expires_{};
 };
 
-void writeOuterGrid(std::uint32_t* output);
-std::size_t writeLocalGrid(std::uint32_t* output, const Refinement& tiles);
+void writeTemplates(std::uint32_t* indices, Tile* origins);
+GridDraws writeLocalGrid(std::uint32_t* indices, Tile* origins, const Refinement& tiles);
 } // namespace azurerender::granular

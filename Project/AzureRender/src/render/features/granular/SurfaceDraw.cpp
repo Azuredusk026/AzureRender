@@ -17,7 +17,8 @@ struct Parameters {
     Vec4 splits{}, forward{}, light{}, shade{}, haze{}, chart{}, actor{}, pulse{};
     std::array<std::uint32_t, 4> lattice{coordinateBits, coordinateMask, encodedOrigin, tileUnits};
 };
-static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 400);
+static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 400 && sizeof(Tile) == 8);
+constexpr auto viewBytes = sizeof(Parameters) + maxInstances * sizeof(Tile);
 
 Vec4 pack(const internal::Vector3& xyz, float w) { return {xyz[0], xyz[1], xyz[2], w}; }
 
@@ -33,13 +34,18 @@ internal::Vector3 sunDirection(const UniversalLightData& frame) {
 void SurfaceDraw::Slot::updateIndices(rhi::IGpuAllocator& allocator, const Refinement& active) {
     if (previous && previous->mask == active.mask) return;
     const auto& gpu = indices->value();
+    const auto& view = parameters->value();
     auto* base = static_cast<std::uint32_t*>(gpu.mapped);
+    auto* origins = reinterpret_cast<Tile*>(static_cast<std::byte*>(view.mapped) + sizeof(Parameters));
     const bool first = !previous;
-    if (first) writeOuterGrid(base);
-    const std::size_t local = writeLocalGrid(base + coarseIndices, active);
-    const auto skip = first ? 0 : coarseIndices;
-    allocator.flush(gpu, skip * sizeof(*base), (coarseIndices + local - skip) * sizeof(*base));
-    indexCount = static_cast<std::uint32_t>(coarseIndices + local);
+    if (first) writeTemplates(base, origins);
+    draws = writeLocalGrid(base, origins, active);
+    const auto skip = first ? 0U : fixedIndices;
+    const auto total = fixedIndices + draws.back().indexCount;
+    if (total > skip) allocator.flush(gpu, skip * sizeof(*base), (total - skip) * sizeof(*base));
+    const auto start = first ? 0U : fineStart;
+    const auto end = fineStart + active.mask.count();
+    if (end > start) allocator.flush(view, sizeof(Parameters) + start * sizeof(Tile), (end - start) * sizeof(Tile));
     previous = active;
 }
 
@@ -62,7 +68,7 @@ SurfaceDraw::SurfaceDraw(const RenderDeviceContext& context, const HeightGrid& h
     context.rhi->copyBuffer(staging.value(), heights_->value(), bytes);
     for (unsigned i = 0; i < slots_.size(); ++i) {
         auto& slot = slots_[i];
-        slot.parameters = std::make_unique<FeatureBuffer>(allocator, sizeof(Parameters), true);
+        slot.parameters = std::make_unique<FeatureBuffer>(allocator, viewBytes, true);
         slot.indices = std::make_unique<FeatureBuffer>(allocator, maxIndices * sizeof(std::uint32_t), true,
                                                        VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
         bindings_.buffer(i, 1, slot.parameters->value());
@@ -118,7 +124,7 @@ void SurfaceDraw::draw(RenderGraph& graph, const RenderDeviceContext& device, co
                      static_cast<float>(cellsPerMeter), static_cast<float>(resolution)}};
     const auto indices = gpu.indices->import(graph, "granular.indices", true);
     const auto pass = layer_->scheduleIndexed(graph, res, projection.renderExtent, "granular.surface",
-                                              bindings_.set(slot), push, indices, gpu.indexCount);
+                                              bindings_.set(slot), push, indices, gpu.draws);
     const auto terrain = heights_->import(graph, "granular.bed");
     graph.use(pass, batch.field, RenderGraphUsage::GraphicsStorage, false);
     graph.use(pass, gpu.parameters->import(graph, "granular.view", true), RenderGraphUsage::GraphicsStorage, false);

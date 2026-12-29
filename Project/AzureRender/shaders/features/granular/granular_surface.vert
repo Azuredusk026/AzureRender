@@ -38,6 +38,7 @@ vec4 terrain(vec2 xz) {
 void main() {
     uint index = uint(gl_VertexIndex);
     ivec2 cell = ivec2(index & scene.lattice.y, index >> scene.lattice.x) - ivec2(scene.lattice.z);
+    cell += scene.tileOrigins[gl_InstanceIndex] * int(scene.lattice.w);
     vec2 xz = pc.window.xy + vec2(cell) / float(scene.lattice.w);
     vec4 base = terrain(xz);
     world = vec3(xz.x, base.x + displacement(xz), xz.y);

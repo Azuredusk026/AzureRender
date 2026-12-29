@@ -30,7 +30,7 @@ private:
     struct Slot {
         std::unique_ptr<FeatureBuffer> parameters, indices;
         std::optional<Refinement> previous;
-        std::uint32_t indexCount = 0;
+        GridDraws draws{};
         void updateIndices(rhi::IGpuAllocator&, const Refinement&);
     };
     Vec4 chart_{};

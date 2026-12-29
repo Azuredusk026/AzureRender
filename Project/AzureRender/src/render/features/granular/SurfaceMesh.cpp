@@ -31,7 +31,7 @@ void grid(std::uint32_t*& out, int x, int z, int size) {
             regular(out, x * tileUnits + i, z * tileUnits + j, size);
 }
 
-constexpr int coarse = tileUnits / 2;
+constexpr int coarse = coarseStep;
 
 void transition(std::uint32_t*& out, int x, int z, bool left, bool bottom, bool right, bool top) {
     if (!(left || bottom || right || top)) return regular(out, x, z, coarse);
@@ -104,19 +104,25 @@ Refinement Activity::update(const Evolution& step) {
     return result;
 }
 
-void writeOuterGrid(std::uint32_t* output) {
-    for (int z = -outerRadius; z < outerRadius; ++z)
-        for (int x = -outerRadius; x < outerRadius; ++x)
+void writeTemplates(std::uint32_t* indices, Tile* origins) {
+    for (int z = 0; z < outerBlock; ++z)
+        for (int x = 0; x < outerBlock; ++x)
+            grid(indices, x, z, coarse);
+    grid(indices, 0, 0, 1);
+    *origins++ = {0, 0};
+    for (int z = -outerRadius; z < outerRadius; z += outerBlock)
+        for (int x = -outerRadius; x < outerRadius; x += outerBlock)
             if (x < -localRadius || x >= localRadius || z < -localRadius || z >= localRadius)
-                grid(output, x, z, coarse);
+                *origins++ = {x, z};
 }
 
-std::size_t writeLocalGrid(std::uint32_t* output, const Refinement& tiles) {
-    auto* out = output;
+GridDraws writeLocalGrid(std::uint32_t* indices, Tile* origins, const Refinement& tiles) {
+    auto* out = indices + fixedIndices;
+    unsigned count = 0;
     for (int z = -localRadius; z < localRadius; ++z) {
         for (int x = -localRadius; x < localRadius; ++x) {
             if (tiles.active(x, z)) {
-                grid(out, x, z, 1);
+                origins[fineStart + count++] = {x, z};
                 continue;
             }
             // Each coarse edge on the active side shares the same sixteen
@@ -128,6 +134,9 @@ std::size_t writeLocalGrid(std::uint32_t* output, const Refinement& tiles) {
                                i && tiles.active(x + 1, z), !j && tiles.active(x, z - 1));
         }
     }
-    return static_cast<std::size_t>(out - output);
+    const auto local = static_cast<unsigned>(out - (indices + fixedIndices));
+    return {{{blockIndices, 0, outerInstances, 1},
+             {fineIndices, blockIndices, count, fineStart},
+             {local, fixedIndices, 1, 0}}};
 }
 } // namespace azurerender::granular

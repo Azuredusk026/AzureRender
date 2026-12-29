@@ -2,6 +2,8 @@
 
 #include "extensions/ISceneRenderer.hpp"
 #include "render/features/FeatureGpuResources.hpp"
+#include "render/features/FeatureIndexRange.hpp"
+#include <array>
 #include <tuple>
 
 namespace azurerender {
@@ -63,11 +65,23 @@ public:
                                         const char* name, VkDescriptorSet set, const Push& push,
                                         RenderGraph::ResourceId indices, std::uint32_t count,
                                         const FeatureImageBinding* auxiliary = nullptr) {
+        if (!count) throw std::invalid_argument("Missing feature index data");
+        return scheduleIndexed(graph, resources, extent, name, set, push, indices,
+                               std::array{FeatureIndexRange{count}}, auxiliary);
+    }
+
+    template<class Push, std::size_t N>
+    RenderGraph::PassId scheduleIndexed(RenderGraph& graph, const SceneGraphResources& resources, VkExtent2D extent,
+                                        const char* name, VkDescriptorSet set, const Push& push,
+                                        RenderGraph::ResourceId indices, const std::array<FeatureIndexRange, N>& ranges,
+                                        const FeatureImageBinding* auxiliary = nullptr) {
         const auto buffer = graph.buffer(indices);
-        if (!buffer || !count) throw std::invalid_argument("Missing feature index data");
-        const auto pass = scheduleDraw(graph, resources, extent, name, set, push, [buffer, count](auto& commands) {
+        if (!buffer) throw std::invalid_argument("Missing feature index buffer");
+        const auto pass = scheduleDraw(graph, resources, extent, name, set, push, [buffer, ranges](auto& commands) {
             commands.bindIndexBuffer(buffer, 0);
-            commands.drawIndexed(count, 0);
+            for (const auto& r : ranges)
+                if (r.indexCount && r.instanceCount)
+                    commands.drawIndexed(r.indexCount, r.firstIndex, r.instanceCount, r.firstInstance);
         }, auxiliary);
         graph.use(pass, indices, RenderGraphUsage::IndexBuffer, false);
         return pass;

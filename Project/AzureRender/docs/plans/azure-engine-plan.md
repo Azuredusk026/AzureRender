@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | 渲染管线工作台（WB） | 活跃收口 | [工作台架构](../architecture/render-workbench.md)、[验收记录](../acceptance/workbench/render-workbench.md) |
 | 海天与浅水观测站（Ocean） | 阶段 N 收口 | [观测站计划](2026-12-24-ocean-observatory.md)、[浅海复拍](../acceptance/ocean/2026-12-26-lagoon.md) |
-| 风痕沙海 | D2 关卡与渲染 | [执行计划](2026-12-29-granular-surface.md)、[颗粒地表](../runtime/granular-surface.md) |
+| 风痕沙海 | D3 操作与画面验收 | [执行计划](2026-12-29-granular-surface.md)、[颗粒地表](../runtime/granular-surface.md) |
 | 通用 Unity 导入与原生 NPR 能力 | 主线 A 集成验收 | 自动化导入器、URP 风格 NPR、后期、烘焙氛围与 5 层状态机 |
 | 2D 高表现力渲染与轻玩法运行时 | 主线 B 集成验收 | 基于[二维内容](../runtime/scene-2d.md)与工作台打造演出运行时 |
 | 01 中庭交互与光照 | 已封板交付 | [中庭计划](2026-12-20-atrium-rendering.md)、[正式包验收](../acceptance/nr/atrium-motion-and-lighting.md) |

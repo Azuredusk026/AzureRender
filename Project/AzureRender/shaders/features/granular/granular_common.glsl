@@ -3,6 +3,7 @@ layout(std430, binding = 1) readonly buffer View {
     mat4 cascades[4];
     vec4 splits, forward, light, shade, haze, chart, actor, pulse;
     uvec4 lattice;
+    ivec2 tileOrigins[];
 } scene;
 layout(push_constant) uniform Surface {
     mat4 viewProjection;

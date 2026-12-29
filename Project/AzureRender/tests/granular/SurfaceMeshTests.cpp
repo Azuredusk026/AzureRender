@@ -130,10 +130,15 @@ void geometry() {
             if ((x + z) % 3 == 0 && std::abs(z) < 3)
                 tiles.mask.set((z + localRadius) * localSide + x + localRadius);
     std::vector<Index> indices(maxIndices + 1, ~Index{0});
-    writeOuterGrid(indices.data());
-    check(indices[coarseIndices - 1] != ~Index{0} && indices[coarseIndices] == ~Index{0}, "Outer grid size");
-    auto count = writeLocalGrid(indices.data() + coarseIndices, tiles) + coarseIndices;
-    check(count < maxIndices && indices[count] == ~Index{0} && count % 3 == 0, "Local grid overrun");
+    const Tile unused{1000, 1000};
+    std::vector<Tile> origins(maxInstances + 1, unused);
+    writeTemplates(indices.data(), origins.data());
+    check(indices[fixedIndices - 1] != ~Index{0} && indices[fixedIndices] == ~Index{0}, "Index template size");
+    check(origins[0] == Tile{} && origins[fineStart - 1] != unused && origins[fineStart] == unused,
+          "Outer block origin range");
+    const auto draws = writeLocalGrid(indices.data(), origins.data(), tiles);
+    check(draws[1].instanceCount == tiles.mask.count(), "Expected one instance per refined tile");
+    check(indices[fixedIndices + draws.back().indexCount] == ~Index{0}, "Local grid overrun");
     constexpr int extent = 2 * outerRadius * tileUnits;
     std::vector<std::uint64_t> edges;
     auto x = [](Index v) { return static_cast<int>(v & coordinateMask); };
@@ -149,19 +154,44 @@ void geometry() {
                  std::abs(z(b) - extent/2) <= (localRadius + 1) * tileUnits)
             edges.push_back((std::uint64_t(std::min(a, b)) << 32) | (std::uint64_t(std::max(a, b)) << 1) | (a < b));
     };
-    for (std::size_t i = 0; i < count; i += 3) {
-        auto a = indices[i], b = indices[i+1], c = indices[i+2];
-        const int cross = (z(b) - z(a)) * (x(c) - x(a)) - (x(b) - x(a)) * (z(c) - z(a));
-        check(cross > 0, "Inverted triangle");
-        area += cross;
-        edge(a, b); edge(b, c); edge(c, a);
+    unsigned count = 0;
+    for (const auto& draw : draws) {
+        check(draw.indexCount % 3 == 0 && draw.firstIndex + draw.indexCount <= maxIndices, "Index range");
+        check(draw.firstInstance + draw.instanceCount <= maxInstances, "Instance range");
+        count += draw.indexCount * draw.instanceCount;
+        for (unsigned instance = 0; instance < draw.instanceCount; ++instance) {
+            const auto& tile = origins[instance + draw.firstInstance];
+            const auto translate = [&](unsigned i) {
+                auto v = indices[draw.firstIndex + i];
+                int u = x(v) + tile[0] * tileUnits, w = z(v) + tile[1] * tileUnits;
+                check(u >= 0 && u <= extent && w >= 0 && w <= extent, "Invalid instance vertex");
+                return (Index(w) << coordinateBits) | Index(u);
+            };
+            for (unsigned i = 0; i < draw.indexCount; i += 3) {
+                auto a = translate(i), b = translate(i+1), c = translate(i+2);
+                const int cross = (z(b) - z(a)) * (x(c) - x(a)) - (x(b) - x(a)) * (z(c) - z(a));
+                check(cross > 0, "Inverted triangle");
+                area += cross;
+                edge(a, b); edge(b, c); edge(c, a);
+            }
+        }
     }
     check(boundary == 16 * outerRadius && area == 2 * extent * extent, "Missing area or boundary");
     std::sort(edges.begin(), edges.end());
     check(edges.size() % 2 == 0, "Odd edge count");
     for (std::size_t i = 0; i < edges.size(); i += 2)
         check((edges[i] ^ edges[i + 1]) == 1 && (i == 0 || edges[i - 1] < edges[i]), "Unmatched edge");
-    std::cout << count / 3 << " triangles, " << edges.size()/2 << " local joins\n";
+    check(count / 3 == 413472 && edges.size() / 2 == 109256, "Instancing changed mesh topology");
+    tiles.mask.set();
+    const auto all = writeLocalGrid(indices.data(), origins.data(), tiles);
+    check(all[1].instanceCount == localTiles && !all.back().indexCount && origins.back() == unused, "Full mask");
+    tiles.mask.reset();
+    const auto empty = writeLocalGrid(indices.data(), origins.data(), tiles);
+    check(!empty[1].instanceCount && empty.back().indexCount == 24 * localTiles, "Empty mask");
+    constexpr auto bytes = maxIndices * sizeof(Index) + maxInstances * sizeof(Tile);
+    static_assert(bytes < 1024 * 1024);
+    std::cout << count / 3 << " triangles, " << edges.size()/2 << " local joins, "
+              << bytes << " bytes per slot for indices and instance data\n";
 }
 } // namespace
 
