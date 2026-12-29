@@ -25,7 +25,8 @@ class AuthoredLighting(unittest.TestCase):
         self.assertGreater(day["sky"]["cloudCoverage"], 0)
         self.assertGreater(night["sky"]["starIntensity"], day["sky"]["starIntensity"])
         self.assertGreater(day["mainLight"]["intensity"], night["mainLight"]["intensity"])
-        self.assertGreater(night["renderSettings"]["bloomStrength"], day["renderSettings"]["bloomStrength"])
+        self.assertEqual(day["renderSettings"]["bloomStrength"], .3)
+        self.assertEqual(night["renderSettings"]["bloomStrength"], .28)
         # Each bake owns its backdrop, while the window frame stays renderable.
         backdrops = {frozenset(row["sky"]["replaceNodes"]) for row in scenarios.values()}
         self.assertEqual(len(backdrops), len(names))
@@ -40,7 +41,7 @@ class AuthoredLighting(unittest.TestCase):
                 self.assertEqual(len(hidden), len(set(hidden)))
                 self.assertTrue({"mesh-7133", "mesh-7176"}.isdisjoint(hidden))
                 self.assertTrue(preset["mainLight"]["replaceDirectional"])
-                self.assertGreater(preset["characterFill"]["intensity"], 0)
+                self.assertNotIn("characterFill", preset)
                 self.assertTrue(preset["renderSettings"]["bloomEnabled"])
                 self.assertTrue(any(lamp["enabled"] and lamp["intensity"] > 0
                                     for lamp in preset["interiorLights"]))

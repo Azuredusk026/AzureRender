@@ -26,7 +26,7 @@ class PublishedLighting(unittest.TestCase):
         expected = read(TOOLS / "native_render/roomscene-lighting.json")
         self.assertCountEqual(expected["lightingScenarios"], runtime["uiPresentation"]["residentLighting"])
         self.assertTrue(expected["skyViews"])
-        self.assertTrue(expected["materials"])
+        self.assertFalse(expected.get("materials"))
         source = (runtime, windows, materials)
         result = deepcopy(source)
         apply(*result, expected)

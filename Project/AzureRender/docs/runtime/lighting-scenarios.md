@@ -149,19 +149,29 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 引用重绑、重复键、未知目标和有损转换会阻止发布。
 
 [`roomscene-lighting.json`](../../tools/native_render/roomscene-lighting.json) 提供四时段示例。
-日间用偏暖的定向光照亮室内，日落降低环境强度并保留窗外亮度。夜间和多云分别设置灯具范围、泛光阈值和边缘暗角。
-夜空采用固定种子和分组星点，四个基础窗景以外的天气、动画和前景配置由原表控制。
+四个场景共用灯位集合。主光方向来自光源的世界变换，颜色按项目线性光强设置转换。
+每个时段只启用活动层级中参与实时照明的灯。其余灯位显式关闭。烘焙探针使用各时段的原始强度。
+`Volume` 的活动覆盖项提供调色、亮度和泛光参数。亮度倍率以二为底取对数，得到曝光补偿值。
 
-`materials` 按已有规则的材质类别覆盖[角色材质参数](character-material-profile.md)。
-`hair.hair` 调节发丝高光指数与强度，`hair.angelRing` 设置随视角变化的光带。
-`skin.softShadow` 与 `fabric.softShadow` 分别控制皮肤和衣料的明暗交界。省略的字段沿用每条规则自身的取值。
-示例保留材质标识、发束偏移、色带行号和通用材质，允许多条规则共用同一组参数。
+| 时段 | 主光强度 | 实时室内灯数 | 亮度倍率 | 泛光强度 | 泛光阈值 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 日间 | 0.70 | 3 | 1.295 | 0.30 | 1.1 |
+| 日落 | 0.40 | 3 | 0.81 | 0.15 | 1.1 |
+| 夜间 | 0.15 | 4 | 1.05 | 0.28 | 1.1 |
+| 阴天 | 0.30 | 4 | 0.63 | 0.88 | 1.1 |
 
-复查[四时段与运动轮廓](../acceptance/a2-room-lighting-2026-12-29.md)时，在 Player 启动参数中追加以下设置。
+基础窗景从无光天空材质的底色与贴图计算线性渐变。上部和中部各取三分之一高度的通道中位数，按共同峰值分离颜色与强度。
+云量、云层深度、星点密度与固定种子由窗景设定。其余窗景保留独立天气、动画和前景。
+
+角色材质按[风格化赛璐璐契约](stylized-toon-material.md)直接读取材质参数和纹理。示例只保留材质标识和分类作为后备。
+独立使用[角色材质参数](character-material-profile.md)的项目可在 `materials` 中按类别设置 `angelRing`、`hair` 或 `softShadow`。
+
+项目配置提供以下渲染设置。命令行同名选项可用于独立复查。
 细线过滤由主视口超采样合成阶段执行，默认关闭。它能抑制高反差细边的帧间跳动，也会降低局部锐度。
 
 ```text
---set render.mainLightShadowQuality=1 --set render.mainLightShadowFilter=4 --set render.bloomPyramidLevels=4
+--set render.mainLightShadowQuality=2 --set render.mainLightShadowFilter=2
+--set render.bloomPyramidLevels=6 --set render.bloomWide=true
 --set render.antiAliasing=2 --set render.ssaaLineFilter=true
 ```
 

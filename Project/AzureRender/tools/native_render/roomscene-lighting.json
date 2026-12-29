@@ -2,408 +2,186 @@
   "schemaVersion": 1,
   "lightingScenarios": {
     "day": {
-      "mainLight": {
-        "direction": [-1, -2.12, -1.575],
-        "color": [1, 0.832, 0.537],
-        "replaceDirectional": true,
-        "colorTemperature": 5640,
-        "intensity": 2.127
-      },
-      "characterFill": {
-        "direction": [0.605, -0.359, 0.726],
-        "color": [1, 0.969, 0.743],
-        "intensity": 0.987
-      },
-      "sky": {
-        "color": [0.162, 0.374, 1],
-        "intensity": 0.581,
-        "cloudCoverage": 0.386,
-        "horizon": -0.123,
-        "starIntensity": 0,
-        "cloudDepth": 0.502,
-        "cloudSoftness": 1.37,
-        "backgroundScale": 2.934854
-      },
+      "mainLight": {"intensity": 0.7, "color": [0.8840020774289935, 0.8616871224458776, 0.6769900587974571], "direction": [-0.5552664695498144, -0.8166616159868559, -0.15729892805554022], "replaceDirectional": true},
+      "sky": {"color": [0.470154, 0.828517, 1.0], "intensity": 0.39228, "zenithColor": [0.346364, 0.609357, 0.828517], "horizonColor": [0.470154, 0.828517, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.35, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 0, "horizon": -0.1},
       "interiorLights": [
-        {
-          "id": "node-7141-light-9451",
-          "enabled": true,
-          "intensity": 4.13,
-          "radius": 0.82,
-          "specularScale": 0.13,
-          "falloffExponent": 3.6,
-          "falloff": "range-power",
-          "color": [0.808, 1, 0.412]
-        },
-        {
-          "id": "node-8252-light-9467",
-          "enabled": true,
-          "intensity": 1.924,
-          "radius": 1.12,
-          "specularScale": 0.26,
-          "falloffExponent": 2.9,
-          "falloff": "range-power",
-          "color": [1, 0.409, 0.104]
-        },
-        {
-          "id": "node-8228-light-9436",
-          "enabled": true,
-          "intensity": 0.035,
-          "color": [0.8, 0.81, 1]
-        },
-        {
-          "id": "node-8039-light-9420",
-          "enabled": true,
-          "intensity": 1.784,
-          "radius": 2.063,
-          "specularScale": 0.074,
-          "falloffExponent": 1.855,
-          "falloff": "range-power",
-          "color": [1, 0.954, 0.868]
-        }
+        {"id": "node-7089-light-9416", "enabled": false},
+        {"id": "node-8008-light-9418", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false},
+        {"id": "node-8230-light-9421", "enabled": false},
+        {"id": "node-7682-light-9422", "enabled": false},
+        {"id": "node-7703-light-9424", "enabled": false},
+        {"id": "node-8079-light-9425", "enabled": false},
+        {"id": "node-7583-light-9426", "enabled": false},
+        {"id": "node-7404-light-9427", "enabled": false},
+        {"id": "node-7266-light-9429", "enabled": false},
+        {"id": "node-7613-light-9431", "enabled": false},
+        {"id": "node-7331-light-9432", "enabled": false},
+        {"id": "node-8004-light-9433", "enabled": false},
+        {"id": "node-7458-light-9434", "enabled": false},
+        {"id": "node-7984-light-9435", "enabled": false},
+        {"id": "node-8228-light-9436", "enabled": false},
+        {"id": "node-8121-light-9437", "enabled": false},
+        {"id": "node-7791-light-9438", "enabled": false},
+        {"id": "node-8280-light-9441", "enabled": true, "intensity": 0.13, "color": [0.54572448956693, 0.54572448956693, 0.54572448956693], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7708-light-9442", "enabled": false},
+        {"id": "node-7129-light-9443", "enabled": false},
+        {"id": "node-8360-light-9444", "enabled": false},
+        {"id": "node-7114-light-9446", "enabled": true, "intensity": 0.1, "color": [0.3998791288876895, 0.5593898892479866, 1.0], "radius": 2.21, "falloff": "smooth-inverse-square"},
+        {"id": "node-8191-light-9447", "enabled": false},
+        {"id": "node-8401-light-9450", "enabled": false},
+        {"id": "node-7141-light-9451", "enabled": false},
+        {"id": "node-7171-light-9452", "enabled": true, "intensity": 0.24, "color": [0.7156935041763117, 0.5353479271824281, 0.09989872359276894], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7859-light-9453", "enabled": false},
+        {"id": "node-7595-light-9454", "enabled": false},
+        {"id": "node-8268-light-9456", "enabled": false},
+        {"id": "node-7541-light-9457", "enabled": false},
+        {"id": "node-8489-light-9460", "enabled": false},
+        {"id": "node-8491-light-9461", "enabled": false},
+        {"id": "node-8176-light-9464", "enabled": false},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-7524-light-9469", "enabled": false},
+        {"id": "node-8467-light-9470", "enabled": false}
       ],
-      "renderSettings": {
-        "exposure": -0.109,
-        "shadowDistance": 7.5,
-        "shadowRadius": 7,
-        "faceSoftness": 0.158,
-        "bloomEnabled": true,
-        "bloomThreshold": 1.055,
-        "bloomStrength": 0.11,
-        "bloomSoftKnee": 0.46,
-        "bloomScatter": 0.62,
-        "vignetteStrength": 0.227,
-        "vignetteInner": 0.51,
-        "vignetteOuter": 1.24,
-        "gradeLift": [-0.001, 0.014, 0.062],
-        "gradeGamma": [0.989, 1.009, 1.048],
-        "tint": [1.009, 0.973, 0.948],
-        "contrast": 1.047,
-        "saturation": 1.036
-      },
-      "irradianceIntensity": 0.482
+      "renderSettings": {"bloomStrength": 0.3, "bloomThreshold": 1.1, "bloomScatter": 0.357, "saturation": 1.42, "contrast": 1.146, "bloomEnabled": true, "toneMapping": false, "exposure": 0.3729520979118291, "gradeLift": [-0.016952981828116054, 0.0009686745972770694, 0.04035578905832826], "gradeGamma": [1.1906817926842534, 0.9261359415483719, 1.170019163746875], "tint": [0.976884786348028, 1.0068279313507043, 1.0017462535642896], "toneCurve": "neutral", "shadowDistance": 10}
     },
     "sunset": {
-      "mainLight": {
-        "direction": [-1, -0.613, 0.308],
-        "color": [1, 0.438, 0.163],
-        "replaceDirectional": true,
-        "colorTemperature": 3800,
-        "intensity": 1.634
-      },
-      "characterFill": {
-        "direction": [0.714, -0.259, 0.64],
-        "color": [1, 0.844, 0.923],
-        "intensity": 0.554
-      },
-      "sky": {
-        "color": [1, 0.129, 0.09],
-        "intensity": 0.409,
-        "cloudCoverage": 0.423,
-        "horizon": -0.137,
-        "starIntensity": 0,
-        "cloudDepth": 0.81,
-        "cloudSoftness": 3.9,
-        "backgroundScale": 3.914425
-      },
+      "mainLight": {"intensity": 0.4, "color": [0.7835377605747987, 0.36032314393628806, 0.20863687282725082], "direction": [-0.8047932414579484, -0.590957883967795, -0.05546726854564334], "replaceDirectional": true},
+      "sky": {"color": [1.0, 0.215861, 0.219526], "intensity": 1.0, "zenithColor": [1.0, 0.250158, 0.23074], "horizonColor": [1.0, 0.215861, 0.219526], "gradientMix": 1.0, "cloudCoverage": 0.35, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 0, "horizon": -0.1},
       "interiorLights": [
-        {
-          "id": "node-7141-light-9451",
-          "enabled": true,
-          "intensity": 3.34,
-          "radius": 0.82,
-          "specularScale": 0.13,
-          "falloffExponent": 3.6,
-          "falloff": "range-power",
-          "color": [1, 0.798, 0.168]
-        },
-        {
-          "id": "node-8252-light-9467",
-          "enabled": true,
-          "intensity": 1.066,
-          "radius": 1.12,
-          "specularScale": 0.26,
-          "falloffExponent": 2.9,
-          "falloff": "range-power",
-          "color": [1, 0.401, 0.092]
-        },
-        {
-          "id": "node-8228-light-9436",
-          "enabled": true,
-          "intensity": 0.028,
-          "color": [0.8, 0.81, 1]
-        },
-        {
-          "id": "node-8039-light-9420",
-          "enabled": true,
-          "intensity": 2.25,
-          "radius": 2.092,
-          "specularScale": 0.054,
-          "falloffExponent": 1.94,
-          "falloff": "range-power",
-          "color": [1, 0.652, 0.201]
-        }
+        {"id": "node-7089-light-9416", "enabled": false},
+        {"id": "node-8008-light-9418", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false},
+        {"id": "node-8230-light-9421", "enabled": false},
+        {"id": "node-7682-light-9422", "enabled": false},
+        {"id": "node-7703-light-9424", "enabled": false},
+        {"id": "node-8079-light-9425", "enabled": false},
+        {"id": "node-7583-light-9426", "enabled": true, "intensity": 0.3, "color": [0.3998791288876895, 0.5593898892479866, 1.0], "radius": 2.21, "falloff": "smooth-inverse-square"},
+        {"id": "node-7404-light-9427", "enabled": false},
+        {"id": "node-7266-light-9429", "enabled": false},
+        {"id": "node-7613-light-9431", "enabled": false},
+        {"id": "node-7331-light-9432", "enabled": false},
+        {"id": "node-8004-light-9433", "enabled": false},
+        {"id": "node-7458-light-9434", "enabled": false},
+        {"id": "node-7984-light-9435", "enabled": false},
+        {"id": "node-8228-light-9436", "enabled": false},
+        {"id": "node-8121-light-9437", "enabled": false},
+        {"id": "node-7791-light-9438", "enabled": false},
+        {"id": "node-8280-light-9441", "enabled": true, "intensity": 0.13, "color": [0.54572448956693, 0.54572448956693, 0.54572448956693], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7708-light-9442", "enabled": false},
+        {"id": "node-7129-light-9443", "enabled": false},
+        {"id": "node-8360-light-9444", "enabled": false},
+        {"id": "node-7114-light-9446", "enabled": false},
+        {"id": "node-8191-light-9447", "enabled": false},
+        {"id": "node-8401-light-9450", "enabled": false},
+        {"id": "node-7141-light-9451", "enabled": false},
+        {"id": "node-7171-light-9452", "enabled": true, "intensity": 0.24, "color": [0.7156935041763117, 0.5353479271824281, 0.09989872359276894], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7859-light-9453", "enabled": false},
+        {"id": "node-7595-light-9454", "enabled": false},
+        {"id": "node-8268-light-9456", "enabled": false},
+        {"id": "node-7541-light-9457", "enabled": false},
+        {"id": "node-8489-light-9460", "enabled": false},
+        {"id": "node-8491-light-9461", "enabled": false},
+        {"id": "node-8176-light-9464", "enabled": false},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-7524-light-9469", "enabled": false},
+        {"id": "node-8467-light-9470", "enabled": false}
       ],
-      "renderSettings": {
-        "exposure": -0.488,
-        "shadowDistance": 7.5,
-        "shadowRadius": 9,
-        "faceSoftness": 0.19,
-        "bloomEnabled": true,
-        "bloomThreshold": 0.694,
-        "bloomStrength": 0.181,
-        "bloomSoftKnee": 0.46,
-        "bloomScatter": 0.62,
-        "vignetteStrength": 0.265,
-        "vignetteInner": 0.51,
-        "vignetteOuter": 1.24,
-        "gradeLift": [0.068, 0.035, 0.037],
-        "gradeGamma": [1.043, 0.984, 0.97],
-        "tint": [1.223, 0.693, 0.492],
-        "contrast": 1.031,
-        "saturation": 1.055
-      },
-      "irradianceIntensity": 0.329
+      "renderSettings": {"bloomStrength": 0.15, "bloomThreshold": 1.1, "bloomScatter": 0.807, "saturation": 0.95, "bloomEnabled": true, "exposure": -0.3040061868900999, "gradeLift": [-0.022721135247140988, 0.004361110760050507, 0.0237381246085259], "gradeGamma": [1.35107380708207, 0.9152729117668805, 0.8050409974465654], "tint": [1.2504146232977449, 0.9528295245891844, 0.7036749987922963], "toneMapping": false, "toneCurve": "neutral", "contrast": 1, "shadowDistance": 10}
     },
     "night": {
-      "mainLight": {
-        "direction": [-0.78, -0.62, -0.42],
-        "color": [0.32, 0.55, 1],
-        "replaceDirectional": true,
-        "colorTemperature": 9100,
-        "intensity": 0.126
-      },
-      "characterFill": {
-        "direction": [0.701, -0.241, 0.703],
-        "color": [0.639, 0.912, 1],
-        "intensity": 0.271
-      },
-      "sky": {
-        "color": [0.078, 0.152, 0.214],
-        "intensity": 0.293,
-        "cloudCoverage": 0.292,
-        "horizon": -0.142,
-        "starIntensity": 0.142,
-        "cloudDepth": 0.63,
-        "cloudSoftness": 4.31,
-        "starClustering": 0.46,
-        "starDensity": 1.68,
-        "seed": 3,
-        "backgroundScale": 1.884774
-      },
+      "mainLight": {"intensity": 0.15, "color": [0.1271168431255533, 0.15761972960796455, 0.22287722754019415], "direction": [-0.15085409013824855, -0.988528163985215, 0.007423779130690226], "replaceDirectional": true},
+      "sky": {"color": [0.265121, 0.630316, 1.0], "intensity": 0.05448, "zenithColor": [0.167658, 0.407008, 0.607647], "horizonColor": [0.265121, 0.630316, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.25, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 1, "starDensity": 1.75, "starClustering": 0.5, "seed": 3, "horizon": -0.1},
       "interiorLights": [
-        {
-          "id": "node-7141-light-9451",
-          "enabled": true,
-          "intensity": 2.367,
-          "radius": 0.82,
-          "specularScale": 0.13,
-          "falloffExponent": 3.6,
-          "falloff": "range-power",
-          "color": [0.945, 0.939, 0.238]
-        },
-        {
-          "id": "node-8252-light-9467",
-          "enabled": true,
-          "intensity": 2.73,
-          "radius": 1.12,
-          "specularScale": 0.26,
-          "falloffExponent": 2.9,
-          "falloff": "range-power",
-          "color": [1, 0.412, 0.069]
-        },
-        {
-          "id": "node-8228-light-9436",
-          "enabled": true,
-          "intensity": 0.085,
-          "color": [0.8, 0.81, 1]
-        },
-        {
-          "id": "node-8039-light-9420",
-          "enabled": true,
-          "intensity": 1.784,
-          "radius": 2.037,
-          "specularScale": 0.045,
-          "falloffExponent": 2.079,
-          "falloff": "range-power",
-          "color": [1, 0.972, 0.572]
-        }
+        {"id": "node-7089-light-9416", "enabled": false},
+        {"id": "node-8008-light-9418", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false},
+        {"id": "node-8230-light-9421", "enabled": false},
+        {"id": "node-7682-light-9422", "enabled": true, "intensity": 0.25, "color": [0.7615291507458184, 0.45064193609345554, 0.004750617369953833], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7703-light-9424", "enabled": false},
+        {"id": "node-8079-light-9425", "enabled": true, "intensity": 0.2, "color": [0.3998791288876895, 0.5593898892479866, 1.0], "radius": 2.21, "falloff": "smooth-inverse-square"},
+        {"id": "node-7583-light-9426", "enabled": false},
+        {"id": "node-7404-light-9427", "enabled": false},
+        {"id": "node-7266-light-9429", "enabled": false},
+        {"id": "node-7613-light-9431", "enabled": false},
+        {"id": "node-7331-light-9432", "enabled": false},
+        {"id": "node-8004-light-9433", "enabled": false},
+        {"id": "node-7458-light-9434", "enabled": false},
+        {"id": "node-7984-light-9435", "enabled": false},
+        {"id": "node-8228-light-9436", "enabled": false},
+        {"id": "node-8121-light-9437", "enabled": false},
+        {"id": "node-7791-light-9438", "enabled": false},
+        {"id": "node-8280-light-9441", "enabled": true, "intensity": 0.13, "color": [0.54572448956693, 0.54572448956693, 0.54572448956693], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7708-light-9442", "enabled": false},
+        {"id": "node-7129-light-9443", "enabled": false},
+        {"id": "node-8360-light-9444", "enabled": false},
+        {"id": "node-7114-light-9446", "enabled": false},
+        {"id": "node-8191-light-9447", "enabled": false},
+        {"id": "node-8401-light-9450", "enabled": false},
+        {"id": "node-7141-light-9451", "enabled": false},
+        {"id": "node-7171-light-9452", "enabled": true, "intensity": 0.24, "color": [0.7156935041763117, 0.5353479271824281, 0.09989872359276894], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7859-light-9453", "enabled": false},
+        {"id": "node-7595-light-9454", "enabled": false},
+        {"id": "node-8268-light-9456", "enabled": false},
+        {"id": "node-7541-light-9457", "enabled": false},
+        {"id": "node-8489-light-9460", "enabled": false},
+        {"id": "node-8491-light-9461", "enabled": false},
+        {"id": "node-8176-light-9464", "enabled": false},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-7524-light-9469", "enabled": false},
+        {"id": "node-8467-light-9470", "enabled": false}
       ],
-      "renderSettings": {
-        "exposure": -0.538,
-        "shadowDistance": 7.5,
-        "shadowRadius": 11,
-        "faceSoftness": 0.173,
-        "bloomEnabled": true,
-        "bloomThreshold": 0.493,
-        "bloomStrength": 0.338,
-        "bloomSoftKnee": 0.46,
-        "bloomScatter": 0.62,
-        "vignetteStrength": 0.246,
-        "vignetteInner": 0.51,
-        "vignetteOuter": 1.24,
-        "gradeLift": [0.025, 0.032, 0.04],
-        "gradeGamma": [1, 1.012, 1],
-        "tint": [1.017, 1.017, 0.96],
-        "contrast": 1.045,
-        "saturation": 0.997
-      },
-      "irradianceIntensity": 0.673
+      "renderSettings": {"bloomStrength": 0.28, "bloomThreshold": 1.1, "saturation": 1.2, "bloomEnabled": true, "toneMapping": false, "exposure": 0.070389327891398, "gradeLift": [0.0, 0.0, 0.0], "gradeGamma": [1.0, 1.0, 1.0], "tint": [0.9200633274731913, 1.023901479775972, 0.9987127191926962], "toneCurve": "neutral", "bloomScatter": 0.5, "contrast": 1, "shadowDistance": 10}
     },
     "cloudy": {
-      "mainLight": {
-        "direction": [-0.77, -0.72, -0.43],
-        "color": [0.62, 0.85, 0.94],
-        "replaceDirectional": true,
-        "colorTemperature": 7100,
-        "intensity": 0.23
-      },
-      "characterFill": {
-        "direction": [0.67, -0.38, 0.67],
-        "color": [0.61, 0.881, 1],
-        "intensity": 0.391
-      },
-      "sky": {
-        "color": [0.323, 0.46, 0.477],
-        "intensity": 0.294,
-        "cloudCoverage": 0.94,
-        "horizon": -0.117,
-        "starIntensity": 0,
-        "cloudDepth": 0.938,
-        "cloudSoftness": 4.2,
-        "backgroundScale": 1.857142
-      },
+      "mainLight": {"intensity": 0.3, "color": [0.6795424788904786, 0.8879231012350337, 0.826510510237331], "direction": [-0.4345978790633113, -0.880932141239703, 0.18730522161569232], "replaceDirectional": true},
+      "sky": {"color": [0.599243, 0.987984, 1.0], "intensity": 0.418761, "zenithColor": [0.411285, 0.729804, 0.730756], "horizonColor": [0.599243, 0.987984, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.9, "cloudDepth": 0.8, "cloudSoftness": 3, "starIntensity": 0, "horizon": -0.1},
       "interiorLights": [
-        {
-          "id": "node-7141-light-9451",
-          "enabled": true,
-          "intensity": 1.275,
-          "radius": 0.82,
-          "specularScale": 0.13,
-          "falloffExponent": 3.6,
-          "falloff": "range-power",
-          "color": [0.911, 0.818, 0.259]
-        },
-        {
-          "id": "node-8252-light-9467",
-          "enabled": true,
-          "intensity": 2.4,
-          "radius": 1.12,
-          "specularScale": 0.26,
-          "falloffExponent": 2.9,
-          "falloff": "range-power",
-          "color": [1, 0.135, 0.012]
-        },
-        {
-          "id": "node-8228-light-9436",
-          "enabled": true,
-          "intensity": 0.053,
-          "color": [0.8, 0.81, 1]
-        },
-        {
-          "id": "node-8039-light-9420",
-          "enabled": true,
-          "intensity": 1.624,
-          "color": [0.992, 1, 0.661],
-          "radius": 2.035,
-          "specularScale": 0.052,
-          "falloffExponent": 2.09,
-          "falloff": "range-power"
-        }
+        {"id": "node-7089-light-9416", "enabled": false},
+        {"id": "node-8008-light-9418", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": true, "intensity": 0.8, "color": [0.3998791288876895, 0.5593898892479866, 1.0], "radius": 2.21, "falloff": "smooth-inverse-square"},
+        {"id": "node-8230-light-9421", "enabled": false},
+        {"id": "node-7682-light-9422", "enabled": false},
+        {"id": "node-7703-light-9424", "enabled": false},
+        {"id": "node-8079-light-9425", "enabled": false},
+        {"id": "node-7583-light-9426", "enabled": false},
+        {"id": "node-7404-light-9427", "enabled": false},
+        {"id": "node-7266-light-9429", "enabled": false},
+        {"id": "node-7613-light-9431", "enabled": false},
+        {"id": "node-7331-light-9432", "enabled": false},
+        {"id": "node-8004-light-9433", "enabled": false},
+        {"id": "node-7458-light-9434", "enabled": false},
+        {"id": "node-7984-light-9435", "enabled": false},
+        {"id": "node-8228-light-9436", "enabled": false},
+        {"id": "node-8121-light-9437", "enabled": false},
+        {"id": "node-7791-light-9438", "enabled": false},
+        {"id": "node-8280-light-9441", "enabled": true, "intensity": 0.13, "color": [0.54572448956693, 0.54572448956693, 0.54572448956693], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7708-light-9442", "enabled": false},
+        {"id": "node-7129-light-9443", "enabled": false},
+        {"id": "node-8360-light-9444", "enabled": false},
+        {"id": "node-7114-light-9446", "enabled": false},
+        {"id": "node-8191-light-9447", "enabled": false},
+        {"id": "node-8401-light-9450", "enabled": false},
+        {"id": "node-7141-light-9451", "enabled": false},
+        {"id": "node-7171-light-9452", "enabled": true, "intensity": 0.24, "color": [0.7156935041763117, 0.5353479271824281, 0.09989872359276894], "radius": 1.0, "falloff": "smooth-inverse-square"},
+        {"id": "node-7859-light-9453", "enabled": false},
+        {"id": "node-7595-light-9454", "enabled": false},
+        {"id": "node-8268-light-9456", "enabled": false},
+        {"id": "node-7541-light-9457", "enabled": false},
+        {"id": "node-8489-light-9460", "enabled": false},
+        {"id": "node-8491-light-9461", "enabled": false},
+        {"id": "node-8176-light-9464", "enabled": false},
+        {"id": "node-8252-light-9467", "enabled": true, "intensity": 0.25, "color": [0.7615291507458184, 0.45064193609345554, 0.004750617369953833], "radius": 0.8, "falloff": "smooth-inverse-square"},
+        {"id": "node-7524-light-9469", "enabled": false},
+        {"id": "node-8467-light-9470", "enabled": false}
       ],
-      "renderSettings": {
-        "exposure": -0.32,
-        "shadowDistance": 7.5,
-        "shadowRadius": 12,
-        "faceSoftness": 0.19,
-        "bloomEnabled": true,
-        "bloomThreshold": 0.847,
-        "bloomStrength": 0.106,
-        "bloomSoftKnee": 0.46,
-        "bloomScatter": 0.62,
-        "vignetteStrength": 0.199,
-        "vignetteInner": 0.51,
-        "vignetteOuter": 1.24,
-        "gradeLift": [0.021, 0.046, 0.047],
-        "gradeGamma": [1, 1, 1],
-        "tint": [0.91, 1, 0.943],
-        "contrast": 1.018,
-        "saturation": 0.922
-      },
-      "irradianceIntensity": 0.782
+      "renderSettings": {"bloomStrength": 0.88, "bloomThreshold": 1.1, "saturation": 0.0, "contrast": 0.916, "bloomEnabled": true, "toneMapping": false, "exposure": -0.6665762662748083, "gradeLift": [-0.014995458900412333, 0.005964015413731643, -0.01490911557161138], "gradeGamma": [1.0357897264337412, 0.9809990073333765, 1.0828129557068906], "tint": [0.9512812838847201, 1.027062764837429, 0.8809281517830083], "toneCurve": "neutral", "bloomScatter": 0.5, "shadowDistance": 10}
     }
   },
   "skyViews": {
-    "Day": {
-      "gradientMix": 0.191,
-      "zenithColor": [0.101, 0.287, 4.352],
-      "horizonColor": [0.169, 0.69, 3.586],
-      "cloudSoftness": 1.33,
-      "cloudCoverage": 0.339,
-      "cloudDepth": 0.441
-    },
-    "Sunset": {
-      "gradientMix": 0.931,
-      "zenithColor": [1.391, 0.073, 0.201],
-      "horizonColor": [1.816, 0.464, 0.161],
-      "starIntensity": 0,
-      "cloudDepth": 0.499,
-      "cloudCoverage": 0.322,
-      "cloudSoftness": 1.15
-    },
-    "Night": {
-      "gradientMix": 0.896,
-      "zenithColor": [0.066, 0.109, 0.172],
-      "horizonColor": [0.171, 0.242, 0.387],
-      "starIntensity": 0.142,
-      "starDensity": 1.68,
-      "starClustering": 0.46,
-      "cloudDepth": 0.34,
-      "cloudCoverage": 0.275,
-      "cloudSoftness": 3.29,
-      "seed": 3
-    },
-    "Cloudy": {
-      "gradientMix": 0.766,
-      "zenithColor": [0.089, 0.174, 0.376],
-      "horizonColor": [0.482, 0.646, 0.649],
-      "starIntensity": 0,
-      "cloudCoverage": 0.877,
-      "cloudDepth": 0.802,
-      "cloudSoftness": 3.64
-    }
-  },
-  "materials": {
-    "hair": {
-      "angelRing": {
-        "strength": 0.183,
-        "width": 0.147,
-        "elevation": 0.488,
-        "anisotropy": 0.731,
-        "color": [0.31, 0.743, 2.254]
-      },
-      "hair": {
-        "power": 112,
-        "strength": 0.27
-      }
-    },
-    "skin": {
-      "softShadow": {
-        "strength": 0.586,
-        "width": 0.349,
-        "threshold": 0.078,
-        "occlusion": 0.705,
-        "color": [0.448, 0.55, 0.861]
-      }
-    },
-    "fabric": {
-      "softShadow": {
-        "strength": 0.649,
-        "width": 0.322,
-        "threshold": 0.222,
-        "occlusion": 0.752,
-        "color": [0.861, 0.784, 0.371]
-      }
-    }
+    "Day": {"zenithColor": [0.346364, 0.609357, 0.828517], "horizonColor": [0.470154, 0.828517, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.35, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 0},
+    "Sunset": {"zenithColor": [1.0, 0.250158, 0.23074], "horizonColor": [1.0, 0.215861, 0.219526], "gradientMix": 1.0, "cloudCoverage": 0.35, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 0},
+    "Night": {"zenithColor": [0.167658, 0.407008, 0.607647], "horizonColor": [0.265121, 0.630316, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.25, "cloudDepth": 0.5, "cloudSoftness": 3, "starIntensity": 1, "starDensity": 1.75, "starClustering": 0.5, "seed": 3},
+    "Cloudy": {"zenithColor": [0.411285, 0.729804, 0.730756], "horizonColor": [0.599243, 0.987984, 1.0], "gradientMix": 1.0, "cloudCoverage": 0.9, "cloudDepth": 0.8, "cloudSoftness": 3, "starIntensity": 0}
   }
 }

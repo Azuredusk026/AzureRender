@@ -88,26 +88,42 @@ class LightingProfileTests(unittest.TestCase):
                 row.setdefault("sky", {}).update(changes["skyViews"][row["name"]])
         self.assertEqual(json.loads((self.destination / window).read_bytes()), expected)
 
-    def test_room_materials_target_only_character_shading(self):
+    def test_room_preserves_source_materials_and_authoritative_light_sets(self):
         tools = Path(__file__).resolve().parent
         source = tools / "importers/unity/profiles/roomscene_chiyin_runtime.json"
         preset = tools / "native_render/roomscene-lighting.json"
-        adjustments = json.loads(preset.read_bytes())["materials"]
+        inputs = json.loads(preset.read_bytes())
+        self.assertFalse(inputs.get("materials"))
         material = json.loads(source.read_bytes())["materialProfiles"]
-        expected = json.loads((source.parent / material).read_bytes())
-        self.assertEqual(set(adjustments), {"hair", "skin", "fabric"})
-        self.assertEqual(set(adjustments["hair"]), {"hair", "angelRing"})
-        self.assertEqual(set(adjustments["hair"]["hair"]), {"strength", "power"})
-        for kind in ("skin", "fabric"):
-            self.assertEqual(set(adjustments[kind]), {"softShadow"})
-        publish(source, preset, self.destination)
+        published = json.loads(publish(source, preset, self.destination).read_bytes())
+        self.assertNotIn("residentLightReceivers", published["uiPresentation"])
         actual = json.loads((self.destination / material).read_bytes())
-        changed = [a["class"] for a, b in zip(expected["rules"], actual["rules"]) if a != b]
-        self.assertCountEqual(changed, ["hair"] + ["skin"] * 2 + ["fabric"] * 5)
-        for rule in expected["rules"]:
-            for field, values in adjustments.get(rule["class"], {}).items():
-                rule.setdefault(field, {}).update(values)
-        self.assertEqual(actual, expected)
+        self.assertEqual(actual, json.loads((source.parent / material).read_bytes()))
+        for rule in actual["rules"]:
+            self.assertEqual(set(rule), {"class", "material"})
+        selectors = set()
+        for name, (sun, lamps, bloom, brightness) in {
+            "day": (.7, 3, .3, 1.295), "sunset": (.4, 3, .15, .81),
+            "night": (.15, 4, .28, 1.05), "cloudy": (.3, 4, .88, .63),
+        }.items():
+            entry = published["lightingScenarios"][name]
+            self.assertNotIn("characterFill", entry)
+            self.assertNotIn("irradianceIntensity", entry)
+            self.assertEqual(entry["mainLight"]["intensity"], sun)
+            self.assertAlmostEqual(sum(x*x for x in entry["mainLight"]["direction"]), 1)
+            self.assertNotIn("colorTemperature", entry["mainLight"])
+            interior = entry["interiorLights"]
+            self.assertEqual(sum(item["enabled"] for item in interior), lamps)
+            self.assertTrue(all(item["falloff"] == "smooth-inverse-square"
+                                for item in interior if item["enabled"]))
+            self.assertEqual(len(interior), 37)
+            selectors.add(frozenset(item["id"] for item in interior))
+            post = entry["renderSettings"]
+            self.assertEqual(post["bloomThreshold"], 1.1)
+            self.assertEqual(post["bloomStrength"], bloom)
+            self.assertAlmostEqual(2 ** post["exposure"], brightness)
+            self.assertEqual(post["shadowDistance"], 10)
+        self.assertEqual(len(selectors), 1)
 
     def test_duplicate_json_member_is_rejected_before_publication(self):
         self.source.write_text('{"schemaVersion":1,"schemaVersion":1}', encoding="utf-8")
