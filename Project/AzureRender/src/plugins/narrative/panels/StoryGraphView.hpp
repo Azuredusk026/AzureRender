@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace azurerender::narrative { class NarrativeCommandRegistry; }
+namespace azurerender::narrative { class NarrativeCommandRegistry; struct Port; }
 namespace azurerender::story {
 // Per-editor presentation cache. IDs stay anchored to the source array,
 // while paging and feedback routing follow chapter/scene reading order.
@@ -22,6 +22,13 @@ public:
     };
     using Catalog=std::shared_ptr<const narrative::NarrativeCommandRegistry>;
     explicit GraphView(const Json& snapshot, Catalog catalog = {});
+    const std::vector<narrative::Port>& inputs(const Json& node) const;
+    // Prefix sums index all valid inputs in reading order. The inspector can
+    // clip a long target menu without building one row per command port.
+    struct Address { Id node; std::size_t port; };
+    std::size_t inputCount() const { return inputOffsets_.back(); }
+    Address inputAt(std::size_t position) const;
+    std::size_t firstInput(Id id) const;
     Json connect(const Json& nodes, Id from, Id output, Id to, Id input) const;
     void setReport(Json result);
     Id find(const std::string& name) const;
@@ -52,6 +59,7 @@ private:
         std::size_t rank;
     };
     Catalog catalog_;
+    std::vector<std::size_t> inputOffsets_{0};
     Json report_;
     std::map<std::string,Id> ids_;
     std::map<Id,Section> sections_;

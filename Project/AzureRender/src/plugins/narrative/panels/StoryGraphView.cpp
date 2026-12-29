@@ -47,15 +47,32 @@ ui::NodeGraphId inputId(const Json& destination, const Json& edge, const GraphVi
 }
 } // namespace
 
+const std::vector<narrative::Port>& GraphView::inputs(const Json& node) const {
+    static const std::vector<narrative::Port> dialogue{{"in","target"}};
+    const auto* schema=command(node,catalog_);
+    return schema ? schema->inputs : dialogue;
+}
+
+GraphView::Address GraphView::inputAt(std::size_t position) const {
+    if (position >= inputCount()) throw std::out_of_range("Unknown graph input");
+    const auto end=std::upper_bound(inputOffsets_.begin(),inputOffsets_.end(),position);
+    const auto row=static_cast<std::size_t>(end-inputOffsets_.begin()-1);
+    return {order_[row],position-inputOffsets_[row]};
+}
+
+std::size_t GraphView::firstInput(Id id) const {
+    return inputOffsets_.at(sections_.at(id).rank);
+}
+
 Json GraphView::connect(const Json& nodes, Id from, Id output, Id to, Id input) const {
     if (!from || !to || !input || from>nodes.size() || to>nodes.size()) return {};
     const auto& source=nodes.at(from-1);
     const auto& target=nodes.at(to-1);
-    Json request{{"node",source.at("id")},{"next",target.at("id")},{"input","in"}};
-    if (const auto* schema=command(target,catalog_)) request["input"]=schema->inputs.at(input-1).id;
-    else if (input!=1) return {};
+    const auto& available=inputs(target);
+    if (input>available.size()) return {};
+    Json request{{"node",source.at("id")},{"next",target.at("id")},{"input",available[input-1].id}};
     if (const auto* schema=command(source,catalog_)) {
-        if (output<firstCommandPort) return {};
+        if (output<firstCommandPort || output-firstCommandPort>=schema->outputs.size()) return {};
         request["output"]=schema->outputs.at(output-firstCommandPort).id;
     } else if (output>=firstChoicePort && source.contains("choices") &&
                output-firstChoicePort<source.at("choices").size()) {
@@ -73,7 +90,9 @@ GraphView::GraphView(const Json& document, Catalog catalog) : catalog_(std::move
             for (const auto& name : scene.at("nodes")) {
                 const auto id=find(name);
                 sections_.emplace(id,Section{chapter.at("title"),scene.at("title"),order_.size()});
+                if (id==ui::noGraphId) throw std::logic_error("Unknown node in scene outline");
                 order_.push_back(id);
+                inputOffsets_.push_back(inputOffsets_.back()+inputs(nodes.at(id-1)).size());
             }
         }
     }
@@ -207,9 +226,9 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
             card.type=schema->category;
             card.badge=node.at("id");
             card.tint=commandTint(schema->rgb);
-            Id port=1;
-            for (const auto& input : schema->inputs) card.inputs.push_back({port++,input.label});
-        } else card.inputs.push_back({1,"target"});
+        }
+        Id inputIndex=1;
+        for (const auto& input : inputs(node)) card.inputs.push_back({inputIndex++,input.label});
         if (tones_.count(id)) { card.tone=tones_.at(id); card.tint={}; }
         const auto add=[&](const Json& route, Id port, std::string label, const char* key="next") {
             auto target=route.value(key,"");

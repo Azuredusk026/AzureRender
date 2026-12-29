@@ -172,6 +172,12 @@ void exercise(const fs::path& root) {
         const auto connection=view.connect(story.at("nodes"),card.id,card.outputs.back().resource,
                                             card.id,card.inputs.back().resource);
         require(connection.at("input")=="retry" && connection.at("output")=="leave","Pin identity");
+        require(view.inputCount()==5 && view.firstInput(card.id)==2 &&
+                view.inputAt(3).node==card.id && view.inputAt(3).port==1 &&
+                view.inputAt(4).node==view.find("end"),"Route picker addresses");
+        require(view.connect(story.at("nodes"),card.id,card.outputs.back().resource+1,card.id,1).empty() &&
+                view.connect(story.at("nodes"),card.id,card.outputs.back().resource,card.id,3).empty(),
+                "Connection outside schema");
         const auto loop=std::find_if(page.edges.begin(),page.edges.end(),[](const auto& e){return e.from==e.to;});
         require(loop!=page.edges.end() && loop->input==2 && loop->feedback,"Wire destination");
         const auto layout=ui::NodeGraphCanvas::layout(page);

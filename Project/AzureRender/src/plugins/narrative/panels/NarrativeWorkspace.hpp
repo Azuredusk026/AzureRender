@@ -1,6 +1,7 @@
 #pragma once
 
 #include "plugins/narrative/NarrativeDocument.hpp"
+#include "StoryLineInspector.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/GameUi.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -33,23 +34,21 @@ private:
     bool expanded_ = false;
     nlohmann::json storySnapshot_;
     std::uint64_t storySnapshotRevision_=0;
-    std::string storyDraftNode_,storyDraftSpeaker_,storyDraftText_,storyDraftExpression_,storyDraftPreset_,storyDraftTheme_;
-    float storyDraftTransition_=0;
-    float storyDraftPoseX_=0, storyDraftPoseY_=0, storyDraftPoseScale_=1;
-    std::string storyDraftPoseActor_;
-    std::string storyDraftAudioEntity_;
-    float storyDraftAudioVolume_=1, storyDraftAudioFade_=0;
+    std::string storyDraftNode_;
+    story::LineInspector inspector_;
     bool storyViewportPoseDrag_=false;
     float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::shared_ptr<story::CommandDraft> commands_;
-    bool commandEdit(const std::string&, nlohmann::json request);
+    story::NodeEdit nodeEdit() {
+        return {*session_,*ui_,storyDraftNode_,storyError_,storySnapshotRevision_};
+    }
     bool drawCommandCatalog(const nlohmann::json& node);
     void drawCommandInspector(const nlohmann::json& node, const nlohmann::json& nodes);
     std::shared_ptr<story::ChoiceDraft> storyChoices_;
     std::shared_ptr<story::VariableDraft> storyVariables_;
     std::shared_ptr<story::CastDraft> storyCastDraft_;
-    std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_;
+    std::string storyGraphSearch_;
     enum class StoryMode { Writing, Timeline, Explore, Layout };
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
@@ -72,8 +71,6 @@ private:
         std::array<float, 2> start{};
         std::array<float, 4> rect{};
     } storyHotspot_;
-    float storySkinFontScale_=1, storySkinOpacity_=1;
-    std::array<float,4> storySkinDialogMargin_{12,12,12,12};
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;
     std::shared_ptr<story::GraphView> storyGraph_;
@@ -82,6 +79,7 @@ private:
     void drawStoryLayoutOverlay(bool hovered);
     void commitStoryLayout(bool reset=false);
     void drawStoryWritingPanel();
+    void drawWritingTools(const nlohmann::json& document);
     std::string drawStoryChecks(bool idle);
     void drawStoryCast(const nlohmann::json& document,const nlohmann::json& node,bool idle);
     std::string drawStoryVariables(const nlohmann::json& document,const nlohmann::json& node,bool idle);

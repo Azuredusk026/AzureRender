@@ -4,10 +4,35 @@ import json
 from pathlib import Path
 import uuid
 
+from PIL import Image
 from editor_test_host import EditorHost
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, fill, screenshot
 from test_story_source_reload import wait_source
+
+
+def lower_ports(file, bounds, color):
+    """Locate the paired bottom pins by schema colour inside the graph only."""
+    x, y, width, height = map(round, bounds)
+    rgb = tuple(bytes.fromhex(color.removeprefix("#")))
+    with Image.open(file) as shot:
+        pixels = shot.crop((x, y, x + width, y + height)).convert("RGB")
+    data = pixels.load()
+    ink = [(u, v) for v in range(height) for u in range(width) if data[u, v] == rgb]
+    assert ink, (color, bounds)
+    # The filled output and hollow input share a row. Use the height of
+    # the filled dot to estimate the centre at the current viewport scale.
+    right = max(u for u, _ in ink)
+    bottom = max(v for u, v in ink if u >= right - 3)
+    rows = {v for u, v in ink if u >= right - 3}
+    top = bottom
+    while top - 1 in rows:
+        top -= 1
+    left = min(u for u, v in ink if top <= v <= bottom)
+    radius = (bottom - top) / 2
+    assert radius >= 2 and right - left > 8 * radius
+    row = (top + bottom - height) / 2
+    return [[right - radius - width / 2, row], [left + radius - width / 2, row]]
 
 
 def replay(host, project, receipt):
@@ -29,6 +54,7 @@ def replay(host, project, receipt):
         file = screenshot(host, prefix + "-" + label)
         assert host.query("engine.screenshots") == previous + 1
         receipt["captures"][label] = {"image": file.name, "sha256": digest(file)}
+        return file
 
     def history(command):
         click("menu.Edit")
@@ -90,12 +116,57 @@ def replay(host, project, receipt):
     history("Redo")
     assert graph.read_bytes() == changed
     mini = add("PlayMinigame")
+    before_wire = graph.read_bytes()
+    color = next(row["color"] for row in commands if row["id"] == "PlayMinigame")
+    pins = lower_ports(shot("ports"), host.workspace()["widgets"]["story.graph"], color)
+    for offset, down in ((pins[0], False), (pins[0], True), (pins[1], True), (pins[1], False)):
+        host.call("input", event=dict(action="mouse", target="story.graph", offset=offset, down=down))
+        host.frames(3)
+        if down:
+            assert graph.read_bytes() == before_wire
+    assert read()["nodes"][2]["command"]["routes"]["leave"] == {"next": mini, "input": "retry"}
+    receipt["pinDrag"] = pins
+    wired = graph.read_bytes()
+    history("Undo")
+    assert graph.read_bytes() == before_wire
     click("story.command.output.leave")
     click("story.command.target.leave." + mini + ".retry")
     assert read()["nodes"][2]["command"]["routes"]["leave"] == {"next": mini, "input": "retry"}
+    assert graph.read_bytes() == wired
     shot("branches")
     fill(host, "story.graph.search", "start")
     assert host.edit("workbench.sequence")["node"] == "start"
+    # One port registry serves dialogue links, choices and command outputs.
+    before_routes = graph.read_bytes()
+    click("story.next")
+    click("story.next." + mini + ".retry")
+    start = read()["nodes"][0]
+    assert start["next"] == mini and start["input"] == "retry", start
+    history("Undo")
+    assert graph.read_bytes() == before_routes
+
+    click("story.choice.open")
+    fill(host, "story.choice.text", "Retry")
+    click("story.choice.target")
+    click("story.choice.target.node." + mini)
+    click("story.choice.target.input")
+    shot("choice-ports")
+    click("story.choice.target.input.retry")
+    click("story.choice.apply")
+    with_port = graph.read_bytes()
+    choice = read()["nodes"][0]["choices"][0]
+    assert choice["next"] == mini and choice["input"] == "retry", choice
+    click("story.choice.open")
+    click("story.choice.target")
+    click("story.choice.target.node.end")
+    click("story.choice.apply")
+    changed_choice = read()["nodes"][0]["choices"][0]
+    assert changed_choice["next"] == "end" and "input" not in changed_choice, changed_choice
+    history("Undo")
+    assert graph.read_bytes() == with_port
+    history("Undo")
+    assert graph.read_bytes() == before_routes
+    receipt["routes"] = {"line": start["input"], "choice": choice, "replaced": changed_choice}
     click("story.mode.timeline")
     lane = "story.timeline.cue:ModifyStat"
     click(lane + ".add")

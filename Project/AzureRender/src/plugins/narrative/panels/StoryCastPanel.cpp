@@ -329,7 +329,7 @@ void NarrativeWorkspace::drawStoryCast(const Json& document,const Json& node,boo
         s.node=storyDraftNode_;
         s.generation=storySnapshotRevision_;
         s.placements=node.value("actors",Json::array());
-        s.select(cast.contains(storyCastId_) ? storyCastId_ : cast.begin().key(),cast,*session_);
+        s.select(cast.contains(inspector_.layers.castId) ? inspector_.layers.castId : cast.begin().key(),cast,*session_);
         ImGui::OpenPopup(title);
     }
     observe("open");
@@ -372,8 +372,8 @@ void NarrativeWorkspace::drawStoryCast(const Json& document,const Json& node,boo
                             s.mode==Mode::Replace ? tr("确认替换","Replace actor") : tr("应用表情","Apply expression");
         if (ui::button(confirm,{s.mode==Mode::Remove ? Kind::Danger : Kind::Primary,false,!idle || alert}) &&
             s.submit(cast,*session_)) {
-            storyCastId_=s.mode==Mode::Copy ? s.id : s.actor;
-            if (s.mode!=Mode::Copy && s.mode!=Mode::Remove) storyDraftPoseActor_=s.actor;
+            inspector_.layers.castId=s.mode==Mode::Copy ? s.id : s.actor;
+            if (s.mode!=Mode::Copy && s.mode!=Mode::Remove) inspector_.layers.actor=s.actor;
             storySnapshotRevision_=0;
             storyError_.clear();
             ImGui::CloseCurrentPopup();

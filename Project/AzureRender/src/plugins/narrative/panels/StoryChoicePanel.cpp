@@ -2,6 +2,7 @@
 #include "plugins/narrative/panels/StoryExpressionControls.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 #include "plugins/narrative/panels/StoryListItem.hpp"
+#include "narrative/NarrativeCommandRegistry.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/localization/Localization.hpp"
 
@@ -148,7 +149,23 @@ void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float
     ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s",destination(value).c_str());
     if (value.contains("next")) {
         ImGui::SameLine();
-        ImGui::TextDisabled("%s",graph.section(graph.find(value.at("next"))).c_str());
+        const auto target=graph.find(value.at("next"));
+        ImGui::TextDisabled("%s",graph.section(target).c_str());
+        if (target!=ui::noGraphId) {
+            const auto& pins=graph.inputs(nodes.at(target-1));
+            if (pins.size()>1) {
+                const auto active=value.value("input",pins.front().id);
+                ImGui::SetNextItemWidth(160*dpi);
+                if (ImGui::BeginCombo(tr("输入端口","Input port"),active.c_str())) {
+                    for (const auto& pin : pins) {
+                        if (ImGui::Selectable(pin.id.c_str(),pin.id==active)) value["input"]=pin.id;
+                        observe("target.input."+pin.id);
+                    }
+                    ImGui::EndCombo();
+                }
+                observe("target.input");
+            }
+        }
     }
     const auto area=ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize({std::min(580*dpi,area.x*.78F),std::min(460*dpi,area.y*.69F)});
@@ -170,7 +187,7 @@ void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float
             ImGui::PushID(id.c_str());
             const auto label=std::string(tr("活动    ","Activity    "))+id+"    /    "+link.at("resume").get<std::string>();
             if (ImGui::Selectable(label.c_str(),value.value("link","")==id)) {
-                value.erase("next");value["link"]=id;chosen=true;
+                value.erase("next");value.erase("input");value["link"]=id;chosen=true;
             }
             observe("target.link."+id);
             ImGui::PopID();
@@ -186,6 +203,7 @@ void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float
         const auto title=id+"    /    "+graph.section(index);
         const auto excerpt=story::graphSpeaker(doc,node)+"    "+node.value("text",std::string{});
         if (story::listItem(static_cast<int>(index),value.value("next","")==id,title,excerpt,dpi)) {
+            if (value.value("next","")!=id) value.erase("input");
             value.erase("link");value["next"]=id;chosen=true;
         }
         observe("target.node."+id);
