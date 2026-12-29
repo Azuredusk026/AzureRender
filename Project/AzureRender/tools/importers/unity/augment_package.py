@@ -126,7 +126,7 @@ def _publish_project_data(package, project):
 
 
 def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024, *,
-                    scene_cache=None, assembly_cache=None, prepare_only=False):
+                    scene_cache=None, assembly_cache=None, prepare_only=False, materials_only=False):
     package = Path(package).resolve(strict=True)
     source = Path(source).resolve(strict=True)
     report_path = package / "unity-import.json"
@@ -134,8 +134,11 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
     publish_settings(package, config, report, validate_only=True)
     refresh = config.get("refreshBoundMaterials", False)
-    if type(refresh) is not bool or (refresh and not isinstance(config.get("materialProfiles"), str)):
-        raise ValueError("Refreshing bound surfaces requires a material profile path")
+    if type(refresh) is not bool or ("materialProfiles" in config and not isinstance(config["materialProfiles"], str)):
+        raise ValueError("Invalid material input policy")
+    source_refresh = refresh and "materialProfiles" not in config
+    if materials_only and (not source_refresh or prepare_only):
+        raise ValueError("Material-only assembly requires an independent Unity surface refresh")
     project = Project(source, max_asset_bytes)
     profile_descriptor = None
     if isinstance(config.get("materialProfiles"), str):
@@ -159,6 +162,13 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         prime(project, scene_path, scene_cache)
     compiler = Compiler(project, scene_path, package / "assets")
     compiler.runtime_config = config
+    if source_refresh and not prepare_only:
+        from unity_surface_refresh import refresh_surfaces
+        refresh_surfaces(compiler, report)
+        report.pop("materialProfiles", None)
+        if materials_only:
+            write_json(report_path, report)
+            return report
     checkpoint = prepared = None
     if assembly_cache:
         from unity_assembly_input import AssemblyInput
@@ -268,6 +278,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                          if row.get("id") == "node-" + str(canvas_transform)), None)
             if node is not None:
                 mount_canvas(node, ui_mount)
+        if source_refresh:
+            from unity_surface_refresh import bind_baked_slots
+            bind_baked_slots(compiler, report, level)
         apply_decoration_state(level, slots, bindings)
         mount_music(level["nodes"], options)
         mount_chimes(level["nodes"], options)
@@ -286,9 +299,17 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
 
     apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes,
                                      generated=published_rigs(levels.values()))
+    prior_inputs = set(project.dependencies) if source_refresh else set()
     outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
     if outfits:
         runtime_adapters["outfits"] = outfits
+    if source_refresh:
+        # Variant templates referenced by equipment lazily enter the same import inventory.
+        report["materials"].extend(compiler.materials)
+        report["sourceMaterials"]["materials"] = len(report["materials"])
+        for key in project.dependencies.keys() - prior_inputs:
+            report["sourceMaterials"]["inputs"][key] = project.dependencies[key]
+        report["dependencies"].update(project.dependencies)
 
     # Register only after all data-only assets are in place so the fixed
     # package remains relocatable and every newly emitted file has a sidecar.
@@ -345,10 +366,15 @@ def main():
     parser.add_argument("--scene-cache", type=Path)
     parser.add_argument("--assembly-cache", type=Path)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--materials-only", action="store_true",
+                        help="Refresh the Unity mesh surfaces first, then run assembly to republish the levels")
     args = parser.parse_args()
     result = augment_package(args.package, args.project, args.scene, args.runtime_config, scene_cache=args.scene_cache,
-                             assembly_cache=args.assembly_cache, prepare_only=args.prepare_only)
-    if result.get("prepared"):
+                             assembly_cache=args.assembly_cache, prepare_only=args.prepare_only,
+                             materials_only=args.materials_only)
+    if args.materials_only:
+        print(f"{result['sourceMaterials']['models']} meshes refreshed. Assembly still required.")
+    elif result.get("prepared"):
         print("Canvas inputs prepared. Assembly and publication still required.")
     else:
         print(f"{len(result.get('uiDocuments', []))} UI documents, {len(result.get('bindings', []))} bindings")

@@ -231,7 +231,8 @@ class Compiler:
             self.environment_shell_meshes.add(key)
         owner = self.objects.get(local(self.transforms[key].data.get("m_GameObject", {})))
         semantic_name = str(owner.data.get("m_Name", "") if owner else "").casefold()
-        if "window" in semantic_name or "glass" in semantic_name:
+        authored = self.runtime_config.get("refreshBoundMaterials") and "materialProfiles" not in self.runtime_config
+        if not authored and ("window" in semantic_name or "glass" in semantic_name):
             # Unity projects often keep window panes in an opaque custom
             # shader. Preserve the authored geometry but lower the pane alpha
             # so the imported sky and exterior remain visible.

@@ -6,7 +6,7 @@ import hashlib
 import json
 import uuid
 
-from unity_material import material_slot, sidecar, texture_source
+from unity_material import ensure_material, sidecar, texture_source
 from unity_mesh import Model, mesh
 from unity_source import external, local, write_json
 
@@ -92,10 +92,7 @@ class SurfaceLibrary:
         key = identity, main, extra
         if key in self.materials:
             return self.materials[key]
-        path = self.root / ("material-" + identity + ".azurematerial")
-        if not path.exists():
-            material_slot(self.compiler, Model(), ref, 0)
-        doc = read(path)
+        doc = read(ensure_material(self.compiler, ref, identity))
         surface = doc["surface"]["materials"][0]
         changed = _assign(doc, surface["pbrMetallicRoughness"], "baseColorTexture", main)
         if extra:

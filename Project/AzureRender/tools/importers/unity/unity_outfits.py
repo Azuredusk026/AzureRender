@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import uuid
 
-from unity_material import sidecar, texture_source
+from unity_material import ensure_material, sidecar, texture_source
 from unity_activity import attach_prop, initial_clip
 from unity_rig_choices import add_choice_layer, mount_surface
 from unity_source import local, write_json
@@ -38,7 +38,7 @@ def _skin_material(compiler, data):
     key = "unity:material:" + reference["guid"] + ":" + local(reference)
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, key))
     assets = compiler.output
-    template = _read(assets / ("material-" + identity + ".azurematerial"))
+    template = _read(ensure_material(compiler, reference, identity))
     texture = data["MainTex"]
     raw = texture_source(compiler.project, texture)
     digest = hashlib.sha256(raw).hexdigest()

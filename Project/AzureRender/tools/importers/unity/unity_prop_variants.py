@@ -141,8 +141,7 @@ def expand(cells, replacements):
 def bind(assembly, rig, doc, child, plan, cells, parts):
     """Use the scene's own MeshFilter and Renderer on each active, animated transform."""
     from unity_equipment_assets import material_key
-    from unity_material import material_slot
-    from unity_mesh import Model
+    from unity_material import ensure_material
 
     compiler = assembly.compiler
     schema = kind_schema(child)
@@ -170,8 +169,7 @@ def bind(assembly, rig, doc, child, plan, cells, parts):
         for joint, (source, material) in joints.items():
             ref = refs[material]
             identity = material_key(ref)
-            if not (compiler.output / ("material-" + identity + ".azurematerial")).is_file():
-                material_slot(compiler, Model(), ref, 0)
+            ensure_material(compiler, ref, identity)
             mapping[joint] = rig.place(joint, refs[source], identity)
         replacements.append(mapping)
     variants = dict(category=schema["category"], chance=schema["chance"], styles=styles, stride=len(cells)-1)

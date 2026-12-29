@@ -234,6 +234,73 @@ class LilToonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity"):
             bind_baked(self.root, {"baked": source}, {"baked"})
 
+    def refresh_fixture(self):
+        from hashlib import sha256
+        from unity_source import write_json
+        self.compile({"m_TexEnvs": [{"_MainTex": self.slot()}],
+                      "m_Floats": [{"_UseShadow": 1}, {"_ShadowStrength": .4}]})
+        # A previously published glTF with the same geometry and a baked variant.
+        base = self.model.data
+        base["meshes"] = [{"primitives": [{"material": 0, "attributes": {"POSITION": 0}}]}]
+        original = self.root / "rig.gltf"
+        write_json(original, base)
+        base["materials"][0]["extras"]["azureLightmap"] = {"texture": 0, "schemaVersion": 1}
+        alt = self.root / "baked.gltf"
+        write_json(alt, base)
+        write_json(self.root / "alt.azurelevel", {"resources": [{"id": "model", "asset": "assets:/baked.gltf"}]})
+        mat = self.root / self.report["asset"][8:]
+        outputs = {"assets/" + p.name: sha256(p.read_bytes()).hexdigest() for p in [mat, original, alt]}
+        report = {"materials": [self.report], "outputs": outputs,
+                  "bindings": [{"mesh": original.name, "node": "model", "transform": "1", "materialSlots": 1}],
+                  "lightmapScenarios": [{"variants": [{"level": "assets:/alt.azurelevel"}]}]}
+        renderer = SimpleNamespace(data={"m_Materials": [MATERIAL], "m_CastShadows": 0})
+        compiler = SimpleNamespace(output=self.root, project=Project(self.root),
+                                   transforms={"1": SimpleNamespace(data={"m_GameObject": {"fileID": 42}})},
+                                   components={"42": {"MeshRenderer": [renderer]}})
+        saved = {"m_TexEnvs": [{"_MainTex": self.slot()}, {"_ShadowBorderMask": self.slot(2)}],
+                 "m_Floats": [{"_UseShadow": 1}, {"_ShadowStrength": .8}]}
+        src = {"m_Shader": SHADER, "m_Name": "Swatch", "m_SavedProperties": saved}
+        self.material.write_text("--- !u!21 &2100000\n" + yaml.safe_dump({"Material": src}))
+        return compiler, report, original, alt, mat
+
+    def test_source_refresh_rebinds_both_surfaces_and_preserves_atlas_indices(self):
+        from unity_surface_refresh import refresh_surfaces
+        c, report, original, alt, mat = self.refresh_fixture()
+        refresh_surfaces(c, report)
+        single = json.loads(mat.read_bytes())
+        self.assertEqual(len(single["textures"]), 2)
+        doc = json.loads(original.read_bytes())
+        prim = doc["meshes"][0]["primitives"][0]
+        self.assertFalse(prim["extras"]["azureCastShadows"])
+        self.assertEqual(prim["attributes"], {"POSITION": 0})
+        detail = doc["materials"][0]["extras"]
+        native = detail["azureRenderMaterial"]["stylizedToon"]
+        self.assertEqual(native["shadowStrength"], .8)
+        slot = native["shadowBorderMask"]
+        self.assertEqual(slot, detail["unityLilToon"]["textures"]["_ShadowBorderMask"]["index"])
+        uri = doc["images"][doc["textures"][slot]["source"]]["uri"]
+        self.assertTrue((self.root / uri).is_file())
+        baked = json.loads(alt.read_bytes())["materials"][0]["extras"]
+        self.assertNotIn("stylizedToon", baked["azureRenderMaterial"])
+        self.assertEqual(baked["azureLightmap"]["texture"], 0)
+        self.assertEqual(report["sourceMaterials"]["bakedSlots"], {"model": ["unity-slot-0"]})
+        self.assertEqual(report["sourceMaterials"]["models"], 2)
+        before = [f.read_bytes() for f in [original, alt, mat]]
+        refresh_surfaces(c, report)
+        self.assertEqual(before, [f.read_bytes() for f in [original, alt, mat]])
+
+    def test_source_refresh_rejects_drift_before_any_asset_is_published(self):
+        from unity_surface_refresh import refresh_surfaces
+        c, report, original, alt, mat = self.refresh_fixture()
+        alt.write_text("{}")
+        snapshots = {f: f.read_bytes() for f in self.root.iterdir() if f.is_file()}
+        with self.assertRaisesRegex(ValueError, "modified"):
+            refresh_surfaces(c, report)
+        self.assertEqual(snapshots, {f: f.read_bytes() for f in self.root.iterdir() if f.is_file()})
+        with self.assertRaisesRegex(ValueError, "asset"):
+            report["bindings"][0]["mesh"] = "../rig.gltf"
+            refresh_surfaces(c, report)
+
     def test_rejects_nonfinite_values_ambiguous_fields_and_missing_assets(self):
         for saved, error in [({"m_Floats": [{"_ShadowStrength": "NaN"}]}, "_ShadowStrength"),
                              ({"m_Ints": [{"_Flag": "1.2"}]}, "_Flag"),

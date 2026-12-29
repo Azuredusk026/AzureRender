@@ -358,6 +358,40 @@ def _force_environment_surface(compiler, single, identity):
         write_json(path, document)
 
 
+def surface_document(single):
+    """Build one portable surface and a content-addressed publication plan without touching files."""
+    source, = single.data["materials"]
+    files = []
+    surface = {"asset": {"version": "2.0"}, "materials": [deepcopy(source)]}
+    surface["materials"][0]["extras"].pop("unityUVBake", None)
+    images = {}
+    for index, image in enumerate(single.data.get("images", [])):
+        mime, encoded = image["uri"].split(",", 1)
+        raw = base64.b64decode(encoded, validate=True)
+        fingerprint = sha256(raw).hexdigest()
+        extension = ".jpg" if mime.startswith("data:image/jpeg") else ".png"
+        name = "image-" + fingerprint[:20] + extension
+        identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:image:" + fingerprint))
+        files.append((name, identity, raw))
+        images[str(index)] = {"asset": identity, "usage": "linear"}
+    if images:
+        surface["textures"] = single.data["textures"]
+    return {"schemaVersion": 3, "typeId": "azure.profile", "parameters": {}, "textures": images, "surface": surface}, files
+
+
+def ensure_material(compiler, reference, identity):
+    """On refresh compile lazily referenced equipment templates from the same source."""
+    known = getattr(compiler, "refreshed_materials", None)
+    target = compiler.output / ("material-" + identity + ".azurematerial")
+    if not target.is_file() or (known is not None and identity not in known):
+        _, (_, actual) = material_slot(compiler, Model(), reference, 0)
+        if actual != identity:
+            raise ValueError("Mismatched Unity material id")
+        if known is not None:
+            known.add(identity)
+    return target
+
+
 def material_slot(compiler, model, reference, slot, *, environment=False):
     if local(reference) == "0":
         return None, None
@@ -380,26 +414,16 @@ def material_slot(compiler, model, reference, slot, *, environment=False):
         source["doubleSided"] = True
     if "materialStencil" in source["extras"]["azureRenderMaterial"]:
         compiler.material_stencil = True
-    surface = {"asset": {"version": "2.0"}, "materials": [deepcopy(source)]}
-    surface["materials"][0]["extras"].pop("unityUVBake", None)
-    images = {}
-    for index, image in enumerate(single.data.get("images", [])):
-        mime, encoded = image["uri"].split(",", 1)
-        raw = base64.b64decode(encoded, validate=True)
-        fingerprint = sha256(raw).hexdigest()
-        extension = ".jpg" if mime.startswith("data:image/jpeg") else ".png"
-        path = compiler.output / ("image-" + fingerprint[:20] + extension)
+    document, files = surface_document(single)
+    for name, image_id, raw in files:
+        path = compiler.output / name
         path.write_bytes(raw)
-        identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:image:" + fingerprint))
-        sidecar(path, identity)
-        images[str(index)] = {"asset": identity, "usage": "linear"}
-    if images:
-        surface["textures"] = single.data["textures"]
+        sidecar(path, image_id)
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:material:" + reference["guid"] + ":" + local(reference)))
     if str(source.get("name", "")).casefold() in {"skybox", "skydome"}:
         compiler.sky_shell_materials.add(identity)
     path = compiler.output / ("material-" + identity + ".azurematerial")
-    write_json(path, {"schemaVersion": 3, "typeId": "azure.profile", "parameters": {}, "textures": images, "surface": surface})
+    write_json(path, document)
     sidecar(path, identity)
     compiler.materials[-1]["asset"] = "assets:/" + path.name
     cache[key] = (single, identity)
