@@ -235,6 +235,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         local value=action.parts and action.parts[row[11]]
         if value and parts and spec.objectPoses[row[11]]==parts then gear.parts(parts.role,value) end
         if action.carry~=nil then gear.hold(action.carry) end
+        if action.site then gear.hold(action.site) end
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end

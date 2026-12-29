@@ -26,6 +26,7 @@ local spec={props={book={slot=5,initial=1}},groups={
     {slot=4,keys={"prize","headset"},initial=1,optional=true,static={},nodes={{},{}}}},
     layers={{node="actor",parameter="swap",axes={2,4},sizes={3,3}},
             {node="actor",parameter="book",axes={5},sizes={2}}}}
+spec.groups[1].sites={shelf={static={"s1","s2"},nodes={{"s1"},{"s2"}}}}
 local profile=load()
 local gear=Equipment.bind(spec,master,profile,resolve)
 assert(nodes.a and not nodes.b and not nodes.c and params.swap==1.5/9)
@@ -41,6 +42,12 @@ assert(profile.purchase("skins",master.skins[2]) and profile.points()==40)
 assert(gear.equip(master.skins[2]) and not nodes.a and nodes.b and nodes.c)
 gear.hold(true)
 assert(not nodes.a and not nodes.b and nodes.c and params.swap==8.5/9)
+gear.hold("shelf")
+assert(not nodes.a and not nodes.b and nodes.c and params.swap==2.5/9 and nodes.s2 and not nodes.s1)
+assert(gear.equip(master.skins[1]) and nodes.s1 and not nodes.s2 and not nodes.a)
+assert(gear.equip(master.skins[2]) and nodes.s2 and not nodes.s1 and not nodes.b)
+gear.hold(true)
+assert(not nodes.s2 and not nodes.s1 and params.swap==8.5/9)
 gear.hold(false)
 assert(nodes.b and nodes.c and params.swap==2.5/9)
 fail=true

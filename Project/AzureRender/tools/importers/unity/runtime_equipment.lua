@@ -17,6 +17,14 @@ function Equipment.bind(spec, master, profile, resolve)
     local function draw(group)
         local chosen = {}
         for _,key in ipairs(group.nodes[shown(group.slot)] or {}) do chosen[key]=true end
+        for site,point in pairs(group.sites or {}) do
+            local keys=held==site and point.nodes[shown(group.slot)]
+            local placed={}
+            for _,key in ipairs(keys or {}) do placed[key]=true end
+            for _,key in ipairs(point.static) do
+                resolve(key):set("azure.renderable","visible",placed[key]==true)
+            end
+        end
         for _,key in ipairs(group.static) do
             local moved = group.carry and held and group.portable[key]
             resolve(key):set("azure.renderable","visible",chosen[key]==true and not moved)
@@ -27,7 +35,7 @@ function Equipment.bind(spec, master, profile, resolve)
             local index,total,changed=0,1,not slot
             for i,id in ipairs(layer.axes) do
                 local position=shown(id)
-                if groups[id].carry and not held then position=0 end
+                if groups[id].carry and held~=true then position=0 end
                 index=index*layer.sizes[i]+position
                 total=total*layer.sizes[i]
                 if id==slot then changed=true end

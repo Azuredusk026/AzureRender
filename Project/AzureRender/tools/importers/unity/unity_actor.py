@@ -280,6 +280,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
         spec["voiceTiming"] = bind_timing(compiler, ai, config["voiceTiming"], table, master, config["input"],
                                           config["source"])
     axes = _props(assembly, props, rig, config, actions, events)
+    if config.get("carrySites"):
+        from unity_carry_sites import bind_sites
+        bind_sites(assembly, props, config, actions, events, _parts)
     if config.get("eventAnimators"):
         from unity_event_animators import bind_companions
         spec["hidden"] = bind_companions(assembly, props, config, events, actions, _parts, graph)

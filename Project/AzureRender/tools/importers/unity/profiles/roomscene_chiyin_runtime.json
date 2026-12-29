@@ -243,6 +243,7 @@
           "events": ["ActivatePen", "DeactivatePen"]},
         "book": {"source": "_handNote", "initial": true, "events": ["ActivateBook", "DeactivateBook"]}
       },
+      "carrySites": true,
       "carry": ["ActivateCop", "DeactivateCop"]
     },
     "compactCanvas": true,
