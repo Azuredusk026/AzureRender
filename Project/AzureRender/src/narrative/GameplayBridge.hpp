@@ -50,7 +50,8 @@ private:
     gameplay::SignalBus signals_, calls_;
     Pending pending_;
     void invoke(const Request&);
-    void drain();
+    static constexpr std::size_t MaxInvocations = 64;
+    std::size_t drain(std::size_t remaining = MaxInvocations);
     bool dispatchSignal();
     Suspension suspend(const Request&) const;
     std::size_t locate(const std::string& module,const std::string& ticket) const;

@@ -68,6 +68,34 @@ ImmediateHandlers native() {
     }}};
 }
 
+void budget() {
+    auto catalog=std::make_shared<const NarrativeCommandRegistry>(Json::parse(R"({
+      "version":1,"commands":[
+        {"id":"Hint","handler":"ui.note","execution":"invoke","timeline":true,
+         "color":"#112233","category":"Game","inputs":[{"id":"in"}],"outputs":[{"id":"ok"}],
+         "parameters":[]}
+      ]})"));
+    auto data=Json::parse(R"({
+      "storyVersion":2,"id":"burst","revision":1,"start":"one","variables":{},
+      "nodes":[{"id":"one","text":"A","duration":1,"next":"two"},
+               {"id":"two","text":"B","duration":1,"ending":true}]
+    })");
+    for (auto& line : data["nodes"])
+        for (unsigned i=0; i<40; ++i)
+            line["cues"].push_back({{"id","hint"+std::to_string(i)},{"type","Hint"},
+                                    {"params",Json::object()},{"time",line["id"]=="one" ? 1 : 0}});
+    auto book=std::make_shared<const NarrativeProgram>(data,std::move(catalog));
+    auto config=Json::parse(R"({"version":1,"modules":[{"id":"hud","node":"screen","handlers":["ui.note"]}]})");
+    GameplayBridge game(book,config);
+    game.step({1,true});
+    const auto partial=game.save();
+    check(partial.at("invocations").size()==64,"Input replenished the invocation budget");
+    game.restore(partial);
+    game.step({});
+    check(game.save().at("invocations").size()==80 && game.player().cursor().consumed==40,
+          "Queued work was lost at the step boundary");
+}
+
 void exercise() {
     const auto book = program();
     const auto config = routes();
@@ -152,6 +180,8 @@ void exercise() {
         reject([&]{game.restore(snapshot);},path);
         check(game.save()==before,"Corrupt slot leaked partial state");
     };
+    invalid(held,"/work/0/reply",deferred.at("work").at(0).at("reply"));
+    invalid(deferred,"/story/frames/1/payload",Json::object());
     invalid(held,"/work",Json::array());
     invalid(held,"/work/0/module","hud");
     invalid(held,"/work/0/frame",1);
@@ -167,6 +197,7 @@ void exercise() {
 
 int main() try {
     exercise();
+    budget();
     std::cout << "Gameplay invoke, typed updates, await interruption, branch, signal and restore passed\n";
     return 0;
 } catch (const std::exception& error) {

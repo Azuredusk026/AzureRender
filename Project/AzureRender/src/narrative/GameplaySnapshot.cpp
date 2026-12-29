@@ -57,6 +57,7 @@ void GameplayBridge::restore(const Json& value) {
         bindings_->module(message.module).state.validate(row.at("state"));
         message.state = row.at("state");
         if (row.contains("reply")) {
+            require(index.get<std::size_t>()+1 < candidate.depth(),"reply on active frame");
             const auto& reply = row.at("reply");
             require(reply.is_object() && reply.size()==3,"reply fields");
             message.reply = CommandResult{reply.at("output").get<std::string>(),reply.at("fields"),reply.at("writes")};
@@ -70,6 +71,7 @@ void GameplayBridge::restore(const Json& value) {
         if (request && request->schema.execution==Execution::Await)
             require(restored.count(request->activation)!=0,"missing suspension");
         const auto& payload = candidate.cursor(i).payload;
+        require(!i || !payload.empty(),"missing signal provenance");
         if (!payload.empty()) {
             require(payload.size()==3,"signal frame");
             bindings_->validatePayload(payload.at("topic"),payload.at("source"),payload.at("fields"));

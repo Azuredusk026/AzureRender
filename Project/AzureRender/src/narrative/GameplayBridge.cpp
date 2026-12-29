@@ -69,30 +69,28 @@ GameplayBridge::Suspension GameplayBridge::suspend(const Request& action) const 
     return {id,nextTicket(),bindings_->module(id).state.defaults(),{}};
 }
 
-void GameplayBridge::drain() {
-    // One finite work quantum. Long batches of coincident commands carry
-    // over to the next tick. A script never monopolizes the game thread.
-    for (unsigned n=0; n<64; ++n) {
-        const auto action = player_.request();
-        if (!action) return;
+std::size_t GameplayBridge::drain(std::size_t remaining) {
+    // Invocations on either side of an input share one quantum. A suspension
+    // reached at the boundary still needs a recoverable ticket. Popping an
+    // interruption must also settle an already accepted reply before saving.
+    while (const auto action = player_.request()) {
         if (action->schema.execution == Execution::Invoke) {
+            if (!remaining) break;
+            --remaining;
             invoke(*action);
             continue;
         }
         const auto it = pending_.find(action->activation);
         if (it == pending_.end()) {
             pending_.emplace(action->activation,suspend(*action));
-            return;
+            break;
         }
-        if (!it->second.reply) return;
+        if (!it->second.reply) break;
         const auto& reply = *it->second.reply;
         player_.complete(*action,reply.output,reply.fields,reply.writes);
         pending_.erase(it);
     }
-    // An await reached exactly on the boundary still needs a recoverable ticket.
-    const auto call = player_.request();
-    if (call && call->schema.execution == Execution::Await && !pending_.count(call->activation))
-        pending_.emplace(call->activation,suspend(*call));
+    return remaining;
 }
 
 bool GameplayBridge::dispatchSignal() {
@@ -108,12 +106,12 @@ bool GameplayBridge::dispatchSignal() {
 void GameplayBridge::step(const PlayerInput& input) {
     const bool interrupted = dispatchSignal();
     player_.tick(input.seconds);
-    drain();
+    const auto remaining = drain();
     // Input that opened an interruption must not also skip its first line.
     if (interrupted || !player_.canAdvance()) return;
     if (!input.choice.empty() || (input.advance && player_.options().empty())) {
         player_.advance(input.choice);
-        drain();
+        drain(remaining);
     }
 }
 
