@@ -97,6 +97,7 @@ std::array<float,3> sampleRate(int hz) {
     actor.inertialMovement=true;
     actor.airBraking=.05F;
     game::ThirdPersonCamera camera;
+    camera.target="hero";
     camera.sprintFov=7;
     camera.recoveryResponse=4;
     r.world().addComponent(hero,camera);
@@ -105,7 +106,8 @@ std::array<float,3> sampleRate(int hz) {
     g.input().key(340,true);
     for(int i=0;i<hz;++i)g.advance(1./hz);
     const auto selection=g.renderCamera();
-    check(selection.view && selection.view->fov>CameraViewDescriptor{}.fov+.1F,"Sprint reaches the render lens");
+    check(g.hasCamera() && selection.view, "Sprint test must follow the moving hero");
+    check(selection.view->fov>CameraViewDescriptor{}.fov+.1F,"Sprint reaches the render lens");
     g.input().key(32,true);
     for(int i=0;i<hz*2;++i)g.advance(1./hz);
     const auto sample=g.physics().movement(hero);
