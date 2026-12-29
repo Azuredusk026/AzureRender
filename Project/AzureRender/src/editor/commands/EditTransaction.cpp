@@ -2,6 +2,7 @@
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/ComponentCodec.hpp"
+#include "scene/RenderResourceReferences.hpp"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -64,6 +65,7 @@ void EditTransaction::commit(const std::string& mergeKey) {
     const bool selection=target.selectedNodes_!=candidate_->selectedNodes_;
     if(!changed&&!selection)return;
     if(changed) {
+        scene::validateRenderReferences(candidate_->scene_);
         RuntimeLifecycle validation;validation.loadScene(candidate_->scene_);
         validateRenderSettings(candidate_->renderSettings());
         std::set<std::string> nodeIds,lightIds;
@@ -114,6 +116,7 @@ void EditTransaction::commit(const std::string& mergeKey) {
     }
 }
 void EditTransaction::validate(){
+    scene::validateRenderReferences(candidate_->scene_);
     RuntimeLifecycle runtime;runtime.loadScene(candidate_->scene_);validateRenderSettings(candidate_->renderSettings());
     const auto components=candidate_->runtimeComponents();
     for(const auto& node:candidate_->scene_.nodes)candidate_->validateComponentReferences(node,components.at(node.id),candidate_->scene_);

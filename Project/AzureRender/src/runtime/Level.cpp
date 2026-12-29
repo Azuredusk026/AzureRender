@@ -3,6 +3,7 @@
 #include "runtime/LightingScenario.hpp"
 #include "runtime/LightingVariants.hpp"
 #include "scene/RenderComponentSet.hpp"
+#include "scene/RenderResourceReferences.hpp"
 #include "scene/ResidentEnvironment.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
 #include "runtime/Prefab.hpp"
@@ -163,6 +164,11 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         } else {
             node.renderComponents = runtimeComponentRegistry().projectRenderComponents(data);
         }
+        const auto mesh = scene::componentMeshReference(node.renderComponents.get());
+        if (!mesh.empty()) {
+            level.resourceKey += "componentMesh:" + std::to_string(mesh.size()) + ":";
+            level.resourceKey.append(mesh);
+        }
         if (data.contains("azure.transform")) {
             ecs::TransformComponent transform; registry.decode("azure.transform", &transform, data.at("azure.transform"));
             node.translation = transform.translation; node.rotation = transform.rotation; node.scale = transform.scale;
@@ -198,6 +204,7 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
     }
     resolveSceneMaterials(level.scene,assets);
     for(const auto& node:level.scene.nodes)for(const auto& [slot,binding]:node.resolvedMaterials){level.resourceKey+=slot+":"+binding.path+":"+binding.fingerprint;level.reloadKey_+=slot+":"+binding.fingerprint;}
+    scene::validateRenderReferences(level.scene);
     RuntimeLifecycle validation; validation.loadScene(level.scene);
     return level;
 }

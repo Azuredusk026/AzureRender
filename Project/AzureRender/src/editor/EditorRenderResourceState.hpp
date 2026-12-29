@@ -1,11 +1,11 @@
 #pragma once
 #include "runtime/SceneDocument.hpp"
+#include "scene/RenderResourceReferences.hpp"
 #include "scene/SceneDescription.hpp"
 #include <algorithm>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 
 namespace azurerender {
@@ -14,19 +14,9 @@ namespace azurerender {
 // The editor host owns this state and uses it only on its main thread.
 class EditorRenderResourceState final {
 public:
-    template<class Node>
-    [[nodiscard]] static std::unordered_set<std::string_view> referencedResources(const std::vector<Node>& nodes) {
-        std::unordered_set<std::string_view> result;
-        result.reserve(nodes.size());
-        for (const auto& node : nodes) {
-            if (!node.resourceId.empty()) result.emplace(node.resourceId);
-        }
-        return result;
-    }
-
     [[nodiscard]] static scene::SceneDescription describe(const SceneDocument& document) {
         auto description = document.renderDescription();
-        const auto referenced = referencedResources(description.nodes);
+        const auto referenced = scene::referencedRenderResources(description.nodes);
         description.resources.erase(std::remove_if(description.resources.begin(), description.resources.end(),
             [&](const auto& resource) { return referenced.count(resource.id) == 0; }), description.resources.end());
         return description;
@@ -61,11 +51,12 @@ private:
 
     static std::string signature(const SceneDocument& document) {
         std::string result;
-        const auto append = [&](const std::string& field) {
-            result += std::to_string(field.size()) + ":" + field;
+        const auto append = [&](std::string_view field) {
+            result += std::to_string(field.size()) + ":";
+            result.append(field);
         };
         append(sceneTypeName(document.renderSettings.sceneType));
-        const auto referenced = referencedResources(document.nodes);
+        const auto referenced = scene::referencedRenderResources(document.nodes);
         const auto isReferenced = [&](const SceneResource& resource) { return referenced.count(resource.id) != 0; };
         append(std::to_string(std::count_if(document.resources.begin(), document.resources.end(), isReferenced)));
         for (const auto& resource : document.resources) {
@@ -75,6 +66,7 @@ private:
         }
         const auto usesRenderResources = [](const SceneNode& node) {
             return !node.resourceId.empty() || !node.resolvedMaterials.empty()
+                || !scene::componentMeshReference(node.renderComponents.get()).empty()
                 || (node.objectShadow && node.objectShadow->enabled);
         };
         append(std::to_string(std::count_if(document.nodes.begin(), document.nodes.end(), usesRenderResources)));
@@ -82,6 +74,7 @@ private:
             if (!usesRenderResources(node)) continue;
             append(node.id);
             append(node.resourceId);
+            append(scene::componentMeshReference(node.renderComponents.get()));
             append(node.objectShadow && node.objectShadow->enabled ? "1" : "0");
             append(std::to_string(node.resolvedMaterials.size()));
             for (const auto& [slot, binding] : node.resolvedMaterials) {

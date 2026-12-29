@@ -12,6 +12,7 @@
 #include "runtime/LevelSession.hpp"
 #include "runtime/LightingVariants.hpp"
 #include "runtime/MaterialDocument.hpp"
+#include "granular/SurfaceResourceChecks.hpp"
 #include <fstream>
 #include <iterator>
 #include <future>
@@ -438,6 +439,7 @@ int main() {
   check(sunsetLevel.scene.renderSettings.sky.color[0] > sunsetLevel.scene.renderSettings.sky.color[2] * 4.0F);
   check(sunsetLevel.scene.renderSettings.grade.exposureEv > 0.0F);
   testLightingScenario(db, root);
+  checkSurfaceResources(db);
   testResidentLighting(db,root);
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
   // Existing importer-v1 cache keys for "first", empty settings and no dependencies.

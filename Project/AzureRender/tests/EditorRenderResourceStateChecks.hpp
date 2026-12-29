@@ -1,5 +1,7 @@
 #pragma once
 #include "editor/EditorRenderResourceState.hpp"
+#include "scene/GranularSurface.hpp"
+#include <memory>
 #include <stdexcept>
 
 inline void checkEditorRenderResourceState() {
@@ -52,6 +54,35 @@ inline void checkEditorRenderResourceState() {
     const auto description=EditorRenderResourceState::describe(placed);
     require(description.resources.size()==2&&description.resources[1].id=="mesh-b",
         "The placed mesh must reach the renderer in document resource order");
+    const auto surfaceComponent = [](const std::string& id, float depth = .04F) {
+        auto result = std::make_shared<scene::RenderComponentSet>();
+        scene::GranularSurface surface;
+        surface.heightResource = id;
+        surface.depth = depth;
+        result->values.emplace(surface.kTypeId, surface);
+        return result;
+    };
+    auto terrain = imported;
+    SceneNode bed;
+    bed.id = "bed";
+    bed.renderComponents = surfaceComponent("mesh-b");
+    terrain.nodes.push_back(bed);
+    EditorRenderResourceState terrainState;
+    terrainState.load(imported, []{});
+    require(terrainState.needsReload(terrain) && EditorRenderResourceState::describe(terrain).resources.size() == 2,
+            "A height source needs its mesh even without a visible mesh instance");
+    terrainState.load(terrain, []{});
+    terrain.nodes.back().renderComponents = surfaceComponent("mesh-b", .06F);
+    require(!terrainState.needsReload(terrain), "Imprint scalars must not reload a height mesh");
+    terrain = placed;
+    terrain.nodes.push_back(bed);
+    terrainState.load(terrain, []{});
+    terrain.nodes.back().renderComponents = surfaceComponent("mesh-a");
+    require(terrainState.needsReload(terrain), "Switching between already resident sources must reload the view");
+    terrain.nodes.front().materialSlots["body"] = "materials/body.azmaterial";
+    const auto snapshot = EditorRenderResourceState::describe(terrain);
+    require(snapshot.resources.size() == 3 && snapshot.resources.front().id == "mesh-a",
+            "A material variant must not displace the original height source");
     auto changed=scene;changed.resources[0].path="models/b.glb";
     require(state.needsReload(changed),"A changed mesh path must request a reload");
     changed=scene;changed.nodes[0].resourceId="mesh-b";

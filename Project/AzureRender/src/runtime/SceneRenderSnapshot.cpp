@@ -1,6 +1,7 @@
 #include "runtime/SunOrientation.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "scene/SceneDescription.hpp"
+#include "scene/RenderResourceReferences.hpp"
 #include "scene/EnvironmentComponents.hpp"
 
 #include <stdexcept>
@@ -47,8 +48,8 @@ scene::SceneDescription SceneDocument::renderDescription() const {
         }
         result.nodes.push_back(std::move(desc));
     }
-    std::unordered_set<std::string> referencedResources,replacedBases;
-    for(const auto& node:result.nodes)referencedResources.insert(node.resourceId);
+    std::unordered_set<std::string> replacedBases;
+    const auto referencedResources = scene::referencedRenderResources(result.nodes);
     for(std::size_t index=0;index<resources.size();++index){
         const auto& id=resources[index].id;const auto variant=firstMaterialVariant.find(id);
         if(variant==firstMaterialVariant.end()||referencedResources.count(id))continue;

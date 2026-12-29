@@ -467,7 +467,7 @@ void registerGranularSurface(ComponentRegistry& registry) {
         T::kTypeId, T::kVersion,
         {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
          field("heightResource", "高度网格资源", &T::heightResource, 0, 0),
-         field("actor", "交互节点", &T::actor, 0, 0),
+         reflection::withReference(field("actor", "交互节点", &T::actor, 0, 0), "node"),
          field("recoverySeconds", "回填时间常数", &T::recoverySeconds, .25, 120, "s"),
          field("smoothing", "单步扩散权重", &T::smoothing, 0, .2, "", 5),
          field("depth", "压入深度", &T::depth, .002, .12, "m"),

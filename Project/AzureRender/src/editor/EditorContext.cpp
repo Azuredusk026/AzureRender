@@ -5,7 +5,7 @@ struct VisibilityComponent {
 };
 }
 #include "EditorContext.hpp"
-#include "EditorRenderResourceState.hpp"
+#include "scene/RenderResourceReferences.hpp"
 
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "ecs/Components.hpp"
@@ -539,7 +539,7 @@ std::vector<EditorContext::ResourceStatus> EditorContext::resourceStatuses() con
 
 void EditorContext::updateResourceWriteTimes() {
     resourceWriteTimes_.clear();
-    const auto referenced = EditorRenderResourceState::referencedResources(scene_.nodes);
+    const auto referenced = scene::referencedRenderResources(scene_.nodes);
     for (const SceneResource& resource : scene_.resources) {
         if (referenced.count(resource.id) == 0) continue;
         std::error_code error;
@@ -552,7 +552,7 @@ void EditorContext::updateResourceWriteTimes() {
 std::size_t EditorContext::reloadChangedAssets() {
     std::size_t changed = 0;
     decltype(resourceWriteTimes_) observedWrites;
-    const auto referenced = EditorRenderResourceState::referencedResources(scene_.nodes);
+    const auto referenced = scene::referencedRenderResources(scene_.nodes);
     observedWrites.reserve(referenced.size());
     for (const SceneResource& resource : scene_.resources) {
         if (referenced.count(resource.id) == 0) continue;
