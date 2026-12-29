@@ -64,6 +64,55 @@ class SourceScenarios(unittest.TestCase):
             variants.append({"source": path.relative_to(root).as_posix(), "fileID": "9", "name": name})
         self.c.lightmap_scenarios = [{"variants": variants}]
 
+    def test_package_refresh_resamples_unchanged_geometry_from_the_source_topology(self):
+        import hashlib
+        from unity_source import Object
+        from unity_source_scenarios import compile_lighting
+        root = self.project.root
+        points = [dict(x=x, y=y, z=z) for x, y, z in [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]]
+        cell = {f"indices[{i}]": i for i in range(4)}
+        path = root / "Assets/Probes.asset"
+        path.write_text(block(27, "LightProbes", m_Data={"m_Positions": points,
+                              "m_Tetrahedralization": {"m_Tetrahedra": [cell]}}))
+        guid = "a" * 32
+        path.with_suffix(".asset.meta").write_text("guid: " + guid)
+        self.project.paths[guid] = path
+        lighting = root / "Assets/Lighting.asset"
+        lighting.write_text(block(29, "LightingDataAsset", m_LightProbes=dict(guid=guid, fileID=27)))
+        lighting.with_suffix(".asset.meta").write_text("guid: " + "b" * 32)
+        self.project.paths["b" * 32] = lighting
+        ref = {"m_LightingDataAsset": {"guid": "b" * 32, "fileID": 29}}
+        self.c.docs["88"] = Object("LightmapSettings", ref, root / "Assets/Studio.unity", "88")
+        variant = self.c.lightmap_scenarios[0]["variants"][0]
+        variant.update(irradianceVolume={"asset": "assets:/old.aziv"}, sampling={"spacing": 77})
+        owner = self.project.objects(root / variant["source"])["9"]
+        rows = [dict(position=dict(x=0, y=0, z=0), coefficients=[i] * 27) for i in range(4)]
+        owner.data["sceneLightingData"]["lightProbes"] = rows
+        result = compile_lighting(self.c, refresh_probes=True)
+        level = {"nodes": [], "irradianceVolume": {"asset": "assets:/old.aziv"}}
+        result.apply(level, "dawn")
+        grid = level["irradianceVolume"]
+        self.assertEqual(grid, variant["irradianceVolume"])
+        blob = (root / grid["asset"].removeprefix("assets:/")).read_bytes()
+        self.assertEqual(grid["asset"], "assets:/irradiance-" + hashlib.sha256(blob).hexdigest()[:20] + ".aziv")
+        self.assertEqual(blob[:8], b"AZIV0002")
+        self.assertEqual(variant["sampling"]["method"], "tetrahedral")
+        self.assertEqual(result.audit["scenarios"]["dawn"]["bake"]["sampling"], variant["sampling"])
+        self.assertNotEqual(variant["sampling"]["spacing"], 77)
+        rows[1]["coefficients"][0] += 2
+        compile_lighting(self.c, refresh_probes=True)
+        self.assertNotEqual(grid["asset"], variant["irradianceVolume"]["asset"])
+        rows.pop()
+        with self.assertRaisesRegex(ValueError, "probe count"):
+            compile_lighting(self.c, refresh_probes=True)
+
+    def test_package_refresh_does_not_keep_an_orphaned_probe_grid(self):
+        from unity_source_scenarios import compile_lighting
+        variant = self.c.lightmap_scenarios[0]["variants"][0]
+        variant.update(irradianceVolume={"asset": "assets:/stale.aziv"})
+        with self.assertRaisesRegex(ValueError, "probe"):
+            compile_lighting(self.c, refresh_probes=True)
+
     def test_volume_is_evaluated_against_each_selected_root_not_the_edit_time_view(self):
         from unity_source_scenarios import compile_lighting
         source = compile_lighting(self.c)

@@ -211,7 +211,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     compiler.variant_sets = report.get("variantSets", [])
     compiler.lightmap_scenarios = report.get("lightmapScenarios", [])
     from unity_source_scenarios import compile_lighting
-    source_lighting = compile_lighting(compiler)
+    source_lighting = compile_lighting(compiler, refresh_probes=True)
     decoration_rows = decoration_manifest(slots)
     ui_state = None
     if ui_mount:

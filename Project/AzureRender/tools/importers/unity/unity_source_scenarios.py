@@ -6,7 +6,7 @@ import re
 
 from unity_environment import compile_volumes
 from unity_light_sources import SceneLights
-from unity_scenarios import scenario_lighting
+from unity_scenarios import probe_grid, scenario_lighting
 from unity_source import external, local
 from unity_source_atmosphere import Atmospheres
 from unity_volume_types import volume_type
@@ -98,6 +98,40 @@ def _lighting_data(compiler):
     return result
 
 
+def _probe_source(compiler, assets):
+    project = compiler.project
+    sources = {}
+    for entry in assets:
+        if "LightProbes" in entry:
+            ref = entry["LightProbes"]
+            source = project.objects(project.root / ref["source"])[ref["fileID"]]
+            sources[source.path, source.source_id] = source
+    for obj in compiler.docs.values():
+        if obj.kind == "LightmapSettings" and local(obj.data.get("m_LightProbes")) != "0":
+            source = external(project, obj.data["m_LightProbes"], "LightProbes")
+            sources[source.path, source.source_id] = source
+    if len(sources) > 1:
+        raise ValueError("Ambiguous light probe topology for scenario refresh")
+    return next(iter(sources.values()), None)
+
+
+def _refresh_grids(compiler, assets):
+    """Rebuild the same SH payloads as a fresh import, without recompiling meshes."""
+    topology = _probe_source(compiler, assets)
+    project = compiler.project
+    for group in compiler.lightmap_scenarios:
+        for variant in group["variants"]:
+            owner = project.objects(project.root / variant["source"])[str(variant["fileID"])]
+            rows = owner.data["sceneLightingData"].get("lightProbes")
+            if rows:
+                grid, sampling = probe_grid(compiler, owner, rows, topology)
+                if grid:
+                    variant.update(irradianceVolume=grid, sampling=sampling)
+                    continue
+            if "irradianceVolume" in variant:
+                raise ValueError("Missing source probe grid for " + variant["name"])
+
+
 def _baked(compiler, variant):
     project = compiler.project
     src = project.root / variant["source"]
@@ -116,6 +150,8 @@ def _baked(compiler, variant):
               "probes": len(data.get("lightProbes", [])), "textures": maps,
               "coverage": variant.get("coverage", {}), "sampling": variant.get("sampling", {}),
               "environment": data.get("environmentSettings", {})}
+    if "irradianceVolume" in variant:
+        record["irradianceVolume"] = variant["irradianceVolume"]
     return data, record
 
 
@@ -196,7 +232,10 @@ class SourceScenarios:
             settings.pop(key, None)
         sky = scenario["sky"]
         settings.update(skyMode=2, skyColor=sky["color"], skyIntensity=sky["intensity"])
-        visibility = self.audit["scenarios"][name]["visibility"]
+        record = self.audit["scenarios"][name]
+        if "irradianceVolume" in record["bake"]:
+            level["irradianceVolume"] = record["bake"]["irradianceVolume"]
+        visibility = record["visibility"]
         for node in level["nodes"]:
             if node["id"] in visibility:
                 renderable = node.get("components", {}).get("azure.renderable")
@@ -218,7 +257,7 @@ class SourceScenarios:
                     item["shape"].update(innerCone=source["innerCone"], outerCone=source["outerCone"])
 
 
-def compile_lighting(compiler):
+def compile_lighting(compiler, *, refresh_probes=False):
     config = compiler.runtime_config
     if "sourceLighting" not in config:
         return None
@@ -229,6 +268,8 @@ def compile_lighting(compiler):
             or not isinstance(spec.get("weatherEnum", ""), str)):
         raise ValueError("Expected Unity sourceLighting version 1 and source bindings only")
     source = SourceScenarios(compiler, spec)
+    if refresh_probes:
+        _refresh_grids(compiler, source.audit["lightingData"])
     table = {}
     for group in compiler.lightmap_scenarios:
         for variant in group["variants"]:
