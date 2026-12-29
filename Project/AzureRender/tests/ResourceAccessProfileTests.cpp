@@ -1,5 +1,6 @@
 #include "render/ResourceAccessProfile.hpp"
 #include "render/ResourceIndexTable.hpp"
+#include "render/SubmissionRetirement.hpp"
 #include "rhi/NullRhi.hpp"
 #include <iostream>
 #include <limits>
@@ -19,6 +20,26 @@ struct OwnedBuffer {
 }
 int main(){
     try {
+        {
+            rhi::NullRhi backend;
+            auto sampling = DeviceCapabilities::screenSampling(backend, VK_NULL_HANDLE);
+            require(sampling.preparePhaseOnCpu(), "Unknown float controls use the host phase");
+            sampling = {true, true, true};
+            require(sampling.integerTexels() && !sampling.preparePhaseOnCpu(), "Native exact texel addressing");
+            sampling.sampledUnorm = false;
+            require(!sampling.integerTexels(), "Both effect formats must support sampled images");
+            SubmissionRetirement retirement;
+            auto active = std::make_unique<OwnedBuffer>(backend.allocator());
+            retirement.replace(active, std::make_unique<OwnedBuffer>(backend.allocator()), 4);
+            retirement.retire(active, 6);
+            retirement.complete(3);
+            require(retirement.pending() == 2 && backend.allocator().statistics().liveBuffers == 2,
+                    "Replacing a live resource preserves both generations");
+            retirement.complete(4);
+            require(backend.allocator().statistics().liveBuffers == 1, "Retire only the completed generation");
+            retirement.complete(6);
+            require(!retirement.pending() && !backend.allocator().statistics().liveBuffers, "Last reader releases GPU ownership");
+        }
         DeviceCapabilities device;
         device.descriptorIndexingSupported=true;device.descriptorIndexingEnabled=true;
         auto& limits=device.limits;

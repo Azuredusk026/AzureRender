@@ -30,6 +30,8 @@
 #include "render/ViewRenderer.hpp"
 #include "render/ColorGradingLutGpu.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
+#include "render/ResourceAccessProfile.hpp"
+#include "render/SubmissionRetirement.hpp"
 #include "render/FrameHold.hpp"
 #include "render/ScreenEffectGpu.hpp"
 #include "runtime/ScreenEffects.hpp"
@@ -437,7 +439,8 @@ private:
     std::unique_ptr<azurerender::ScreenEffectGpu> screenChromatic_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenMove_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenSignal_;
-    bool screenMovePrecedingBand_ = false;
+    azurerender::DeviceCapabilities::ScreenSampling screenSampling_;
+    azurerender::SubmissionRetirement retiredEffects_;
     std::unique_ptr<azurerender::RenderViewService> roomGlitchViews_;
     azurerender::RenderViewHandle roomGlitchView_ = 0;
     std::unique_ptr<azurerender::RenderViewService> preparedGlitchViews_;
@@ -445,7 +448,6 @@ private:
     std::shared_ptr<azurerender::SceneViewPreparation> preparedSceneViews_;
     std::pair<std::string,std::string> preparedGlitchKey_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenGlitch_;
-    std::uint32_t glitchVendorId_ = 0;
     std::unique_ptr<azurerender::RenderViewService> createRoomGlitchView(
         const azurerender::RenderContext&, const std::string& rendererId, azurerender::RenderViewHandle&,
         bool deferLoad);

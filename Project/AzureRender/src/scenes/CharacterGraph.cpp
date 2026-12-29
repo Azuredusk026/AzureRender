@@ -629,7 +629,8 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     rhi::ImageBarrierDesc snapshotState{};
     snapshotState.image = opaqueSceneColor_[context.currentFrame].image.image;
     preserve(snapshotState);
-    const auto snapshotColor = graph.importImage(kCameraOpaqueColorResource, snapshotState);
+    const auto snapshotColor = graph.importImage(kCameraOpaqueColorResource, snapshotState,
+                                                 opaqueSceneColor_[context.currentFrame].view);
     rhi::ImageBarrierDesc depthState{};
     depthState.image = overlayDepthAttachments_[context.currentFrame].image;
     depthState.aspectMask = depthBarrierAspects(context.depthFormat);

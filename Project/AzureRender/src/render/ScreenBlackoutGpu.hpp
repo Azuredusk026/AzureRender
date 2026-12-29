@@ -28,7 +28,7 @@ public:
     ScreenBlackoutGpu& operator=(const ScreenBlackoutGpu&) = delete;
 
     bool matches(const std::filesystem::path& ramp, const std::filesystem::path& timeline) const noexcept;
-    void bindOpaqueColor(std::uint32_t frame, VkImage image, VkFormat format, VkSampler sampler);
+    void bindOpaqueColor(std::uint32_t frame, VkImageView source, VkSampler sampler);
     void record(rhi::ICommandRecorder& commands, std::uint32_t frame, VkExtent2D extent, float seconds,
                 const ScreenBlackoutParameters& parameters) const;
 
@@ -44,8 +44,6 @@ private:
     VkPipelineLayout layout_{};
     VkPipeline pipeline_{};
     std::vector<VkDescriptorSet> sets_;
-    struct OpaqueColorView { VkImage image{}; VkImageView view{}; };
-    std::vector<OpaqueColorView> opaque_;
 };
 
 } // namespace azurerender

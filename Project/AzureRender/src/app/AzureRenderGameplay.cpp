@@ -41,9 +41,6 @@ std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitch
     if (descriptor.settings.pipeline) descriptor.featureIds=descriptor.settings.pipeline->featureIds;
     descriptor.settings.antiAliasing=1;
     descriptor.transfer=azurerender::ViewColorTransfer::Linear;
-    VkPhysicalDeviceProperties properties{};
-    vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
-    glitchVendorId_=properties.vendorID;
     auto base=context;base.preparedMeshes=nullptr;base.renderSettings=nullptr;base.scene={};
     auto views=std::make_unique<azurerender::RenderViewService>(std::move(base),
         [](const auto& id){return azurerender::BuiltinRendererCatalog::createRegistry().create(id);},
@@ -128,14 +125,13 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     // The previous scene remains cached. Only reusing a renderer with work
     // still in flight needs GPU retirement; ordinary alternating loads reuse
     // a renderer whose last submission completed many frames earlier.
-    if(preparedRendererLastSubmission_>frameExecution_.completed() ||
-        (screenBlackout_ && frameExecution_.submitted()>frameExecution_.completed())){
+    if(preparedRendererLastSubmission_>frameExecution_.completed()){
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer reuse)");
         frameExecution_.retireAll();
         drainGpuTimings();
     }
     publishGlitch();
-    screenBlackout_.reset();
+    retiredEffects_.retire(screenBlackout_, frameExecution_.submitted());
     prepareSceneSamples(context, *preparedRenderer_);
     static_cast<void>(preparedRenderer_->reuseScene(context));
     sceneRenderer_.swap(preparedRenderer_);

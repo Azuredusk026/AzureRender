@@ -1,9 +1,24 @@
 #include "ResourceAccessProfile.hpp"
+#include "rhi/Rhi.hpp"
 #include <stdexcept>
 #include <limits>
 #include <initializer_list>
 
 namespace azurerender {
+DeviceCapabilities::ScreenSampling DeviceCapabilities::screenSampling(
+        const rhi::IRhi& backend, VkPhysicalDevice device) {
+    ScreenSampling result;
+    result.sampledSrgb = backend.supportsSampledImage(VK_FORMAT_R8G8B8A8_SRGB, false);
+    result.sampledUnorm = backend.supportsSampledImage(VK_FORMAT_R8G8B8A8_UNORM, false);
+    if (device) {
+        VkPhysicalDeviceFloatControlsProperties controls{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES};
+        VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+        properties.pNext = &controls;
+        vkGetPhysicalDeviceProperties2(device, &properties);
+        result.roundToEvenFloat32 = controls.shaderRoundingModeRTEFloat32 == VK_TRUE;
+    }
+    return result;
+}
 namespace {
 bool fits(std::uint64_t images, std::uint64_t samplerCount, std::uint64_t buffers, std::uint64_t colors, std::uint32_t samplers,
           std::uint32_t setSamplers, std::uint32_t sampled, std::uint32_t setSampled,

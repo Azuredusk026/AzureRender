@@ -142,12 +142,13 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
 void AzureRenderApp::clearRoomGlitch() {
     roomGlitchViews_.reset();
     roomGlitchView_ = 0;
-    screenGlitch_.reset();
+    retiredEffects_.retire(screenGlitch_, frameExecution_.submitted());
     screenEffects_.reset();
 }
 
 void AzureRenderApp::cleanupEditorViewportResources(
     const bool destroySampler) {
+    retiredEffects_.complete(frameExecution_.submitted());
     screenLens_.reset();
     layered2D_.reset();
     screenFrameHold_.reset();

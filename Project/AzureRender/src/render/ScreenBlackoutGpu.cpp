@@ -12,7 +12,7 @@ ScreenBlackoutGpu::ScreenBlackoutGpu(rhi::IRhi& backend, VkRenderPass target, st
                                      const std::filesystem::path& shaders, const std::filesystem::path& ramp,
                                      const std::filesystem::path& timeline, bool precedingRampRow)
     : backend_(backend), textures_(backend.allocator(), backend), rampPath_(ramp), timelinePath_(timeline),
-      precedingRampRow_(precedingRampRow), opaque_(frames) {
+      precedingRampRow_(precedingRampRow) {
     try {
         const auto rampSampler = loadScreenEffectTexture(backend_, textures_, rampPath_, {32, 32}, VK_FILTER_NEAREST);
         const auto timeSampler = loadScreenEffectTexture(backend_, textures_, timelinePath_, {64, 1}, VK_FILTER_LINEAR);
@@ -47,21 +47,16 @@ void ScreenBlackoutGpu::release() noexcept {
     if (layout_) backend_.destroyPipelineLayout(layout_);
     if (pool_) backend_.destroyDescriptorPool(pool_);
     if (descriptors_) backend_.destroyDescriptorSetLayout(descriptors_);
-    for (const auto& source : opaque_)
-        if (source.view) backend_.destroyImageView(source.view);
 }
 
 bool ScreenBlackoutGpu::matches(const std::filesystem::path& ramp, const std::filesystem::path& timeline) const noexcept {
     return rampPath_ == ramp && timelinePath_ == timeline;
 }
 
-void ScreenBlackoutGpu::bindOpaqueColor(std::uint32_t frame, VkImage image, VkFormat format, VkSampler sampler) {
-    auto& source = opaque_.at(frame);
-    if (source.image == image) return;
-    const auto view = backend_.createImageView(image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-    backend_.writeDescriptorImage({sets_.at(frame), 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, view, sampler});
-    if (source.view) backend_.destroyImageView(source.view);
-    source = {image, view};
+void ScreenBlackoutGpu::bindOpaqueColor(std::uint32_t frame, VkImageView source, VkSampler sampler) {
+    if (!source) throw std::invalid_argument("A screen blackout requires a sampled opaque color view");
+    // The scene owns this view. Rebind only the descriptor of the retired slot.
+    backend_.writeDescriptorImage({sets_.at(frame), 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, source, sampler});
 }
 
 void ScreenBlackoutGpu::record(rhi::ICommandRecorder& commands, std::uint32_t frame, VkExtent2D extent, float seconds,

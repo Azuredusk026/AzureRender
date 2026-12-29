@@ -45,6 +45,7 @@ void AzureRenderApp::drawFrame() {
     const auto frameSlot = sync.slot();
     sync.wait();
     frameExecution_.retire(frameSlot);
+    retiredEffects_.complete(frameExecution_.completed());
     applicationFrontend_->retireFrameViews();
     const auto fenceEnd = std::chrono::steady_clock::now();
     if (runOptions_.gpuTimingEnabled)
@@ -521,20 +522,17 @@ void AzureRenderApp::recordCommandBuffer(
             opaqueColor = static_cast<azurerender::RenderGraph::ResourceId>(found - registered.begin());
     }
     if (opaqueColor) {
-        if (!assets) throw std::logic_error("Blackout requires the active room asset database");
+        if (!assets) throw std::logic_error("Blackout requires the active asset database");
         const auto ramp = assets->resolveReference(effects.blackout->ramp);
         const auto timeline = assets->resolveReference(effects.blackout->timeline);
         if (!screenBlackout_ || !screenBlackout_->matches(ramp, timeline)) {
-            VkPhysicalDeviceProperties properties{};
-            vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
             auto candidate = std::make_unique<azurerender::ScreenBlackoutGpu>(*rhi_, postProcessRenderPass_,
                 static_cast<std::uint32_t>(kMaxFramesInFlight), resourceLocator_.shaderDirectory(), ramp, timeline,
-                properties.vendorID == 0x10DE);
-            if (screenBlackout_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen blackout)");
-            screenBlackout_ = std::move(candidate);
+                screenSampling_.integerTexels());
+            retiredEffects_.replace(screenBlackout_, std::move(candidate), frameExecution_.submitted());
         }
-        screenBlackout_->bindOpaqueColor(sceneContext.currentFrame, graph.resources().at(*opaqueColor).initial.image,
-            sceneContext.sceneColorFormat, screenAttachmentSampler_);
+        screenBlackout_->bindOpaqueColor(sceneContext.currentFrame, graph.resources().at(*opaqueColor).view,
+                                         screenAttachmentSampler_);
     }
     applicationFrontend_->scheduleFrameViews(graph,frame,sceneContext);
     std::optional<azurerender::RenderViewSample> glitchInput;
@@ -565,7 +563,7 @@ void AzureRenderApp::recordCommandBuffer(
             glitchInput = roomGlitchViews_->sampleForGraph(roomGlitchView_, graph, frameExecution_.nextSubmission());
     }
     if (glitchInput) {
-        if (!assets) throw std::logic_error("Screen glitch requires the active room asset database");
+        if (!assets) throw std::logic_error("Screen glitch requires the active asset database");
         const auto timeline = assets->resolveReference(effects.glitch->timeline);
         const std::initializer_list<azurerender::ScreenEffectTexture> textures{{timeline, {64, 1}, VK_FILTER_LINEAR}};
         if (!screenGlitch_ || !screenGlitch_->matches(textures)) {
@@ -573,8 +571,7 @@ void AzureRenderApp::recordCommandBuffer(
                 gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight), screenAttachmentSampler_,
                 resourceLocator_.shaderDirectory() / "opening_glitch.frag.spv", textures,
                 azurerender::ScreenEffectGpu::InputMode::ExternalBlend);
-            if (screenGlitch_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen glitch)");
-            screenGlitch_ = std::move(effect);
+            retiredEffects_.replace(screenGlitch_, std::move(effect), frameExecution_.submitted());
         }
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
@@ -591,8 +588,7 @@ void AzureRenderApp::recordCommandBuffer(
                 gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight),
                 screenAttachmentSampler_, resourceLocator_.shaderDirectory() / "signal_noise.frag.spv",
                 textures, azurerender::ScreenEffectGpu::InputMode::AdditiveTextures);
-            if (screenSignal_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen signal)");
-            screenSignal_ = std::move(effect);
+            retiredEffects_.replace(screenSignal_, std::move(effect), frameExecution_.submitted());
         }
     }
     const auto presentationTime = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
@@ -601,8 +597,7 @@ void AzureRenderApp::recordCommandBuffer(
         ? layeredPreviewSeconds_.value_or(presentationTime) : presentationTime);
     const float effectTime = flat && layerState ? layerState->seconds.value_or(clock) : clock;
     if (layered2D_ && !layered2D_->matches(layers)) {
-        vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace 2D layers)");
-        layered2D_.reset();
+        retiredEffects_.retire(layered2D_, frameExecution_.submitted());
     }
     if (flat && !effectiveRenderSettings_.diagnosticView) {
         if (!layered2D_) {
@@ -744,7 +739,7 @@ void AzureRenderApp::recordCommandBuffer(
                                   encodeSrgb ? 1.F : 0.F});
     };
     if (effects.chromatic || effects.move) {
-        if (!assets) throw std::logic_error("Opening effects require the active room asset database");
+        if (!assets) throw std::logic_error("Opening effects require the active asset database");
         const auto prepareColor = graph.addPass("post-process-display-color", [&] {
             beginDisplayPass();
             drawDisplay();
@@ -760,8 +755,7 @@ void AzureRenderApp::recordCommandBuffer(
                 auto candidate = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
                     gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight),
                     screenAttachmentSampler_, resourceLocator_.shaderDirectory() / shader, textures);
-                if (gpu) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen effect)");
-                gpu = std::move(candidate);
+                retiredEffects_.replace(gpu, std::move(candidate), frameExecution_.submitted());
             }
             const auto destination = gpu->inputImage(sceneContext.currentFrame);
             const auto input = importAttachment(imageName, destination, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -786,11 +780,6 @@ void AzureRenderApp::recordCommandBuffer(
                 });
                 graph.use(tint, *chromaticInput, azurerender::RenderGraphUsage::Sampled, false);
                 graph.attachment(tint, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
-            }
-            if (!screenMove_) {
-                VkPhysicalDeviceProperties properties{};
-                vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
-                screenMovePrecedingBand_ = properties.vendorID == 0x10DE;
             }
             const std::initializer_list<azurerender::ScreenEffectTexture> textures{
                 {assets->resolveReference(effects.move->bands),
@@ -818,7 +807,7 @@ void AzureRenderApp::recordCommandBuffer(
         }
         if (movementInput) {
             screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, effects.move->ratio,
-                effects.move->speed, effects.move->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
+                effects.move->speed, effects.move->unstable, width, height, screenSampling_.integerTexels() ? 1.F : 0.F});
         } else if (chromaticInput) {
             drawChromatic();
         } else {
@@ -831,13 +820,13 @@ void AzureRenderApp::recordCommandBuffer(
                                          effects.glitch->dotScale,
                                          effects.glitch->speed,
                                          effects.glitch->unstable};
-            if (glitchVendorId_ == 0x8086) {
+            if (screenSampling_.preparePhaseOnCpu()) {
                 const float step = std::floor(seconds * effects.glitch->speed);
                 values[6] = step * 12.9898F + step * 78.233002F;
                 values[7] = 1.F;
             }
             const std::array<std::uint32_t,4> sampling{renderExtent_.width,renderExtent_.height,0,
-                glitchVendorId_ == 0x10DE ? 1u : 0u};
+                screenSampling_.integerTexels() ? 1u : 0u};
             std::memcpy(values.data()+8,sampling.data(),sizeof(sampling));
             screenGlitch_->record(commandRecorder,sceneContext.currentFrame,values);
         }

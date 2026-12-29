@@ -362,6 +362,7 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
         info.device, info.physicalDevice, info.graphicsQueue,
         frameExecution_.commandPool(), gpu_.allocator(), backend);
+    screenSampling_ = azurerender::DeviceCapabilities::screenSampling(*rhi_, info.physicalDevice);
     const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
     if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
         rhi_->enablePipelineCacheCheckpoints(*pipelineCache_, std::chrono::seconds(8));

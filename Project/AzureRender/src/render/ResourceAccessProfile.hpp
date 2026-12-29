@@ -4,8 +4,17 @@
 #include <string>
 
 namespace azurerender {
+namespace rhi { class IRhi; }
 enum class ResourceAccessMode { Fixed, Indexed, Unsupported };
 struct DeviceCapabilities {
+    struct ScreenSampling {
+        bool sampledSrgb = false;
+        bool sampledUnorm = false;
+        bool roundToEvenFloat32 = false;
+        bool integerTexels() const noexcept { return sampledSrgb && sampledUnorm; }
+        bool preparePhaseOnCpu() const noexcept { return !roundToEvenFloat32; }
+    };
+    static ScreenSampling screenSampling(const rhi::IRhi&, VkPhysicalDevice);
     bool descriptorIndexingSupported = false;
     bool descriptorIndexingEnabled = false;
     VkPhysicalDeviceLimits limits{};

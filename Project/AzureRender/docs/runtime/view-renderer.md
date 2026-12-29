@@ -19,3 +19,9 @@
 `RendererProfile::named` 提供 `standard-3d`、`layered-2d`、`pathtracing` 和 `depth-only`。离屏调用方可在 `RenderViewDescriptor::profile` 指定配置。配置的特性标识必须唯一，`describe` 返回当前配置与特性列表。
 
 `depth-only` 直接暴露场景深度，跳过时序、调色和 RGBA 输出分配。调用方通过 `sampleForGraph` 同时取得纹理视图、图资源和采样布局。跨帧复用保持深度只读布局。深度输出不提供 RGBA 读回。
+
+## 屏幕资源替换
+
+`SubmissionRetirement` 按最后一次已接受的提交号保留旧资源。设备线程在帧槽栅栏返回后推进完成号，释放已无读者的资源。录制取消时，候选提交号不会成为释放条件。
+
+不透明颜色由场景视图持有，黑屏特效仅绑定渲染图提供的采样视图。屏幕纹理支持两种采样格式时采用整数纹理坐标。设备缺少单精度最近偶数舍入声明时，由主机预先计算时间相位。
