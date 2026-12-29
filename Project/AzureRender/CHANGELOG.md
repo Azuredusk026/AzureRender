@@ -9,6 +9,8 @@
 - [视图管线](docs/runtime/view-renderer.md)统一窗口和离屏相机的附件、采样与历史。目标纹理由相机注册表排序。
 - 显示、Bloom、镜头、画面保持和屏幕效果按配置注册。资源替换在帧准备期间完成，旧资源按提交号回收。
 - [材质视图](docs/runtime/computed-material-view.md)和屏幕采样根据设备能力选择着色路径。
+- [网格视图](docs/runtime/view-renderer.md#网格视图配置)按配置组合蒙皮剔除、阴影、表面、反射和描边。播放与姿态由运行时提供快照。
+- 扩展 API 19 支持视图黑板和事件排序。[验收记录](docs/acceptance/a2-mesh-features-2026-12-30.md)覆盖深度读回、四时段和分层画面。
 
 ## 2026-12-29 颗粒地表与风痕沙海
 
