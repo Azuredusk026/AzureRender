@@ -18,21 +18,28 @@ def read(path):
 
 
 class PublishedLighting(unittest.TestCase):
-    def test_reapplying_reference_does_not_change_playable_profiles(self):
+    def test_native_preview_can_target_source_ids_without_overriding_the_live_import(self):
+        from compile import _load_runtime_config
+        from tempfile import TemporaryDirectory
         profiles = TOOLS / "importers/unity/profiles"
-        runtime = read(profiles / "roomscene_chiyin_runtime.json")
+        path = profiles / "roomscene_chiyin_runtime.json"
+        runtime = read(path)
         windows = read(profiles / runtime["uiPresentation"]["scenery"]["profile"])
         materials = read(profiles / runtime["materialProfiles"])
-        expected = read(TOOLS / "native_render/roomscene-lighting.json")
-        self.assertCountEqual(expected["lightingScenarios"], runtime["uiPresentation"]["residentLighting"])
-        self.assertTrue(expected["skyViews"])
-        self.assertFalse(expected.get("materials"))
-        source = (runtime, windows, materials)
-        result = deepcopy(source)
-        apply(*result, expected)
-        for section, actual, published in zip(("lighting", "windows", "materials"), source, result):
-            with self.subTest(section=section):
-                self.assertTrue(actual == published, f"Reapply the native {section} preset to the runtime profile.")
+        preset = read(TOOLS / "native_render/roomscene-lighting.json")
+        self.assertCountEqual(preset["lightingScenarios"], runtime["uiPresentation"]["residentLighting"])
+        self.assertFalse(preset.get("materials"))
+        self.assertTrue(all(set(rule) == {"material", "class"} for rule in materials["rules"]))
+        preview = deepcopy((runtime, windows, materials))
+        apply(*preview, preset)
+        self.assertEqual(preview[2], materials)
+        for name, entry in preview[0]["lightingScenarios"].items():
+            self.assertEqual(entry["mainLight"], preset["lightingScenarios"][name]["mainLight"])
+            self.assertNotIn("characterFill", entry)
+        with TemporaryDirectory() as tmp:
+            published = Path(tmp) / path.name
+            published.write_text(json.dumps(preview[0]), encoding="utf8")
+            self.assertEqual(_load_runtime_config(published, 2 ** 20)[0], _load_runtime_config(path, 2 ** 20)[0])
 
 
 class ProjectSettings(unittest.TestCase):

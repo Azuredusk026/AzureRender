@@ -160,6 +160,35 @@ class UnityVariantTests(unittest.TestCase):
                      nodes=[rig("a", "choices-a.json"), rig("b", "b.json"), rig("c", "choices-c.json")])
         self.assertEqual(published_rigs([level, level]), {"choices-a.gltf"})
 
+    def test_unselected_generated_rig_follows_the_source_after_a_platform_change(self):
+        from unity_outfits import include_inactive_rigs
+        with tempfile.TemporaryDirectory() as target:
+            root = Path(target)
+            model = {"materials": [{"extras": {"azureSlotId": "base", "unityLilToon": {"schemaVersion": 1}}}]}
+            graph = {"initial": "pause", "states": [{"name": "pause"}]}
+            (root / "seat.gltf").write_text(json.dumps(model))
+            (root / "seat.json").write_text(json.dumps(graph))
+            node = {"id": "chair", "resourceId": "part", "components": {
+                "azure.animator": {"data": {"asset": "assets:/choices-seat.json", "state": "old"}},
+                "azure.renderable": {"data": {"visible": False}}}}
+            level = {"nodes": [node], "resources": [{"id": "part", "asset": "assets:/choices-seat.gltf"}]}
+            bindings = [{"node": "chair", "mesh": "seat.gltf"}]
+            previous = {"other": {"changed": True}}
+            include_inactive_rigs(root, [level], bindings, previous)
+            self.assertEqual(previous["chair"]["model"], model)
+            self.assertEqual(previous["chair"]["graph"], graph)
+            self.assertEqual(previous["chair"]["state"], "pause")
+            self.assertEqual(previous["chair"]["slots"], {})
+            self.assertEqual(previous["other"], {"changed": True})
+            self.assertFalse(node["components"]["azure.renderable"]["data"]["visible"])
+            current = {"chair": {"changed": True}}
+            include_inactive_rigs(root, [level], bindings, current)
+            self.assertEqual(current, {"chair": {"changed": True}})
+            level["resources"][0]["asset"] = "assets:/unrelated.gltf"
+            empty = {}
+            include_inactive_rigs(root, [level], bindings, empty)
+            self.assertEqual(empty, {})
+
     def test_bad_child_index_and_cyclic_parent_do_not_patch_a_model(self):
         slots = [{"default": "a", "hideAncestorNameContains": ["hidden"],
                   "variants": [{"root": "a", "name": "cup"}, {"root": "b", "name": "other"}]}]

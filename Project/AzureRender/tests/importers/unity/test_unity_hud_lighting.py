@@ -211,7 +211,7 @@ class ResidentHudTests(unittest.TestCase):
         self.assertEqual(len(table["targets"]), 29)
         self.assertEqual(table["initial"], 11)
         self.assertEqual(list(table["targets"]), [r["name"] for r in profile["entries"]])
-        self.assertEqual({i["sky"].get("particleKind", 0) for i in profile["entries"]}, set(range(7)))
+        self.assertTrue(all(not entry["sky"] for entry in profile["entries"]))
         for choice, entry in zip(profile["entries"], doc["lightingVariants"]["skyViews"]["entries"]):
             self.assertEqual(len(entry["activeNodes"]), len(choice.get("activeSubtrees", [])))
         before = copy.deepcopy(doc)

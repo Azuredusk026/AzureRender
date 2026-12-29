@@ -126,11 +126,16 @@ def _publish_project_data(package, project):
 
 
 def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024, *,
-                    scene_cache=None, assembly_cache=None, prepare_only=False, materials_only=False):
+                    scene_cache=None, assembly_cache=None, prepare_only=False, materials_only=False,
+                    defer_inventory=False):
     package = Path(package).resolve(strict=True)
     source = Path(source).resolve(strict=True)
     report_path = package / "unity-import.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
+    if report.get("inventoryPending"):
+        raise ValueError("Finish the staged inventory before the next assembly")
+    if defer_inventory and (materials_only or prepare_only):
+        raise ValueError("Only full assembly can stage an inventory")
     config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
     publish_settings(package, config, report, validate_only=True)
     refresh = config.get("refreshBoundMaterials", False)
@@ -202,6 +207,11 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     apply_decoration_defaults(slots, config)
     bindings = _binding_transforms(compiler, report.get("bindings", []))
     _decoration_binding_visibility(compiler, slots, bindings)
+    compiler.bindings = bindings
+    compiler.variant_sets = report.get("variantSets", [])
+    compiler.lightmap_scenarios = report.get("lightmapScenarios", [])
+    from unity_source_scenarios import compile_lighting
+    source_lighting = compile_lighting(compiler)
     decoration_rows = decoration_manifest(slots)
     ui_state = None
     if ui_mount:
@@ -226,8 +236,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         "uiMounts": [ui_mount] if ui_mount else [],
         "uiState": ui_state,
         "scene": {"id": scene_path.stem, "startup": scene_path.stem},
-        "lightingScenarios": [name for name in ("day", "sunset", "night", "cloudy")
-                              if scenario_lighting(compiler, name) is not None],
+        "lightingScenarios": [v["name"] for group in compiler.lightmap_scenarios for v in group["variants"]
+                              if scenario_lighting(compiler, v["name"]) is not None],
         "sceneFlow": {
             "source": project_data["table"],
             "manifest": project_data["manifest"],
@@ -286,7 +296,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         mount_chimes(level["nodes"], options)
         mount_mixer(level["nodes"], options)
         scenario_name = level_map.get(path.name)
-        if scenario_name:
+        if scenario_name and source_lighting:
+            source_lighting.apply(level, scenario_name)
+        elif scenario_name:
             lighting = scenario_lighting(compiler, scenario_name)
             if lighting is not None:
                 level["lightingScenario"] = lighting
@@ -325,7 +337,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     scenery = publish_scenery(compiler, bindings, options, config_dir, ui_mount)
     if scenery:
         from unity_emitters import bind_emitters
+        from unity_source_windows import bind_source_surfaces
         bind_emitters(compiler, options, scenery)
+        bind_source_surfaces(compiler, options, scenery)
         runtime_adapters["scenery"] = scenery
     resident = publish_lighting(package, report.get("lightmapScenarios", []), documents, options, ui_mount)
     if resident:
@@ -340,8 +354,6 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     settings = publish_settings(package, config, report)
     if settings:
         report["projectSettings"] = settings
-    outputs = register_outputs(package, project_config["id"], 6)
-    outputs.pop("unity-import.json", None)
     report["bindings"] = bindings
     report["uiDocuments"] = ui_documents
     report["uiMounts"] = [ui_mount] if ui_mount else []
@@ -350,11 +362,36 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report["runtimeAdapters"] = runtime_adapters
     report["projectData"] = project_data
     report["runtimeConfig"] = {"sha256": runtime_hash}
+    if source_lighting:
+        report["sourceLighting"] = source_lighting.audit
+        report["dependencies"].update(project.dependencies)
     if profile_descriptor is not None:
         report["materialProfiles"] = profile_descriptor
+    if defer_inventory:
+        report.pop("outputs", None)
+        report["inventoryPending"] = project_config["id"]
+        write_json(report_path, report)
+        return report
+    return _publish_inventory(package, report, project_config["id"])
+
+
+def _publish_inventory(package, report, project_id):
+    outputs = register_outputs(package, project_id, 6)
+    outputs.pop("unity-import.json", None)
     report["outputs"] = outputs
-    write_json(report_path, report)
+    report.pop("inventoryPending", None)
+    write_json(package / "unity-import.json", report)
     return report
+
+
+def finish_inventory(package):
+    """Resume only a completed assembly of this package. Unregistered assets cannot be launched."""
+    package = Path(package).resolve(strict=True)
+    report = json.loads((package / "unity-import.json").read_bytes())
+    project = json.loads((package / "project.azureproject").read_bytes())
+    if report.get("inventoryPending") != project["id"] or "outputs" in report:
+        raise ValueError("Expected a staged inventory for this project")
+    return _publish_inventory(package, report, project["id"])
 
 
 def main():
@@ -368,11 +405,21 @@ def main():
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--materials-only", action="store_true",
                         help="Refresh the Unity mesh surfaces first, then run assembly to republish the levels")
+    parser.add_argument("--defer-inventory", action="store_true", help="Stage a separate final registration pass")
+    parser.add_argument("--finish-inventory", action="store_true", help="Register a previously staged assembly")
     args = parser.parse_args()
+    if args.finish_inventory:
+        if args.prepare_only or args.materials_only or args.defer_inventory:
+            parser.error("Use a separate final inventory pass")
+        result = finish_inventory(args.package)
+        print(f"{len(result['outputs'])} package files registered")
+        return
     result = augment_package(args.package, args.project, args.scene, args.runtime_config, scene_cache=args.scene_cache,
                              assembly_cache=args.assembly_cache, prepare_only=args.prepare_only,
-                             materials_only=args.materials_only)
-    if args.materials_only:
+                             materials_only=args.materials_only, defer_inventory=args.defer_inventory)
+    if args.defer_inventory:
+        print("Assembly staged. Run --finish-inventory before launch.")
+    elif args.materials_only:
         print(f"{result['sourceMaterials']['models']} meshes refreshed. Assembly still required.")
     elif result.get("prepared"):
         print("Canvas inputs prepared. Assembly and publication still required.")

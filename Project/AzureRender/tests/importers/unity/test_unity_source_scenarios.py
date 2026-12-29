@@ -1,0 +1,143 @@
+"""Independent lightmap groups, time roots, native atmosphere and volume control."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/importers/unity"))
+from test_unity_light_sources import block, lamp, node, ref
+from compile import Compiler
+from unity_source import Project
+from unity_scenarios import scenario_lighting
+
+
+CORE = "Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering."
+
+
+def color(r, g, b):
+    return {"r": r, "g": g, "b": b, "a": 1}
+
+
+def control(x):
+    return {"m_OverrideState": 1, "m_Value": x}
+
+
+class SourceScenarios(unittest.TestCase):
+    def setUp(self):
+        area = tempfile.TemporaryDirectory(prefix="authored-lighting-")
+        self.addCleanup(area.cleanup)
+        root = Path(area.name)
+        (root / "Assets").mkdir()
+        scene = root / "Assets/Studio.unity"
+        data = node(1) + node(2, 1, False) + node(3, 1) + node(4, 2) + node(5, 3)
+        data += lamp(21, 4) + lamp(22, 5) + node(6, 2) + lamp(23, 6, 2, m_Range=9)
+        data += block(30, "MonoBehaviour", m_GameObject=ref(2), sharedProfile=ref(31),
+                      m_EditorClassIdentifier=CORE + "Volume", weight=1, isGlobal=1)
+        data += block(31, "MonoBehaviour", m_EditorClassIdentifier=CORE + "VolumeProfile", components=[ref(32)])
+        data += block(32, "MonoBehaviour", m_EditorClassIdentifier="Assembly-CSharp::Beautify.Universal.Beautify",
+                      active=1, brightness=control(.5), contrast=control(1.2), bloomIntensity=control(.18),
+                      bloomThreshold=control(.92), bloomWeight0=control(.2), bloomWeight1=control(.7))
+        data += node(7, 2, False) + node(8, 7)
+        data += block(40, "MonoBehaviour", m_GameObject=ref(7), skyZenithColor=color(.1, .2, .4),
+                      skyHorizonColor=color(.23, .45, .7), ambientLightZenithColor=color(.51, .61, .75),
+                      ambientLightMultiplier=2, starColor=color(20, 20, 20), galaxyIntensity=.8,
+                      weatherModule=ref(41), cloudCohesion=.71, cloudColor=color(.31, .32, .62),
+                      cloudHighlightColor=color(4.9, 5.1, 2.3), highAltitudeCloudColor=color(.5, 1, 1.25),
+                      ambientLightHorizonColor=color(.01, .21, .51), cloudSunHighlightFalloff=11.5)
+        data += block(41, "MonoBehaviour", m_GameObject=ref(7), borderHeight=.25, borderEffect=1, cumulus=.1)
+        data += block(42, "MeshRenderer", m_GameObject=ref(8), m_CastShadows=0, m_ReceiveShadows=0)
+        scene.write_text(data)
+        self.project = Project(root)
+        self.c = Compiler(self.project, scene, root)
+        self.c.runtime_config = {"schemaVersion": 1, "sourceLighting": {"schemaVersion": 1},
+                                 "lightingScenarios": {"dawn": {"characterFill": {"intensity": 1.9}}}}
+        self.c.variant_sets = [{"variants": {"dawn": {"root": "102"}, "other": {"root": "103"}}}]
+        self.c.bindings = [{"transform": "108", "node": "cloud", "mesh": "cloud.gltf"}]
+        variants = []
+        for i, name in enumerate(("dawn", "other")):
+            path = root / ("Assets/Probe" + str(i) + ".asset")
+            env = {"skyColor": color(.1, .45, 2), "intensityMultiplier": .6}
+            path.write_text(block(9, "MonoBehaviour", sceneLightingData={"environmentSettings": env}))
+            variants.append({"source": path.relative_to(root).as_posix(), "fileID": "9", "name": name})
+        self.c.lightmap_scenarios = [{"variants": variants}]
+
+    def test_volume_is_evaluated_against_each_selected_root_not_the_edit_time_view(self):
+        from unity_source_scenarios import compile_lighting
+        source = compile_lighting(self.c)
+        first, other = (scenario_lighting(self.c, name) for name in ("dawn", "other"))
+        self.assertEqual(first["mainLight"]["direction"], [0, 0, -1])
+        self.assertNotIn("characterFill", first)
+        self.assertEqual(first["renderSettings"]["exposure"], -1)
+        self.assertEqual(first["renderSettings"]["bloomThreshold"], .92)
+        self.assertEqual(first["renderSettings"]["contrast"], 1.2)
+        self.assertEqual(first["interiorLights"][0]["radius"], 9)
+        self.assertTrue(first["interiorLights"][0]["enabled"])
+        self.assertFalse(other["interiorLights"][0]["enabled"])
+        self.assertEqual(other["renderSettings"]["contrast"], 1)
+        self.assertEqual(other["renderSettings"]["exposure"], 0)
+        self.assertFalse(other["renderSettings"]["bloomEnabled"])
+        self.assertEqual(self.c.runtime_config["projectSettings"]["render.bloomPyramidLevels"], 2)
+        self.assertEqual(source.audit["scenarios"]["dawn"]["main"]["fileID"], "21")
+        self.assertEqual(source.audit["scenarios"]["other"]["main"]["fileID"], "22")
+
+    def test_gradients_and_ambient_energy_are_from_the_selected_serialized_instance(self):
+        from unity_source_scenarios import compile_lighting
+        source = compile_lighting(self.c)
+        sky = scenario_lighting(self.c, "dawn")["sky"]
+        self.assertEqual(sky["zenithColor"], [.1, .2, .4])
+        self.assertEqual(sky["horizonColor"], [.23, .45, .7])
+        self.assertEqual(sky["color"], [.51, .61, .75])
+        self.assertEqual(sky["intensity"], 2)
+        self.assertEqual(sky["starIntensity"], 8)
+        self.assertEqual(sky["cloudCoverage"], .25)
+        self.assertNotIn("replaceNodes", sky)
+        self.assertEqual(source.audit["scenarios"]["dawn"]["atmosphere"]["stars"], [20, 20, 20])
+        sky = scenario_lighting(self.c, "other")["sky"]
+        self.assertEqual(sky["color"], [.05, .225, 1])
+        self.assertAlmostEqual(sky["intensity"], 1.2)
+        level = {"nodes": [{"id": "cloud", "components": {"azure.renderable": {"data": {"visible": True}},
+                                                             "azure.animator": {}}}],
+                 "unityEquipment": {"visibility": {"cloud": True}},
+                 "lights": [], "renderSettings": {"tint": [1, .7, .1], "platform": False}}
+        source.apply(level, "dawn")
+        self.assertFalse(level["nodes"][0]["components"]["azure.renderable"]["data"]["visible"])
+        self.assertFalse(level["unityEquipment"]["visibility"]["cloud"])
+        self.assertNotIn("tint", level["renderSettings"])
+        self.assertFalse(level["renderSettings"]["platform"])
+
+    def test_cloud_hdr_controls_come_from_the_timed_atmosphere(self):
+        from unity_source_scenarios import compile_lighting
+        compile_lighting(self.c)
+        first = scenario_lighting(self.c, "dawn")
+        sky = first["sky"]
+        self.assertEqual(sky["backgroundScale"], .5)
+        self.assertEqual(sky["cloudColor"], [.31, .32, .62])
+        self.assertEqual(sky["cloudHighlightColor"], [4.9, 5.1, 2.3])
+        self.assertEqual(sky["highAltitudeCloudColor"], [.5, 1., 1.25])
+        self.assertEqual(sky["hazeColor"], [.01, .21, .51])
+        self.assertEqual(sky["cloudSunHighlightFalloff"], 11.5)
+        self.assertEqual(sky["cloudLightDirection"], first["mainLight"]["direction"])
+        self.assertNotIn("cloudLighting", scenario_lighting(self.c, "other")["sky"])
+
+    def test_unselected_or_duplicate_profiles_are_rejected(self):
+        from unity_source_scenarios import compile_lighting
+        self.c.runtime_config["sourceLighting"] = {"schemaVersion": 1, "mainLight": {"intensity": 4}}
+        with self.assertRaisesRegex(ValueError, "sourceLighting"):
+            compile_lighting(self.c)
+        self.c.runtime_config["sourceLighting"] = {"schemaVersion": 1}
+        rows = self.c.lightmap_scenarios[0]["variants"]
+        rows[1]["name"] = rows[0]["name"]
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            compile_lighting(self.c)
+
+    def test_main_light_quality_preserves_shadow_disable_and_pipeline_modes(self):
+        from unity_source_scenarios import shadow_settings
+        pipeline = {"m_MainLightShadowsSupported": 1, "m_MainLightShadowmapResolution": 4096,
+                    "m_SoftShadowsSupported": 1, "m_SoftShadowQuality": 3}
+        source = {"shadow": {"type": 2, "strength": 1}}
+        self.assertEqual(shadow_settings(pipeline, [source]), {"render.mainLightShadowQuality": 2,
+                                                               "render.mainLightShadowFilter": 5})
+        source["shadow"]["type"] = 1
+        self.assertEqual(shadow_settings(pipeline, [source])["render.mainLightShadowFilter"], 1)
+        source["shadow"]["type"] = 0
+        self.assertEqual(shadow_settings(pipeline, [source])["render.mainLightShadowQuality"], 0)

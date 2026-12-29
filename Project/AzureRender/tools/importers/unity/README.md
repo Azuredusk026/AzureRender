@@ -55,3 +55,24 @@
 运行时配置打开 `refreshBoundMaterials` 且采用 Unity 来源材质时，`augment_package.py` 根据场景渲染器的 `m_Materials` 重建独立材质、内嵌 glTF 材质和烘焙变体。装饰模板按引用补入同一清单。组合模型保留原有几何、蒙皮、动画和烘焙 UV。网格的投影开关取自每个渲染器。
 
 导入器在写入前校验来源标识、已登记的文件摘要、图像身份及 UV 变换。材质输入发生变化时重新解析。几何或 UV 变化需要完整导入。`--materials-only` 供大型场景分步装配使用，执行后仍需运行完整装配以发布关卡、装扮和索引。来源清单见 `unity-import.json` 的 `sourceMaterials`。
+
+## 按时段生成光照与后期
+
+在运行时配置中设置 `sourceMaterials: true` 和 `sourceLighting.schemaVersion: 1`。每组场景的变体名、根节点、烘焙记录和控制器引用由导入结果提供。`activationSources` 可列出平台初始化脚本，`weatherEnum` 指向序列化天气键所属的 C# 枚举。预览工具使用的材质清单、灯组选择器和接收器列表在读取生产配置时移除。
+
+- `unity_source_scenarios` 在各时段根节点下选择启用的方向光与局部灯，按 URP 质量档映射主光阴影分辨率、过滤和阴影距离。按源渲染器保留投影开关、平台显隐和转场待机状态。组合模型的动画节点由装备系统管理。
+- `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时会逐项核对烘焙布局。布局发生变化后需要重新导入几何。
+- `unity_source_atmosphere` 读取场景中的天空、云层、星空和天气效果。云层高光沿主光方向计算，天空背景与环境光分别应用亮度。云层覆盖取积云覆盖率与边云高度乘覆盖权重两者中的较大值。原始星光超过原生范围时只限制送入天空通道的强度。
+- 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
+
+`unity-import.json` 的 `sourceLighting` 记录来源、平台开关、烘焙索引、Volume 和逐时段显隐。独立关卡与常驻切换共用同一份编译结果。合成场景测试见 [test_unity_source_scenarios.py](../../../tests/importers/unity/test_unity_source_scenarios.py)。
+
+大型固定包可在完整装配命令附加 `--defer-inventory`。装配成功后清单标记为 `inventoryPending`，使用相同的位置参数执行 `--finish-inventory`，按项目标识登记产物与摘要，再执行完整性校验并启动。普通导入一次完成装配与登记。
+
+## 窗景材质与装备重建
+
+`uiPresentation.scenery.sourceSurfaces` 只指定着色器和坐标约定。导入器从已核对摘要的 `window-sources.json` 逐材质生成折射玻璃和光带，再调用原生窗景发布接口。空材质槽不创建绘制，缺少实际引用的条目会中止装配。
+
+- 玻璃沿用材质的两张高度图、两层速度、平铺、摆动和折射强度。透明度依次读取 `_Opacity`、`_BaseColor.a`、`_Color.a`。写入折射通道时以上限 `contribution` 保留背景采样。源图未声明次层系数时按单位权重使用第二张高度图。
+- 光带保留源 HDR 颜色、噪声、曲线与 `_TimeScale`。源图提供 `_PhaseSpeeds` 时保留三个相对速率，否则三个通道沿用同一时钟。原生折射和光带是对恢复工程公开属性的转换，缺失的节点网络无法逐项复原。映射结果见 `runtimeAdapters.scenery.sourceSurfaces`。
+- 切换平台后，已生成但本次未选用的装备模型和动画图从各自的源文件重新生成，保留原有资源标识。激活的装备按当前装配结果发布。

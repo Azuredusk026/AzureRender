@@ -133,6 +133,26 @@ def _rig(assets, nodes, anchor, rigs):
     return rigs[host]
 
 
+def include_inactive_rigs(assets, levels, bindings, rigs):
+    """Refresh old platform-specific derivatives that are no longer selected by equipment."""
+    level = levels[0]
+    nodes = {n["id"]: n for n in level["nodes"]}
+    resources = {r["id"]: r.get("asset") for r in level.get("resources", ())}
+    for row in bindings:
+        host = row["node"]
+        if host in rigs or host not in nodes:
+            continue
+        node = nodes[host]
+        motion = node.get("components", {}).get("azure.animator", {}).get("data", {}).get("asset", "")
+        if (not motion.startswith("assets:/choices-")
+                or resources.get(node.get("resourceId")) != "assets:/choices-" + row["mesh"].removeprefix("assets:/")):
+            continue
+        # Keep stable resource IDs and ownership. Discard the previous choices, including
+        # their material slots and animation layers, by rebuilding from the unmodified rig.
+        patch = _rig(assets, nodes, row, rigs)
+        patch["state"] = patch["graph"]["initial"]
+
+
 def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
     keys = rule["choices"]
     initial = keys.index(slot["default"]) + 1
@@ -318,6 +338,7 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
             with _asset(assets, mount["rcss"]).open("a", encoding="utf-8") as sheet:
                 sheet.write(action_styles(spec["trigger"], spec["areas"]))
         view["value"]["equipment"] = dict(assembly.build(), props=props)
+        include_inactive_rigs(assets, levels, bindings, rigs)
     for patch in rigs.values():
         patch["slotNames"] = {str(m["extras"]["azureSlotId"]) for m in patch["model"]["materials"]
                               if "azureSlotId" in m.get("extras", {})}

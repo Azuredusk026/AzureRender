@@ -23,7 +23,14 @@ class SourcePublication(unittest.TestCase):
             assembled = augment_package(package, source, scene, config, materials_only=True)
             self.assertEqual(assembled["sourceMaterials"]["models"], len(files))
             self.assertNotIn("materialProfiles", assembled)
-            published = augment_package(package, source, scene, config)
+            from augment_package import finish_inventory
+            pending = augment_package(package, source, scene, config, defer_inventory=True)
+            self.assertTrue(pending["inventoryPending"])
+            self.assertNotIn("outputs", pending)
+            published = finish_inventory(package)
+            self.assertNotIn("inventoryPending", published)
+            with self.assertRaisesRegex(ValueError, "staged"):
+                finish_inventory(package)
             self.assertEqual(published["sourceMaterials"], assembled["sourceMaterials"])
             self.assertTrue(published["materials"])
             for path in files:

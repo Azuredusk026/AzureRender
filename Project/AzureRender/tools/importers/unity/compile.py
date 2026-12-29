@@ -472,6 +472,14 @@ def _load_runtime_config(path, max_asset_bytes):
         raise ValueError("Expected runtime adapter schemaVersion 1")
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise ValueError("The runtime adapter manifest changed while loading")
+    if "sourceMaterials" in value and type(value["sourceMaterials"]) is not bool:
+        raise ValueError("Expected a boolean Unity sourceMaterials policy")
+    if value.get("sourceMaterials"):
+        value.pop("materialProfiles", None)
+    if "sourceLighting" in value:
+        # Optional offline preview selectors carry no authority over live Unity inputs.
+        value.pop("lightingScenarios", None)
+        value.get("uiPresentation", {}).pop("residentLightReceivers", None)
     return value, digest, path.parent
 
 
@@ -494,6 +502,10 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
     project.strict = strict
     project.preserve_unity_properties = bool(preserve_unity_properties)
     project.runtime_config, runtime_hash, runtime_config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    if project.runtime_config.get("sourceMaterials"):
+        if material_profiles is not None:
+            raise ValueError("Source materials cannot be combined with a material override profile")
+        project.preserve_unity_properties = True
     if material_profiles is None and isinstance(project.runtime_config.get("materialProfiles"), str):
         material_profiles = runtime_config_dir / project.runtime_config["materialProfiles"]
     profile_descriptor = None
@@ -526,6 +538,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                 assets, profile_path, profile_hash, project.material_profiles)
         compiler = Compiler(project, path, assets)
         level = compiler.level(path)
+        from unity_source_scenarios import compile_lighting
+        source_lighting = compile_lighting(compiler)
         runtime_adapters = {
             "schemaVersion": 1,
             "kind": "AzureRender.UnityRuntimeAdapters",
@@ -542,6 +556,9 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             runtime_adapters["materialProfiles"] = profile_descriptor
         level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
         levels = compiler.scenarios.levels(compiler, level, normalize_sky_settings)
+        if source_lighting:
+            for _, _, document, _ in levels:
+                source_lighting.apply(document, document["lightingScenario"]["preset"])
         outfits = publish_outfits(compiler, compiler.decoration_slots, compiler.bindings,
                                   [item[2] for item in levels], compiler.ui_mount)
         if outfits:
@@ -569,7 +586,9 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                                   compiler.ui_mount)
         if scenery:
             from unity_emitters import bind_emitters
+            from unity_source_windows import bind_source_surfaces
             bind_emitters(compiler, compiler.presentation, scenery)
+            bind_source_surfaces(compiler, compiler.presentation, scenery)
             runtime_adapters["scenery"] = scenery
         resident = publish_lighting(candidate, compiler.lightmap_scenarios, documents,
                                     compiler.presentation, compiler.ui_mount)
@@ -597,6 +616,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "uiMounts": [compiler.ui_mount] if compiler.ui_mount else [],
                   "runtimeAdapters": runtime_adapters,
                   "diagnostics": project.warnings, "outputs": outputs}
+        if source_lighting:
+            report["sourceLighting"] = source_lighting.audit
         if material_profiles is not None:
             report["materialProfiles"] = profile_descriptor
         if settings:

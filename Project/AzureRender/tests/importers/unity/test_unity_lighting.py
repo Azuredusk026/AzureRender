@@ -13,38 +13,27 @@ from bundle_lighting import combine, publish
 
 
 class AuthoredLighting(unittest.TestCase):
-    def test_resident_profile_preserves_hud_bakes_and_controls(self):
+    def test_resident_profile_uses_unity_lighting_and_omits_preview_overrides(self):
+        from compile import _load_runtime_config
         profiles = Path(__file__).resolve().parents[3] / "tools/importers/unity/profiles"
-        profile = read(profiles / "roomscene_chiyin_runtime.json")
+        path = profiles / "roomscene_chiyin_runtime.json"
+        profile, _, _ = _load_runtime_config(path, 2 ** 20)
         names = profile["uiPresentation"]["residentLighting"]
-        scenarios = profile["lightingScenarios"]
         self.assertEqual(profile["schemaVersion"], 1)
         self.assertCountEqual(names, ["day", "sunset", "night", "cloudy"])
-        self.assertCountEqual(scenarios, names)
-        day, night = scenarios["day"], scenarios["night"]
-        self.assertGreater(day["sky"]["cloudCoverage"], 0)
-        self.assertGreater(night["sky"]["starIntensity"], day["sky"]["starIntensity"])
-        self.assertGreater(day["mainLight"]["intensity"], night["mainLight"]["intensity"])
-        self.assertEqual(day["renderSettings"]["bloomStrength"], .3)
-        self.assertEqual(night["renderSettings"]["bloomStrength"], .28)
-        # Each bake owns its backdrop, while the window frame stays renderable.
-        backdrops = {frozenset(row["sky"]["replaceNodes"]) for row in scenarios.values()}
-        self.assertEqual(len(backdrops), len(names))
-        compiler = SimpleNamespace(runtime_config=profile)
-        for name in names:
-            with self.subTest(preset=name):
-                preset = scenario_lighting(compiler, name)
-                expected = scenarios[name]
-                self.assertEqual(preset, {"schemaVersion": 1, "preset": name, **expected})
-                hidden = preset["sky"]["replaceNodes"]
-                self.assertTrue(hidden)
-                self.assertEqual(len(hidden), len(set(hidden)))
-                self.assertTrue({"mesh-7133", "mesh-7176"}.isdisjoint(hidden))
-                self.assertTrue(preset["mainLight"]["replaceDirectional"])
-                self.assertNotIn("characterFill", preset)
-                self.assertTrue(preset["renderSettings"]["bloomEnabled"])
-                self.assertTrue(any(lamp["enabled"] and lamp["intensity"] > 0
-                                    for lamp in preset["interiorLights"]))
+        self.assertTrue(profile["sourceMaterials"])
+        self.assertTrue(profile["refreshBoundMaterials"])
+        self.assertEqual(profile["sourceLighting"]["schemaVersion"], 1)
+        self.assertNotIn("lightingScenarios", profile)
+        self.assertNotIn("materialProfiles", profile)
+        self.assertNotIn("residentLightReceivers", profile["uiPresentation"])
+        self.assertEqual(profile["uiPresentation"]["account"]["catalogAccess"], "all")
+        self.assertFalse(any(k.startswith(("render.bloom", "render.mainLight"))
+                             for k in profile["projectSettings"]))
+        for item in read(path)["lightingScenarios"].values():
+            self.assertEqual(set(item), {"sky", "interiorLights"})
+            self.assertFalse(item["sky"])
+            self.assertTrue(all(set(row) == {"id"} for row in item["interiorLights"]))
 
     def test_post_curve_and_bloom_are_preserved_per_scenario(self):
         controls = {"toneMapping": True, "bloomThreshold": 1.1, "bloomScatter": .357}
