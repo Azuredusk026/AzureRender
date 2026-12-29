@@ -93,6 +93,20 @@ class SceneLightTests(unittest.TestCase):
         self.assertFalse(controls["node-109-light-206"]["enabled"])
         self.assertTrue(lights.select("other")["interiorLights"][1]["enabled"])
 
+    def test_urp_additional_lights_keep_inverse_square_near_field_and_disable_mode(self):
+        lights = self.compile(node(8, 2) + lamp(208, 8, 2, m_Range=1) +
+                              node(9, 2) + lamp(209, 9, 0, m_Range=1))
+        def controls():
+            return lights.select("first")["interiorLights"]
+
+        self.assertEqual([v["falloff"] for v in controls()], ["smooth-inverse-square"] * 2)
+        for mode in (1, 2):
+            lights.pipeline["pipeline"]["m_AdditionalLightsRenderingMode"] = mode
+            self.assertEqual([v["falloff"] for v in controls()], ["inverse-square"] * 2)
+        lights.pipeline["pipeline"]["m_AdditionalLightsRenderingMode"] = 0
+        self.assertEqual([v["enabled"] for v in controls()], [False, False])
+        self.assertTrue(all("falloff" not in v for v in controls()))
+
     def test_compiles_literal_startup_activations_on_the_serialized_receiver_only(self):
         script = self.assets / "Toggle.cs"
         script.write_text("class Toggle { void Awake() { front.SetActive(value: true); back.SetActive(false); }}")

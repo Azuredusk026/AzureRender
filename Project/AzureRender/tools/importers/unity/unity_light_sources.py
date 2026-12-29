@@ -222,6 +222,8 @@ class SceneLights:
         if len(overrides) != len(baked):
             raise ValueError("Missing or duplicate baked light UID")
         rows, lamps, suns = [], [], []
+        additional_mode = self.pipeline["pipeline"].get("m_AdditionalLightsRenderingMode")
+        falloff = "inverse-square" if additional_mode is not None else "smooth-inverse-square"
         for original in self.lights:
             row = dict(original)
             override = overrides.get(row.get("lightGUID"))
@@ -242,9 +244,10 @@ class SceneLights:
             if live and row["type"] == "directional":
                 suns.append(row)
             elif row["type"] in ("spot", "point"):
+                live = live and additional_mode != 0
                 lamp = {"id": row["id"], "enabled": live}
                 if live:
-                    lamp.update(self.emitter(row), radius=row["radius"], falloff="smooth-inverse-square")
+                    lamp.update(self.emitter(row), radius=row["radius"], falloff=falloff)
                 lamps.append(lamp)
         primary = next((item for item in suns if item["fileID"] == self.sun), None)
         if not primary and suns:

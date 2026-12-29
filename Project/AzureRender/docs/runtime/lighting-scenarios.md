@@ -157,6 +157,9 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 导入器按优先级与权重合成已启用的 Volume。Beautify 的 `saturate` 写入 `vibrance`，URP 的 `ColorAdjustments.saturation` 写入 `saturation`。
 项目色彩空间取自 `ProjectSettings.asset` 的 `m_ActiveColorSpace`。在线性空间中，Bloom 阈值取源值平方，对比度按 `1 + (contrast - 1) / 2.2` 换算。
 `turboMode` 将 Bloom 强度乘 2，`bloomSpread` 映射到 0.05 至 0.95。超过原生上限的换算值会记录警告。
+
+源管线声明 `m_AdditionalLightsRenderingMode` 时，点光和聚光按 URP 的距离平方倒数和范围窗衰减。
+模式 0 禁用附加灯，模式 1 和 2 都使用原生逐像素求值。缺少该字段时沿用 `smooth-inverse-square`。
 自适应色度和散射使用引擎自身的计算模型。源算子选择 `Linear` 时关闭色调映射。
 
 ## 独立发布光照配置
