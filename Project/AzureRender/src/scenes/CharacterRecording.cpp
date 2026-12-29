@@ -57,7 +57,8 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
             const auto& material = mesh.materials.at(primitive.materialIndex);
             if (material.showcasePlatform > .5F) continue;
             if (!staticSnapshotMaterial(material)) return fallback();
-            shadow.add(primitive.firstIndex, primitive.indexCount, primitive.materialIndex, material.doubleSided);
+            shadow.add(primitive.firstIndex, primitive.indexCount, primitive.materialIndex, material.doubleSided,
+                       primitive.castsShadows);
             opaque.add(materialFrame().features(material), material.materialProfileVersion);
         }
     }

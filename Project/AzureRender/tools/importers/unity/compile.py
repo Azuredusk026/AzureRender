@@ -261,6 +261,11 @@ class Compiler:
                                batch=batch, cache=self.batches)
         except ValueError as error:
             raise ValueError(f"{sources.relative(mesh_obj.path)}#{mesh_obj.source_id} renderer {key}: {error}") from error
+        # An avatar can combine renderers sharing a material but with distinct
+        # casting policies. Keep the choice on each emitted draw, including LODs.
+        if int(renderer.data.get("m_CastShadows", 1)) == 0:
+            for primitive in model.data["meshes"][-1]["primitives"]:
+                primitive.setdefault("extras", {})["azureCastShadows"] = False
         binding = {"source": sources.relative(mesh_obj.path), "fileID": mesh_obj.source_id,
                    "materialSlots": len(materials), "morphs": shape_names, "skin": bool(renderer.data.get("m_Bones")),
                    "transform": key}

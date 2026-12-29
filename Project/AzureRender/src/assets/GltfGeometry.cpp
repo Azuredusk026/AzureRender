@@ -376,6 +376,11 @@ void appendPrimitive(
         : fallbackMaterial;
     draw.nodeIndex = nodeIndex;
     draw.hasTexcoord1=!texcoord1.empty();
+    if (primitive.extras.IsObject() && primitive.extras.Has("azureCastShadows")) {
+        const auto& flag = primitive.extras.Get("azureCastShadows");
+        if (!flag.IsBool()) throw std::invalid_argument("azureCastShadows requires a boolean");
+        draw.castsShadows = flag.Get<bool>();
+    }
     if (primitive.material >= 0) {
         const auto& extras = model.materials.at(primitive.material).extras;
         if (extras.IsObject() && extras.Has("azureLightmap") && (skinned || rigidJoint >= 0 || !primitive.targets.empty()))

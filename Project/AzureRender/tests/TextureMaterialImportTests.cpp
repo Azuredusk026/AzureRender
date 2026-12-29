@@ -25,6 +25,28 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  const auto noNormal=loadGltfAsset((root/"without-normal.gltf").string());
  const auto withNormal=loadGltfAsset((root/"with-normal.gltf").string());
  checkStylizedToonImport(root, source, texture);
+ {
+     if (!withNormal.primitives.at(0).castsShadows) throw std::runtime_error("Expected default shadow casting");
+     auto scene = source;
+     auto& draws = scene["meshes"][0]["primitives"];
+     const auto first = draws[0];
+     draws = nlohmann::json::array({first, first});
+     auto& flag = draws[0]["extras"]["azureCastShadows"];
+     const auto reload = [&] {
+         std::ofstream(root/"casters.gltf") << scene.dump();
+         return loadGltfAsset((root/"casters.gltf").string());
+     };
+     flag = false;
+     const auto split = reload();
+     if (split.primitives.at(0).castsShadows || !split.primitives.at(1).castsShadows ||
+         split.primitives[0].materialIndex != split.primitives[1].materialIndex)
+         throw std::runtime_error("Casting must be independent for primitives sharing a material");
+     flag = 0;
+     bool rejected = false;
+     try { (void)reload(); }
+     catch (const std::exception& e) { rejected = std::string(e.what()).find("azureCastShadows") != std::string::npos; }
+     if (!rejected) throw std::runtime_error("Expected a typed primitive casting flag");
+ }
  if(noNormal.materials[0].normalTexturePresent||!withNormal.materials[0].normalTexturePresent)
   throw std::runtime_error("Normal texture presence must distinguish fallback from authored neutral pixels");
  if(packMaterialSurfaceProfile(noNormal.materials[0]).rows[22][0]!=1.F||packMaterialSurfaceProfile(withNormal.materials[0]).rows[22][0]!=0.F)

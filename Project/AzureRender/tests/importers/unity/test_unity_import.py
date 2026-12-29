@@ -427,6 +427,21 @@ class UnityImportTests(unittest.TestCase):
             self.compile("Gallery","missing",other)
         self.assertFalse((self.path/"missing").exists())
 
+    def test_renderer_shadow_switch_is_local_to_each_exported_primitive(self):
+        root = self.path / "shadow-switch"
+        shutil.copytree(HERE / "fixture", root)
+        prefab = root / "Assets/Signal.prefab"
+        source = prefab.read_text()
+        for mode in (0, 1, 2):
+            with self.subTest(mode=mode):
+                prefab.write_text(source.replace("MeshRenderer:\n", f"MeshRenderer:\n  m_CastShadows: {mode}\n"))
+                output, _, report = self.compile("Gallery", name=f"cast-{mode}", source=root)
+                model = read(output / "assets" / report["bindings"][0]["mesh"])
+                primitives = model["meshes"][0]["primitives"]
+                self.assertTrue(primitives)
+                for primitive in primitives:
+                    self.assertIs(primitive.get("extras", {}).get("azureCastShadows", True), mode != 0)
+
     def test_embedded_mesh_and_prefab_component_removal(self):
         root = self.path/"embedded"
         shutil.copytree(HERE/"fixture",root)

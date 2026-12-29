@@ -234,6 +234,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
             const auto recordShadowPrimitives = [&](const LoadedAsset &mesh, const std::uint32_t textureBase,
                                                     const std::size_t globalMaterialBase) {
                 for (const AssetPrimitive &primitive : mesh.primitives) {
+                    if (!primitive.castsShadows) continue;
                     const AssetMaterial &material = mesh.materials[primitive.materialIndex];
                     if (opaqueSurfaceOverlay(material))
                         continue;

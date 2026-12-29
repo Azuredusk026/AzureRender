@@ -28,8 +28,17 @@ float sampleCascadeShadow(int cascade, float normalDotLight, vec2 depthGradient,
     if (camera.renderingParameters.w < 0.0) {
         int kernel = clamp(int(-camera.renderingParameters.w), 1, 5);
         float radius = max(1.0, float(kernel) - 1.5);
-        vec2 gradient = depthGradient * shadowReceiverPlaneWeight(normalCurvature, worldTexel * radius);
-        float receiver = p.z - shadowReceiverBias(normalDotLight, worldTexel) / depthRange;
+        float planeWeight = shadowReceiverPlaneWeight(normalCurvature, worldTexel * radius);
+        vec2 gradient = depthGradient * planeWeight;
+        float bias = shadowReceiverBias(normalDotLight, worldTexel);
+        // Narrow kernels compare against the receiver plane at every texel.
+        // Leave a sub-texel margin for depth quantization on planar receivers.
+        if (kernel <= 2) {
+            float margin = max(worldTexel * 0.25, depthRange * 4e-6);
+            float reliable = planeWeight * smoothstep(0.05, 0.25, normalDotLight);
+            bias = mix(bias, min(bias, margin), reliable);
+        }
+        float receiver = p.z - bias / depthRange;
         return fixedMainShadow(mainShadowDepth, sharedDepthSampler, kernel, uv, receiver, lo, hi, gradient);
     }
     float maximumRadius = clamp(camera.renderingParameters.w, 1.0, 16.0);

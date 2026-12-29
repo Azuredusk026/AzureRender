@@ -445,6 +445,8 @@ struct AssetPrimitive {
     std::array<float, 3> center{};
     std::uint32_t nodeIndex = std::numeric_limits<std::uint32_t>::max();
     bool hasTexcoord1=false;
+    // A primitive can remain visible and receive light without blocking it.
+    bool castsShadows = true;
 };
 
 struct AssetNode {
