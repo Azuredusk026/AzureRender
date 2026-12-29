@@ -205,6 +205,58 @@ assert(reopened.labels["vn-text"]=="Chiave 1")
 reopened:tick("vn-settings");reopened:tick("vn-language-next");reopened:tick("vn-back")
 assert(reopened.labels["vn-text"]=="A key under the lamp.")
 
+-- A gallery is an isolated rehearsal. Restarts are real audio edges, not
+-- samples at the following tick. Seeking back must roll back local values.
+disk={}
+local function memories(s)
+    s.player.richText=true
+    s.skin.layout={boxes={actors={.1,.1,.4,.8}}}
+    s.nodes[1].text="First: {clues}"
+    s.nodes[2].text="Second: {clues}"
+    s.nodes[2].set={clues={op="+=",value=1}}
+    s.gallery={{id="once",type="scene",asset="assets:/cover.png",node="pan"}}
+end
+local solo=open(memories)
+solo:tick("vn-gallery");solo:tick("vn-tab-scene");solo.selected["vn-shelf"]=1
+solo:tick("vn-entry");solo:tick(nil,.3)
+local soloVoice=solo.channels["test-voice"]
+assert(soloVoice and soloVoice.playCount==1)
+solo:tick("vn-scene-restart",.05);solo:tick(nil,.05)
+assert(soloVoice.playCount==2,"Scene replay did not restart voice")
+assert(solo.layers[#solo.layers-1][1]=="frame","Gallery lost cast framing")
+solo:tick("vn-back")
+assert(not next(disk) and not soloVoice.playing)
+local function series(s)
+    memories(s)
+    s.gallery[1].node=nil
+    s.gallery[1].sequence={"pan","quiet","signal"}
+end
+local play=open(series)
+play:tick("vn-gallery");play:tick("vn-tab-scene");play.selected["vn-shelf"]=1
+play:tick("vn-entry");play:tick(nil,.35)
+assert(play.labels["vn-scene-line"]:find("First: 0",1,true))
+local shown=play.layers
+play:tick("vn-scene-pause");play:tick(nil,90)
+assert(play.channels["test-voice"].paused and play.layers==shown)
+play:tick("vn-scene-pause")
+assert(not play.channels["test-voice"].paused)
+play:tick("vn-scene-next")
+assert(play.labels["vn-scene-line"]:find("Second: 1",1,true))
+play:tick("vn-scene-prev")
+assert(play.labels["vn-scene-line"]:find("First: 0",1,true))
+play:tick(nil,20)
+assert(play.labels["vn-scene-line"]:find("Second: 1",1,true))
+play:tick("vn-scene-next");play:tick(nil,.15)
+assert(play.layers[#play.layers][1]=="transition" and play.layers[#play.layers][2]=="dissolve")
+play:tick("vn-scene-restart")
+assert(play.labels["vn-scene-line"]:find("First: 0",1,true))
+play:tick("vn-back");play:tick("vn-back")
+assert(not next(disk) and play.visible["vn-title"],"Gallery wrote progress")
+play:tick("vn-start");assert(play.watch.variables.clues==0)
+for _,list in ipairs({{},{"pan","missing"},{"pan",false}}) do
+    assert(not pcall(open,function(s) series(s); s.gallery[1].sequence=list end))
+end
+
 -- The binding accepts at most 1,024 elements in each dense array. Large
 -- read lists continue in bounded pages, keyed by stable node identity.
 local function longBook(book)

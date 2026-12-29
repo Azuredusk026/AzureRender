@@ -237,7 +237,7 @@ local function sample(node, seconds, full)
             rows[indices[identity(track.to)]] = interpolate(track.from, track.to, fraction)
         end
     end
-    local speaking = textCount(node,seconds,full) < totalText(node)
+    local speaking = not full and textCount(node,seconds,false) < totalText(node)
     local rms = voiceLevel(node)
     if document then document.face(node, rows, indices, seconds, speaking, rms) end
     local mouth = node.mouth
@@ -267,24 +267,21 @@ local function activeRegion(hotspot)
     return not hidden and (not reader or reader.page == "play") and (not hotspot.source or hotspot.source == current.id) and available(hotspot)
 end
 
-local function display()
-    if editor_watch then
-        local playhead = editor_watch.story
-        playhead.node, playhead.seconds, playhead.frozen = current.id, elapsed, frozen
-        editor_watch.variables = variables
-    end
-    local rows = sample(current, elapsed, revealed or skipCurrent or forceFast)
-    local fx = current.transitionEffect
-    local length = fx and (fx.duration or current.transition or 0) or 0
-    local progress = length > 0 and math.min(1, math.max(0, (elapsed - (fx.start or 0)) / length)) or 1
+-- Compose either a live line or an isolated gallery frame. Only live
+-- playback exposes exploration regions to the input router.
+local function compose(node,seconds,full,prior,priorTime,priorRevealed,interactive)
+    local rows = sample(node, seconds, full)
+    local fx = node.transitionEffect
+    local length = fx and (fx.duration or node.transition or 0) or 0
+    local progress = length > 0 and math.min(1, math.max(0, (seconds - (fx.start or 0)) / length)) or 1
     local origin
-    if previous and (elapsed < (current.transition or 0) or progress < 1) then
-        origin = sample(previous, originTime, originRevealed)
+    if prior and (seconds < (node.transition or 0) or progress < 1) then
+        origin = sample(prior, priorTime, priorRevealed)
     end
-    if previous and elapsed < (current.transition or 0) then
+    if prior and seconds < (node.transition or 0) then
         local before = {}
         for _, row in ipairs(origin) do before[identity(row)] = row end
-        local ratio = smooth(elapsed / current.transition)
+        local ratio = smooth(seconds / node.transition)
         for i = 2, #rows do
             local start = before[identity(rows[i])]
             if start then rows[i] = interpolate(start, rows[i], ratio) end
@@ -292,22 +289,35 @@ local function display()
     end
     -- Node time is independent of the outgoing transition and freezes on preview.
     if story.castFrame then rows[#rows+1] = story.castFrame end
-    if document then rows[#rows+1] = {"time", elapsed} end
-    local regions = {"regions"}
-    for _, hotspot in ipairs(story.hotspots or {}) do
-        if activeRegion(hotspot) then
-            local r = hotspot.rect
-            regions[#regions+1] = {hotspot.id, localized("hotspot/"..hotspot.id,hotspot.label or hotspot.id), r[1], r[2], r[3], r[4], hotspot.layer or ""}
+    if document then rows[#rows+1] = {"time", seconds} end
+    if interactive then
+        local regions = {"regions"}
+        for _, hotspot in ipairs(story.hotspots or {}) do
+            if activeRegion(hotspot) then
+                local r = hotspot.rect
+                regions[#regions+1] = {hotspot.id, localized("hotspot/"..hotspot.id,hotspot.label or hotspot.id), r[1], r[2], r[3], r[4], hotspot.layer or ""}
+            end
         end
+        if #regions > 1 then rows[#rows+1] = regions end
     end
-    if #regions > 1 then rows[#rows+1] = regions end
     -- Freeze the actual branch origin, including its pose, light and clock.
     -- The engine validates both plates in one ui_layers transaction.
     if origin and progress < 1 then
         if story.castFrame then origin[#origin+1] = story.castFrame end
-        origin[#origin+1] = {"time", originTime}
+        origin[#origin+1] = {"time", priorTime}
         rows[#rows+1] = {"transition", fx.kind, progress, fx.amount or 1, fx.softness or .06, fx.rule or "", origin}
     end
+    return rows,progress
+end
+
+local function display()
+    if editor_watch then
+        local playhead = editor_watch.story
+        playhead.node, playhead.seconds, playhead.frozen = current.id, elapsed, frozen
+        editor_watch.variables = variables
+    end
+    local rows,progress=compose(current,elapsed,revealed or skipCurrent or forceFast,
+                                previous,originTime,originRevealed,true)
     if not same(lastCommands, rows) then self:ui_layers(rows); lastCommands = rows end
     local count = textCount(current, elapsed, revealed or skipCurrent or forceFast)
     if document then document.style(story, current, shown) end
@@ -385,15 +395,16 @@ local function stopAll()
     audioSources, nextCue = {}, nil
 end
 
-local function sound(node)
+local function sound(node,at)
+    local seconds=at or elapsed
     local wanted = {}
     nextCue = nil
     for _, cue in ipairs(node.audio or {}) do
-        if (cue.start or 0) > elapsed then
+        if (cue.start or 0) > seconds then
             nextCue = cue.start
             break
         end
-        if not cue.duration or elapsed < (cue.start or 0)+cue.duration then wanted[cue.entity] = cue end
+        if not cue.duration or seconds < (cue.start or 0)+cue.duration then wanted[cue.entity] = cue end
     end
     for id, record in pairs(audioSources) do
         if not wanted[id] and record.stop == nil then
@@ -410,7 +421,7 @@ local function sound(node)
                 local fade = cue.fadeSeconds or 0
                 if reader and record and cue.channel == "voice" then source:audio_stop() end
                 if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
-                local seek = cue.duration and cue.channel=="voice" and math.max(0,elapsed-(cue.start or 0))
+                local seek = cue.duration and cue.channel=="voice" and math.max(0,seconds-(cue.start or 0))
                 if seek then source:set("azure.audio-source","startOffsetSeconds",seek) end
                 if not source:audio_playing() and not source:try_audio_play() then
                     status = message("audioUnavailable","Audio unavailable")
@@ -420,6 +431,15 @@ local function sound(node)
                 source:set("azure.audio-source","volume",gain(cue))
                 audioSources[cue.entity] = {handle=source, fade=fade, cue=cue, node=node}
             else status = message("audioUnavailable","Audio unavailable") end
+        end
+    end
+end
+
+local function releaseFades(dt)
+    for id,record in pairs(audioSources) do
+        if record.stop then
+            record.stop = record.stop-dt
+            if record.stop <= 0 then record.handle:audio_stop(); audioSources[id]=nil end
         end
     end
 end
@@ -505,7 +525,6 @@ bindReader = function()
         typography=StoryText.open(story,slot,variableNames)
         typography.apply()
     end
-    local sceneNode
     return Reader.open(story,nodes,slot,journal,{
         slot=slotKey,
         save=persist,
@@ -562,25 +581,30 @@ bindReader = function()
             skipRead, forceFast, hidden = false, false, false
             enter(story.start,true)
         end,
-        scene=function(node,t)
-            if not node then
-                stopAll();sceneNode=nil
+        stopSceneAudio=stopAll,
+        galleryValues=function(node,base)
+            if not node.set then return base or story.variables end
+            local values={}
+            for k,v in pairs(base or story.variables) do values[k]=v end
+            for k,v in pairs(node.set) do values[k]=applyValue(values[k],v) end
+            return values
+        end,
+        scene=function(play,dt,entering)
+            if not play then
+                stopAll()
                 self:ui_layers({{"reset"},{"time",0}})
                 return
             end
-            if sceneNode~=node or t==0 then
-                stopAll();sceneNode=node
+            local node,t=play.node,play.seconds
+            if entering then
                 self:ui_text("vn-scene-title",typography and typography.chapter(node) or node.chapter or "")
                 local speaker=typography and typography.speaker(node) or node.speaker
-                local line=typography and typography.transcript(node,nil,variables) or node.text
+                local line=typography and typography.transcript(node,nil,play.values[play.index]) or node.text
                 self:ui_text("vn-scene-line",speaker.."   "..line)
             end
-            local timeBefore=elapsed
-            elapsed=t
-            if t==0 or (nextCue and t>=nextCue) then sound(node) end
-            elapsed=timeBefore
-            local rows=sample(node,t,false)
-            rows[#rows+1]={"time",t}
+            if entering or (nextCue and t>=nextCue) then sound(node,t) end
+            releaseFades(dt)
+            local rows=compose(node,t,true,play.prior,play.priorTime,true,false)
             self:ui_layers(rows)
         end
     })
@@ -769,10 +793,16 @@ local function validate()
     assert(#(story.gallery or {}) <= 512, "Too many gallery entries")
     for _, entry in ipairs(story.gallery or {}) do
         assert(type(entry.id)=="string" and entry.id:match("^[a-zA-Z0-9_-]+$") and not galleryIds[entry.id]
-               and (entry.type=="cg" or entry.type=="bgm" or (entry.type=="scene" and nodes[entry.node]))
+               and (entry.type=="cg" or entry.type=="bgm" or entry.type=="scene")
                and type(entry.asset)=="string" and #entry.asset>0 and (not entry.unlock or nodes[entry.unlock])
                and (not story.player or entry.type~="bgm" or (type(entry.entity)=="string" and #entry.entity>0))
                and number(entry.volume or 1,0,1),"Invalid gallery entry")
+        if entry.sequence~=nil then
+            local list=entry.sequence
+            assert(story.player and entry.type=="scene" and entry.node==nil and
+                   type(list)=="table" and #list>=1 and #list<=512,"Invalid gallery sequence")
+            for i=1,#list do assert(nodes[list[i]],"Unknown node in gallery sequence") end
+        elseif entry.type=="scene" then assert(nodes[entry.node],"Unknown gallery node") end
         galleryIds[entry.id]=true
     end
     local hotspotIds = {}
@@ -957,12 +987,7 @@ function update(dt)
         elapsed = math.min(86400, total)
     end
     if nextCue and elapsed >= nextCue then sound(current) end
-    for id,record in pairs(audioSources) do
-        if record.stop then
-            record.stop = record.stop-dt
-            if record.stop <= 0 then record.handle:audio_stop(); audioSources[id]=nil end
-        end
-    end
+    releaseFades(dt)
     if self:pressed("vn-hide-ui") then
         hidden = not hidden
         self:ui_visible("dialog", not hidden)

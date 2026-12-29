@@ -251,11 +251,24 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(gallery.is_array() && gallery.size() <= 512, "Invalid gallery");
         std::set<std::string> entries;
         for (const auto& entry : gallery) {
-            fields(entry, {"id", "type", "asset", "title", "unlock", "node", "entity", "volume"});
+            fields(entry, {"id", "type", "asset", "title", "unlock", "node", "sequence", "entity", "volume"});
+            const bool single=entry.contains("node");
+            const bool sequence=entry.contains("sequence");
+            if (entry.at("type")=="scene") {
+                require(single!=sequence, "A gallery scene needs a node or an ordered sequence");
+                if (single) require(contains(entry.at("node")), "Unknown gallery node");
+                else {
+                    const auto& list=entry.at("sequence");
+                    require(s.contains("player") && list.is_array() && !list.empty() && list.size()<=512,
+                            "Expected a gallery sequence with 1 to 512 lines");
+                    for (const auto& line : list)
+                        require(line.is_string() && contains(line), "Unknown gallery sequence node");
+                }
+            } else require(!sequence, "Only a gallery scene can specify a sequence");
             require(key(entry.at("id").get<std::string>()) && entries.insert(entry.at("id").get<std::string>()).second &&
                     (entry.at("type") == "cg" ||
                      (entry.at("type") == "bgm" && (!s.contains("player") || label(entry.at("entity")))) ||
-                     (entry.at("type") == "scene" && contains(entry.at("node")))) &&
+                     entry.at("type") == "scene") &&
                     label(entry.at("asset"), 1024) && number(entry.value("volume", 1.), 0, 1) &&
                     (!entry.contains("title") || label(entry.at("title"), 256, true)) &&
                     (!entry.contains("unlock") || contains(entry.at("unlock"))), "Invalid gallery entry");

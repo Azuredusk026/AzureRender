@@ -245,6 +245,62 @@ function Reader.open(story, nodes, slot, journal, hooks)
         text("notice",#matches==0 and tr("nothing","暂无内容") or "")
         show("stop",category=="bgm")
     end
+    -- A gallery follows the author's line order, never game links. One
+    -- private state per visited line makes previous/next deterministic.
+    local function playLine(index,continuous)
+        local node=nodes[scene.order[index]]
+        if not node then return end
+        if not continuous then hooks.stopSceneAudio() end
+        -- A forward seek is a cut at the current playhead. The outgoing
+        -- plate is still required for the next line's authored transition.
+        scene.prior = scene.index and index==scene.index+1 and scene.node or nil
+        scene.priorTime = scene.seconds
+        scene.node,scene.index,scene.seconds=node,index,0
+        scene.paused,scene.ended=false,false
+        scene.duration=math.max(1,node.duration)
+        for _,cue in ipairs(node.audio or {}) do
+            if cue.channel=="voice" and cue.duration then
+                scene.duration=math.max(scene.duration,(cue.start or 0)+cue.duration)
+            end
+        end
+        if not scene.values[index] then
+            scene.values[index]=hooks.galleryValues(node,scene.values[index-1])
+        end
+        if scene.multi then
+            text("scene-index",string.format("%02d  /  %02d",index,#scene.order))
+            text("scene-pause",tr("pause","暂停"))
+            self:ui_class("vn-scene-prev","unavailable",index==1)
+            self:ui_class("vn-scene-next","unavailable",index==#scene.order)
+        end
+        hooks.scene(scene,0,true)
+    end
+    local function sceneInput(dt)
+        if pressed("scene-restart") then playLine(1,false);return end
+        if scene.multi then
+            if pressed("scene-prev") then playLine(scene.index-1,false);return end
+            if pressed("scene-next") or pressed("next") then playLine(scene.index+1,false);return end
+            if pressed("scene-pause") then
+                if scene.ended then playLine(1,false);return end
+                scene.paused=not scene.paused
+                hooks.pause(scene.paused)
+                text("scene-pause",scene.paused and tr("resume","继续") or tr("pause","暂停"))
+                return
+            end
+        end
+        if scene.paused or scene.ended then return end
+        scene.seconds=math.min(scene.duration,scene.seconds+dt)
+        hooks.scene(scene,dt,false)
+        if scene.seconds>=scene.duration then
+            if scene.index<#scene.order then playLine(scene.index+1,true)
+            else
+                scene.ended=true
+                if scene.multi then
+                    hooks.pause(true)
+                    text("scene-pause",tr("restart","重播"))
+                end
+            end
+        end
+    end
     local function resume()
         capture, scene = nil, nil
         switch("play")
@@ -254,6 +310,8 @@ function Reader.open(story, nodes, slot, journal, hooks)
     local function close()
         if pending then pending=nil; show("confirm",false); return end
         if page=="art" or page=="scene" then
+            if scene and scene.multi then show("scene-controls",false) end
+            scene=nil
             hooks.scene(nil)
             switch("gallery")
             gallery()
@@ -403,9 +461,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
                 showSettings()
             else editSettings() end
         elseif page=="scene" then
-            scene.seconds = math.min(scene.seconds+dt,math.max(1,scene.node.duration))
-            hooks.scene(scene.node,scene.seconds)
-            if pressed("scene-restart") then scene.seconds=0 end
+            sceneInput(dt)
         elseif page=="art" then
             if pressed("close-art") then close() end
         elseif pressed("page-next") or pressed("page-prev") then
@@ -440,8 +496,9 @@ function Reader.open(story, nodes, slot, journal, hooks)
                 elseif category=="bgm" then listen(entry.entity,"bgm",entry.volume or 1)
                 elseif category=="scene" then
                     switch("scene")
-                    scene={node=nodes[entry.node],seconds=0}
-                    hooks.scene(scene.node,0)
+                    scene={order=entry.sequence or {entry.node},values={},multi=entry.sequence~=nil}
+                    if scene.multi then show("scene-controls",true) end
+                    playLine(1,false)
                 elseif self:try_ui_image("vn-full",entry.asset) then
                     switch("art");text("caption",label("gallery/"..entry.id,entry.title or entry.id))
                 else text("notice",tr("noImage","图片不可用")) end

@@ -65,6 +65,8 @@ void inspect(const std::filesystem::path& root) {
     book["gallery"][1]["entity"] = "last-train";
     book["gallery"].push_back({{"id","signal-scene"}, {"type","scene"}, {"asset","assets:/town.png"},
                                {"node","signal"}, {"unlock","signal"}});
+    book["gallery"].push_back({{"id","platform-scene"}, {"type","scene"}, {"asset","assets:/town.png"},
+                               {"sequence",Json::array({"pan","quiet","signal"})}});
     auto& routes = book["nodes"][0]["choices"];
     for (int i = 0; i < 10; ++i) routes.push_back({{"text", "Another track"}, {"next","quiet"}});
     book["player"]["blip"] = {{"entity","key"}, {"volume", .1}, {"interval", .06}};
@@ -91,6 +93,10 @@ void inspect(const std::filesystem::path& root) {
     invalidBook([](auto& d) { d["localization"]["languages"][1]["id"]="zh-CN"; });
     invalidBook([](auto& d) { d["defaultSaveSlot"] = 31; });
     invalidBook([](auto& d) { d["gallery"][2]["node"] = "missing"; });
+    invalidBook([](auto& d) { d["gallery"][3]["sequence"][1] = "missing"; });
+    invalidBook([](auto& d) { d["gallery"][3]["node"] = "signal"; });
+    invalidBook([](auto& d) { d["gallery"][3]["sequence"] = Json::array(); });
+    invalidBook([](auto& d) { d["gallery"][3]["type"] = "cg"; });
     invalidBook([](auto& d) { d["gallery"][1].erase("entity"); });
     invalidBook([](auto& d) { d["choiceSlots"] = 4; });
     invalidBook([](auto& d) { d["cast"]["guide"]["mouth"]["peak"] = .001; });
