@@ -17,7 +17,16 @@ def cases(actor, equipment, graph, model):
         if (target["node"] != actor["node"] or target["sizes"] != [spec["count"]]
                 or len(cells) != spec["count"] or cells[0] or spec["initial"]):
             raise ValueError("Invalid prop visibility axis " + role)
-        mappings[role] = dict(parameter=key, choices=cells)
+        variants = spec.get("variants", {})
+        offsets = {}
+        for i, style in enumerate(variants.get("styles", []), 1):
+            offsets.setdefault(style["offset"], i)
+        stride = variants.get("stride", len(cells)-1)
+        if (offsets and sorted(offsets) != list(range(0, len(cells)-1, stride))
+                or len(offsets)*stride not in (0, len(cells)-1)):
+            raise ValueError("Invalid visual variants for " + role)
+        mappings[role] = dict(parameter=key, choices=cells, stride=stride,
+                              variants=[dict(offset=k, index=i) for k, i in sorted(offsets.items())])
         indices = set().union(*cells)
         if not indices or indices & members:
             raise ValueError("Conflicting object surfaces")
@@ -50,7 +59,8 @@ def verify(data, level, tables, library, setup, executable):
     mappings, tests, members = cases(actor, canvas["equipment"], graph, model)
     script = "local controls="+literal(mappings)+"\nlocal cases="+literal(tests)+"\n"
     result = native_replay(executable, library, graph, setup+script+(HERE/"replay_event_surfaces.lua").read_text("utf8"))
-    if (not tests or result["poses"] != len(tests) or result["exits"] != len(tests)
+    cells = sum(q["stride"]*len(q["variants"]) for q in mappings.values())
+    if (result["cells"] != cells or not tests or result["poses"] != len(tests) or result["exits"] != len(tests)
             or result["events"] != sum(len(t["events"]) for t in tests)):
         raise ValueError("Incomplete object event replay")
     return dict(members=members, selectors=len(mappings), **result)

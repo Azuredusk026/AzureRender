@@ -67,8 +67,17 @@ function Equipment.bind(spec, master, profile, resolve)
             update(slot)
         end
     end
+    local offsets={}
+    function api.variant(role,index)
+        local variants=assert(spec.props[role].variants)
+        offsets[role]=index and assert(variants.styles[index]).offset or nil
+    end
     function api.parts(role,position)
         local axis=assert(spec.props[role])
+        if axis.variants then
+            assert(position<=axis.variants.stride)
+            if position>0 then position=position+(offsets[role] or 0) end
+        end
         assert(position>=0 and position<axis.count and position%1==0)
         if indices[axis.slot]~=position then
             indices[axis.slot]=position

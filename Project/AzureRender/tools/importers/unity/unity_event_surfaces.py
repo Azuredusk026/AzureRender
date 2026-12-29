@@ -228,8 +228,12 @@ def bind_surfaces(assembly, rig, props, config, events, actions, axes, parts):
             members[name] = indices
         slot = max([*assembly.groups.keys(), *rig.axes.keys()], default=0)+1
         choices = [sorted(i for key in group for i in members[key]) for group in cells]
+        axis = dict(slot=slot, initial=0)
+        if rule.get("kinds"):
+            from unity_prop_variants import bind
+            choices, axis["variants"] = bind(assembly, rig, doc, child, plan, choices, parts)
         rig.axes[slot] = dict(slot=slot, choices=choices, initial=0)
-        axes[field] = dict(slot=slot, initial=0, count=len(choices))
+        axes[field] = dict(count=len(choices), **axis)
         result.update({state: dict(role=field, index=index) for state, index in poses.items()})
         for event, values in callbacks.items():
             patch = actions.setdefault(event, {}).setdefault("parts", {})

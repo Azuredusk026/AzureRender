@@ -219,6 +219,7 @@
         {"controllers": ["_deskObjectAnimator"], "parameter": "MotionType", "enum": "DeskObjectAnimationType"}
       ],
       "eventSurfaces": {
+        "kinds": true,
         "selector": "Assets/Scripts/Assembly-CSharp/HeroineStateLeaveChairGoFar.cs",
         "enum": "HeroineSnackType", "controllers": ["_bread", "_cookie", "_cupcake"]
       },

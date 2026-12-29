@@ -70,4 +70,20 @@ for _,test in ipairs(cases) do
     check(nil,0)
     exits=exits+1
 end
-return string.format('{"poses":%d,"exits":%d,"events":%d,"frames":%d}',poses,exits,events,ticks)
+local cells=0
+for role,control in pairs(controls) do
+    for _,variant in ipairs(control.variants) do
+        Account.gear.variant(role,variant.index)
+        for i=1,control.stride do
+            Account.gear.parts(role,i)
+            frame()
+            check(role,variant.offset+i)
+            cells=cells+1
+        end
+        Account.gear.parts(role,0)
+        Account.gear.variant(role,nil)
+        frame()
+        check(nil,0)
+    end
+end
+return string.format('{"poses":%d,"exits":%d,"events":%d,"frames":%d,"cells":%d}',poses,exits,events,ticks,cells)
