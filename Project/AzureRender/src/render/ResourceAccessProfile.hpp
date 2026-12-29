@@ -9,6 +9,9 @@ enum class ResourceAccessMode { Fixed, Indexed, Unsupported };
 // WinGDI defines DeviceCapabilities as an A/W macro. The concrete type must
 // have the same mangled name in both native hosts and headless libraries.
 struct RenderDeviceCapabilities {
+    static constexpr bool supportsFragmentQuads(VkShaderStageFlags stages, VkSubgroupFeatureFlags operations) noexcept {
+        return (stages & VK_SHADER_STAGE_FRAGMENT_BIT) && (operations & VK_SUBGROUP_FEATURE_QUAD_BIT);
+    }
     struct ScreenSampling {
         bool sampledSrgb = false;
         bool sampledUnorm = false;

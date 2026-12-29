@@ -1,17 +1,22 @@
 #pragma once
-#include <vulkan/vulkan.h>
+#include "render/ResourceAccessProfile.hpp"
 #include <cstdint>
 #include <stdexcept>
 #include <optional>
 #include <string>
 namespace azurerender {
 enum class MaterialUvGradientPolicy : std::uint32_t {Device,MirroredCoarseY};
-struct MaterialUvGradientSupport {VkShaderStageFlags stages=0;VkSubgroupFeatureFlags operations=0;};
+struct MaterialUvGradientSupport {
+    VkShaderStageFlags stages = 0;
+    VkSubgroupFeatureFlags operations = 0;
+    constexpr bool fragmentQuads() const noexcept {
+        return RenderDeviceCapabilities::supportsFragmentQuads(stages, operations);
+    }
+};
 inline void validateMaterialUvGradientPolicy(MaterialUvGradientPolicy policy,MaterialUvGradientSupport support){
     if(policy!=MaterialUvGradientPolicy::Device&&policy!=MaterialUvGradientPolicy::MirroredCoarseY)
         throw std::invalid_argument("Unknown material UV gradient policy");
-    if(policy==MaterialUvGradientPolicy::MirroredCoarseY
-        &&((support.stages&VK_SHADER_STAGE_FRAGMENT_BIT)==0||(support.operations&VK_SUBGROUP_FEATURE_QUAD_BIT)==0))
+    if(policy==MaterialUvGradientPolicy::MirroredCoarseY && !support.fragmentQuads())
         throw std::invalid_argument("Mirrored coarse UV gradients require fragment subgroup quad operations");
 }
 inline MaterialUvGradientSupport queryMaterialUvGradientSupport(VkPhysicalDevice physical){

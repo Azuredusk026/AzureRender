@@ -48,7 +48,7 @@ int main(int argc, char** argv) try {
     require(policies.classes[unsigned(AssetMaterialClass::Skin)] == 64, "Coverage facing mask mismatch");
 
     SceneMaterialViewConfig config;
-    config.capabilities = {0x10de, true, true, true, false, false, true};
+    config.capabilities = {true, true, true, true, false, false, true};
     config.profile = ComputedMaterialViewProfile::ClipmapProbeFieldObjectShadows;
     const ComputedMaterialViewInputs lit{1, 0, 0, 1, 2};
     {

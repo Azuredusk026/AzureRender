@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/MaterialUvGradients.hpp"
 #include "rhi/NullRhi.hpp"
 #include "support/VulkanComputeFixture.hpp"
 #include <filesystem>
@@ -18,7 +19,9 @@ int main(int argc,char** argv)try{
     for(auto& m:asset->materials){m.materialClass=AssetMaterialClass::Generic;m.materialFeatures=MaterialFeatureNeutralFallback;m.alphaMode=AssetAlphaMode::Opaque;}
     std::map<std::string,std::shared_ptr<const LoadedAsset>> prepared{{path,asset}};
     nlohmann::json report={{"device",host->properties.deviceName},{"quadEnabled",quad},{"cases",nlohmann::json::array()}};
-    const bool qualified=AZURE_TEST_COMPUTED_MATERIAL_VIEW&&quad&&host->properties.vendorID==0x10deU;
+    const bool fragmentQuads = queryMaterialUvGradientSupport(host->physical).fragmentQuads();
+    report["fragmentQuads"] = fragmentQuads;
+    const bool qualified = AZURE_TEST_COMPUTED_MATERIAL_VIEW && quad && fragmentQuads;
     for(unsigned mode=0;mode<3;++mode){
         const bool depth=mode!=1,referenceCameraPrograms=mode==2;
         rhi::NullRhi backend;CharacterSceneRenderer renderer;RenderContext context;RenderSettings settings;

@@ -1,4 +1,5 @@
 #include "render/ComputedMaterialView.hpp"
+#include "render/MaterialUvGradients.hpp"
 #include <array>
 #include <cmath>
 #include <iostream>
@@ -8,7 +9,11 @@ using namespace azurerender;
 void check(bool v,const char* message){if(!v)throw std::runtime_error(message);}
 int main()try{
     ComputedMaterialViewInputs view{1,0,0,1,2};
-    ComputedMaterialViewCapabilities caps{0x10de,true,true,true,false,false,true};
+    constexpr MaterialUvGradientSupport supported{VK_SHADER_STAGE_FRAGMENT_BIT, VK_SUBGROUP_FEATURE_QUAD_BIT};
+    static_assert(supported.fragmentQuads());
+    static_assert(!MaterialUvGradientSupport{VK_SHADER_STAGE_VERTEX_BIT, VK_SUBGROUP_FEATURE_QUAD_BIT}.fragmentQuads());
+    static_assert(!MaterialUvGradientSupport{VK_SHADER_STAGE_FRAGMENT_BIT, VK_SUBGROUP_FEATURE_BASIC_BIT}.fragmentQuads());
+    ComputedMaterialViewCapabilities caps{supported.fragmentQuads(), true, true, true, false, false, true};
     check(computedMaterialViewEligible(caps,view),"Qualified ordinary view must select the optimized family");
     for(unsigned i=0;i<5;++i){
         auto changed=view;float* values[]={&changed.sceneLighting,&changed.isolationMode,&changed.effectMode,&changed.effectEnabled,&changed.reflectionSource};
@@ -17,7 +22,7 @@ int main()try{
         *values[i]=std::numeric_limits<float>::quiet_NaN();check(!computedMaterialViewEligible(caps,changed),"NaN view input must use reference");
     }
     for(unsigned i=0;i<8;++i){auto changed=caps;
-        switch(i){case 0:changed.vendorId=0x8086;break;case 1:changed.quadControl=false;break;case 2:changed.bindless=false;break;case 3:changed.singleSample=false;break;case 4:changed.referenceUv=true;break;case 5:changed.experimentalReuse=true;break;case 6:changed.depthAvailable=false;break;case 7:changed.referenceCamera=true;break;}
+        switch(i){case 0:changed.fragmentQuads=false;break;case 1:changed.quadControl=false;break;case 2:changed.bindless=false;break;case 3:changed.singleSample=false;break;case 4:changed.referenceUv=true;break;case 5:changed.experimentalReuse=true;break;case 6:changed.depthAvailable=false;break;case 7:changed.referenceCamera=true;break;}
         check(!computedMaterialViewEligible(changed,view),"Unsupported capability combination must use reference");
     }
     unsigned mapped=0, narrowed=0;

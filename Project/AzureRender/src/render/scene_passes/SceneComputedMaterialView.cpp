@@ -76,14 +76,8 @@ SceneMaterialViewConfig querySceneMaterialView(const SceneMaterialViewInputs& in
     caps.referenceUv = inputs.referenceUv;
     caps.referenceCamera = inputs.referenceCamera;
     caps.depthAvailable = true;
-    if (inputs.quadControl && inputs.device != VK_NULL_HANDLE) {
-        VkPhysicalDeviceProperties properties{};
-        vkGetPhysicalDeviceProperties(inputs.device, &properties);
-        caps.vendorId = properties.vendorID;
-        const auto subgroup = queryMaterialUvGradientSupport(inputs.device);
-        caps.quadControl = (subgroup.stages & VK_SHADER_STAGE_FRAGMENT_BIT) != 0 &&
-                           (subgroup.operations & VK_SUBGROUP_FEATURE_QUAD_BIT) != 0;
-    }
+    if (inputs.quadControl && inputs.device != VK_NULL_HANDLE)
+        caps.fragmentQuads = queryMaterialUvGradientSupport(inputs.device).fragmentQuads();
     result.fallback = computedMaterialViewEligible(caps, lightingView) ? "ready" : "unsupported-capability-or-policy";
 #else
     (void)inputs;
@@ -95,7 +89,7 @@ SceneMaterialViewConfig querySceneMaterialView(const SceneMaterialViewInputs& in
 void SceneComputedMaterialView::initialize(rhi::IRhi& backend, SceneMaterialViewConfig config,
                                            const SceneMaterialViewPolicies& policies, std::size_t frameCount) {
     reset();
-    if (config.capabilities.quadControl) eligible_.assign(frameCount, 0);
+    if (config.capabilities.quadControl && config.capabilities.fragmentQuads) eligible_.assign(frameCount, 0);
     backend_ = &backend;
     config_ = std::move(config);
     policies_ = policies;

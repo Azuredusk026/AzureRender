@@ -1,4 +1,5 @@
 #include "render/RenderViewService.hpp"
+#include "render/MaterialUvGradients.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "support/VulkanComputeFixture.hpp"
@@ -63,7 +64,7 @@ int main(int argc,char** argv)try{
     options.enabledFeatures = host.enabledFeatures;
     options.pipelineCache = cache.handle();
     rhi::VulkanRhi viewBackend(host.device, host.physical, host.queue, host.pool, host.allocator, options);
-    if(computedView&&host.properties.vendorID==0x10deU)check(computedCapable,"Qualified NVIDIA fixture must enable real quad and indexing features");
+    const bool fragmentQuads = computedView && queryMaterialUvGradientSupport(host.physical).fragmentQuads();
     RenderContext base;base.rhi=&viewBackend;base.allocator=&host.allocator;
     base.device=host.device;base.physicalDevice=host.physical;
     base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
@@ -103,11 +104,11 @@ int main(int argc,char** argv)try{
             if(computedView){
                 std::ostringstream metadata;metadata<<'{';renderer->appendCaptureManifestFields(metadata);metadata<<"\"end\":true}";
                 const auto state=nlohmann::json::parse(metadata.str());
-                const bool eligible=AZURE_TEST_COMPUTED_MATERIAL_VIEW&&computedCapable&&host.properties.vendorID==0x10deU&&repeat>0&&lighting!=2&&setting==0&&phase!=4&&phase!=5&&phase!=6;
+                const bool eligible=AZURE_TEST_COMPUTED_MATERIAL_VIEW&&computedCapable&&fragmentQuads&&repeat>0&&lighting!=2&&setting==0&&phase!=4&&phase!=5&&phase!=6;
                 check(state.at("computedMaterialViewFrameEligible").get<bool>()==eligible,"Computed view must follow actual camera/depth/UV capability state");
                 if(eligible){check(state.at("computedMaterialViewSelectionsTotal").get<std::uint64_t>()>0,"Qualified view must bind real optimized pipelines");++eligibleChecks;}
                 else ++fallbackChecks;
-                if(lighting==2||repeat==0||!computedCapable)check(state.at("computedMaterialViewPipelines")==0,"Reference capability/UV views must retain original pipelines");
+                if(lighting==2||repeat==0||!computedCapable||!fragmentQuads)check(state.at("computedMaterialViewPipelines")==0,"Reference capability/UV views must retain original pipelines");
             }
             if(phase<3)continue;
             const auto pixels=service.readPixels(view);
@@ -138,7 +139,7 @@ int main(int argc,char** argv)try{
     check(!host.allocator.statistics().liveImages&&!host.allocator.statistics().liveBuffers,"All view resources must retire");
     nlohmann::json result={{"device",host.properties.deviceName},{"pixelsCompared",pixelsCompared},
         {"validationErrors",host.errors.load()},{"zeroAllocator",true},{"status","passed"},
-        {"computedViewMode",computedView},{"computedCapable",computedCapable},{"eligibleChecks",eligibleChecks},{"fallbackChecks",fallbackChecks}};
+        {"computedViewMode",computedView},{"computedCapable",computedCapable},{"fragmentQuads",fragmentQuads},{"eligibleChecks",eligibleChecks},{"fallbackChecks",fallbackChecks}};
     if(singleCase)result["matrixCase"]={{"lighting",firstLighting},{"setting",firstSetting}};
     std::ofstream(output/"results.json")<<result.dump(2)<<'\n';std::cout<<result.dump()<<'\n';
     return 0;
