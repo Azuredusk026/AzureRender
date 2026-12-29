@@ -74,6 +74,7 @@ def edit(binary, project, mode, out, receipt):
             receipt.setdefault("captures", {})[which] = {"file": name.name, "sha256": digest(name), "bounds": box}
             return pixels(name, box)
 
+        host.click("story.mode.timeline")
         first = seek("wide", 0)
         camera(mode, first, False)
         wide = snap("wide")
@@ -92,6 +93,42 @@ def edit(binary, project, mode, out, receipt):
         host.click("menu.Undo")
         assert source.read_bytes() == original and digest(level) == authored
         assert host.edit("workbench.sequence")["current"] == last
+        # Repeat through real pointer input. During the drag only the
+        # projected document changes. Release publishes a single history item.
+        lane = "story.timeline.cue:Play"
+        layout = host.workspace()["widgets"]
+        assert all("story.timeline.cue:" + kind + ".0" in layout for kind in ("Play", "Place", "Shot"))
+        width = layout[lane + ".lane"][2]
+        for part, offset, down in ((".0", 0, False), (".0", 0, True),
+                                   (".lane", .4 * width, True), (".lane", .4 * width, False)):
+            host.call("input", event=dict(action="mouse", target=lane + part, offset=[offset, 0], down=down))
+            host.frames(3)
+            if down:
+                assert source.read_bytes() == original
+                if part == ".lane":
+                    cursor = host.workspace()["storyTimeline"]
+                    sampled = host.edit("workbench.sequence")
+                    assert abs(cursor["seconds"] - .9) < .012, cursor
+                    assert sampled["seconds"] == sampled["current"]["actions"][-1]["time"] == cursor["seconds"]
+                    receipt["drag"] = cursor["seconds"]
+        moved = json.loads(source.read_bytes())["value"]["nodes"][1]["cues"][2]
+        assert moved == dict(command, time=receipt["drag"]), moved
+        assert len(seek("close", .75)["actions"]) == 2
+        retimed = snap("retimed")
+        # workbench.sequence.seek records a separate cursor transaction.
+        # Its inverse must preserve the retimed key and restore the release point.
+        host.click("menu.Edit")
+        host.click("menu.Undo")
+        cursor = host.edit("workbench.sequence")
+        assert cursor["seconds"] == receipt["drag"], cursor
+        assert json.loads(source.read_bytes())["value"]["nodes"][1]["cues"][2] == moved
+        host.click("menu.Edit")
+        host.click("menu.Undo")
+        assert source.read_bytes() == original and digest(level) == authored
+        assert seek("close", .75) == last
+        restored = snap("restored")
+        receipt.update(motion=changed_pixels(detail, retimed), drift=changed_pixels(detail, restored))
+        assert receipt["motion"] > 250 and receipt["drift"] < max(24, receipt["motion"] // 100), receipt
         receipt.update(first=first, last=last, level=authored, changed=changed_pixels(wide, detail))
         assert receipt["changed"] > 100, receipt
 
