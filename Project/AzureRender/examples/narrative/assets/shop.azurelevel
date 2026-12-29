@@ -1,0 +1,14 @@
+{
+  "schemaVersion":1, "id":"shop", "sceneType":"sample",
+  "renderSettings":{"antiAliasing":0,"bloomEnabled":false}, "resources":[],
+  "nodes":[
+    {"id":"director","components":{
+      "azure.game-ui":{"type":"azure.game-ui","version":1,"data":{"asset":"assets:/shop.azure2d"}},
+      "azure.script":{"type":"azure.script","version":2,"data":{
+        "asset":"engine:/assets_public/narrative/director.lua","librarySet":"assets:/shop.azlualibs"}}
+    }},
+    {"id":"merchant","components":{
+      "azure.script":{"type":"azure.script","version":1,"data":{"asset":"assets:/merchant.lua"}}
+    }}
+  ]
+}

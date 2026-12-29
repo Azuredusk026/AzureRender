@@ -1,0 +1,30 @@
+{
+  "schemaVersion":1,
+  "value":{
+    "storyVersion":2,"id":"counter","revision":1,"start":"intro",
+    "variables":{"coins":0,"owned":false,"notices":0,"prepared":false,"events":0},
+    "variableTypes":{
+      "coins":{"type":"integer","minimum":0,"maximum":5},
+      "notices":{"type":"integer","minimum":0},
+      "events":{"type":"integer","minimum":0}
+    },
+    "chapters":[{"id":"test","title":"Shop","scenes":[{"id":"counter","title":"Counter",
+      "nodes":["intro","shop","receipt","paid","used","left","ping"]}]}],
+    "nodes":[
+      {"id":"intro","text":"Start","duration":1,"next":"shop","input":"enter","set":{"coins":5},
+       "cues":[{"id":"show","time":0,"type":"Prepare","params":{"item":"Key"}}]},
+      {"id":"shop","command":{"type":"Trade","params":{"item":"Key","price":2},"routes":{
+        "paid":{"next":"receipt","input":"in"},"cancel":{"next":"left","input":"in"}
+      }}},
+      {"id":"receipt","command":{"type":"Receipt","params":{"sold":true},
+       "routes":{"done":{"next":"paid","input":"in"}}}},
+      {"id":"paid","text":"Bought","duration":1,"next":"left","choices":[
+        {"id":"use","text":"Use","when":{"owned":true,"coins":{"op":">=","value":3}},
+         "set":{"owned":false},"next":"used"}
+      ]},
+      {"id":"used","text":"Used","duration":1,"ending":true},
+      {"id":"left","text":"Left","duration":1,"ending":true},
+      {"id":"ping","text":"Signal","duration":1,"set":{"events":{"op":"+=","value":1}},"ending":true}
+    ]
+  }
+}

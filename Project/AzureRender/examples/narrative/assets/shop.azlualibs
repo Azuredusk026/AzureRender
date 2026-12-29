@@ -1,0 +1,9 @@
+{
+  "schemaVersion":2, "libraries":[],
+  "tables":[
+    {"name":"story","asset":"assets:/shop.azluadata"},
+    {"name":"narrativeCommands","asset":"assets:/shop-commands.azluadata"},
+    {"name":"narrativeStage","asset":"assets:/shop-stage.azluadata"},
+    {"name":"narrativeGameplay","asset":"assets:/shop-gameplay.azluadata"}
+  ]
+}

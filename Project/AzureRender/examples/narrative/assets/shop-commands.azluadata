@@ -1,0 +1,29 @@
+{
+  "schemaVersion":1,
+  "value":{"version":1,"commands":[
+    {
+      "id":"Prepare","category":"Game","color":"#865796","handler":"trade.prepare",
+      "execution":"invoke","timeline":true,
+      "inputs":[{"id":"in"}],"outputs":[{"id":"done"}],
+      "parameters":[{"id":"item","type":"string","default":"Key"}]
+    },
+    {
+      "id":"Trade","category":"Game","color":"#8a5a32","handler":"trade.open",
+      "execution":"await","inputs":[{"id":"enter"},{"id":"retry"}],
+      "outputs":[{"id":"paid"},{"id":"cancel"}],
+      "parameters":[
+        {"id":"item","type":"string","default":"Key","maxBytes":16},
+        {"id":"price","type":"integer","default":2,"minimum":1,"maximum":5}
+      ],
+      "results":[
+        {"id":"item","type":"string","maxBytes":16},
+        {"id":"paid","type":"integer","minimum":0,"maximum":5}
+      ]
+    },
+    {
+      "id":"Receipt","category":"Event","color":"#63589f","handler":"trade.receipt",
+      "execution":"invoke","inputs":[{"id":"in"}],"outputs":[{"id":"done"}],
+      "parameters":[{"id":"sold","type":"boolean","default":true}]
+    }
+  ]}
+}

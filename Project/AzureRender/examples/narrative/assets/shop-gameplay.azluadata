@@ -1,0 +1,18 @@
+{
+  "schemaVersion":1,
+  "value":{
+    "version":1,
+    "modules":[{
+      "id":"shop","node":"merchant","handlers":["trade.prepare","trade.open"],
+      "reads":["coins","owned","notices","prepared","events"],
+      "writes":["coins","owned","notices","prepared"],
+      "state":[{"id":"selected","type":"boolean","default":false}],
+      "subscribe":["receipt"],"publish":["bell"]
+    }],
+    "signals":[
+      {"id":"receipt","handler":"trade.receipt","fields":[{"id":"sold","type":"boolean"}]},
+      {"id":"bell","entry":{"next":"ping","input":"in"},
+       "fields":[{"id":"balance","type":"integer","minimum":0}]}
+    ]
+  }
+}

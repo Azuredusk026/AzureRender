@@ -1,0 +1,7 @@
+{
+  "schemaVersion":2, "size":[640,360], "ui":"shop.rml","ambient":[1,1,1],
+  "items":[
+    {"id":"base","kind":"rectangle","rect":[0,0,640,360],"depth":0.1,"color":"#253146"},
+    {"id":"cube","kind":"rectangle","rect":[30,86,96,96],"depth":0.5,"color":"#f6aa45"}
+  ]
+}

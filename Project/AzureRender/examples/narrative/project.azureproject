@@ -36,7 +36,11 @@
       ],
       "vn-load": [
         76
-      ]
+      ],
+      "trade-select": [],
+      "trade-buy": [],
+      "trade-leave": [],
+      "trade-signal": []
     }
   }
 }
