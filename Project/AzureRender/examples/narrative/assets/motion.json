@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 6,
+  "initial": "idle",
+  "parameters": [{"name":"raise","type":"trigger"}],
+  "states": [{"name":"idle","clip":0},{"name":"raised","clip":1,"loop":false}],
+  "transitions": [
+    {"from":"idle","to":"raised","blendSeconds":0,"conditions":[{"parameter":"raise"}]}
+  ]
+}

@@ -45,6 +45,7 @@ MODULES = {
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI', 'AzureNativeProcess'),
     'AzureGameplayContracts': (),
     'AzureNarrative': ('AzureGameplayContracts',),
+    'AzureNarrativeStages': ('AzureNarrative', 'AzureRuntime'),
     'AzureNarrativeEditor': ('AzureEditor', 'AzureNarrative'),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
@@ -130,6 +131,8 @@ def owner(path):
     area = tail[0]
     if area == 'narrative':
         return 'AzureNarrative'
+    if tail[:3] == ('plugins', 'narrative', 'stages'):
+        return 'AzureNarrativeStages'
     if tail[:2] == ('plugins', 'narrative'):
         return 'AzureNarrativeEditor'
     if area == 'rhi':

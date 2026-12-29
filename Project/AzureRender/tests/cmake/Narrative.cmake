@@ -10,3 +10,8 @@ add_test(NAME AzureNarrative.Authoring COMMAND AzureNarrativeAuthoringTests
 add_executable(AzureNarrativeCoreTests tests/narrative/NarrativeCoreTests.cpp)
 target_link_libraries(AzureNarrativeCoreTests PRIVATE AzureNarrative)
 add_test(NAME AzureNarrative.Core COMMAND AzureNarrativeCoreTests)
+
+add_executable(AzureNarrativeStageTests tests/narrative/NarrativeStageTests.cpp)
+target_link_libraries(AzureNarrativeStageTests PRIVATE AzureNarrativeStages)
+add_test(NAME AzureNarrative.Stages COMMAND AzureNarrativeStageTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/narrative/project.azureproject")
