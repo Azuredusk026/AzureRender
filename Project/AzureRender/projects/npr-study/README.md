@@ -1,5 +1,7 @@
 # 多遍 NPR 角色研究
 
+首次使用请看[演示与人工验收手册](演示与人工验收.md)，按图检查三条路径、计时与草稿参数。
+
 本工程供非商用答辩使用。通过 [OpenStudy.cmd](OpenStudy.cmd) 启动原生编辑器。
 在已打开的编辑器中，也可选择 [project.azureproject](project.azureproject)。
 [答辩演示](答辩演示.md)按 15 分钟陈述、10 分钟实机操作与 15 分钟问答组织。
