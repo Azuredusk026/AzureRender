@@ -1,16 +1,53 @@
 #include "render/RenderViewService.hpp"
+#include "render/ViewSampling.hpp"
 #include "rhi/NullRhi.hpp"
 #include "support/MultisampleSceneProbe.hpp"
 #include <iostream>
 #include <algorithm>
 using namespace azurerender;
 void require(bool value,const char* reason){if(!value)throw std::runtime_error(reason);}
+void checkSharedSampling(RenderContext context) {
+    RenderTargetPool targets(*context.rhi, *context.allocator,
+        {{64, 48}, context.sceneColorFormat, context.depthFormat, context.normalFormat}, 2);
+    RenderSettings settings;
+    context.renderSettings = &settings;
+    ViewSampling sampling;
+    ViewSamplePolicy policy;
+    settings.antiAliasing = 4;
+    sampling.prepareRaster(targets, context, policy, true);
+    require(!sampling.multisample(), "A prepared renderer cannot publish the active sample target");
+    sampling.publish(context, true);
+    const auto* active = sampling.multisample();
+    require(active && context.sceneRenderPass == active->renderPass(), "Published source pass");
+    auto unsupported = context;
+    sampling.prepareRaster(targets, unsupported, policy, false);
+    require(sampling.multisample() == active && unsupported.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT,
+            "Preloading a spatial renderer cannot replace the active source");
+    sampling.publish(unsupported, false);
+    require(!sampling.multisample() && sampling.multisampleRequested(), "Only the published view changes fallback");
+    sampling.reset();
+    context.descriptorLimits.maxPerStageDescriptorStorageBuffers = 5;
+    sampling.prepareTemporal(targets, context, true, true);
+    require(!sampling.temporal() && !context.motionOutput && !sampling.temporalFallback().empty(),
+            "Temporal input honors the vertex descriptor limit");
+    context.descriptorLimits.maxPerStageDescriptorStorageBuffers = 8;
+    sampling.prepareTemporal(targets, context, true, true);
+    require(sampling.temporal() && sampling.motion() == context.motionOutput,
+            "The active scene borrows reconstruction motion vectors");
+    require(sampling.temporal()->byteSize() == sampling.historyBytes() + sampling.motion()->byteSize() &&
+            sampling.historyBytes() == 64 * 48 * (TemporalReconstruction::kBytesPerPixel +
+            TemporalReconstruction::kDisplayMaskBytesPerPixel - MotionVectorTarget::kBytesPerPixel),
+            "Motion and temporal history each contribute to the budget once");
+}
+
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shaders");rhi::NullRhi backend;rhi::NullCommandRecorder commands;RenderContext base;
     base.rhi=&backend;base.allocator=&backend.allocator();base.device=reinterpret_cast<VkDevice>(1);base.commands=&commands;base.shaderDirectory=argv[1];
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;
     base.rasterizationSamples=VK_SAMPLE_COUNT_4_BIT;base.descriptorLimits.standardSampleLocations=VK_TRUE;
     backend.supportedSamples=VK_SAMPLE_COUNT_1_BIT|VK_SAMPLE_COUNT_4_BIT;backend.sampleShadingSupported=true;
+    checkSharedSampling(base);
+    require(!backend.allocator().statistics().liveImages, "Sampling resources retire with their surface");
     std::vector<std::shared_ptr<test::MultisampleSceneObservation>> observations;bool rendererSupport=true;
     RenderViewService service(base,[&](const std::string&){auto observation=std::make_shared<test::MultisampleSceneObservation>();observation->supported=rendererSupport;observations.push_back(observation);return std::make_unique<test::MultisampleSceneProbe>(observation);},[]{});
     RenderViewDescriptor descriptor;descriptor.extent={64,48};descriptor.settings.antiAliasing=4;

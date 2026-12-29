@@ -1,5 +1,6 @@
 #include "render/ViewRenderer.hpp"
 #include "render/DepthBarrierAspects.hpp"
+#include "render/RenderViewOutput.hpp"
 #include "render/features/screen_effects/ScreenFeatures.hpp"
 
 namespace azurerender {
@@ -63,6 +64,7 @@ void ViewRenderer::configure(RendererProfile profile) {
 }
 
 RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph& graph) {
+    if (input.screen && input.offscreen) throw std::invalid_argument("A view has one output destination");
     auto& context = input.context;
     const auto slot = context.currentFrame;
     const auto index = context.imageIndex;
@@ -111,6 +113,14 @@ RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph&
     }
     if (input.screen && !screen_) throw std::logic_error("Screen target closed before declaration");
     result.scenePassCount = input.screen ? screen_->declare(graph, input, result) : graph.passes().size();
+    if (profile_.depthOnly()) {
+        result.output = resolved.depth;
+        const auto ready = graph.addPass(prefix + "-depth-ready");
+        graph.use(ready, resolved.depth, RenderGraphUsage::Sampled, false);
+    } else if (input.offscreen) {
+        result.output = input.offscreen->schedule(graph, resolved.color, prefix, result.temporal,
+                                                  result.displayMask, result.displayHistory);
+    }
     return result;
 }
 } // namespace azurerender

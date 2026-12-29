@@ -11,6 +11,7 @@ struct ScreenFrameInput;
 struct ScreenConfiguration;
 struct ScreenStatus;
 class ScreenFeatures;
+class RenderViewOutput;
 
 struct ViewFrameInput {
     const SceneFrameData& frame;
@@ -22,6 +23,7 @@ struct ViewFrameInput {
     std::optional<std::size_t> cameraSlot;
     std::optional<std::uint64_t> shadowHistory;
     const ScreenFrameInput* screen = nullptr;
+    RenderViewOutput* offscreen = nullptr;
     std::string label() const { return cameraSlot ? "view-" + std::to_string(*cameraSlot) : "main"; }
 };
 
@@ -31,6 +33,7 @@ struct RenderedView {
     unsigned displayHistory = 0;
     bool temporal = false;
     std::size_t scenePassCount = 0;
+    RenderGraph::ResourceId output = UINT32_MAX;
 };
 
 // View-specific state is never shared between simultaneously scheduled cameras.
