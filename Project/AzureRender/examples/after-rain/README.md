@@ -71,4 +71,5 @@
 `upgrade` 用 `--profile` 指定前一版按 `read` 和 `continue` 顺序运行后的档案目录。
 测试把七份档案复制到新的受管输出目录，用当前版加载并另存。
 比较变量、节点、前序对话、转场时间和缩略图后，核对来源文件摘要。
-实测范围见[阅读进度与发行验收](../../docs/acceptance/visual-novel/2026-12-29-reading.md)。
+跨语言回退和多选项用例见[阅读进度验收](../../docs/acceptance/visual-novel/2026-12-29-reading.md)。
+当前游戏、编辑器与旧版档案核验见[手动存档保护与发行验收](../../docs/acceptance/visual-novel/2026-12-29-protected-saves.md)。

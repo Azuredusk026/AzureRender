@@ -1,0 +1,1702 @@
+{
+  "schemaVersion": 1,
+  "revision": "3682f7db022581df8dcbfaa201120a7c663d878e",
+  "core": "d37907dd47bec3e3cedf96f7f14cc78fe2bdd207",
+  "reviewedPaths": [
+    13,
+    13
+  ],
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "runs": [
+    "20261229-131634-vn-instance-7d2fd4",
+    "20261229-143419-vn-release-588174"
+  ],
+  "previousRun": "20261229-061044-vn-player-19325a",
+  "dispatch": [
+    {
+      "id": 15829,
+      "task": "reader-release-slot-red",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15830,
+      "task": "reader-release-slot-storage",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15831,
+      "task": "reader-release-slot-api",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15832,
+      "task": "reader-release-slot-reader",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15833,
+      "task": "reader-release-slot-bridge",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15834,
+      "task": "reader-release-slot-link",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15835,
+      "task": "reader-release-slot-suite",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15836,
+      "task": "reader-release-slot-gpu",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15838,
+      "task": "reader-release-slot-window",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15840,
+      "task": "reader-release-slot-pressure",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15841,
+      "task": "reader-release-slot-competitor",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15844,
+      "task": "reader-release-slot-install",
+      "kind": "gpu",
+      "state": "budget-stopped",
+      "exit_code": 1
+    },
+    {
+      "id": 15846,
+      "task": "reader-release-slot-resume",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15848,
+      "task": "reader-release-slot-inventory",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15850,
+      "task": "reader-release-slot-contracts",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15852,
+      "task": "reader-release-slot-bindings",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15853,
+      "task": "reader-release-slot-checked",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15855,
+      "task": "reader-release-slot-package",
+      "kind": "gpu",
+      "state": "budget-stopped",
+      "exit_code": 0
+    },
+    {
+      "id": 15857,
+      "task": "reader-release-slot-unpack",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15858,
+      "task": "reader-release-slot-play",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15859,
+      "task": "reader-release-slot-protect",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15860,
+      "task": "reader-release-slot-gallery",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15861,
+      "task": "reader-release-slot-cinema",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15862,
+      "task": "reader-release-slot-language",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15863,
+      "task": "reader-release-slot-input",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15864,
+      "task": "reader-release-slot-editor",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15865,
+      "task": "reader-release-slot-folder",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15866,
+      "task": "reader-release-slot-clean",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15868,
+      "task": "reader-release-slot-graph",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15870,
+      "task": "reader-release-slot-media",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    }
+  ],
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.SettingsOverlay",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEngine.LocalMediaService",
+    "AzureEngine.MediaLibrary",
+    "AzureEngine.ProjectSaveStore",
+    "AzureEditor.ProjectFlow",
+    "AzureAssets.Scene2DDependencies",
+    "AzureEngine.Scene2DWorkflow",
+    "AzureAssets.Scene2D",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzureRender.Layered2DGpu",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu",
+    "AzureTools.EngineContracts",
+    "AzureEngine.ContractsSnapshot"
+  ],
+  "junitSha256": {
+    "suite": "2ee1270f3847977ea7d001864b0be5470d251b2a0282a8ba9e4c9343d547d5b4",
+    "gpu": "e376f1f541891fff54031061f6a6c9122032d671f380dafa447ac37bdce00b43",
+    "contracts": "181b5938b433325cf39819196c6716ee36af4bc0befe1ba0b79e181494a54e2e"
+  },
+  "installation": {
+    "files": 3026,
+    "keyFiles": 84,
+    "updated": [
+      "share/AzureRender/CHANGELOG.md",
+      "share/AzureRender/assets_public/visual-novel/director.lua",
+      "share/AzureRender/assets_public/visual-novel/journal.lua",
+      "share/AzureRender/assets_public/visual-novel/reader.lua",
+      "share/AzureRender/contracts/manifest.json",
+      "share/AzureRender/contracts/schemas/animation_graph_layers.schema.json",
+      "share/AzureRender/contracts/schemas/azure_render_material.schema.json",
+      "share/AzureRender/contracts/schemas/script_bindings.json",
+      "share/AzureRender/contracts/src/editor/commands/EditService.hpp",
+      "share/AzureRender/contracts/src/runtime/IScriptRuntime.hpp",
+      "share/AzureRender/contracts/src/scripting/ScriptBindingHost.hpp",
+      "share/AzureRender/contracts/src/ui/ThemeTokens.hpp",
+      "share/AzureRender/docs/runtime/script-services.md",
+      "share/AzureRender/docs/runtime/visual-novel-player.md",
+      "share/AzureRender/docs/runtime/visual-novel.md",
+      "share/AzureRender/examples/after-rain/GAME-GUIDE.md",
+      "share/AzureRender/examples/after-rain/assets/en.azluadata",
+      "share/AzureRender/examples/after-rain/assets/story.azluadata",
+      "share/AzureRender/schemas/script_bindings.json",
+      "share/AzureRender/scripting/coreclr/Azure.Engine.dll",
+      "share/AzureRender/scripting/coreclr/Azure.Samples.dll",
+      "share/AzureRender/scripting/manifest.json",
+      "share/AzureRender/scripting/nativeaot/Azure.Engine.Native.dll",
+      "bin/AzurePlayer.exe",
+      "bin/AzureRender.exe"
+    ],
+    "inventorySha256": "1455c10c3f7a677748153e54e4c231422d748479e20a6c06e082c10a8a36c30d",
+    "editorSha256": "935fa8e866ec833a0567c14bbbdee16b3873b7d2fe476730a2537e0822d44045",
+    "resourceSha256": "b1556b7163259ab0cc9d519df0d27b0a4a8a5512d6a046b21692ab1e734231ca",
+    "contracts": {
+      "contractFiles": 47,
+      "contractItems": 18,
+      "bindingHash": "2c236fddbddea258c54978f500175d374e6bf935827c73c15ed3e988ae989542",
+      "managed": {
+        "coreclr/Azure.Engine.deps.json": {
+          "bytes": 428,
+          "sha256": "e3d2fa079fb7c1165f4c78f99dc6f661d89c1033e4ab8d427893fae0e3bf0d0f"
+        },
+        "coreclr/Azure.Engine.dll": {
+          "bytes": 25600,
+          "sha256": "cf50aee32f8fb2298b0d41a48d535e8f8389ca9311c2b9fb5476a0886ac5bfe8"
+        },
+        "coreclr/Azure.Engine.runtimeconfig.json": {
+          "bytes": 419,
+          "sha256": "cfd86f23e3824483f1b1120e8a9ee027bd0c7a96f8c7e7f1315bcfacbf61e650"
+        },
+        "coreclr/Azure.Samples.deps.json": {
+          "bytes": 826,
+          "sha256": "fe720aa29e1affee1dcf5ddd4cb65de1cc19081c320051c48096ee0a06e8f01f"
+        },
+        "coreclr/Azure.Samples.dll": {
+          "bytes": 7168,
+          "sha256": "ef50126cc78a2c04b29a81e1151f84130e8edab60cdfbf5891ebcb5cf3a948e0"
+        },
+        "nativeaot/Azure.Engine.Native.dll": {
+          "bytes": 1786368,
+          "sha256": "413a1d19b9f34bb7d931c405ae21dbb3618fd68726b8f0740eaafc583119e02b"
+        }
+      },
+      "generated": {
+        "share/AzureRender/contracts/schemas/animation_graph_layers.schema.json": "7b759ea9ff68a52bf0f3d463a5c7bd81b830539900273b02f5985fe4e5a25dac",
+        "share/AzureRender/contracts/schemas/azure_render_material.schema.json": "4e61a7d92d158826ab050559119452686155c878b043131f593bf5552ae42491",
+        "share/AzureRender/contracts/schemas/script_bindings.json": "618bc7f6d73c046182d041b3a10420ff19982046a57e7b33b2aaae9202b5892b",
+        "share/AzureRender/contracts/src/editor/commands/EditService.hpp": "99b79505ec937f420b8b94589701fb001170740b2fc3e9150fa7d64d45126241",
+        "share/AzureRender/contracts/src/runtime/IScriptRuntime.hpp": "cdddff43ed4f5bd40eec33cd0da3b8804db17bc491e91915a390ef57a406c167",
+        "share/AzureRender/contracts/src/scripting/ScriptBindingHost.hpp": "a4686a646eb896a3e42941d8046be37f192968632c5bafca37fec5c0945e2750",
+        "share/AzureRender/contracts/src/ui/ThemeTokens.hpp": "d7fe430d828ecbfab86e1595d78c5dd2a12645fb512822f9b10039b6985442fb",
+        "share/AzureRender/contracts/manifest.json": "33e772fa4fe3d4f811ad2d0a3acf3cf75cc7ebbe1aa066a9676960661d37af73",
+        "share/AzureRender/scripting/manifest.json": "f6e160a5b1fc681904db4e08a1fbec2534fce45743f15e027c1634bee456b731",
+        "share/AzureRender/scripting/coreclr/Azure.Engine.dll": "cf50aee32f8fb2298b0d41a48d535e8f8389ca9311c2b9fb5476a0886ac5bfe8",
+        "share/AzureRender/scripting/coreclr/Azure.Samples.dll": "ef50126cc78a2c04b29a81e1151f84130e8edab60cdfbf5891ebcb5cf3a948e0",
+        "share/AzureRender/scripting/nativeaot/Azure.Engine.Native.dll": "413a1d19b9f34bb7d931c405ae21dbb3618fd68726b8f0740eaafc583119e02b"
+      }
+    }
+  },
+  "graph": {
+    "keys": 130,
+    "located": "home",
+    "chapters": [
+      "assets:/story.night.azluadata",
+      "assets:/story.answering.azluadata"
+    ],
+    "sixthChoice": "relay",
+    "filteredRoute": "home",
+    "issues": [
+      {
+        "code": "write-only",
+        "field": "variables.light",
+        "file": "assets:/story.azluadata",
+        "message": "No local read of 'light'.",
+        "node": "",
+        "severity": "note"
+      },
+      {
+        "code": "write-only",
+        "field": "variables.reply",
+        "file": "assets:/story.azluadata",
+        "message": "No local read of 'reply'.",
+        "node": "",
+        "severity": "note"
+      }
+    ],
+    "clicks": 37,
+    "captures": 9,
+    "clean": {
+      "errors": 0,
+      "nodes": 12,
+      "notes": 2,
+      "omitted": 0,
+      "reachable": 12,
+      "warnings": 0
+    },
+    "kitMissing": [
+      "line/home"
+    ],
+    "kitUnmatched": [
+      "line/retired"
+    ]
+  },
+  "package": {
+    "passed": true,
+    "files": 1217,
+    "assets": {
+      "assets/bearing.wav": "036216fa4ed0891adabb2317b296389fdd58d93508c3b1c15d78a5a9896f2c05",
+      "assets/call.wav": "9285eb4173d127f135cabc3c6ae9bf96107ce4a173c7213bca20f57d6633ab39",
+      "assets/code.wav": "50e7ae875dee53dba6bdba2b8ed1539f1973591327770270955f02d7025264ff",
+      "assets/dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+      "assets/dialog.rml": "24c4601d7cd2df744a13bc53a140b4a8a1a7a4c216d93d73e391be3fd0f46651",
+      "assets/en.azluadata": "9f3665b3ba57b150377310fad830d2c6c71820a00f2dd0e58c3526b7f0b065de",
+      "assets/eyes.png": "1b37e8d1f4ef6d311ca04ed1964d3ab6f5e79c118e6e5d2455aae0cafaf93f19",
+      "assets/half.png": "6c40e041f8b9eff9152888b335c4d9ee2bc6d55fff7d54be920a9e6a46b2dcf0",
+      "assets/home.wav": "e86af6f1715191992139441311d0b9c71c39045b9819d583eeb5152c197f2fd1",
+      "assets/intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+      "assets/lamp.wav": "2cbf529a659df55ad3bad164e2d355f58007cabef66d4393ef5509dfa2dca927",
+      "assets/lin-material.png": "7fdcae742fda58e4e8544f2f8f6be98c35d3f7ea62e9280ef9081f69470b78f8",
+      "assets/lin-normal.png": "6e265f598854643ea58a1f7580658b76e5e1b634dd5b67cd54fb0ef6a36de6c7",
+      "assets/lin.png": "ab27ca2a6b4481677fe3cb1bb32682f12bf6544655b9eca3925219c884135084",
+      "assets/lookout.azure2d": "1e3c2cf0ca8bc82b159c3925cb23eecb7ba544769f4751386896910ded319fe1",
+      "assets/lookout.azurelevel": "6d49adf39d5b8a21b4aa7db9fc6300077b60f7650878653168f32e38b78c0733",
+      "assets/radio.png": "35bfcac67988bf57bbd938ca1ba7b3aaf90a96a479c8d324d7cf9d54b711b7f5",
+      "assets/speak.png": "1341ebd3be89d5d58cc68350db872e87d710e8d3878809af6edf94fdcd0cdfb4",
+      "assets/still.png": "be7438aca478562889ea8e3cd71cb60b12fe111ab55f659376ea00fc843c0424",
+      "assets/story.azluadata": "a1a325efe7be50d89401022fbc4aa2db965877ea90f3b0ea3d856b232368a2f7",
+      "assets/story.azlualibs": "be82ef00b9d52e21de5d97aa862e068d1d9b74f8a072063b88b5763421b5b99b",
+      "assets/tick.wav": "420378b21527d9a3be9c9db29f2b9fa21b614541e5e5bac3278d65dc139bba19",
+      "assets/wind.wav": "05c29fd6baacca6ac16452ac7de9b56ea666727481fd04dc92c1656d0187209c",
+      "assets/chapters/answering.azluadata": "5a144ac96da13128b6231e76693b667c335b835d6b9acbe9b7f684ab12454f7d",
+      "assets/chapters/night.azluadata": "8d2387a6707a1d2b1b13f34777ebf4f5826f9572389d779b385bea7694d67cba"
+    },
+    "playerSha256": "8cf40b0580637049e76d1d26acfb24526dd163a37abfc1986e4a5fa7678bd586",
+    "launcherSha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "entry": "South of Rain.exe",
+    "project": "b2866c26-d076-4909-b941-65454e4d53e3",
+    "scope": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "archiveSha256": "38aed8d8853c08af6f0fbbdb2bd18c5354faf73c3b9a658bfbab402f449c5c77",
+    "manifestSha256": "e0dbd7cd92d0575f826f50f28a9e97afd5c04ffb52ba3110c50e2aeef3689a59",
+    "archiveSize": 171797178,
+    "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+  },
+  "panelChecks": {
+    "publish": {
+      "manifestSha256": "e0dbd7cd92d0575f826f50f28a9e97afd5c04ffb52ba3110c50e2aeef3689a59",
+      "archiveSha256": "38aed8d8853c08af6f0fbbdb2bd18c5354faf73c3b9a658bfbab402f449c5c77",
+      "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+      "previewFrames": 4,
+      "files": 1216,
+      "bytes": 430220416,
+      "archiveBytes": 171797178
+    },
+    "verify": {
+      "manifestSha256": "e0dbd7cd92d0575f826f50f28a9e97afd5c04ffb52ba3110c50e2aeef3689a59",
+      "archiveSha256": "38aed8d8853c08af6f0fbbdb2bd18c5354faf73c3b9a658bfbab402f449c5c77",
+      "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+      "previewFrames": 4,
+      "files": 1216,
+      "bytes": 430220416,
+      "archiveBytes": 171797178
+    }
+  },
+  "nativeLaunch": {
+    "passed": true,
+    "dims": [
+      960,
+      540
+    ],
+    "preview": {
+      "frames": 4,
+      "width": 960,
+      "height": 540,
+      "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+    },
+    "files": 1216,
+    "totalFiles": 1217,
+    "clean": true
+  },
+  "updatedFiles": [
+    "GAME-GUIDE.md",
+    "game/assets/bearing.wav.azmeta",
+    "game/assets/call.wav.azmeta",
+    "game/assets/chapters/answering.azluadata.azmeta",
+    "game/assets/chapters/night.azluadata.azmeta",
+    "game/assets/code.wav.azmeta",
+    "game/assets/dawn.png.azmeta",
+    "game/assets/dialog.rml.azmeta",
+    "game/assets/en.azluadata",
+    "game/assets/en.azluadata.azmeta",
+    "game/assets/eyes.png.azmeta",
+    "game/assets/half.png.azmeta",
+    "game/assets/home.wav.azmeta",
+    "game/assets/intro.mp4.azmeta",
+    "game/assets/lamp.wav.azmeta",
+    "game/assets/lin-material.png.azmeta",
+    "game/assets/lin-normal.png.azmeta",
+    "game/assets/lin.png.azmeta",
+    "game/assets/lookout.azure2d.azmeta",
+    "game/assets/lookout.azurelevel.azmeta",
+    "game/assets/radio.png.azmeta",
+    "game/assets/speak.png.azmeta",
+    "game/assets/still.png.azmeta",
+    "game/assets/story.azluadata",
+    "game/assets/story.azluadata.azmeta",
+    "game/assets/story.azlualibs.azmeta",
+    "game/assets/tick.wav.azmeta",
+    "game/assets/wind.wav.azmeta",
+    "share/AzureRender/assets_public/visual-novel/director.lua",
+    "share/AzureRender/assets_public/visual-novel/journal.lua",
+    "share/AzureRender/assets_public/visual-novel/reader.lua",
+    "bin/AzurePlayer.exe",
+    "game_manifest.json",
+    ".bundle"
+  ],
+  "previousZipSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310",
+  "replay": {
+    "read": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 329,
+      "steps": 121,
+      "clicks": 33,
+      "captures": 17,
+      "audioStarts": 21,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-start",
+        "vn-quicksave",
+        "vn-save",
+        "vn-next-page",
+        "vn-card-2",
+        "vn-save",
+        "vn-card-2",
+        "vn-cancel",
+        "vn-card-2",
+        "vn-confirm-yes",
+        "vn-next",
+        "vn-open-history",
+        "vn-jump-2",
+        "vn-open-settings",
+        "vn-voice-less",
+        "vn-bgm-less",
+        "vn-speed-more",
+        "vn-interval-more",
+        "vn-skip-more",
+        "vn-back",
+        "vn-home",
+        "vn-title-gallery",
+        "vn-entry-1",
+        "vn-close-art",
+        "vn-tab-bgm",
+        "vn-entry-1",
+        "vn-stop",
+        "vn-tab-scene",
+        "vn-entry-1",
+        "vn-close-scene",
+        "vn-back",
+        "vn-title-load",
+        "vn-card-2"
+      ],
+      "cleanUnload": true
+    },
+    "continue": {
+      "size": [
+        960,
+        540
+      ],
+      "frames": 314,
+      "steps": 53,
+      "clicks": 14,
+      "captures": 7,
+      "audioStarts": 38,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-continue",
+        "vn-open-settings",
+        "vn-back",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-option-6",
+        "vn-quicksave",
+        "vn-rollback",
+        "vn-save",
+        "vn-card-1",
+        "vn-quickload",
+        "vn-save",
+        "vn-card-2"
+      ],
+      "cleanUnload": true
+    },
+    "gallery": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 747,
+      "steps": 96,
+      "clicks": 25,
+      "captures": 14,
+      "audioStarts": 68,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-option-6",
+        "vn-next",
+        "vn-next",
+        "vn-home",
+        "vn-title-gallery",
+        "vn-tab-scene",
+        "vn-entry-3",
+        "vn-scene-pause",
+        "vn-scene-pause",
+        "vn-scene-next",
+        "vn-scene-next",
+        "vn-scene-next",
+        "vn-scene-prev",
+        "vn-scene-next",
+        "vn-scene-restart",
+        "vn-close-scene",
+        "vn-entry-2",
+        "vn-scene-next",
+        "vn-close-scene",
+        "vn-back",
+        "vn-continue"
+      ],
+      "cleanUnload": true
+    },
+    "display": {
+      "size": [
+        960,
+        540
+      ],
+      "frames": 145,
+      "steps": 46,
+      "clicks": 10,
+      "captures": 8,
+      "audioStarts": 2,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-title-settings",
+        "vn-resolution-more",
+        "vn-resolution-more",
+        "vn-mode-more",
+        "vn-mode-less",
+        "vn-resolution-less",
+        "vn-back",
+        "vn-start",
+        "vn-hide-ui",
+        "vn-unhide"
+      ],
+      "readbackSizes": {
+        "original": [
+          960,
+          540
+        ],
+        "hd": [
+          1280,
+          720
+        ],
+        "wide": [
+          1600,
+          900
+        ],
+        "borderless": [
+          2560,
+          1440
+        ],
+        "window": [
+          1600,
+          900
+        ],
+        "small": [
+          1280,
+          720
+        ],
+        "artwork": [
+          1280,
+          720
+        ],
+        "visible": [
+          1280,
+          720
+        ]
+      },
+      "cleanUnload": true
+    },
+    "voice": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 601,
+      "steps": 91,
+      "clicks": 14,
+      "captures": 17,
+      "audioStarts": 59,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-open-history",
+        "vn-listen-3",
+        "vn-listen-1",
+        "vn-back",
+        "vn-next",
+        "vn-option-6",
+        "vn-next",
+        "vn-next",
+        "vn-open-history",
+        "vn-listen-7",
+        "vn-jump-7"
+      ],
+      "cleanUnload": true
+    },
+    "locale": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 288,
+      "steps": 95,
+      "clicks": 29,
+      "captures": 11,
+      "audioStarts": 26,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-title-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-quicksave",
+        "vn-open-settings",
+        "vn-language-prev",
+        "vn-back",
+        "vn-open-history",
+        "vn-back",
+        "vn-open-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-option-6",
+        "vn-next",
+        "vn-open-history",
+        "vn-back",
+        "vn-save",
+        "vn-card-2",
+        "vn-load",
+        "vn-back",
+        "vn-quickload"
+      ],
+      "cleanUnload": true
+    },
+    "locale-resume": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 277,
+      "steps": 44,
+      "clicks": 11,
+      "captures": 6,
+      "audioStarts": 27,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-continue",
+        "vn-open-settings",
+        "vn-language-prev",
+        "vn-back",
+        "vn-quickload",
+        "vn-option-6",
+        "vn-next",
+        "vn-next",
+        "vn-home",
+        "vn-title-gallery",
+        "vn-entry-2"
+      ],
+      "cleanUnload": true
+    },
+    "movie": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 526,
+      "steps": 38,
+      "clicks": 6,
+      "captures": 8,
+      "audioStarts": 4,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-trailer",
+        "vn-video-toggle",
+        "vn-video-toggle",
+        "vn-video-skip",
+        "vn-trailer",
+        "vn-start"
+      ],
+      "cleanUnload": true
+    },
+    "conflicts": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 258,
+      "steps": 49,
+      "clicks": 10,
+      "captures": 9,
+      "audioStarts": 2,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-start",
+        "vn-save",
+        "vn-card-1",
+        "vn-card-2",
+        "vn-card-3",
+        "vn-card-3",
+        "vn-confirm-yes",
+        "vn-card-3",
+        "vn-confirm-yes",
+        "vn-save"
+      ],
+      "cleanUnload": true
+    },
+    "upgrade": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 124,
+      "steps": 69,
+      "clicks": 20,
+      "captures": 9,
+      "audioStarts": 8,
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "controls": [
+        "vn-continue",
+        "vn-save",
+        "vn-card-3",
+        "vn-rollback",
+        "vn-save",
+        "vn-card-4",
+        "vn-quickload",
+        "vn-save",
+        "vn-card-5",
+        "vn-load",
+        "vn-card-2",
+        "vn-save",
+        "vn-card-6",
+        "vn-load",
+        "vn-next-page",
+        "vn-card-2",
+        "vn-save",
+        "vn-card-3",
+        "vn-load",
+        "vn-card-3"
+      ],
+      "cleanUnload": true
+    }
+  },
+  "scene": {
+    "scene-still": 0.6833333373069763,
+    "scene-held": 0.6833333373069763,
+    "scene-moving": 1.1666666269302368,
+    "scene-restart": 0.28333333134651184,
+    "flash": {
+      "amount": 1.0,
+      "kind": "white",
+      "originCamera": [
+        0.0,
+        0.0
+      ],
+      "originSeconds": 0.7833333611488342,
+      "progress": 0.45679011940956116,
+      "rule": "",
+      "softness": 0.05999999865889549
+    },
+    "samePoseAfterExit": true
+  },
+  "mainRoutes": [
+    "read",
+    "continue",
+    "gallery",
+    "display",
+    "voice",
+    "locale",
+    "locale-resume",
+    "movie"
+  ],
+  "mainTotals": {
+    "frames": 3227,
+    "steps": 584,
+    "clicks": 142,
+    "captures": 88,
+    "audioStarts": 245,
+    "scriptErrors": 0,
+    "presentationErrors": 0
+  },
+  "allTotals": {
+    "frames": 3609,
+    "steps": 702,
+    "clicks": 172,
+    "captures": 106,
+    "audioStarts": 255,
+    "scriptErrors": 0,
+    "presentationErrors": 0
+  },
+  "saved": {
+    "save-rain-2.json": {
+      "sha256": "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": "6920df2755a486f901b7079795f2eac803af62eab8a8b42125a7f8e14bd457c8"
+    },
+    "save-rain-8.json": {
+      "sha256": "a5516c68a9561d587c9ab56dd17fabf853728a061409c0234d13baae55025876",
+      "chapter": "第一章　呼号",
+      "node": "call",
+      "variables": {
+        "light": false,
+        "reply": 0,
+        "signals": 0
+      },
+      "history": 0,
+      "thumbnail": "8d6a34ecb1f4fd1d316c681eecb274a7392ae509c3c063b2d1b587fa28b77e55"
+    },
+    "save-rain-auto.json": {
+      "sha256": "0b0b5f91945a327035a56ef0b06ceb70c14327e60b46b21112deca4357c20587",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": null
+    },
+    "save-rain-quick.json": {
+      "sha256": "0c4c591bd2dc293d514216407b897e92cf81aeed4f6fa9b0c6504f0888965057",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": "9fc94f84b0b6f896afa0bd4c6a4e4e64bf37efe3afb97366ba8ec0cbc50081ba"
+    },
+    "save-rain.json": {
+      "sha256": "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2",
+      "chapter": "第一章　呼号",
+      "node": "answer",
+      "variables": {
+        "light": false,
+        "reply": 0,
+        "signals": 1
+      },
+      "history": 3,
+      "thumbnail": "24a4a1936b95637551061fb047040440613660dc956c9e324aa5ce8ccb42b097"
+    }
+  },
+  "upgrade": {
+    "passed": true,
+    "files": {
+      "save-rain.json": "39e18457820ac15fb21019bdc45dda36636f0ddefc5410d7ff38bfe02a747fad",
+      "save-rain-2.json": "d353ef8959c7ccbb746930e4665ee72feb5aaf3fc2676d5a39ff95de33e7112a",
+      "save-rain-8.json": "cc63809628748e946474967e3fab6cfaac69fbd3cabef33445cda95ad8242927",
+      "save-rain-quick.json": "5eb6a23b654947bfd8b38f67e4536ae920722b0809ad3bce34d9f9110cd3cdec",
+      "save-rain-auto.json": "0b1128c872721e1366d1541805026b172124ee4447c3b1e21b79344a10b9c76f",
+      "save-rain-global.json": "c90714c22696baa550d2729aa27f4ce08d7af302d71756094f64ce691cedc58a",
+      "save-rain-prefs.json": "1a58d04bfb485cc0703cd9f2337c97541af8b91759ab5bb52246ce2206238943"
+    },
+    "new": {
+      "3": {
+        "source": "save-rain-auto.json",
+        "previousLine": false,
+        "reference": "save-rain-auto.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "4": {
+        "source": "save-rain-auto.json",
+        "previousLine": true,
+        "reference": "save-rain.json",
+        "node": "answer",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "history": 3
+      },
+      "5": {
+        "source": "save-rain-quick.json",
+        "previousLine": false,
+        "reference": "save-rain-quick.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "6": {
+        "source": "save-rain-2.json",
+        "previousLine": false,
+        "reference": "save-rain-2.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "9": {
+        "source": "save-rain-8.json",
+        "previousLine": false,
+        "reference": "save-rain-8.json",
+        "node": "call",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "history": 0
+      }
+    },
+    "workingCopyAuto": {
+      "before": "relay",
+      "after": "call",
+      "sha256": "4d8c8884d017eec8e39e618af10f0c0bfba464118b943bfe944325d73aa8b6d3",
+      "loadedSlot": 8
+    }
+  },
+  "conflict": {
+    "passed": true,
+    "physicalInput": false,
+    "original": [
+      "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2",
+      "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+    ],
+    "protected": [
+      "87f8d3201a23d88e68490676433b499ff5062bf7f642117c3bdafbab59c757c2",
+      "4f4e3bc1d848af5d0353f2d01a34b85dc21b7c2dc8486231c692f3d82593aed7"
+    ],
+    "observations": [
+      {
+        "at": "arrived",
+        "node": "answer",
+        "reply": 0,
+        "sha256": "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2"
+      },
+      {
+        "at": "confirm",
+        "node": "answer",
+        "reply": 0,
+        "sha256": "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2"
+      },
+      {
+        "at": "changed",
+        "node": "relay",
+        "reply": 6,
+        "sha256": "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+      },
+      {
+        "at": "approve",
+        "node": "relay",
+        "reply": 6,
+        "sha256": "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+      },
+      {
+        "at": "verified",
+        "node": "call",
+        "reply": 0,
+        "sha256": "e4c7e82d964fb123229be850bb47000c7c176f444cd1db438c1b72462f0f4c2d"
+      }
+    ],
+    "previews": [
+      192,
+      108
+    ],
+    "pixels": {
+      "empty-damaged": {
+        "rect": [
+          0.32,
+          0.075,
+          0.68,
+          0.15
+        ],
+        "changedAbove16": 1531
+      },
+      "empty-arrived": {
+        "rect": [
+          0.64,
+          0.21,
+          0.88,
+          0.48
+        ],
+        "changedAbove16": 23107
+      },
+      "arrived-changed": {
+        "rect": [
+          0.64,
+          0.21,
+          0.88,
+          0.48
+        ],
+        "changedAbove16": 6396
+      },
+      "confirm-changed": {
+        "rect": [
+          0.33,
+          0.35,
+          0.65,
+          0.63
+        ],
+        "changedAbove16": 14705
+      },
+      "changed-verified": {
+        "rect": [
+          0.64,
+          0.21,
+          0.88,
+          0.48
+        ],
+        "changedAbove16": 4694
+      }
+    }
+  },
+  "window": {
+    "passed": true,
+    "physicalInput": false,
+    "validationScript": false,
+    "messages": [
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 18,
+        "client": [
+          171,
+          233
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 27,
+        "client": [
+          171,
+          233
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 82,
+        "client": [
+          792,
+          422
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 91,
+        "client": [
+          792,
+          422
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 118,
+        "client": [
+          200,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 127,
+        "client": [
+          200,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 148,
+        "client": [
+          465,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 157,
+        "client": [
+          465,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 179,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 188,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 210,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 219,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 242,
+        "client": [
+          556,
+          305
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 250,
+        "client": [
+          556,
+          305
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 273,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 281,
+        "client": [
+          738,
+          180
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 303,
+        "client": [
+          556,
+          305
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 312,
+        "client": [
+          556,
+          305
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 334,
+        "client": [
+          792,
+          422
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 343,
+        "client": [
+          792,
+          422
+        ]
+      }
+    ],
+    "marks": {
+      "empty": 107,
+      "damaged": 136,
+      "future": 166,
+      "arrived": 198,
+      "confirm": 230,
+      "changed": 259,
+      "approve": 290,
+      "saved": 324,
+      "verified": 352
+    },
+    "extent": [
+      960,
+      540
+    ],
+    "frames": 361,
+    "player": "8cf40b0580637049e76d1d26acfb24526dd163a37abfc1986e4a5fa7678bd586",
+    "pictures": {
+      "guard-empty": "53cec45384b75c0b74f2b14ee911491509b3bbf0599e3c77660e9e0c4accc271",
+      "guard-damaged": "910d5402b04bcd8f2572c60be0a592f3543dec430cb849fe9393dbfb3cb4117f",
+      "guard-future": "eda99e1dc00531ab452291a49e0c07a0a06fcf7078e29763c7f8577bedbee51a",
+      "guard-arrived": "8b6282da83ab4eb499043d5aced41ae4e8be04102d6568d5493d784c06d53a56",
+      "guard-confirm": "c967dbe42d0b0bae26aa25fa315eaaf4dc63cfa327587ffd170ac5b631ca0818",
+      "guard-changed": "1825875ed14ad18090314d00a198fba1b34468a4b50051eef75ea7ff9db37841",
+      "guard-approve": "98513b345d362af25b493d8b53ac587427e9d7f655144303e283349058c41f66",
+      "guard-saved": "fa974cf3bebb18b19e221cded718cf8fa20247d35f625abad915ed877140876a",
+      "guard-verified": "38cacde426c6fe14d3124eefafcecbfcae58caa92bee7012a7516f2fdfebdbbb"
+    },
+    "movie": {
+      "filename": "存档覆盖与进度保护.mp4",
+      "frames": 361,
+      "fps": 30,
+      "extent": [
+        960,
+        540
+      ],
+      "encoder": "libx264",
+      "inputSequenceSha256": "d31915a26c00d1e70678afcb9fb9073cce6534f659e3bb3ffff8212ab012bb99",
+      "sound": false,
+      "fileSha256": "135dd7351accf3ea6102331849902bf171c484ebb65d7e5239e711658f77b852",
+      "bytes": 2121905,
+      "meanAbsoluteRgbError": [
+        [
+          107,
+          1.5837
+        ],
+        [
+          136,
+          1.6409
+        ],
+        [
+          166,
+          1.6425
+        ],
+        [
+          198,
+          1.7068
+        ],
+        [
+          230,
+          1.0866
+        ],
+        [
+          259,
+          1.6892
+        ],
+        [
+          290,
+          1.0862
+        ],
+        [
+          324,
+          2.5042
+        ],
+        [
+          352,
+          1.645
+        ]
+      ]
+    },
+    "conflicts": {
+      "passed": true,
+      "physicalInput": false,
+      "original": [
+        "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2",
+        "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+      ],
+      "protected": [
+        "87f8d3201a23d88e68490676433b499ff5062bf7f642117c3bdafbab59c757c2",
+        "4f4e3bc1d848af5d0353f2d01a34b85dc21b7c2dc8486231c692f3d82593aed7"
+      ],
+      "observations": [
+        {
+          "at": "arrived",
+          "node": "answer",
+          "reply": 0,
+          "sha256": "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2"
+        },
+        {
+          "at": "confirm",
+          "node": "answer",
+          "reply": 0,
+          "sha256": "945efd9c7abc4706b741aa3ef1dc1d8ce3abb68d65f96e3497ba27c0c8a64ee2"
+        },
+        {
+          "at": "changed",
+          "node": "relay",
+          "reply": 6,
+          "sha256": "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+        },
+        {
+          "at": "approve",
+          "node": "relay",
+          "reply": 6,
+          "sha256": "f4fc90e7ed3077458b13b97865593814c87fb9a2acd2a283477e9cc0fabf511c"
+        },
+        {
+          "at": "verified",
+          "node": "call",
+          "reply": 0,
+          "sha256": "6ffa5c82354f0eacfebe34d434347152d0a1d86ff88be6b0d3cd845d56312403"
+        }
+      ],
+      "previews": [
+        192,
+        108
+      ],
+      "pixels": {
+        "empty-damaged": {
+          "rect": [
+            0.32,
+            0.075,
+            0.68,
+            0.15
+          ],
+          "changedAbove16": 943
+        },
+        "empty-arrived": {
+          "rect": [
+            0.64,
+            0.21,
+            0.88,
+            0.48
+          ],
+          "changedAbove16": 32040
+        },
+        "arrived-changed": {
+          "rect": [
+            0.64,
+            0.21,
+            0.88,
+            0.48
+          ],
+          "changedAbove16": 4199
+        },
+        "confirm-changed": {
+          "rect": [
+            0.33,
+            0.35,
+            0.65,
+            0.63
+          ],
+          "changedAbove16": 20442
+        },
+        "changed-verified": {
+          "rect": [
+            0.64,
+            0.21,
+            0.88,
+            0.48
+          ],
+          "changedAbove16": 3239
+        }
+      }
+    },
+    "archiveSha256": "38aed8d8853c08af6f0fbbdb2bd18c5354faf73c3b9a658bfbab402f449c5c77"
+  },
+  "captures": {
+    "publish/independent-game.png": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+    "publish/public-example-receipt.png": "c7d71354cad890ddad2e90ebc27b92a7f85c7e9bcef755cdc85d813670d79ac0",
+    "publish/public-examples.png": "fc37653557aebf303ed19eecfcf2d3c3279bc27a7547c9c863501329b69b5761",
+    "publish/publish-progress.png": "a086513bcbf1a82bbfa38bc9d122abeb8eb27545796a29114075c6ef4b6836f2",
+    "publish/publish-result.png": "e245cd76a39c638e18206a93d48cfb8a35aef29734413388eff9c5f6761c87e5",
+    "publish/publish-setup.png": "8470c6fd55c84f60d339da03b6b4e89542570f74875665da0033b50f6ff7fedc",
+    "publish/verify-result.png": "462dff56271222e154324a22fb51242801be97359e2ffe5e022bb5c7dfd32f30",
+    "read/title.png": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+    "read/opening.png": "0dc3271cde7b03d58c4b500d6b2c6bd237f72c978d69871f549eacc2d76ceb5b",
+    "read/empty.png": "8a9a95ec77f191012f865bb4cc880855d0ee59f77d423d8f4f06671b53404afc",
+    "read/second.png": "13d17e3202098fbdebc8a68d9c519a44a2faf3071da3b2c1d818cfc888fa0895",
+    "read/stored.png": "7b497fb3e0e5fe7469d5bbf75be15812d0394dbd0ad8b23ad59781261de12738",
+    "read/replace.png": "324b2e222e564e3960036f74fd74f2e6061f1ef90cb9756637a899ac103f4320",
+    "read/charts.png": "52575353f7abbcd5261822b0275d64e141bebf72b4794d9d19c4cd7ceea8c38f",
+    "read/lines.png": "002b143d04b8993e090a168703d8833398030e169c5f4f22c971ffc9c1c7ceba",
+    "read/jump.png": "2164921a83e0a1369b2a7f4cb7ca697653ff294e47ed33918d1402d36932cfcb",
+    "read/preferences.png": "ab804a8b0a88d5921af48214a78c75387f79b8332b6678ed83c895ad41816f00",
+    "read/pictures.png": "4d068ef34d7121cfdd601a2519cfb564801551e43cc3a7b0eb6900c9ce1dddab",
+    "read/full.png": "75f77c0c9ab7d20b9909ba2b5be06f57f37eb6637e02ec267901a1d81701719f",
+    "read/music.png": "0f20047ba7a3c0c72a809e91ae6511b75310efef7f39a97a120fc36c8147db01",
+    "read/scenes.png": "d64a1f9b755c518ebbd12ca28f7d3253a05330e966529e808d27ff9e6d872f51",
+    "read/replay.png": "ba4f0581609965def97d6ee76d3b6ff816c0c2e6b297f5dbd22f5e4d0420b927",
+    "read/load.png": "166b18bc3897f34e54a58c3bd83594af0844b9700cfe98a75f9a3a8950bd3350",
+    "read/restored.png": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a",
+    "continue/resume-title.png": "a8e9055c1eaa477b4c6e589cc7d75d2e037b68128fa20c204627d1d9d83a1ba1",
+    "continue/resumed.png": "383df679374b1557119daa592789760fbebb37211d9dcb3fbf15c60871ac0d64",
+    "continue/persisted.png": "975bba026533433309d9f29e6b9eb4a65c96dc16cd2f6e8dc49e977e3bf976f6",
+    "continue/routes.png": "8200d9e8045307967f818f242beb4443a61320cd719d2dff26e44fc892dd1917",
+    "continue/choice.png": "57f7323cfd82228cf8213bba2621b22738a4bd2ee99484a1f9a81743d21d133f",
+    "continue/undo-choice.png": "4c366a0e5581ca592bfaa326eab5a4eb0a4414b9b128d13515617bf0f1b84b5a",
+    "continue/quick-read.png": "8ad641495a0c822997849f1c3036e2acf018ad0856375e56611b38c8dbfe3589",
+    "gallery/scene-shelf.png": "6b645b21ad28039622648dc36b595486149b423aae678b1b12f7618ecc6ddc90",
+    "gallery/scene-first.png": "c9312b57ef1d9b6eba8463768085d3a1e427bcf1be11ab319a821b9b42361753",
+    "gallery/scene-still.png": "e6123292d3970cf268027ee22bff14b224e58157b2f08d4344018593b6c8538a",
+    "gallery/scene-held.png": "e6123292d3970cf268027ee22bff14b224e58157b2f08d4344018593b6c8538a",
+    "gallery/scene-moving.png": "cb7ae04b02782f7bfeb760ee6d303f9937a9577413fba9dbb6edbfd41a397928",
+    "gallery/scene-second.png": "0d8c7295a4fa9c26a83adb72f6f468b94b47cf985c698d57395a0bc839bbef7f",
+    "gallery/scene-question.png": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+    "gallery/scene-previous.png": "25e809d25c6c997342f99a67b9c20457f57ff7da8c2f8cfae331d69b18c8bbc3",
+    "gallery/scene-again.png": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+    "gallery/scene-restart.png": "2ec724596e167a4ee634d84cfc8d9b7d9ce8b3446f1d1dd3c618622e8a3523df",
+    "gallery/scene-lamp.png": "72dec1d1185c07d9681d4ec5a86f0a6c8cf621119dab01b7b2ce9d173dab0021",
+    "gallery/scene-flash.png": "06d2f257515acdb37130025975aa01fada2b70afa8b76e133ce2dd4562771d4b",
+    "gallery/scene-sun.png": "39592bf0c83b02c90a7009a3389a834af107696724fbcefca02353de27e7374e",
+    "gallery/scene-current.png": "26061ee495f56750278c19b88410d0c950a8243e7f696b6bd13c9903f0a03564",
+    "display/original.png": "a8076ef707e7af6a0724c06fe0d884f3ace14001bec454fd815df0d115683788",
+    "display/hd.png": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+    "display/wide.png": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+    "display/borderless.png": "90864036cc40c26a43df883b34b06364a3d4a17258ce8d116f3f67bb75aa860b",
+    "display/window.png": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+    "display/small.png": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+    "display/artwork.png": "563bb5cee0ad14421b907fdd595b1d35d28b65638a2db8ebbea22f28d009b141",
+    "display/visible.png": "26270e76fe7e77a3d105e301fcdfd971c13bda65f95b66ffd31239cbe6cdf3a8",
+    "voice/onset.png": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+    "voice/gap.png": "f0ce1ade1bcc4c261679ece679e4e2501bee30cc36060decc20c887e5070882d",
+    "voice/out.png": "dad9b0f2082304ba68cd68d9c9be794966625526ff9eb547379959db8dc0ebcb",
+    "voice/sea.png": "f2e384dedddbce0ce145dd6a6c049f97f26009e764e9c278c903e4654fa6ff3e",
+    "voice/quiet.png": "d449c3a5dc71b5106627d7770289000d6be763f24a089637b652107fd1569065",
+    "voice/three.png": "f56eb865d6e0552c49da14b8f9ae57f1907d15a4fe4b2584d52338bd149c696e",
+    "voice/short.png": "6be4b382c71fcd3f0ea54d4eefb81bc78da85d7a3e80dbcd48d7d4d8e644090a",
+    "voice/flash.png": "01fa4993aedd8a70838380c4abca23ac562488c491fd11e4a82154cad687742c",
+    "voice/blink.png": "92556e09e60e19a7a86bdb9f24377cad983177d04326cb693234cfce600f889e",
+    "voice/one.png": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+    "voice/tail.png": "23df7d815d4bb404f7132ff1d7b71a62a955caf42107e78a6f860f2833cefdbf",
+    "voice/voiced-lines.png": "8e5eb2484931d3fa0989f7968c553c079a91f72497bf32311185ca1a4fd5361c",
+    "voice/first-listen.png": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+    "voice/second-listen.png": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+    "voice/scroll-top.png": "e1f97e4d3ff38c2c5e5dee3e6fc8bded202ab77e0a5974e3b5ef54c246f2b026",
+    "voice/scroll-early.png": "f8ab262a44ffa4311d4afe37f23a85fbbbaa24db8f0949bf7f328ad975b12bdb",
+    "voice/jump-earliest.png": "e083ebd17b655a0d50719c5acd7588c0d1dac40110415df144beb013cf12f5f4",
+    "locale/english-settings.png": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+    "locale/english-title.png": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+    "locale/english-call.png": "6c036fc7d7bb121dc66345faf0b9797d14208aae6d1cac8dc81dcfad771dae45",
+    "locale/charts-a.png": "8439590a5135af2fad1409703ab33a01eab1ceffbd2913b6a53109de562f254b",
+    "locale/charts-b.png": "b19db7225aea7491ea2e17b22ab1e9629371892740f2ab480bff27396f4c8b54",
+    "locale/english-choices.png": "b9a572d347765db9542215e5b0262df0d3fd25cbeea98f9e74c81daac28abc8f",
+    "locale/native-choices.png": "0a894f11f365a8e3a048341d90a7ac272adb903649e9d21fa54ed62b684897ae",
+    "locale/native-log.png": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+    "locale/translation-log.png": "c44cb90dd876ac4765974961f5fdf8c9384a2726782a9923f06f47374cb2feab",
+    "locale/translation-slot.png": "b5d50b38ea191fd628b75c3447bf26db5c6e369d8c99fec68a5aa4125bb15cda",
+    "locale/translation-restore.png": "4f4e7765dcebadcad673381d4cec72b1efa00f6fa59fe2c4885bd93df8f7cecb",
+    "locale-resume/boot.png": "45e1df73be75dd620fa3a70ac53b5bff7c68e1f7f5fd6a440a798ae3658ed2e4",
+    "locale-resume/restarted.png": "de0ce495383ecad410c2bf39a7ca161985f3b2afb90bc70ff7c49cf0fb3696c7",
+    "locale-resume/cross-language.png": "a98afabc700bb792473966915c80dcefa6e23c9e01560bfd00df3630fe50f977",
+    "locale-resume/dawn.png": "4880a99d1cd245cb4260004602ae75f9aebfdf9699ba020dd023c32b4aecfc54",
+    "locale-resume/completed.png": "fe6b9e75efd6bfc18ceca524aae95fd923a06a107a04879d338609e0ef673e99",
+    "locale-resume/unlocked.png": "0857b49a5b0ce5788db27c9ba6eb751cdf5cfc3b17530a3b5b0127d5089d4277",
+    "movie/movie-first.png": "276790a89e83c2127705dea8d8880367943a67b0f9336f1f7f769f9135a72d86",
+    "movie/paused.png": "58157cea5af906478c335dddf235514dddaf93d6154fb11e8bf6b9238a1e9204",
+    "movie/held.png": "58157cea5af906478c335dddf235514dddaf93d6154fb11e8bf6b9238a1e9204",
+    "movie/movie-second.png": "1e4cf927ad686568b6a441864d78ccd2b4ee02e0650729460433a616143ea6a1",
+    "movie/after-skip.png": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+    "movie/movie-third.png": "be10b9b8a177e70f1226461bd0a0fe633eadf6f9337e3c4fb24834ceaab60ebb",
+    "movie/after-end.png": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+    "movie/after-play.png": "b7d0ec02bf085fcc1983cf7144cc10a886d646987014c280cca57d055e08ad61",
+    "conflicts/guard-empty.png": "1db658ddf0d35c37464386ad1d8838310fc9509e9d251d0d4f3df17d338f0236",
+    "conflicts/guard-damaged.png": "6bfd02c5aa88aeed39164c0bbbc62a62a6e7cfcea9c564afb5b7a532fdbac74d",
+    "conflicts/guard-future.png": "6bfd02c5aa88aeed39164c0bbbc62a62a6e7cfcea9c564afb5b7a532fdbac74d",
+    "conflicts/guard-arrived.png": "3a7ce28c93e4a8f16c871d01d47d25b858ecd9fdb7169d6d8e4654ebe11151d9",
+    "conflicts/guard-confirm.png": "27fa674ab1d0925637ca145dda8381156d87503b0bff7ecb376853d611afef4d",
+    "conflicts/guard-changed.png": "bd1ce264a8c0875f1a983d5e3c96dfaac81ffb4e36272ef9c2a04fd1f023a8ed",
+    "conflicts/guard-approve.png": "120dc6f6a5c48c4fd1c4f27523f28c37831a6e285f6ad1ec04e977a21671084d",
+    "conflicts/guard-saved.png": "cd9a00797c554a07c2fa139be0c11308c11b24b1e6f7fd93edeb8f7ef49aaf19",
+    "conflicts/guard-verified.png": "e0f6b18b797bb5229162b6ea5ff035da243752ff3670501bda3dba8121d46d4a",
+    "upgrade/prior-title.png": "88e8286180d852e178696085a8f17f7fa86f468a69d6b548b6e0d3792d08223a",
+    "upgrade/prior-continue.png": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+    "upgrade/prior-rollback.png": "8d7ee72d5f641d94d9bca11b0f8c04dd5197bf5dbbec4c054d565824450ff929",
+    "upgrade/prior-quick.png": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+    "upgrade/prior-second.png": "09116f5ebec78a5b1e77ca729ddc3bb8e956cb4870a14b435394aa843fa26f92",
+    "upgrade/prior-page.png": "0da3d22f78d86c0d586799932c3b40b15ea7cf539de0643b1d0d7b5333a1e312",
+    "upgrade/prior-eighth.png": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a",
+    "upgrade/prior-updated.png": "aa05b942301a1fc83c1d447e5cb48027c46467a1ef33695209673dd77ba0487a",
+    "upgrade/prior-reopened.png": "2883046249ebc01339c18c77854044d86c5ac1cc44a0c22aa88a3588022771f1",
+    "win32/guard-empty.png": "53cec45384b75c0b74f2b14ee911491509b3bbf0599e3c77660e9e0c4accc271",
+    "win32/guard-damaged.png": "910d5402b04bcd8f2572c60be0a592f3543dec430cb849fe9393dbfb3cb4117f",
+    "win32/guard-future.png": "eda99e1dc00531ab452291a49e0c07a0a06fcf7078e29763c7f8577bedbee51a",
+    "win32/guard-arrived.png": "8b6282da83ab4eb499043d5aced41ae4e8be04102d6568d5493d784c06d53a56",
+    "win32/guard-confirm.png": "c967dbe42d0b0bae26aa25fa315eaaf4dc63cfa327587ffd170ac5b631ca0818",
+    "win32/guard-changed.png": "1825875ed14ad18090314d00a198fba1b34468a4b50051eef75ea7ff9db37841",
+    "win32/guard-approve.png": "98513b345d362af25b493d8b53ac587427e9d7f655144303e283349058c41f66",
+    "win32/guard-saved.png": "fa974cf3bebb18b19e221cded718cf8fa20247d35f625abad915ed877140876a",
+    "win32/guard-verified.png": "38cacde426c6fe14d3124eefafcecbfcae58caa92bee7012a7516f2fdfebdbbb",
+    "editor/graph-translation-kit.png": "93c0dca2b11883b958a5cfaf397dc71a11dcfb6afc40d8c1fe90cc25a1c8e309",
+    "editor/graph-translation-issue.png": "9de86ed033cbed24b367427692851e24ce3d57bf93c02f4a1e9d4964b8de2c22",
+    "editor/graph-overview.png": "e9c86e564c0bb4d7dc35fa42b1b69ff8d51817ae83e940b153198b0fe164015f",
+    "editor/graph-routes.png": "07a6f83e075095cb31055e5c49242d58cc35995a4c51348409730a6be5795a4a",
+    "editor/graph-recording.png": "63363e87373a045aab7649e5e253e268d415a20464ac651a6eefa7061128454d",
+    "editor/graph-located.png": "41e18c370341961c5665ec5c9e0658bfaaf84ded2ec185dc641740f05f7c3744",
+    "editor/graph-restored.png": "028d542692b42ba42dd2ca61319ab1478aafd54e872bcd38ba27d675b2d9a60f",
+    "editor/graph-control.png": "1e90840337e10fdad1d5bb5f56a40d1b4ee82dde93cc601efe9e313eb3cda6c7",
+    "editor/graph-filtered.png": "0200cf21cd69d0647b8d9a4fe5e22586b89ee7479aa0fabeafee3c21f7b7a724"
+  },
+  "handbook": {
+    "sha256": "0e463070841b1590abf9cad3028dc724adadd59649baa8b466c96535323c6d21",
+    "bytes": 196516833,
+    "files": 180,
+    "html": 3,
+    "images": 162,
+    "movies": 4,
+    "checks": [
+      {
+        "tag": "desk",
+        "width": 1440,
+        "height": 900,
+        "steps": 30,
+        "external": [],
+        "errors": [],
+        "faults": []
+      },
+      {
+        "tag": "small",
+        "width": 320,
+        "height": 800,
+        "steps": 30,
+        "external": [],
+        "errors": [],
+        "faults": []
+      },
+      {
+        "tag": "tablet",
+        "width": 900,
+        "height": 960,
+        "steps": 14,
+        "external": [],
+        "errors": [],
+        "faults": []
+      },
+      {
+        "tag": "mobile",
+        "width": 390,
+        "height": 844,
+        "steps": 14,
+        "external": [],
+        "errors": [],
+        "faults": []
+      },
+      {
+        "tag": "laptop",
+        "width": 1366,
+        "height": 768,
+        "steps": 14,
+        "external": [],
+        "errors": [],
+        "faults": []
+      }
+    ],
+    "version": "159.0.4402.78"
+  }
+}
