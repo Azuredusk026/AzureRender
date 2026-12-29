@@ -29,3 +29,11 @@
 | URP `LiftGammaGain` | 分通道提升、伽马和增益，增益计入原生色调乘数 |
 
 关闭的覆盖项保留在来源记录中。ACES Fitted、AGX 和非单位曲线后亮度需要对应的原生控制，当前写入诊断。覆盖值超出原生范围时导入停止。独立夹具见 [test_unity_volume_effects.py](../../../tests/importers/unity/test_unity_volume_effects.py)。
+
+## 场景光源与投影
+
+`SceneLights` 从场景的 Light、Transform 与渲染器生成世界空间记录。光线沿 Unity 局部正 Z 轴传播，转换到引擎后按父子旋转合成方向。位置使用完整世界矩阵。方向与位置分别计算，避免父物体的镜像或非均匀缩放扭曲光线。
+
+场景启用状态由时段根节点、父级开关和组件开关共同决定。可选启动脚本支持无条件的 `Awake` 字面量 `SetActive` 语句，按组件序列化引用定位对象。遇到分支、重复赋值或缺失对象时停止。主光优先取有效的 `RenderSettings.m_Sun`，其次取最亮的唯一活动方向光。纯烘焙灯保留在来源记录中。混合与实时灯按 Unity 类型、作用范围、锥角和颜色空间输出。
+
+`QualitySettings` 的当前质量档决定渲染管线资源。无覆盖时读取 `GraphicsSettings` 的管线引用。来源记录包含质量配置摘要、主光阴影设置、渲染器投射模式与接收标记。覆盖镜像父级、时段互斥、灯型、启动状态和非法输入的夹具见 [test_unity_light_sources.py](../../../tests/importers/unity/test_unity_light_sources.py)。
