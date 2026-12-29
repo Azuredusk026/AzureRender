@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "space",
+  "sceneType": "sample",
+  "renderSettings": {
+    "antiAliasing": 0,
+    "bloomEnabled": false
+  },
+  "resources": [
+    {
+      "id": "block",
+      "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "director",
+      "components": {
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {
+            "asset": "assets:/dialog.rml"
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "engine:/assets_public/narrative/director.lua",
+            "librarySet": "assets:/space.azlualibs"
+          }
+        }
+      }
+    },
+    {
+      "id": "camera-a",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              7
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "fieldOfView": 48
+          }
+        }
+      }
+    },
+    {
+      "id": "camera-b",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1,
+              0,
+              5
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "enabled": false,
+            "fieldOfView": 46
+          }
+        }
+      }
+    },
+    {
+      "id": "cube",
+      "resourceId": "block",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -1,
+              0,
+              0
+            ],
+            "scale": [
+              0.48,
+              0.48,
+              0.48
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/motion.json",
+            "state": "idle"
+          }
+        }
+      }
+    }
+  ]
+}

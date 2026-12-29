@@ -7,6 +7,7 @@
 #include "app/AzureRenderApp.hpp"
 #include "app/CommandLine.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
+#include "plugins/narrative/runtime/NarrativeRuntime.hpp"
 #include "platform/GlfwFrontend.hpp"
 #include "platform/NativeArguments.hpp"
 #include "editor/EditorContext.hpp"
@@ -31,6 +32,7 @@
 
 int main(const int argumentCount, char** argumentValues) {
     try {
+        azurerender::narrative::registerRuntime(azurerender::application::systemCatalog());
         azurerender::RuntimeDiagnostics::instance().configure(
             azurerender::EditorWorkspace::configDirectory()/"logs/azurerender.log.jsonl");
         const auto native=azurerender::nativeArguments(argumentCount,argumentValues);

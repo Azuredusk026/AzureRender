@@ -21,3 +21,24 @@
 拖动菱形键调整时间，用 `Edit key` 编辑参数。
 编辑预览只采样画面。玩法回调由运行实例执行。
 详见[指令契约](../../docs/architecture/narrative-commands.md)。
+
+## 同图双舞台
+
+工程中有两种场景绑定，均使用 `assets/shared.azluadata`。
+在 `project.azureproject` 的 `startupScene` 选择一个场景，再重开工程。
+运行场景后点两次 `Next`。也可按空格前进，按 S 保存，按 L 恢复。
+
+| 场景 | 舞台表 | 检查点 |
+|---|---|---|
+| `assets:/flat.azurelevel` | `flat.azluadata` | 矩形位移、缩放和画布机位 |
+| `assets:/space.azurelevel` | `space.azluadata` | 方块变换、机位切换与动画触发 |
+
+`actions.azluadata` 声明三个舞台指令。
+`close` 节点在起点设置姿态，0.1 秒切换镜头，0.25 秒启动动作。
+两种绑定共用 `dialog.rml` 的台词和前进按钮。
+[舞台契约](../../docs/architecture/narrative-stages.md)说明映射与采样单位。
+
+`plugins` 决定编辑器工作区。
+`runtime.systems` 的 `narrative` 项指定运行时导演节点。
+玩家实例可直接从启动场景加载绑定。
+运行入口在 `engine:/assets_public/narrative/director.lua`。

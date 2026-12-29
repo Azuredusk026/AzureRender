@@ -1,0 +1,117 @@
+"""Replay one graph with both runtime adapters through the actual Player."""
+import argparse
+import json
+from pathlib import Path
+import time
+
+from PIL import Image
+from npr_room.test_notes_player import playing
+from test_editor_plugins import copy_project
+from test_editor_publish_receipt import digest
+from test_story_source_reload import changed_pixels
+
+
+def pixels(path, box):
+    with Image.open(path) as frame:
+        return frame.crop(box).convert("RGB")
+
+
+def overlay(wide, detail):
+    # The two binding paths must actually render the caption and button.
+    # An empty panel with a successful button event is not a readable overlay.
+    caption = (135, 447, 520, 609)
+    button = (952, 510, 1120, 608)
+
+    def glyphs(path, bounds):
+        image = pixels(path, bounds).convert("L")
+        return sum(image.histogram()[208:])
+
+    lines = [glyphs(path, caption) for path in (wide, detail)]
+    buttons = [glyphs(path, button) for path in (wide, detail)]
+    difference = changed_pixels(pixels(wide, caption), pixels(detail, caption))
+    checks = {"lines": lines, "buttons": buttons, "updated": difference}
+    assert min(lines) > 100 and min(buttons) > 100 and difference > 100, checks
+    return checks
+
+
+def play(binary, project, mode, out, receipt):
+    level = "assets:/" + mode + ".azurelevel"
+    client = []
+    with playing(binary, project, binary.parent, out / "profile", out / "player", level_reference=level,
+                 on_ready=lambda _, call: client.append(call), expected_audio_starts=0,
+                 startup_timeout=65) as (click, press, _, snap):
+        call = client[0]
+
+        def query(name):
+            return json.loads(call("query", name=name))
+
+        def sample():
+            state = query("game.state")
+            assert state["levelReference"] == level and not state["scriptErrors"] and not state["presentationErrors"]
+            if mode == "space":
+                cube = next(row for row in state["animations"] if row["node"] == "cube")
+                return dict(camera=state["camera"], clip=cube["clip"], time=cube["time"], revision=state["levelRevision"])
+            board = query("render.layered2d")
+            assert board["active"] and board["source"] == "runtime", board
+            return dict(camera=board["camera"], cube=board["poses"].get("cube"), revision=state["levelRevision"])
+
+        first = sample()
+        wide = snap("wide.png")
+        click("vn-next")
+        deadline = time.monotonic() + 12
+        while True:
+            call("wait-frames", frames=4)
+            last = sample()
+            if mode == "space":
+                if last["clip"] == 1 and last["time"] >= .50 and last["camera"] == [1, 0, 5]:
+                    break
+            elif last["cube"] and last["cube"]["scale"] > 1.179:
+                break
+            assert time.monotonic() < deadline, (first, last)
+        assert first["revision"] == last["revision"]
+        if mode == "flat":
+            assert first["camera"] == [0, 0] and last["camera"] == [8, 0], (first, last)
+            assert abs(last["cube"]["offset"][0]-116) < .001
+            assert abs(last["cube"]["offset"][1]+49.3) < .01
+        else:
+            assert first["camera"] == [0, 0, 7] and first["clip"] == 0, first
+        detail = snap("detail.png")
+        # Keep the comparison above the dialogue to isolate scene pixels.
+        bounds = (8, 36, 1272, 422)
+        receipt.update(first=first, last=last, wide=digest(wide), detail=digest(detail),
+                       bounds=bounds, changed=changed_pixels(pixels(wide, bounds), pixels(detail, bounds)))
+        assert receipt["changed"] > 500, receipt
+        receipt["overlay"] = overlay(wide, detail)
+        click("vn-next")
+        after = sample()
+        assert after["revision"] == first["revision"] and after["camera"] == first["camera"], after
+        snap("end.png")
+    assert "No font face defined" not in (out / "player/stderr.log").read_text(encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1] / "examples/narrative")
+    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--host", choices=("player",), default="player")
+    parser.add_argument("--mode", choices=("flat", "space"), required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    project = copy_project(args.project.resolve(), out / "舞台", ["narrative"])
+    descriptor = json.loads(project.read_bytes())
+    descriptor["startupScene"] = "assets:/" + args.mode + ".azurelevel"
+    project.write_text(json.dumps(descriptor, indent=2), encoding="utf-8")
+    binary = args.binary.resolve()
+    receipt = {"host": args.host, "mode": args.mode, "binary": digest(binary),
+               "graph": digest(project.parent / "assets/shared.azluadata"),
+               "commands": digest(project.parent / "assets/actions.azluadata")}
+    play(binary, project, args.mode, out, receipt)
+    assert digest(binary) == receipt["binary"]
+    (out / "stages.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+    print(args.host, args.mode, "checked", receipt["changed"], "scene pixels")
+
+
+if __name__ == "__main__":
+    main()

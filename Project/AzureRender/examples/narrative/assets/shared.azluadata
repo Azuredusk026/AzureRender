@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "storyVersion": 2, "id": "positions", "revision": 1, "start": "wide",
+    "variables": {},
+    "chapters": [{"id":"one","title":"One","scenes":[{"id":"board","title":"Board","nodes":["wide","close","end"]}]}],
+    "nodes": [
+      {"id":"wide","speaker":"A","text":"Wide","duration":1,"next":"close",
+       "cues":[{"id":"initial","time":0,"type":"Shot","params":{"shot":"wide"}}]},
+      {"id":"close","speaker":"B","text":"Close","duration":1,"next":"end",
+       "cues":[
+         {"id":"place","time":0,"type":"Place","params":{"target":"subject","x":2,"y":0,"z":0,"yaw":0,"scale":1}},
+         {"id":"detail","time":0.1,"type":"Shot","params":{"shot":"detail"}},
+         {"id":"rise","time":0.25,"type":"Play","params":{"target":"subject","motion":"lift"}}
+       ]},
+      {"id":"end","speaker":"C","text":"End","duration":1,"ending":true}
+    ]
+  }
+}

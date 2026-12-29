@@ -19,3 +19,7 @@ add_test(NAME AzureNarrative.Stages COMMAND AzureNarrativeStageTests
 add_executable(AzureSceneServiceTests tests/narrative/SceneServiceTests.cpp)
 target_link_libraries(AzureSceneServiceTests PRIVATE AzureScriptingHost)
 add_test(NAME AzureEngine.SceneServices COMMAND AzureSceneServiceTests)
+
+add_executable(AzureNarrativeRuntimeTests tests/narrative/NarrativeRuntimeTests.cpp)
+target_link_libraries(AzureNarrativeRuntimeTests PRIVATE AzureNarrativeRuntime)
+add_test(NAME AzureNarrative.Runtime COMMAND AzureNarrativeRuntimeTests)

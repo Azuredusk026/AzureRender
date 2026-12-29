@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "adapter": "scene-3d",
+    "targets": {
+      "subject": "cube"
+    },
+    "initialShot": "wide",
+    "shots": {
+      "wide": "camera-a",
+      "detail": "camera-b"
+    },
+    "motions": {
+      "lift": {
+        "keys": [
+          {
+            "time": 0
+          },
+          {
+            "time": 0.5,
+            "y": 0.85,
+            "yaw": 35,
+            "scale": 1.18
+          }
+        ],
+        "trigger": "raise"
+      }
+    },
+    "skin": {
+      "type": "overlay",
+      "root": "dialog",
+      "speaker": "vn-speaker",
+      "text": "vn-text",
+      "advance": "vn-next"
+    }
+  }
+}

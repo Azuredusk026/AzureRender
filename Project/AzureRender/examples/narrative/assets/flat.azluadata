@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "adapter": "layered-2d",
+    "targets": {
+      "subject": "cube"
+    },
+    "initialShot": "wide",
+    "shots": {
+      "wide": {},
+      "detail": {
+        "x": 8,
+        "zoom": 1.12
+      }
+    },
+    "motions": {
+      "lift": {
+        "keys": [
+          {
+            "time": 0
+          },
+          {
+            "time": 0.5,
+            "y": 0.85,
+            "yaw": 35,
+            "scale": 1.18
+          }
+        ]
+      }
+    },
+    "skin": {
+      "type": "overlay",
+      "root": "dialog",
+      "speaker": "vn-speaker",
+      "text": "vn-text",
+      "advance": "vn-next"
+    },
+    "pixelsPerUnit": 58
+  }
+}

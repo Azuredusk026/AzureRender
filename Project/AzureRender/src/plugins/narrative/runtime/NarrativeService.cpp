@@ -1,0 +1,89 @@
+#include "NarrativeService.hpp"
+#include "runtime/ProjectSaveStore.hpp"
+
+#include <stdexcept>
+
+namespace azurerender::narrative {
+namespace {
+using Json = nlohmann::json;
+
+std::shared_ptr<const NarrativeProgram> compile(const Json& data) {
+    auto catalog = data.contains("narrativeCommands")
+        ? std::make_shared<const NarrativeCommandRegistry>(data.at("narrativeCommands"))
+        : std::make_shared<const NarrativeCommandRegistry>();
+    return std::make_shared<const NarrativeProgram>(data.at("story"),std::move(catalog));
+}
+
+std::string slot(const Json& request) {
+    const auto id = request.at("slot").get<std::string>();
+    if (id.empty()) throw std::invalid_argument("Expected a slot name");
+    return "narrative-" + id;
+}
+} // namespace
+
+NarrativeService::NarrativeService(std::shared_ptr<const PresentationBindings> bindings)
+    : bindings_(std::move(bindings)) {
+    if (!bindings_) throw std::invalid_argument("Expected presentation bindings");
+}
+
+void NarrativeService::open(const SceneServiceCall& call,const Json& request) {
+    if (!call.readTables && !request.contains("tables"))
+        throw std::invalid_argument("The director requires a data source");
+    const auto data = request.contains("tables") ? request.at("tables") : call.readTables();
+    const auto& config = data.at("narrativeStage");
+    auto program = compile(data);
+    auto stage = bindings_->stage(config,frame_);
+    validateStage(*program,*stage);
+    auto skin = bindings_->skin(config.at("skin"),frame_);
+    const auto preview = data.at("story").value("preview",Json::object());
+    auto candidate = std::make_unique<Playback>(Playback{
+        NarrativeExecutor(std::move(program),request.value("start",preview.value("node",""))),
+        std::move(stage),std::move(skin)});
+    if (!request.contains("start") && preview.contains("seconds"))
+        candidate->player.tick(preview.at("seconds").get<double>());
+    playback_.swap(candidate);
+}
+
+void NarrativeService::step(const SceneServiceCall&,const Json& request) {
+    auto& state = *playback_;
+    auto& player = state.player;
+    player.tick(request.value("seconds",0.));
+    if (!player.canAdvance()) return;
+    auto choice = request.value("choice","");
+    if (request.value("select",false)) choice = state.skin->selected();
+    if (!choice.empty() || (request.value("next",false) && player.options().empty()))
+        player.advance(choice);
+}
+
+void NarrativeService::save(const SceneServiceCall& call,const Json& request) {
+    if (!call.saves) throw std::logic_error("No save store");
+    call.saves->write(slot(request),playback_->player.save());
+}
+
+void NarrativeService::load(const SceneServiceCall& call,const Json& request) {
+    if (!call.saves) throw std::logic_error("No save store");
+    const auto snapshot = call.saves->read(slot(request));
+    if (!snapshot.is_null()) playback_->player.restore(snapshot);
+}
+
+Json NarrativeService::call(const SceneServiceCall& call,const std::string& operation,const Json& request) {
+    static const std::map<std::string,Method> methods{
+        {"open",&NarrativeService::open},{"step",&NarrativeService::step},
+        {"save",&NarrativeService::save},{"load",&NarrativeService::load}};
+    if (call.caller.entity!=call.receiver.entity || call.caller.generation!=call.receiver.generation)
+        throw std::invalid_argument("Only the scene director can control playback");
+    const auto method = methods.find(operation);
+    if (method==methods.end() || !request.is_object())
+        throw std::invalid_argument("Invalid narrative operation " + operation);
+    if (!playback_ && method->second!=&NarrativeService::open)
+        throw std::logic_error("Open the narrative before playback");
+    PresentationFrame::Scope frame(frame_,call);
+    (this->*method->second)(call,request);
+    const auto& state = *playback_;
+    const auto& player = state.player;
+    present(player,*state.stage,*state.skin);
+    return {{"node",player.current().id},{"time",player.cursor().seconds},
+            {"waiting",player.request().has_value()},{"finished",player.finished()},
+            {"depth",player.depth()}};
+}
+} // namespace azurerender::narrative

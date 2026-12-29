@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version":1,
+    "commands":[
+      {
+        "id":"Shot","title":"Camera","category":"Stage","handler":"stage.camera",
+        "color":"#8bbdfb","execution":"stage","timeline":true,
+        "inputs":[{"id":"in"}],"outputs":[{"id":"next"}],
+        "parameters":[{"id":"shot","type":"string","enum":["wide","detail"],"default":"wide"}]
+      },
+      {
+        "id":"Place","title":"Transform","category":"Stage","handler":"stage.transform",
+        "color":"#f2ab6e","execution":"stage","timeline":true,
+        "inputs":[{"id":"in"}],"outputs":[{"id":"next"}],
+        "parameters":[
+          {"id":"target","type":"string","default":"subject","enum":["subject"]},
+          {"id":"x","type":"number","minimum":-10,"maximum":10,"default":0},
+          {"id":"y","type":"number","minimum":-10,"maximum":10,"default":0},
+          {"id":"z","type":"number","minimum":-10,"maximum":10,"default":0},
+          {"id":"yaw","type":"number","minimum":-360,"maximum":360,"default":0},
+          {"id":"scale","type":"number","minimum":0.1,"maximum":5,"default":1}
+        ]
+      },
+      {
+        "id":"Play","title":"Motion","category":"Stage","handler":"stage.play",
+        "color":"#ce9bff","execution":"stage","timeline":true,
+        "inputs":[{"id":"in"}],"outputs":[{"id":"next"}],
+        "parameters":[
+          {"id":"target","type":"string","default":"subject","enum":["subject"]},
+          {"id":"motion","type":"string","default":"lift","enum":["lift"]}
+        ]
+      }
+    ]
+  }
+}
