@@ -148,8 +148,10 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles/roomscene_chiyin_runtime.json tools/native_render/roomscene-lighting.json "$run/lighting"
 ```
 
-导入时将 `--runtime-config` 指向 `$run/lighting/roomscene_chiyin_runtime.json`。
-导入器从配置所在目录读取配套表。原工程继续使用原有配置，已有的导出包需经导入或重新装配后才能采用参数。
+本例使用的 RoomScene 配置启用了 `sourceLighting` 与 `sourceMaterials`。发布结果供离线检查灯位、预览参数与材质标识。
+实际导入时从 Unity 渲染器、灯组、烘焙数据和 Volume 重新生成材质与时段参数。源输入与编译结果的对应关系见
+[`unity-import.json` 来源记录](../../tools/importers/unity/README.md)。
+采用静态表的项目可将 `--runtime-config` 指向发布结果，导入器从配置所在目录读取配套表。
 
 参数文件采用 `schemaVersion` 1。用 `lightingScenarios` 按名称选择时段，用 `interiorLights[].id` 定位已有灯具。
 `skyViews` 按窗景名称覆盖天空字段。省略的时段、窗景和灯具保持原值。
@@ -167,17 +169,17 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 | 夜间 | 0.15 | 4 | 1.05 | 0.28 | 1.1 |
 | 阴天 | 0.30 | 4 | 0.63 | 0.88 | 1.1 |
 
-基础窗景从无光天空材质的底色与贴图计算线性渐变。上部和中部各取三分之一高度的通道中位数，按共同峰值分离颜色与强度。
-云量、云层深度、星点密度与固定种子由窗景设定。其余窗景保留独立天气、动画和前景。
+静态预览表从无光天空材质的底色与贴图计算线性渐变。上部和中部各取三分之一高度的通道中位数，按共同峰值分离颜色与强度。
+源场景导入使用对应时段的大气、天气效果、星色与主光方向。特殊窗景保留独立天气、动画和前景。
 
 角色材质按[风格化赛璐璐契约](stylized-toon-material.md)直接读取材质参数和纹理。示例只保留材质标识和分类作为后备。
 独立使用[角色材质参数](character-material-profile.md)的项目可在 `materials` 中按类别设置 `angelRing`、`hair` 或 `softShadow`。
 
-项目配置提供以下渲染设置。命令行同名选项可用于独立复查。
+本例从源渲染管线的主光阴影和活动泛光层级得到以下渲染设置。命令行同名选项可用于独立复查。
 细线过滤由主视口超采样合成阶段执行，默认关闭。它能抑制高反差细边的帧间跳动，也会降低局部锐度。
 
 ```text
---set render.mainLightShadowQuality=2 --set render.mainLightShadowFilter=2
+--set render.mainLightShadowQuality=2 --set render.mainLightShadowFilter=5
 --set render.bloomPyramidLevels=6 --set render.bloomWide=true
 --set render.antiAliasing=2 --set render.ssaaLineFilter=true
 ```

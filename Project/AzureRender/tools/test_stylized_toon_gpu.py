@@ -28,10 +28,13 @@ def write(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def build(folder, reverse=False):
+def build(folder, reverse=False, baked=False):
     generate(folder, "directional-near")
     level = read(folder / "level.azurelevel")
     level["lights"][0].update(color=[1, 1, 1], intensity=3)
+    if baked:
+        level["lights"][0]["intensity"] = 0
+        level["renderSettings"].update(skyIntensity=1, skyColor=[.8, .8, .8])
     if reverse:
         level["lights"][0]["shape"]["direction"] = [0, 0, 1]
         level["renderSettings"].update(toneCurve="neutral", toneMapping=True)
@@ -85,6 +88,10 @@ def build(folder, reverse=False):
         cases[12:14] = [(space, white, dict(shade, shadowStrength=0, asUnlit=1, rimShadeColor=black,
                                           rimShadeMask=mask, textureColorSpaces={"rimShadeMask": space}))
                         for space in ("linear", "srgb")]
+    if baked:
+        atlas = texture((128, 64, 0))
+        cases = [(key, white, dict(shadowStrength=0))
+                 for key in ("black", "indirect", "emission", "combined")]
     for i, (name, base, controls) in enumerate(cases):
         profile = {"schemaVersion": 2, "class": {"clamp": "face", "rim": "hair", "cap": "generic"}.get(name, "fabric"),
                    "stylizedToon": {"schemaVersion": 1, **controls}}
@@ -93,6 +100,15 @@ def build(folder, reverse=False):
         model["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": base + [1]},
                                    "extras": {"azureRenderMaterial": profile}})
         mesh = copy.deepcopy(plane)
+        if baked:
+            material = model["materials"][-1]
+            profile["class"] = "generic"
+            attributes = mesh["primitives"][0]["attributes"]
+            attributes["TEXCOORD_1"] = attributes["TEXCOORD_0"]
+            material["extras"]["azureLightmap"] = {
+                "schemaVersion": 1, "texture": atlas, "intensity": i % 2}
+            if i >= 2:
+                material.update(emissiveTexture={"index": blue}, emissiveFactor=[1, 1, .25])
         mesh["primitives"][0]["material"] = i
         model["meshes"].append(mesh)
         model["nodes"].append({"mesh": i, "scale": [.25, .25, .25],
@@ -116,9 +132,14 @@ def verify(folder, names, reverse=False):
     for i, name in enumerate(names):
         y, x = 64 + (i // 4) * 128, 64 + (i % 4) * 128
         samples[name] = np.median(pixels[y-3:y+3, x-3:x+3], axis=(0, 1)).tolist()
-    widths = [int(np.count_nonzero((row > 12) & (row < 250))) for row in
+    widths = [] if "combined" in samples else [int(np.count_nonzero((row > 12) & (row < 250))) for row in
               (pixels[192, 8:120, 0], pixels[192, 136:248, 0])]
     write(folder / "pixels.json", {"samples": samples, "edgePixels": widths})
+    if "combined" in samples:
+        for key, target in (("black", [0, 0, 0]), ("indirect", [188, 137, 0]),
+                            ("emission", [0, 0, 137]), ("combined", [188, 137, 137])):
+            assert np.abs(np.subtract(samples[key], target)).max() <= 2, (key, samples[key])
+        return
     if reverse:
         # The shoulder progressively desaturates highlights, including saturated red.
         assert samples["back"][0] > 180 and max(samples["back"][1:]) < 55, samples["back"]
@@ -141,11 +162,10 @@ def verify(folder, names, reverse=False):
 
 def run(player, output, case):
     output.mkdir(parents=True, exist_ok=False)
-    for name, reverse in (("front", False), ("back-fixed", True)):
-        if case != "both" and name != case:
-            continue
+    for name in (("front", "back-fixed") if case == "both" else (case,)):
+        reverse = name == "back-fixed"
         folder = output / name
-        names = build(folder, reverse)
+        names = build(folder, reverse, name == "baked")
         command = [str(player), "--project", str(folder / "lab.azureproject"), "--headless", "--width", "512", "--height", "512",
                    "--capture-dir", str(folder / "frames"), "--capture-frames", "1", "--fixed-frame-step",
                    "--qa-camera", "scene", "--qa-light", "scene", "--disable-pipeline-inspection",
@@ -166,6 +186,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=("front", "back-fixed", "both"), default="front")
+    parser.add_argument("--case", choices=("front", "back-fixed", "baked", "both"), default="front")
     args = parser.parse_args()
     run(args.player.resolve(), args.output.resolve(), args.case)
