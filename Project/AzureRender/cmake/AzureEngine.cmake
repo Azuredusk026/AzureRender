@@ -113,6 +113,8 @@ add_library(AzureRuntime STATIC
     src/runtime/PhysicsWorld.cpp
     src/runtime/physics/PhysicsShapeFactory.cpp
     src/runtime/camera/GameCameraService.cpp
+    src/runtime/camera/CameraRegistry.cpp
+    src/runtime/camera/ViewportCameraSource.cpp
     src/runtime/GameRuntime.cpp
     src/runtime/PreviousTransformSnapshot.cpp
     src/runtime/GameUi.cpp

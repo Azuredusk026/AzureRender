@@ -3,6 +3,7 @@
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/RenderComponentRegistration.hpp"
 #include "runtime/VolumeComponents.hpp"
+#include "runtime/camera/GameCameraService.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "render/ReferenceCameraCalibration.hpp"
@@ -20,6 +21,12 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     result.setPresentation("azure.character", {"角色控制器", "物理", {}, {"azure.rigid-body"}});
     result.setPresentation("azure.hinge", {"铰链约束", "物理"});
     result.setPresentation("azure.camera", {"游戏相机", "场景"});
+    result.setPresentation("azure.camera-output", {"相机输出", "场景", {"azure.camera"}});
+    result.addValidation("azure.camera-output", [](const Json& value) {
+        cameraOutputType(value.at("renderType").get_ref<const std::string&>(),
+                         value.at("target").get_ref<const std::string&>(),
+                         value.at("baseCamera").get_ref<const std::string&>());
+    });
     result.setPresentation("azure.reference-camera", {"参考相机", "场景", {"azure.camera"}});
     result.addValidation("azure.reference-camera", [](const Json& value) {
         const auto name = value.at("view").get<std::string>();

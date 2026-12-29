@@ -323,6 +323,8 @@ void checkCameraDiagnostics() {
         {"--qa-camera","scene","--qa-light","scene","--qa-camera-pose","2","3","-4","0","1","-5","40"}).options.qaCameraPose;
     require(pose && pose->position==std::array<float,3>{2,3,-4} && pose->target==std::array<float,3>{0,1,-5}
             && std::abs(pose->fov-0.6981317F)<1e-6F,"Explicit camera pose preserves world coordinates and FOV");
+    require(pose->intent == azurerender::CameraViewIntent::ExplicitOverride,
+            "Copying a diagnostic pose must preserve its source");
     expectError(CommandLineErrorCode::MissingValue,"--qa-camera-pose",{"--qa-camera","scene","--qa-camera-pose","0","1"});
     expectError(CommandLineErrorCode::InvalidValue,"--qa-camera-pose",
         {"--qa-camera","scene","--qa-camera-pose","0","1","nan","0","0","1","45"});

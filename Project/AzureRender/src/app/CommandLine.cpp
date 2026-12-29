@@ -206,6 +206,7 @@ CameraViewDescriptor parseCameraPose(
              "Camera pose requires a nonvertical direction and a vertical field of view from 1 to 179 degrees");
     }
     pose.fov = fovDegrees * (3.14159265358979323846F / 180.F);
+    pose.intent = CameraViewIntent::ExplicitOverride;
     return pose;
 }
 

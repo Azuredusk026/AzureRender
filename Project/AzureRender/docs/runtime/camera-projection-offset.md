@@ -1,5 +1,7 @@
 # 相机投影偏移
 
+相机编号、输出目标、依赖顺序和体积层见[相机来源与渲染顺序](../architecture/camera-stack.md)。
+
 ## 参数与坐标
 
 `azure.camera` 版本二声明两个投影参数。

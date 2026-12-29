@@ -1,4 +1,5 @@
 #include "runtime/ComponentRegistry.hpp"
+#include "runtime/camera/GameCameraService.hpp"
 #include "editor/EditorSession.hpp"
 #include <chrono>
 #include <fstream>
@@ -43,11 +44,18 @@ int main() {
         context->addGameplayComponent("azure.camera");
         context->setComponentField("azure.camera","projectionOffsetX",.25);
         context->setComponentField("azure.camera","projectionOffsetY",-.5);
+        context->addGameplayComponent("azure.camera-output");
+        context->setComponentField("azure.camera-output","target","monitor");
+        context->setComponentField("azure.camera-output","renderType","target-texture");
+        context->setComponentField("azure.camera-output","volumeMask",2);
         context->save();
         auto reopened=EditorContext::openProject(root/"project.azureproject");
         require(reopened->componentData("tool","tool.asset-note").at("text")=="from editor","Saved registered component lost content");
         EditorSession session(reopened);
         require(reopened->componentData("tool","azure.camera").at("projectionOffsetX")==.25,"Saved camera must retain its projection offset");
+        const auto output = reopened->componentData("tool", "azure.camera-output");
+        require(output.at("target") == "monitor" && output.at("renderType") == "target-texture" &&
+                output.at("volumeMask") == 2, "Offscreen camera fields changed on reopen");
         const auto preview=session.edit("viewport.camera-preview",{{"node","tool"}});
         require(static_cast<bool>(preview)&&session.viewportView().projectionOffsetX==.25F&&session.viewportView().projectionOffsetY==-.5F,
             "Registered camera fields must reach the editor preview through the production operation");
@@ -57,6 +65,8 @@ int main() {
         session.advance(1.0/60);
         require(session.scripts()->errors().empty(),"Lua failed to access registered component");
         const auto entity=session.runtime()->entity("tool");
+        require(!resolveGameCamera(*session.runtime(), reopened->scene()).view,
+                "A texture output must not take over the game display");
         require(session.runtime()->world().tryGet<AssetNote>(entity)->text=="from script","Lua setter bypassed registered binding");
         require(session.execute(EditorCommand::Stop),"Stop failed");
         require(reopened->componentData("tool","tool.asset-note").at("text")=="from editor","Preview mutated edit content");

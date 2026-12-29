@@ -36,6 +36,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 目标 | 入口 |
 | --- | --- |
 | 构建、启动与 CLI 参考 | [构建与使用](getting-started.md)、[开发命令参考](reference/developer-cli.md) |
+| 配置离屏相机与叠加层 | [相机来源与渲染顺序](architecture/camera-stack.md)、[投影偏移](runtime/camera-projection-offset.md)、[参考相机](runtime/scene-reference-camera.md) |
 | 制作并发布首个项目 | [首个游戏教程](tutorials/editor-first-game.md)、[项目中心](tutorials/project-center.md)、[Windows 发布](runtime/game-publishing.md) |
 | 导入 Unity 工程并核对运行结果 | [场景导入](architecture/unity-import.md)、[动画绑定](architecture/unity-animation-binding.md)、[独立 Player 验收](acceptance/unity-a1/2026-12-27.md) |
 | 配置风格化赛璐璐材质 | [阴影、逆光、MatCap 和贴图输入](runtime/stylized-toon-material.md) |
