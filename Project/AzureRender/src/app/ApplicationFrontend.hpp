@@ -1,4 +1,5 @@
 #pragma once
+#include "render/features/screen_effects/DisplayGeometry.hpp"
 #include <memory>
 #include <string>
 #include <optional>
@@ -20,11 +21,6 @@ struct RenderSettings;
 struct SceneFrameData;
 class RenderGraph;
 struct RenderGraphSnapshot;
-struct GroundGridUniform {
-    std::array<float, 16> viewProjection{};
-    std::array<float, 4> minor{}, major{}, xAxis{}, zAxis{}, options{};
-};
-static_assert(sizeof(GroundGridUniform) == 144);
 class ObservationRegistry;
 struct ValidationCallbacks;
 class ApplicationFrontend {

@@ -132,7 +132,7 @@ void AzureRenderApp::initializeValidation() {
             }
             result["layeredLight"] = settings.layered.light;
             result["post"] = {{"bloomLevels", bloomAppliedLevels_}, {"bloomStrength", settings.bloom.strength},
-                {"lut", settings.grade.lut.asset}, {"lutDimension", colorGradingLut_ ? colorGradingLut_->dimension() : 0},
+                {"lut", settings.grade.lut.asset}, {"lutDimension", displayBindings_ && displayBindings_->ready() ? displayBindings_->lut().dimension() : 0},
                 {"lutContribution", settings.grade.lutContribution}, {"lensRain", settings.lens.rain},
                 {"lensRipple", settings.lens.ripple}, {"lensRadius", settings.lens.radius},
                 {"lensWeatherFirst", settings.lens.weatherFirst}};

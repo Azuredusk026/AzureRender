@@ -1,6 +1,6 @@
-#include "app/DisplayPipelines.hpp"
+#include "DisplayPipelines.hpp"
 
-#include "app/HudGeometry.hpp"
+#include "DisplayGeometry.hpp"
 #include "render/BloomPyramid.hpp"
 #include "render/DisplayChroma.hpp"
 #include "render/FullscreenTriangle.hpp"

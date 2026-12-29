@@ -135,7 +135,11 @@ void AzureRenderApp::drawFrame() {
     if (gameUi_ && gameUi_->layers()) azurerender::applyLayered2DPost(gameUi_->layeredState(), effectiveRenderSettings_);
     applicationFrontend_->applyViewportDiagnostic();
     const auto localBeforeRecording=localReadReport_.recorded;
-    synchronizeColorGradingLut(effectiveRenderSettings_);
+    GroundGridUniform grid{};
+    applicationFrontend_->configureGrid(grid);
+    displayBindings_->prepare(static_cast<std::uint32_t>(frameSlot),
+        {sceneTargets_->at(imageIndex), screenAttachmentSampler_, shadowImageView_, shadowSampler_,
+         temporalReconstruction_.get(), bloomPyramid_.get(), imageIndex}, grid, effectiveRenderSettings_.grade.lut);
     const azurerender::RenderFrameSnapshot frameSnapshot(frameData);
     if (sceneRenderer_ != nullptr) {
         sceneRenderer_->updateFrame(frameSnapshot.frame());
@@ -455,10 +459,6 @@ void AzureRenderApp::recordCommandBuffer(
     const VkBuffer screenshotBuffer,
     const azurerender::SceneFrameData& frame) {
     const auto recordingStart = std::chrono::steady_clock::now();
-    GroundGridUniform grid{};
-    applicationFrontend_->configureGrid(grid);
-    auto& gridBuffer=groundGridUniforms_.at(imageIndex);
-    std::memcpy(gridBuffer.mapped,&grid,sizeof(grid));gpu_.allocator().flush(gridBuffer,0,sizeof(grid));
     azurerender::RenderContext sceneContext;
     buildRenderContext(sceneContext,frame.renderSettings,frame.sceneSnapshot.get(),false);
     sceneContext.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
@@ -624,13 +624,13 @@ void AzureRenderApp::recordCommandBuffer(
         bloom = bloomPyramid_->schedule(graph, imageIndex, resources.color, effectiveRenderSettings_.bloom.threshold,
                                         effectiveRenderSettings_.bloom.softKnee);
     bloomAppliedLevels_ = bloom.count;
-    const auto gradeIndex = imageIndex + (bloom.count ? sceneTargets_->size() : 0);
+    const auto gradeSet = displayBindings_->descriptor(sceneContext.currentFrame, bloom.count != 0);
     const bool showcaseDisplay = qa_.showcase;
     const auto format = gpu_.output().format;
     const bool encodeSrgb = format != VK_FORMAT_B8G8R8A8_SRGB && format != VK_FORMAT_R8G8B8A8_SRGB;
     using Display = azurerender::DisplayPipelines;
     const auto drawGrade = [&] {
-        Display::Grade grade{colorGradingLut_->dimension(), colorGradingLut_->inputDomain(),
+        Display::Grade grade{displayBindings_->lut().dimension(), displayBindings_->lut().inputDomain(),
                              showcaseDisplay ? 0.F : displayMaskSelector, encodeSrgb};
         if (previewBloomOnly_) grade.bloom = Display::Bloom::Isolated;
         if (qa_.effect.name == "bloom") {
@@ -640,7 +640,7 @@ void AzureRenderApp::recordCommandBuffer(
         grade.bloomLevels = bloom.count;
         grade.bloomSpread = bloomSpread_;
         grade.wideBloom = bloomPyramid_ && bloomPyramid_->wide();
-        displayPipelines_->recordGrade(commandRecorder, postProcessDescriptorSets_[gradeIndex],
+        displayPipelines_->recordGrade(commandRecorder, gradeSet,
                                        effectiveRenderSettings_, grade);
     };
     const auto gradeInputs=[&](auto pass) {

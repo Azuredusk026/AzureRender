@@ -1,4 +1,5 @@
 #pragma once
+#include "render/features/screen_effects/DisplayGeometry.hpp"
 
 #include <array>
 #include <cstddef>
@@ -15,12 +16,6 @@ struct HudContent {
     float titleOpacity = 1;
     float fade = 0;
 };
-
-struct HudVertex {
-    std::array<float, 2> position;
-    std::array<std::uint8_t, 4> color;
-};
-static_assert(sizeof(HudVertex) == 12);
 
 class HudGeometry {
   public:

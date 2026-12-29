@@ -352,9 +352,9 @@ void AzureRenderApp::writeCaptureManifest(
         << "      \"schemaVersion\": " << azurerender::ColorGradingLutSettings::kSchemaVersion << ",\n"
         << "      \"asset\": " << std::quoted(gradeLut.asset) << ",\n"
         << "      \"exposureMultiplier\": " << gradeLut.exposureMultiplier << ",\n"
-        << "      \"dimension\": " << (gradeLut.asset.empty()?0:colorGradingLut_->dimension()) << ",\n"
+        << "      \"dimension\": " << (gradeLut.asset.empty()?0:displayBindings_->lut().dimension()) << ",\n"
         << "      \"inputDomain\": " << std::quoted(gradeLut.asset.empty()?"linear":
-            (colorGradingLut_->inputDomain()==azurerender::ColorGradingInputDomain::Linear?"linear":"logc3-full-log")) << ",\n"
+            (displayBindings_->lut().inputDomain()==azurerender::ColorGradingInputDomain::Linear?"linear":"logc3-full-log")) << ",\n"
         << "      \"outputDomain\": \"linear\",\n"
         << "      \"fingerprintAlgorithm\": \"FNV-1a-64\",\n"
         << "      \"fingerprint\": " << std::quoted(gradeLutHash) << "\n"

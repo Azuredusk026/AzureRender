@@ -1,4 +1,4 @@
-#include "app/DisplayPipelines.hpp"
+#include "render/features/screen_effects/DisplayPipelines.hpp"
 #include "app/HudGeometry.hpp"
 #include "render/ColorGradingLut.hpp"
 #include "render/RenderSettings.hpp"

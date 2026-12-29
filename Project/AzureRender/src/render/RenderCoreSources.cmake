@@ -83,6 +83,7 @@ add_library(AzureRenderCore STATIC
     src/render/pathtracing/TraceScene.cpp
     src/render/sky/SkyPass.cpp
 )
+include(src/render/features/screen_effects/ScreenEffects.cmake)
 target_link_libraries(AzureRenderCore
     PUBLIC AzureGraph AzureRhi AzureAssets AzureSceneSettings RmlUi::RmlUi
     PRIVATE OpenEXR::OpenEXR)

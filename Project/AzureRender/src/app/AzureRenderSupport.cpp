@@ -159,15 +159,8 @@ void AzureRenderApp::cleanupEditorViewportResources(
     screenChromatic_.reset();
     screenMove_.reset();
     screenSignal_.reset();
-    if (postProcessDescriptorPool_ != VK_NULL_HANDLE) {
-        vkDestroyDescriptorPool(gpu_.info().device, postProcessDescriptorPool_, nullptr);
-        postProcessDescriptorPool_ = VK_NULL_HANDLE;
-    }
-    postProcessDescriptorSets_.clear();
+    displayBindings_.reset();
     bloomPyramid_.reset();
-    colorGradingLut_.reset();colorGradingLutKey_.clear();
-    for(auto& buffer:groundGridUniforms_)gpu_.allocator().destroyBuffer(buffer);
-    groundGridUniforms_.clear();
 
     for (const auto framebuffer : swapchainFramebuffers_) {
         vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);

@@ -14,7 +14,7 @@ class ICommandRecorder;
 struct RenderSettings;
 enum class ColorGradingInputDomain : std::uint32_t;
 
-// Owns the display pipelines and layouts for one swapchain generation.
+// Owns the display pipelines and layouts for one output generation.
 // The host retires submissions before releasing this object and its backend.
 class DisplayPipelines final {
   public:

@@ -523,7 +523,6 @@ void AzureRenderApp::createTemporalResources(){
             *rhi_, gpu_.allocator(), sceneRenderExtent_, depthFormat_, sceneTargets_->depthViews());
         temporalReconstruction_ = sceneTargets_->temporal(shaders, sharedMotion_.get());
     }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
-    updateTemporalDisplayDescriptors();
 }
 void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
                                       azurerender::SceneMultisampling* samples) const {
@@ -1053,10 +1052,7 @@ void AzureRenderApp::cleanup() {
             vkDestroySampler(gpu_.info().device, screenAttachmentSampler_, nullptr);
         }
         if (postProcessDescriptorSetLayout_ != VK_NULL_HANDLE) {
-            vkDestroyDescriptorSetLayout(
-                gpu_.info().device,
-                postProcessDescriptorSetLayout_,
-                nullptr);
+            rhi_->destroyDescriptorSetLayout(postProcessDescriptorSetLayout_);
         }
         captureReplay_.releaseAfterIdle();
         uploadRing_.shutdown();

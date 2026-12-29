@@ -14,7 +14,7 @@
 #include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingCsv.hpp"
 #include "app/HudGeometry.hpp"
-#include "app/DisplayPipelines.hpp"
+#include "render/features/screen_effects/DisplayPipelines.hpp"
 #include "app/TechnicalSequence.hpp"
 #include "app/QaProfile.hpp"
 #include "platform/HostFrontend.hpp"
@@ -28,7 +28,7 @@
 #include "render/RenderSettings.hpp"
 #include "render/BloomPyramid.hpp"
 #include "render/ViewRenderer.hpp"
-#include "render/ColorGradingLutGpu.hpp"
+#include "render/features/screen_effects/DisplayBindings.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
 #include "render/ResourceAccessProfile.hpp"
 #include "render/SubmissionRetirement.hpp"
@@ -282,18 +282,13 @@ private:
     VkRenderPass postProcessRenderPass_ = VK_NULL_HANDLE;
     VkRenderPass editorUiRenderPass_ = VK_NULL_HANDLE;
     VkDescriptorSetLayout postProcessDescriptorSetLayout_ = VK_NULL_HANDLE;
-    std::vector<azurerender::rhi::GpuBuffer> groundGridUniforms_;
-    VkDescriptorPool postProcessDescriptorPool_ = VK_NULL_HANDLE;
-    std::vector<VkDescriptorSet> postProcessDescriptorSets_;
+    std::unique_ptr<azurerender::DisplayBindings> displayBindings_;
     std::unique_ptr<azurerender::BloomPyramid> bloomPyramid_;
     std::string bloomFallback_;
     std::uint32_t bloomSpread_ = 0;
     bool previewBloomOnly_ = false;
     unsigned bloomAppliedLevels_ = 0;
     void createBloomPyramid();
-    std::unique_ptr<azurerender::ColorGradingLutGpu> colorGradingLut_;
-    std::string colorGradingLutKey_;
-    void synchronizeColorGradingLut(const azurerender::RenderSettings& settings);
     std::optional<azurerender::DisplayPipelines> displayPipelines_;
     VkSampler screenAttachmentSampler_ = VK_NULL_HANDLE;
 
@@ -376,7 +371,6 @@ private:
     void createSpatialAntiAliasingResources();
     void createEditorUiFramebuffers();
     void createPostProcessDescriptorSets();
-    void updateTemporalDisplayDescriptors();
 
     void createSceneRenderer();
     void createTemporalResources();
