@@ -1,0 +1,171 @@
+"""Single-scene native material contract with analytic patches and a mask ramp."""
+from __future__ import annotations
+
+import argparse
+import base64
+import copy
+import hashlib
+import io
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+
+import numpy as np
+from PIL import Image
+
+from native_render.light_lab import generate
+from render_capture_layout import MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def write(path, obj):
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def build(folder, reverse=False):
+    generate(folder, "directional-near")
+    level = read(folder / "level.azurelevel")
+    level["lights"][0].update(color=[1, 1, 1], intensity=3)
+    if reverse:
+        level["lights"][0]["shape"]["direction"] = [0, 0, 1]
+        level["renderSettings"].update(toneCurve="neutral", toneMapping=True)
+    write(folder / "level.azurelevel", level)
+    model = read(folder / "plane.gltf")
+    plane = model["meshes"][0]
+    model.update(images=[], textures=[], meshes=[], materials=[], nodes=[])
+
+    def texture(rgb):
+        # A data texture synthesized from a monotonic linear ramp or a constant.
+        image = Image.new("RGB", (256, 1))
+        image.putdata([rgb if rgb else (i, i, i) for i in range(256)])
+        png = io.BytesIO()
+        image.save(png, format="PNG")
+        index = len(model["images"])
+        uri = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode("ascii")
+        model["images"].append({"uri": uri})
+        model["textures"].append({"source": index})
+        return index
+
+    white, black = [1, 1, 1], [0, 0, 0]
+    bands = dict(shadowColor=[.586, .609, .738], shadowBorder=.6, shadowBlur=0,
+                 shadow2ndColor=[.45, .48, .6], shadow2ndBorder=.45,
+                 shadow3rdColor=[.2, .24, .35], shadow3rdBorder=.2)
+    ramp = texture(None)
+    red, green, blue = [texture(rgb) for rgb in [(255, 0, 0), (0, 255, 0), (0, 0, 255)]]
+    shade = dict(rimShadeColor=[.4, .6, .8], rimShadeBorder=.01, rimShadeFresnelPower=.1)
+    cases = [
+        ("lit", white, bands),
+        ("first", white, dict(bands, shadowBorderMask=texture((0, 255, 255)))),
+        ("second", white, dict(bands, shadowBorderMask=blue)),
+        ("third", white, dict(bands, shadowBorderMask=texture((0, 0, 0)))),
+        ("hard", white, dict(shadowColor=black, shadowBorderMask=ramp)),
+        ("soft", white, dict(shadowColor=black, shadowBorderMask=ramp, shadowBlur=.4)),
+        ("clamp", white, dict(lightMaxLimit=.8, asUnlit=.15)),
+        ("unlit", white, dict(asUnlit=1, shadowStrength=0)),
+        ("cap", black, dict(matcapColor=white, matcapTex=red)),
+        ("rim", black, dict(rimColor=white, rimBorder=.01, rimFresnelPower=.1, rimColorTex=blue)),
+        ("reflection", black, dict(reflectionColorTex=green, smoothness=0, specularToon=True, specularBorder=.1)),
+        ("back", black, dict(backlightColor=white, backlightBorder=0, backlightDirectivity=1,
+                             backlightMainStrength=0, backlightColorTex=red)),
+        ("shade", white, dict(shade, rimShadeMask=red)),
+        ("unshaded", white, dict(shade, rimShadeMask=blue)),
+        ("disabled", white, dict(bands, shadowBorderMask=blue, shadowStrength=0)),
+        ("scale", white, dict(bands, shadowBorderMask=blue, shadowMaskBias=[1, 0, 0])),
+    ]
+    if reverse:
+        # Keep a neutral scale on the same draw as the backlit swatches.
+        cases[:4] = [(f"gray{i}", white, dict(asUnlit=1, shadowStrength=0)) for i in range(4)]
+        mask = texture((128, 128, 128))
+        cases[12:14] = [(space, white, dict(shade, shadowStrength=0, asUnlit=1, rimShadeColor=black,
+                                          rimShadeMask=mask, textureColorSpaces={"rimShadeMask": space}))
+                        for space in ("linear", "srgb")]
+    for i, (name, base, controls) in enumerate(cases):
+        profile = {"schemaVersion": 2, "class": {"clamp": "face", "rim": "hair", "cap": "generic"}.get(name, "fabric"),
+                   "stylizedToon": {"schemaVersion": 1, **controls}}
+        if reverse and i < 4:
+            profile["radianceScale"] = (.18, .76, 1, 4)[i]
+        model["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": base + [1]},
+                                   "extras": {"azureRenderMaterial": profile}})
+        mesh = copy.deepcopy(plane)
+        mesh["primitives"][0]["material"] = i
+        model["meshes"].append(mesh)
+        model["nodes"].append({"mesh": i, "scale": [.25, .25, .25],
+                               "translation": [2 * (i % 4) - 3, 3 - 2 * (i // 4), 0]})
+    model["scenes"][0]["nodes"] = list(range(len(cases)))
+    write(folder / "plane.gltf", model)
+    return [name for name, _, _ in cases]
+
+
+def verify(folder, names, reverse=False):
+    manifest = read(folder / "frames/capture_manifest.json")
+    assert manifest["capturedFrames"] == 1
+    assert manifest["materialSurfaceProfileLayoutVersion"] == MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
+    report = read(folder / "runtime.json")
+    assert not report["scriptErrors"] and not report["presentationErrors"]
+    log = (folder / "player.log").read_text(encoding="utf-8", errors="replace")
+    assert not re.search(r"VUID-|Validation Error|\[error\]", log)
+    assert "Allocator after unload: buffers=0 images=0" in log
+    pixels = np.asarray(Image.open(folder / "frames/frame_000000.png").convert("RGB"))
+    samples = {}
+    for i, name in enumerate(names):
+        y, x = 64 + (i // 4) * 128, 64 + (i % 4) * 128
+        samples[name] = np.median(pixels[y-3:y+3, x-3:x+3], axis=(0, 1)).tolist()
+    widths = [int(np.count_nonzero((row > 12) & (row < 250))) for row in
+              (pixels[192, 8:120, 0], pixels[192, 136:248, 0])]
+    write(folder / "pixels.json", {"samples": samples, "edgePixels": widths})
+    if reverse:
+        # The shoulder progressively desaturates highlights, including saturated red.
+        assert samples["back"][0] > 180 and max(samples["back"][1:]) < 55, samples["back"]
+        gray = np.asarray([samples[f"gray{i}"] for i in range(4)])
+        assert np.ptp(gray, axis=1).max() <= 1, gray
+        assert np.max(np.abs(gray[:, 0] - [118, 226, 241, 253])) <= 3, gray
+        assert np.all(np.diff(gray[:, 0]) > 0), gray
+        for space, target in (("linear", 187), ("srgb", 229)):
+            assert np.abs(np.subtract(samples[space], target)).max() <= 3, (space, samples[space])
+        return
+    expected = {"lit": [255]*3, "first": [149, 155, 188], "second": [115, 122, 153],
+                "third": [51, 61, 89], "clamp": [231]*3, "unlit": [255]*3,
+                "cap": [255, 0, 0], "rim": [0, 0, 255], "reflection": [0, 255, 0],
+                "shade": [102, 153, 204], "unshaded": [255]*3, "disabled": [255]*3, "scale": [255]*3}
+    for key, target in expected.items():
+        error = np.abs(np.subtract(samples[key], target)).max()
+        assert math.isfinite(error) and error <= 3, (key, samples[key], target)
+    assert widths[0] <= 2 and widths[1] >= 40, widths
+
+
+def run(player, output, case):
+    output.mkdir(parents=True, exist_ok=False)
+    for name, reverse in (("front", False), ("back-fixed", True)):
+        if case != "both" and name != case:
+            continue
+        folder = output / name
+        names = build(folder, reverse)
+        command = [str(player), "--project", str(folder / "lab.azureproject"), "--headless", "--width", "512", "--height", "512",
+                   "--capture-dir", str(folder / "frames"), "--capture-frames", "1", "--fixed-frame-step",
+                   "--qa-camera", "scene", "--qa-light", "scene", "--disable-pipeline-inspection",
+                   "--runtime-report", str(folder / "runtime.json")]
+        if reverse:
+            command.append("--disable-bindless")
+        write(folder / "command.json", command)
+        with (folder / "player.log").open("w", encoding="utf-8") as log:
+            subprocess.run(command, check=True, cwd=folder, stdout=log, stderr=subprocess.STDOUT, timeout=103,
+                           env={**os.environ, "AZURERENDER_PIPELINE_CHECKPOINTS": "1"})
+        verify(folder, names, reverse)
+        print(name, "passed", flush=True)
+    write(output / "result.json", {"status": "passed", "case": case,
+                                   "player": hashlib.sha256(player.read_bytes()).hexdigest()})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--player", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--case", choices=("front", "back-fixed", "both"), default="front")
+    args = parser.parse_args()
+    run(args.player.resolve(), args.output.resolve(), args.case)

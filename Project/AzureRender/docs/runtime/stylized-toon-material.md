@@ -65,3 +65,16 @@
 遮罩缺省取白，缺失引用和越界下标会使导入失败。
 贴图和参数绑定见 `src/assets/StylizedToon.hpp`、`src/assets/StylizedToonMaterial.hpp`。
 着色模型依据本地 lilToon 1.8.5 的材质属性和 `Shader/Includes/lil_common_frag.hlsl` 独立实现。参考项目采用 MIT 许可，版权归 lilxyzw 所有。
+
+## 单帧契约验证
+
+使用同一份 Release Player，分别在调度器中执行以下两次单帧采样。`$run` 指向当前任务的产物目录，每个用例使用独立的空输出路径。
+
+```powershell
+python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case front --output "$run/front"
+python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case back-fixed --output "$run/back"
+```
+
+正光用例检查三阶颜色、硬切与软边宽度、光照限幅、MatCap、反射及边缘光。
+逆光用例使用固定纹理槽，检查透射、共享遮罩的两种编码和中性曲线灰阶。
+各自的 `pixels.json` 记录色样中心值和边界过渡像素数。固定色样只用于检验着色方程，场景外观另用实际资源复核。
