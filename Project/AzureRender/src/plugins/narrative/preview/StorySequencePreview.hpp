@@ -1,6 +1,6 @@
 #pragma once
 
-#include "plugins/narrative/authoring/StoryDocument.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
 #include "editor/plugins/EditorPreview.hpp"
 
 #include <memory>

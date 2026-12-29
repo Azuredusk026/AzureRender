@@ -1,6 +1,6 @@
 #include "plugins/narrative/panels/NarrativeWorkspace.hpp"
 
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 #include "StoryTimelineLanes.hpp"
 #include "plugins/narrative/authoring/TimelineAudition.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"

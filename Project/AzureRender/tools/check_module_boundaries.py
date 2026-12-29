@@ -45,7 +45,8 @@ MODULES = {
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI', 'AzureNativeProcess'),
     'AzureGameplayContracts': (),
     'AzureNarrative': ('AzureGameplayContracts',),
-    'AzureNarrativeStages': ('AzureNarrative', 'AzureRuntime'),
+    'AzureNarrativeDocuments': ('AzureNarrative',),
+    'AzureNarrativeStages': ('AzureNarrativeDocuments', 'AzureRuntime'),
     'AzureNarrativeRuntime': ('AzureNarrativeStages',),
     'AzureNarrativeEditor': ('AzureEditor', 'AzureNarrativeStages'),
     'AzureHostOptions': ('AzureRuntime',),
@@ -135,6 +136,8 @@ def owner(path):
         return 'AzureNarrative'
     if tail[:3] == ('plugins', 'narrative', 'runtime'):
         return 'AzureNarrativeRuntime'
+    if tail[:3] == ('plugins', 'narrative', 'document'):
+        return 'AzureNarrativeDocuments'
     if tail[:3] == ('plugins', 'narrative', 'stages'):
         return 'AzureNarrativeStages'
     if tail[:2] == ('plugins', 'narrative'):
@@ -351,19 +354,17 @@ def check(source, build):
         return edges
 
     editor_headers = set()
-    # These authoring contracts are compiled with the plugin, but a document
-    # or timeline cannot depend on any concrete 2D or 3D stage, even indirectly.
-    neutral = source / 'src/plugins/narrative/authoring'
-    document_units = {'StoryDocument','StorySampling','StoryStage','StoryRules','StoryTimeline'}
+    # The document codec is shared by the player and the editor. Every
+    # translation unit and helper must remain independent of concrete stages.
+    neutral = source / 'src/plugins/narrative/document'
+
     def document_source(path):
-        return path.parent == neutral and path.stem in document_units
+        return path.is_relative_to(neutral)
 
     def document_input(path):
         if not path.is_relative_to(source / 'src'):
             return True
-        if document_source(path) or owner(path) in {'AzureNarrative','AzureGameplayContracts'}:
-            return True
-        return path.relative_to(source / 'src').as_posix() in {'runtime/LuaDataset.hpp','runtime/UiCaption.hpp'}
+        return document_source(path) or owner(path) in {'AzureNarrative','AzureGameplayContracts'}
 
     stage_edges = set()
     include_count = 0

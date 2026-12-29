@@ -1,7 +1,7 @@
 #include "plugins/narrative/preview/StorySequencePreview.hpp"
 
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
-#include "plugins/narrative/authoring/LayeredStory.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
+#include "plugins/narrative/stages/LayeredStory.hpp"
 #include "LayeredSequencePreview.hpp"
 #include "SceneStagePreview.hpp"
 
@@ -25,7 +25,7 @@ void StorySequencePreview::load(std::shared_ptr<const Layered2DScene> scene, Jso
 
 void StorySequencePreview::loadProgram(std::shared_ptr<const Layered2DScene> scene,Json value,
                                          story::StoryDocument::Catalog catalog) {
-    auto doc = std::make_shared<const story::StoryDocument>(std::move(value),story::programProjection,std::move(catalog));
+    auto doc = std::make_shared<const story::StoryDocument>(std::move(value),story::StoryStage{story::programProjection},std::move(catalog));
     *this = {};
     story_ = std::move(doc);
     scene_ = std::move(scene);

@@ -22,7 +22,18 @@ public:
     virtual const TimelineCodec* tracks() const { return nullptr; }
     virtual double extent(const Json&) const { return 0; }
 };
-using StoryStage = std::function<std::shared_ptr<const IStoryProjection>(const StoryDocument&)>;
+
+// A reader chooses two independent policies. The optional text clock is
+// prepared once from immutable source data, before scene projection begins.
+struct StoryStage {
+    using Json = nlohmann::json;
+    using TextClock = std::function<double(const Json& line)>;
+    using PrepareText = TextClock (*)(const Json& document,double charactersPerSecond);
+
+    std::function<std::shared_ptr<const IStoryProjection>(const StoryDocument&)> project;
+    PrepareText prepareText = nullptr;
+    explicit operator bool() const noexcept { return static_cast<bool>(project); }
+};
 std::shared_ptr<const IStoryProjection> programProjection(const StoryDocument&);
 
 } // namespace azurerender::story

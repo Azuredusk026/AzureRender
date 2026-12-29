@@ -1,6 +1,6 @@
 #pragma once
 
-#include "StoryStage.hpp"
+#include "plugins/narrative/document/StoryStage.hpp"
 #include "assets/Layered2DState.hpp"
 
 namespace azurerender::story {

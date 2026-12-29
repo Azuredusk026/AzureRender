@@ -1,6 +1,17 @@
 # 叙事舞台
 
-`AzureNarrativeStages` 依赖 `AzureNarrative` 和 `AzureRuntime`。
+`AzureNarrativeDocuments` 提供编辑器与运行时共用的文档、采样与时间键契约。
+它只链接 `AzureNarrative`。文档以 JSON 值接收和返回剧本。
+项目源文件层负责数据表的编解码、分章和字节预算。
+`StoryStage.project` 创建不可变投影。
+可选的 `prepareText` 在投影前按剧本准备计时函数，接收文档和每秒字符数。
+计时函数返回每句文本的显示时长，单位为秒，必须是有限非负值。
+默认按 UTF-8 码点计时。原版分层舞台为富文本提供 `captionTiming`，
+调用同一字幕解析器验证台词、选项、插值和停顿。
+`AzureNarrative.Documents` 独立测试默认计时、自定义计时、采样和时间键。
+`AzureNarrativeStages` 依赖 `AzureNarrativeDocuments` 和 `AzureRuntime`。
+分层场景的时间轨、布局和预设校验均在舞台模块内完成。
+两个库都能独立于编辑器链接。
 舞台通过独立的项目表绑定逻辑名与场景资源。
 同一剧情文件可以在不同机位、坐标系与模型间复用。
 舞台与对话皮肤分别实现采样和交互展示。

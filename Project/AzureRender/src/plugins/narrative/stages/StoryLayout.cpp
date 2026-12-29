@@ -1,4 +1,4 @@
-#include "plugins/narrative/authoring/StoryLayout.hpp"
+#include "StoryLayout.hpp"
 #include <algorithm>
 #include <set>
 #include <stdexcept>

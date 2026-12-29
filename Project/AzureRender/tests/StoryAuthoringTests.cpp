@@ -9,7 +9,7 @@
 #include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "plugins/narrative/authoring/TimelineAudition.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include <thread>
 #include "editor/EditorSession.hpp"

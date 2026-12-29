@@ -1,6 +1,6 @@
-#include "plugins/narrative/authoring/StoryDocument.hpp"
-#include "plugins/narrative/authoring/LayeredTimeline.hpp"
-#include "plugins/narrative/authoring/StoryLayout.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
+#include "LayeredTimeline.hpp"
+#include "StoryLayout.hpp"
 
 #include "LayeredStory.hpp"
 #include "runtime/Layered2DCommands.hpp"

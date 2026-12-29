@@ -1,4 +1,4 @@
-#include "plugins/narrative/authoring/LayeredTimeline.hpp"
+#include "LayeredTimeline.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -4,8 +4,8 @@
 
 #include "editor/EditorSession.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
-#include "plugins/narrative/authoring/StoryLayout.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
+#include "plugins/narrative/stages/StoryLayout.hpp"
 #include "plugins/narrative/authoring/StoryChoices.hpp"
 #include "plugins/narrative/authoring/StoryCast.hpp"
 #include "plugins/narrative/authoring/StoryDiagnostics.hpp"

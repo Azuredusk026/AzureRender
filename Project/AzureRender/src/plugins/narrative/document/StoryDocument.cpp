@@ -1,13 +1,12 @@
-#include "plugins/narrative/authoring/StoryDocument.hpp"
+#include "StoryDocument.hpp"
 #include "StoryRules.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "StoryTimeline.hpp"
 
-#include "runtime/LuaDataset.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "narrative/CommandValidation.hpp"
-#include "runtime/UiCaption.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <string_view>
 #include <set>
 #include <stdexcept>
@@ -73,13 +72,9 @@ StoryDocument::StoryDocument(Json value, StoryStage stage, Catalog catalog)
     }
     if (s.contains("choiceSlots"))
         require(s.at("choiceSlots").is_number_integer() && number(s.at("choiceSlots"), 0, 512), "Invalid choice slot count");
-    UiCaption::Fields captionFields;
-    const bool rich = s.contains("player") && s.at("player").value("richText",false);
-    if (rich && s.contains("variables"))
-        for (const auto& [name,variable] : s.at("variables").items())
-            captionFields.emplace(name,variable.is_string() ? variable.get<std::string>() : variable.dump());
     const double speed = s.value("charactersPerSecond", 32.);
     require(speed >= .1 && speed <= 1000, "Invalid typewriter speed");
+    const auto measureText = stage.prepareText ? stage.prepareText(s,speed) : StoryStage::TextClock{};
     const auto& lines = s.at("nodes");
     require(lines.is_array() && !lines.empty() && lines.size() <= 4096, "Expected story nodes");
     for (const auto& line : lines) {
@@ -103,8 +98,6 @@ StoryDocument::StoryDocument(Json value, StoryStage stage, Catalog catalog)
             require(line.at("ending").is_boolean() &&
                     (!line.at("ending").get<bool>() || (!line.contains("next") && !line.contains("link") &&
                      (!line.contains("choices") || line.at("choices").empty()))), "Ending must have no forward route");
-        if (rich && line.contains("choices"))
-            for (const auto& choice : line.at("choices")) UiCaption(choice.at("text").get<std::string>(), captionFields);
         if (line.contains("speaker")) require(label(line.at("speaker"), 256, true), "Invalid speaker");
         if (line.contains("speakerActor")) require(s.at("cast").contains(line.at("speakerActor").get<std::string>()),
                                                    "Unknown speaker");
@@ -112,8 +105,11 @@ StoryDocument::StoryDocument(Json value, StoryStage stage, Catalog catalog)
                 "Invalid line or duration");
         checkBranches(s, line, index_);
         const auto& text = line.at("text").get_ref<const std::string&>();
-        if (rich) textEnds_.push_back(UiCaption(text,captionFields).duration(speed));
-        else {
+        if (measureText) {
+            const double textDuration = measureText(line);
+            require(std::isfinite(textDuration) && textDuration >= 0., "Invalid caption duration");
+            textEnds_.push_back(textDuration);
+        } else {
             const auto glyphs = std::count_if(text.begin(), text.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
             textEnds_.push_back(static_cast<double>(glyphs)/speed);
         }
@@ -144,7 +140,7 @@ StoryDocument::StoryDocument(Json value, StoryStage stage, Catalog catalog)
         }
         require(visited.size() == lines.size(), "Unassigned story node");
     }
-    if (!stage || !(projection_ = stage(*this))) throw std::invalid_argument("Missing story projection");
+    if (!stage || !(projection_ = stage.project(*this))) throw std::invalid_argument("Missing story projection");
     for (auto& item : nodes_)
         item.duration = std::max(item.duration,projection_->extent(node(item.id)));
 }
@@ -165,11 +161,4 @@ std::string StoryDocument::speaker(const Json& line) const {
     return line.value("speaker", "");
 }
 
-std::string StoryDocument::encode() const {
-    auto bytes = Json{{"schemaVersion", 1}, {"value", value_}}.dump(2) + "\n";
-    if (bytes.size() > lua_data::dataBudget) throw std::invalid_argument("Story exceeds the Lua byte budget");
-    std::size_t remaining = lua_data::dataValues;
-    lua_data::parseDataset(bytes, remaining);
-    return bytes;
-}
 } // namespace azurerender::story

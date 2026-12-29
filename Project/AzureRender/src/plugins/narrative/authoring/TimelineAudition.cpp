@@ -1,7 +1,7 @@
 #include "plugins/narrative/authoring/TimelineAudition.hpp"
 #include "assets/audio/AudioCodec.hpp"
 #include "editor/EditorContext.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 
 #include <algorithm>
 #include <array>

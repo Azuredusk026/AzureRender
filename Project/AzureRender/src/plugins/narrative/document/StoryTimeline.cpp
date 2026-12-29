@@ -1,4 +1,4 @@
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "StoryTimeline.hpp"
 
 #include <algorithm>
 #include <cmath>

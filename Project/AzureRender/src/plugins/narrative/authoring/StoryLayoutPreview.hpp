@@ -1,5 +1,5 @@
 #pragma once
-#include "plugins/narrative/authoring/StoryLayout.hpp"
+#include "plugins/narrative/stages/StoryLayout.hpp"
 #include "runtime/GameUiPreview.hpp"
 #include <memory>
 #include <optional>

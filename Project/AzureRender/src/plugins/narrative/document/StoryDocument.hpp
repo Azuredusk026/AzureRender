@@ -22,7 +22,7 @@ public:
     };
 
     using Catalog = std::shared_ptr<const narrative::NarrativeCommandRegistry>;
-    explicit StoryDocument(Json value, StoryStage stage = programProjection, Catalog catalog = {});
+    explicit StoryDocument(Json value, StoryStage stage = {programProjection}, Catalog catalog = {});
     const IStoryProjection& projection() const { return *projection_; }
     double textEnd(const std::string& id) const { return textEnds_.at(index(id)); }
     const Catalog& catalog() const noexcept { return catalog_; }
@@ -35,7 +35,6 @@ public:
     Json sample(const std::string& id, double seconds) const;
     Json sampleFrom(const std::string& id, double seconds, const std::string& origin, double originTime,
                     const Json& effect) const;
-    std::string encode() const;
 
 private:
     Json value_;

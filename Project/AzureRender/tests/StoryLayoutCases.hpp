@@ -4,8 +4,8 @@
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
-#include "plugins/narrative/authoring/StoryDocument.hpp"
-#include "plugins/narrative/authoring/LayeredStory.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
+#include "plugins/narrative/stages/LayeredStory.hpp"
 #include "assets/Scene2D.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include <cmath>

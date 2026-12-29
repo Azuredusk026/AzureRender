@@ -83,16 +83,27 @@ class BoundaryTests(unittest.TestCase):
         good=self.run_case(libraries={'AzureEditor':'libAzureNarrativeExamples.a'})
         self.assertEqual(good.returncode, 0, good.stdout)
 
+    def test_document_rejects_game_runtime_dependency(self):
+        name = 'plugins/narrative/document/Reader.cpp'
+        result = self.run_case(extra_files={name: 'int read();'},
+                               extra_targets=[('AzureNarrativeDocuments', name, ['runtime'])])
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('AzureNarrativeDocuments', result.stdout)
+        self.assertIn('AzureRuntime', result.stdout)
+
     def test_document_has_no_concrete_stage_dependencies(self):
-        base='plugins/narrative/authoring/'
+        base='plugins/narrative/document/'
         for name,header in [('StoryDocument','assets/Layered2DState.hpp'),
                             ('StorySampling','plugins/narrative/stages/Scene3DStageAdapter.hpp'),
-                            ('StoryTimeline','plugins/narrative/authoring/LayeredTimeline.hpp')]:
+                            ('StoryTimeline','plugins/narrative/stages/LayeredTimeline.hpp'),
+                            ('Caption','runtime/UiCaption.hpp'),
+                            ('Dataset','runtime/LuaDataset.hpp'),
+                            ('Nested/Utility','editor/Panel.hpp')]:
             with self.subTest(unit=name):
                 source=base+name+'.cpp'
-                files={source:'#include "StoryRules.hpp"',base+'StoryRules.hpp':f'#include "{header}"',
+                files={source:f'#include "{base}StoryRules.hpp"',base+'StoryRules.hpp':f'#include "{header}"',
                        header:'#pragma once'}
-                result=self.run_case(extra_files=files,extra_targets=[('AzureNarrativeEditor',source,[])])
+                result=self.run_case(extra_files=files,extra_targets=[('AzureNarrativeDocuments',source,[])])
                 self.assertNotEqual(result.returncode,0,result.stdout)
                 report=json.loads(result.stdout)
                 self.assertGreater(report['narrativeIsolation']['documentStageIncludes'],0)

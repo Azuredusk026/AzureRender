@@ -8,15 +8,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/preview/StorySequencePreview.cpp
     src/plugins/narrative/preview/LayeredSequencePreview.cpp
     src/plugins/narrative/preview/SceneStagePreview.cpp
-    src/plugins/narrative/authoring/StoryDocument.cpp
-    src/plugins/narrative/authoring/StorySampling.cpp
-    src/plugins/narrative/authoring/LayeredStory.cpp
-    src/plugins/narrative/authoring/LayeredStoryRules.cpp
-    src/plugins/narrative/authoring/LayeredSampling.cpp
-    src/plugins/narrative/authoring/LayeredTimeline.cpp
-    src/plugins/narrative/authoring/StoryLayout.cpp
     src/plugins/narrative/authoring/StoryLayoutPreview.cpp
-    src/plugins/narrative/authoring/StoryTimeline.cpp
     src/plugins/narrative/authoring/TimelineAudition.cpp
     src/plugins/narrative/authoring/StoryAuthoring.cpp
     src/plugins/narrative/authoring/StoryChoices.cpp

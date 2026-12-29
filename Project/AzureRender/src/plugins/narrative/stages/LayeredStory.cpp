@@ -1,7 +1,8 @@
 #include "LayeredStory.hpp"
+#include "CaptionTiming.hpp"
 #include "LayeredTimeline.hpp"
-#include "StoryDocument.hpp"
-#include "StoryRules.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
+#include "plugins/narrative/document/StoryRules.hpp"
 #include "StoryLayout.hpp"
 #include "assets/Layered2DProjection.hpp"
 #include "runtime/Layered2DCommands.hpp"
@@ -14,9 +15,9 @@ using namespace rules;
 
 StoryStage layeredStory(std::shared_ptr<const Layered2DScene> scene) {
     if (!scene) throw std::invalid_argument("Missing layered scene");
-    return [scene=std::move(scene)](const StoryDocument& document) {
+    return {[scene=std::move(scene)](const StoryDocument& document) {
         return std::make_shared<const LayeredProjection>(document,*scene);
-    };
+    },captionTiming};
 }
 
 const TimelineCodec* LayeredProjection::tracks() const { return &layeredTracks(); }

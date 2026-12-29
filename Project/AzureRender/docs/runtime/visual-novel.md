@@ -4,7 +4,7 @@
 > 状态：生效
 > 更新日期：2026-12-29
 > 适用范围：Story v2 演出、工作台采样和独立 Player 播放
-> 源码入口：[导演](../../assets_public/visual-novel/director.lua)、[编辑器采样](../../src/plugins/narrative/authoring/StorySampling.cpp)
+> 源码入口：[导演](../../assets_public/visual-novel/director.lua)、[编辑器采样](../../src/plugins/narrative/stages/LayeredSampling.cpp)
 > 关联测试：[剧本与预览](../../tests/StoryDocumentTests.cpp)、[双端回放](../../examples/visual-novel/tests/test_replay.py)
 
 ## 职责与使用场景
@@ -501,4 +501,4 @@ Android 的触控、打包与帧时未列入本次验收。
 
 资源约定见 [Story Schema](../../assets_public/visual-novel/story.schema.json)。
 [角色库](../../assets_public/visual-novel/story.lua)负责角色展开、界面主题与跨关卡交接。
-[剧本文档](../../src/plugins/narrative/authoring/StoryDocument.cpp)负责编辑器校验、章节顺序和序列化。
+[剧本文档](../../src/plugins/narrative/document/StoryDocument.cpp)负责编辑器校验、章节顺序和序列化。

@@ -6,6 +6,7 @@ set(AZURE_EDITOR_PLUGINS "AzureNarrativeEditor" CACHE STRING "Editor plugin targ
 set(AZURE_RUNTIME_PLUGINS "AzureNarrativeRuntime" CACHE STRING "Runtime plugin targets for both applications")
 
 include(src/narrative/NarrativeTargets.cmake)
+include(src/plugins/narrative/document/DocumentTargets.cmake)
 include(src/plugins/narrative/stages/StageTargets.cmake)
 include(src/plugins/narrative/runtime/RuntimeTargets.cmake)
 include(src/plugins/narrative/NarrativeTargets.cmake)

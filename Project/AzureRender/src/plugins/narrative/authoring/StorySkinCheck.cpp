@@ -1,5 +1,5 @@
 #include "plugins/narrative/authoring/StoryDiagnostics.hpp"
-#include "plugins/narrative/authoring/StoryLayout.hpp"
+#include "plugins/narrative/stages/StoryLayout.hpp"
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 #include "editor/EditorContext.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"

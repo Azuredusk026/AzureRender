@@ -1,10 +1,11 @@
 #include "assets/Scene2D.hpp"
 #include "assets/Layered2DProjection.hpp"
 #include "assets/Layered2DBindings.hpp"
-#include "plugins/narrative/authoring/StoryDocument.hpp"
-#include "plugins/narrative/authoring/LayeredStory.hpp"
-#include "plugins/narrative/authoring/LayeredTimeline.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
+#include "plugins/narrative/authoring/StorySourceFiles.hpp"
+#include "plugins/narrative/stages/LayeredStory.hpp"
+#include "plugins/narrative/stages/LayeredTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 #include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
@@ -58,7 +59,7 @@ void inspect(const std::filesystem::path& root) {
             doc.nodes()[1].chapter == "station" && doc.nodes()[1].fragment == "platform" &&
             doc.speaker(doc.node("signal")) == "Nia", "Outline order or speaker was lost");
     std::size_t remaining = lua_data::dataValues;
-    const auto reopened = lua_data::parseDataset(doc.encode(), remaining);
+    const auto reopened = lua_data::parseDataset(story::source::encode(doc.value(),true), remaining);
     require(reopened == data, "Reopening changed authored story data");
 
     auto book = data;
@@ -82,8 +83,11 @@ void inspect(const std::filesystem::path& root) {
     book["localization"]={{"source","zh-CN"},{"languages",Json::array({
         Json{{"id","zh-CN"},{"name","简体中文"}}, Json{{"id","en"},{"name","English"},{"table","en"}}})}};
     story::StoryDocument multi(book, story::layeredStory(scene));
+    const auto id=book.at("nodes").at(0).at("id").get<std::string>();
+    require(std::abs(multi.textEnd(id)-(.25+3./book.at("charactersPerSecond").get<double>()))<1.e-9,
+            "Caption clock counted ruby markup or dropped a pause");
     remaining = lua_data::dataValues;
-    require(lua_data::parseDataset(multi.encode(), remaining) == book, "Player data or long choices changed");
+    require(lua_data::parseDataset(story::source::encode(multi.value(),true), remaining) == book, "Player data or long choices changed");
     const auto invalidBook = [&](auto edit) {
         auto draft = book;
         edit(draft);
@@ -91,6 +95,7 @@ void inspect(const std::filesystem::path& root) {
     };
     invalidBook([](auto& d) { d["player"]["pageSize"] = 0; });
     invalidBook([](auto& d) { d["nodes"][0]["text"] = "[b]open"; });
+    invalidBook([](auto& d) { d["nodes"][0]["choices"][0]["text"] = "[b]open"; });
     invalidBook([](auto& d) { d["player"]["trailer"]["asset"] = "assets:/../bad.mp4"; });
     invalidBook([](auto& d) { d["localization"]["languages"][1]["id"]="zh-CN"; });
     invalidBook([](auto& d) { d["defaultSaveSlot"] = 31; });

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 
 namespace azurerender::story {
 const TimelineCodec& layeredTracks();

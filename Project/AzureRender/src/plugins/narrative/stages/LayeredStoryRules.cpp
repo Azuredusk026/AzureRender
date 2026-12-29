@@ -1,6 +1,6 @@
 #include "LayeredStory.hpp"
-#include "StoryDocument.hpp"
-#include "StoryRules.hpp"
+#include "plugins/narrative/document/StoryDocument.hpp"
+#include "plugins/narrative/document/StoryRules.hpp"
 
 #include <filesystem>
 #include <set>

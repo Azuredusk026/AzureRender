@@ -1,6 +1,6 @@
 #include "StoryTimelineLanes.hpp"
 #include "assets/Layered2DState.hpp"
-#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 #include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "ui/Widgets.hpp"
