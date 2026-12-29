@@ -76,6 +76,8 @@ void skin(Report& report, const EditorContext& context, const source::Files& fil
     const auto& skinData=story.at("skin");
     controls.requireId(skinData.at("root").get<std::string>(),"skin.root");
     const StoryLayout layout(story);
+    if (layout.panelOpacity!=1)
+        controls.requireId(layout.targets[StoryLayout::Dialog],"skin.layout.panelOpacity");
     const auto* mapping=skinData.contains("layout") && skinData.at("layout").contains("targets")
         ? &skinData.at("layout").at("targets") : nullptr;
     for (unsigned i=0; i<StoryLayout::Count; ++i) {

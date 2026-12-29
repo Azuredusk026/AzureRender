@@ -85,6 +85,15 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             request["operation"] = "layout";
             return story::patchNode(session, request);
         }, checkpoint, {false, false, "", false, story::historyScope});
+    const Json factor={{"type","number"},{"minimum",0},{"maximum",4}};
+    registry.addSession({"story.layout.style",1,object({
+            {"field",text(16)},{"expected",factor},{"value",factor}},{"field","expected","value"}),
+            false,false,true},
+        [&session](EditorContext&,const Json& parameters) {
+            auto request=parameters;
+            request["operation"]="style";
+            return story::patchNode(session,request);
+        }, checkpoint, {false,false,"",false,story::historyScope});
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
         {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},

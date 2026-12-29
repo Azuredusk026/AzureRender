@@ -27,6 +27,17 @@ Story Document v2 用 `skin.layout` 保存样式。
 界面元素缺失时会显示对应错误。
 修复界面文件后选择“重新载入皮肤”。
 
+## 字号与底色
+
+在“界面布局”拖动“正文字号倍率”或“底色不透明度”。
+视口使用当前主题与窗口尺寸计算效果。
+松开保存，按 Esc 可取消，撤销与重做按每次拖动记录。
+
+`fontScale` 调整 `vn-text` 的字号，范围为 0.25 至 4。
+`panelOpacity` 调整对话框背景色的 Alpha，范围为 0 至 1。
+两个倍率都以当前皮肤为基准，设为 1 恢复原样。
+调整字号后请检查最长译文在小窗口中的换行。
+
 ## 布局字段
 
 `boxes` 的每一项均按左、上、宽、高排列。
@@ -44,7 +55,9 @@ Story Document v2 用 `skin.layout` 保存样式。
 
 自定义皮肤可用 `targets` 为四个界面区域指定不同的元素 ID。
 请将可独立移动的元素放在同级全屏容器中。
-显示与隐藏沿用皮肤和导演的页面控制。
+`skin.root` 指定开关剧情界面的根容器。
+动态选项使用 `targets.choices` 指定的容器生成并读取行号。
+行模板保留 `vn-option`，输入动作沿用 `vn-choose`。
 当前示例见[雨线以南的界面文件](../../examples/after-rain/assets/dialog.rml)。
 
 ## 立绘取景
@@ -65,3 +78,8 @@ Story Document v2 用 `skin.layout` 保存样式。
 尚无样式覆盖时，原值传空数组。
 `value` 为新矩形，省略时清除该项覆盖。
 过期手势、外部写入和越界矩形均会被拒绝。
+
+`story.layout.style` 接受 `field`、`expected` 和 `value`。
+字段名为 `fontScale` 或 `panelOpacity`。
+原值与新值都是数值，未配置时原值传 1。
+[脚本接口](game-ui-media.md)支持相同的样式倍率。

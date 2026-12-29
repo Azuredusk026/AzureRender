@@ -65,7 +65,7 @@ void ImGuiEditorLayer::drawStoryLayout(const Json& document) {
         observeWidget("story.layout.retry");
         return;
     }
-    if (s.gesture && ImGui::IsKeyPressed(ImGuiKey_Escape)) s.cancel();
+    if (s.editing() && ImGui::IsKeyPressed(ImGuiKey_Escape)) s.cancel();
 
     const char* names[]={label("对话框","Dialogue"),label("立绘区","Cast"),label("选项框","Choices"),
                          label("存档按钮","Save"),label("读档按钮","Load")};
@@ -133,9 +133,32 @@ void ImGuiEditorLayer::drawStoryLayout(const Json& document) {
     ui::nextToolbarItem(220*dpi_);
     ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s   /   %s",names[role],
                        role==L::Actors ? label("场景画布","Stage canvas") : s.layout().targets[role].c_str());
+    const auto factor=[&](const char* caption,const char* field,double original,float low,float high) {
+        ui::nextToolbarItem(192*dpi_);
+        ImGui::SetNextItemWidth(104*dpi_);
+        float value=static_cast<float>(s.style && s.style->field==field ? s.style->draft : original);
+        const bool changed=ImGui::DragFloat(caption,&value,.01F,low,high,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        observeWidget(std::string("story.layout.")+field);
+        if (ImGui::IsItemActivated()) {
+            s.cancel();
+            s.style=story::LayoutPreview::StyleChange{field,original,original};
+        }
+        if (!s.style || s.style->field!=field) return;
+        if (changed) s.style->draft=std::round(static_cast<double>(value)*100)/100;
+        if (!ImGui::IsItemDeactivated()) return;
+        const auto change=*s.style;
+        s.style.reset();
+        if (change.draft==change.original) return;
+        const auto result=session_->edit("story.layout.style",
+            {{"field",field},{"expected",change.original},{"value",change.draft}});
+        if (!result) storyError_=session_->lastError();
+        else { storySnapshotRevision_=0; storyError_.clear(); s.sync(sequence); }
+    };
+    factor(label("正文字号倍率","Text scale"),"fontScale",s.layout().fontScale,.25F,4.F);
+    factor(label("底色不透明度","Panel alpha"),"panelOpacity",s.layout().panelOpacity,0.F,1.F);
     ImGui::TextDisabled("%s",label("拖动区域或边框手柄。松开写入样式，Esc 取消，Alt 暂停吸附。每次操作可独立撤销。",
                                     "Drag a box or a handle. Release to save, Esc to cancel, Alt to bypass snapping. One undo per gesture."));
-    if (s.gesture) ImGui::TextDisabled("%s",label("正在预览，尚未写入文件。","Preview in progress. No file written."));
+    if (s.editing()) ImGui::TextDisabled("%s",label("正在预览，尚未写入文件。","Preview in progress. No file written."));
     else ImGui::TextDisabled("%s   /   skin.layout.boxes.%s",
                              document.at("skin").at("ui").get_ref<const std::string&>().c_str(),L::roles[role].name);
 }

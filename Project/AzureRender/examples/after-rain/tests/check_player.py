@@ -34,7 +34,8 @@ class ReaderReplay(Replay):
                 self.click(self.cursor, "vn-" + target)
                 self.cursor += 4
 
-    def schedule(self, route):
+    def schedule(self, route, targets=None):
+        targets = targets or {}
         if route == "read":
             self.send("@title", "start", 32, "@opening", "quicksave", "save", "@empty",
                          "next-page", "@second", "card-2", "save", "@stored", "card-2", "@replace",
@@ -101,11 +102,11 @@ class ReaderReplay(Replay):
                                              event=dict(action="scroll-into-view",target=name)))
                     self.cursor+=3
             self.send("start",34,"@layout-first")
-            measure("vn-plate","vn-save","vn-load")
+            measure(targets.get("dialog","vn-plate"),"vn-save","vn-load")
             self.send("save","@layout-save","card-1","load","@layout-load","card-1","next",75,"next",51,
                       "next",55,"@layout-routes")
-            measure("choices")
-            self.send("option-6",32,"@layout-choice","rollback","@layout-back")
+            measure(targets.get("choices","choices"))
+            self.send("hide-ui", "@layout-hidden", "unhide", "@layout-restored", "option-6",32,"@layout-choice","rollback","@layout-back")
         elif route == "look":
             self.send("@title", "start", 34, "@opening", "open-settings", "@preferences")
         else:
@@ -172,6 +173,7 @@ def check_layout(output, replay, receipt, width, height):
         if step.get("event",{}).get("action")=="scroll-into-view":
             bounds[entry["value"]["target"]] = entry["value"]["bounds"]
     for role, name in (("dialog","vn-plate"),("save","vn-save"),("load","vn-load"),("choices","choices")):
+        name = layout.get("targets",{}).get(role,name)
         pixels=[n*k for n,k in zip(boxes[role],(width,height,width,height))]
         assert max(abs(a-b) for a,b in zip(pixels,bounds[name]))<1.6, (role,pixels,bounds[name])
 
@@ -198,6 +200,7 @@ def run(player, output, route, width, height, profile=None, package=None, layout
     profile = (profile or output/"profile").resolve()
     captures = output/"captures"
     assert layout is None or route=="layout"
+    targets = {}
     if package:
         assert route not in ("long","flat","silent","layout"), "Fixture mutations require a scratch project"
         manifest = read(package/"game-launch.json")
@@ -221,6 +224,19 @@ def run(player, output, route, width, height, profile=None, package=None, layout
                 draft["value"]["skin"]["layout"]["boxes"] = dict(
                     actors=[.06,.08,.42,.84],dialog=[.04,.68,.92,.3],choices=[.60,.07,.345,.54],
                     save=[.792,.7,.065,.053],load=[.87,.7,.07,.053])
+            # A reskinned game must target the same controls for geometry,
+            # page changes, hide/restore, dynamic rows and choice selection.
+            skin = draft["value"]["skin"]
+            targets = skin["layout"].setdefault("targets", {})
+            renamed = {"dialog":"dialogue", "vn-plate":"panel", "choices":"replies"}
+            rml = output/"assets"/skin["ui"]
+            markup = rml.read_text(encoding="utf-8")
+            for old, new in renamed.items():
+                assert markup.count(f'id="{old}"') == 1
+                markup = markup.replace(f'id="{old}"', f'id="{new}"').replace("#"+old, "#"+new)
+            rml.write_text(markup, encoding="utf-8")
+            skin["root"] = renamed["dialog"]
+            targets.update(dialog=renamed["vn-plate"],choices=renamed["choices"])
             write(table,draft)
         if route=="long":
             assert profile==output/"profile"
@@ -240,7 +256,7 @@ def run(player, output, route, width, height, profile=None, package=None, layout
                 item.pop("mask",None)
             write(level,scene)
     replay = ReaderReplay()
-    replay.schedule(route)
+    replay.schedule(route, targets)
     write(output/"steps.json",dict(schemaVersion=1,steps=replay.steps))
     labels = [step["label"] for step in replay.steps if step["op"]=="screenshot"]
     assert all(not (captures/(name+".png")).exists() for name in labels)
@@ -301,6 +317,8 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         check_layout(output,replay,receipt,width,height)
         assert slot("auto")[3]=="answer" and dict(slot("auto")[7])["reply"]==0
         assert pictures["layout-save"]!=pictures["layout-load"]
+        assert pictures["layout-hidden"]!=pictures["layout-restored"]
+        assert clicked[-4:]==["vn-hide-ui","vn-unhide","vn-option-6","vn-rollback"]
     elif route=="long":
         assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
         assert [row[3] for row in slot("auto")[15]]==["call","charts","code","answer","relay","lamp"]

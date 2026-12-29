@@ -7,12 +7,13 @@ local function open(edit)
     book.gallery[2].entity="last-train"
     book.nodes[1].audio = {{entity="test-voice", channel="voice", volume=.8}}
     if edit then edit(book) end
+    local choiceBox=(book.skin.layout and book.skin.layout.targets or {}).choices or "choices"
     local cmd
     local ui = {labels={},visible={},rows={},classes={},channels={}, bitmaps={},selected={}}
     function ui:pressed(key) return cmd == key end
     function ui:ui_text(id,value)
         local i=id:match("^vn%-option%-(%d+)$")
-        if i then assert(tonumber(i)<=self.rows.choices, "Caption has no corresponding row") end
+        if i then assert(tonumber(i)<=self.rows[choiceBox], "Caption has no corresponding row") end
         self.labels[id] = value
     end
     function ui:ui_caption(id,source,fields)
@@ -32,6 +33,10 @@ local function open(edit)
     end
     function ui:ui_video_state(id) return self.video end
     function ui:ui_video_pause(id,paused) self.video=paused and "paused" or "playing" end
+    ui.style={}
+    function ui:ui_style_factor(id,name,value)
+        self.style[id.."/"..name]=value
+    end
     function ui:ui_visible(id,show) self.visible[id] = show end
     function ui:ui_class(id,name,value) self.classes[id.."/"..name] = value end
     function ui:ui_layers(value) self.layers = value end
@@ -255,6 +260,27 @@ assert(not next(disk) and play.visible["vn-title"],"Gallery wrote progress")
 play:tick("vn-start");assert(play.watch.variables.clues==0)
 for _,list in ipairs({{},{"pan","missing"},{"pan",false}}) do
     assert(not pcall(open,function(s) series(s); s.gallery[1].sequence=list end))
+end
+
+disk={}
+local custom=open(function(book)
+    book.skin.root="dialogue"
+    book.skin.layout={targets={dialog="backing",choices="branch"},fontScale=1.5,panelOpacity=.55}
+end)
+assert(custom.style["vn-text/font-scale"]==1.5 and custom.style["backing/background-opacity"]==.55,
+       "Story style factors not applied to custom targets")
+assert(custom.visible.dialogue==false and custom.visible.branch==false and custom.visible.dialog==nil)
+custom:tick("vn-start");custom:tick(nil,3)
+assert(custom.rows.branch==2 and custom.visible.branch and custom.rows.choices==nil)
+custom:tick("vn-hide-ui")
+assert(not custom.visible.dialogue and not custom.visible.branch)
+custom:tick("vn-back")
+assert(custom.visible.dialogue and custom.visible.branch)
+custom.selected.branch=2
+custom:tick("vn-choose")
+assert(custom.watch.story.node=="quiet" and not custom.visible.branch)
+for _,style in ipairs({{fontScale=.1},{panelOpacity=1.01},{fontScale=false}}) do
+    assert(not pcall(open,function(book) book.skin.layout=style end))
 end
 
 -- The binding accepts at most 1,024 elements in each dense array. Large

@@ -30,6 +30,8 @@ StoryLayout::StoryLayout(const Json& document) {
     }
     if (!skin.contains("layout")) return;
     const auto& layout=skin.at("layout");
+    fontScale=layout.value("fontScale",1.);
+    panelOpacity=layout.value("panelOpacity",1.);
     if (layout.contains("actorReference")) reference=boxes[Actors]=rectangle(layout.at("actorReference"));
     if (layout.contains("boxes")) {
         const auto& items=layout.at("boxes");
@@ -64,6 +66,24 @@ Json StoryLayout::current(const Json& document, Role role) {
         if (boxes.contains(name)) return boxes.at(name);
     }
     return Json::array();
+}
+
+void StoryLayout::style(Json& document, const Json& parameters) {
+    if (document.value("storyVersion",1)!=2) throw std::invalid_argument("Styling requires Story v2");
+    const auto& name=parameters.at("field").get_ref<const std::string&>();
+    if (name!="fontScale" && name!="panelOpacity") throw std::invalid_argument("Unknown style factor");
+    auto& skin=document.at("skin");
+    const auto before=skin.contains("layout") ? skin.at("layout").value(name,1.) : 1.;
+    if (parameters.at("expected")!=before) throw std::invalid_argument("Style changed since this gesture began");
+    const auto value=parameters.at("value").get<double>();
+    if (value==1) {
+        if (skin.contains("layout")) {
+            auto& layout=skin.at("layout");
+            layout.erase(name);
+            if (layout.empty()) skin.erase("layout");
+        }
+    } else skin["layout"][name]=value;
+    // StoryDocument validates the factor range with the rest of the candidate.
 }
 
 void StoryLayout::edit(Json& document, const Json& parameters) {

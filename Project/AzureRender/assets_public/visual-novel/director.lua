@@ -357,14 +357,14 @@ local function display()
     effect("vn-status", feedback)
     if reader then
         if choiceLine ~= current or presentedChoices ~= #choices then
-            self:ui_repeat("choices", #choices)
+            self:ui_repeat(story.uiTargets.choices, #choices)
             for visible,choice in ipairs(choices) do
                 local caption=typography and typography.choice(current,choice,indices[visible],variables) or choice.text
                 self:ui_text("vn-option-"..visible, caption)
             end
             choiceLine, presentedChoices = current, #choices
         end
-        self:ui_visible("choices", #choices>0 and not hidden and reader.page=="play")
+        self:ui_visible(story.uiTargets.choices, #choices>0 and not hidden and reader.page=="play")
         return
     end
     for i = 1,choiceSlots do
@@ -972,7 +972,7 @@ function update(dt)
         if self:pressed("vn-hide-ui") or self:pressed("vn-back") or self:pressed("vn-next") then
             hidden=false
             self:ui_visible("vn-unhide",false)
-            self:ui_visible("dialog",true)
+            self:ui_visible(story.skin.root,true)
             display()
         end
         return
@@ -990,10 +990,10 @@ function update(dt)
     releaseFades(dt)
     if self:pressed("vn-hide-ui") then
         hidden = not hidden
-        self:ui_visible("dialog", not hidden)
+        self:ui_visible(document and story.skin.root or "dialog", not hidden)
         if reader then
             self:ui_visible("vn-unhide",hidden)
-            self:ui_visible("choices",not hidden and #choices>0)
+            self:ui_visible(story.uiTargets.choices,not hidden and #choices>0)
         end
     elseif self:pressed("vn-skip-read") then
         skipRead = not skipRead
@@ -1003,7 +1003,7 @@ function update(dt)
         forceFast = not forceFast
         revealed = forceFast or revealed
     elseif not reader and legacyInput() then
-        -- The static four-slot skin owns those actions.
+        -- The static skin owns those actions.
     elseif self:pressed("vn-auto") then automatic = not automatic
     else
         local visible = 0
@@ -1018,7 +1018,7 @@ function update(dt)
             end
         end
         if reader and not hidden and self:pressed("vn-choose") then
-            local selected = choices[self:ui_row("choices")]
+            local selected = choices[self:ui_row(story.uiTargets.choices)]
             if selected then follow(selected);return end
         end
         for i,choice in ipairs(choices) do

@@ -36,6 +36,23 @@ inline void contract(const std::filesystem::path& project) {
         edit("save",empty,{.1,.2,0.,.06}) || edit("load",empty,{.1,-.2,.05,.05}) ||
         edit("choices",empty,{"a",.2,.3,.2}) || edit("wrong",empty,panel) || bytes()!=first)
         throw std::runtime_error("Invalid or stale layout was published");
+    const auto style=[&](const char* field, double before, double after) {
+        return bool(session.edit("story.layout.style",{{"field",field},{"expected",before},{"value",after}}));
+    };
+    if (!style("fontScale",1,1.4) || !style("panelOpacity",1,.7))
+        throw std::runtime_error("Style operation: "+session.lastError());
+    const auto styled=bytes();
+    const auto& bookStyle=session.storySource().document();
+    if (bookStyle.at("revision")!=original.at("revision") ||
+        bookStyle.at("skin").at("layout").at("boxes").at("dialog")!=panel ||
+        style("fontScale",1,1.1) || style("panelOpacity",.7,1.1) ||
+        style("fontScale",1.4,.24) || style("padding",1,1.2) || bytes()!=styled)
+        throw std::runtime_error("Style write lost a rectangle, revision, or stale-write check");
+    if (!style("panelOpacity",.7,1) || !style("fontScale",1.4,1) ||
+        session.storySource().document()["skin"]["layout"].contains("fontScale") ||
+        !session.edit("history.undo") || !session.edit("history.undo") || bytes()!=styled ||
+        !session.edit("history.undo") || !session.edit("history.undo") || bytes()!=first)
+        throw std::runtime_error("Style undo did not restore prior overrides");
     const Json actors={.1,.1,.25,.5};
     if (!edit("actors",empty,actors)) throw std::runtime_error("Cannot reframe the cast");
     const auto layout=bytes();

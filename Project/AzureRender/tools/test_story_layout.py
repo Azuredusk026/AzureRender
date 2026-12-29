@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import shutil
 
+from PIL import Image
+
 from editor_test_host import EditorHost
 from test_editor_publish_receipt import digest, screenshot, seed_pipeline_cache
 
@@ -46,6 +48,14 @@ def exercise(host, project, receipt):
         path = host.output / f"{label}.png"
         shutil.copyfile(host.output / "captures" / path.name, path)
         receipt["images"][path.name] = digest(path)
+
+    def pixels(label):
+        # Compare the live viewport only. The inspector retains the pointer
+        # highlight during the gesture and history changes the menu state.
+        x, y, width, height = map(round, receipt["viewport"])
+        with Image.open(host.output / (label + ".png")) as capture:
+            assert 0 <= x < x + width <= capture.width and 0 <= y < y + height <= capture.height
+            return capture.convert("RGB").crop((x, y, x + width, y + height)).tobytes()
 
     def boxes():
         return json.loads(table.read_bytes())["value"]["skin"]["layout"]["boxes"]
@@ -101,6 +111,36 @@ def exercise(host, project, receipt):
         if label:
             shot(label + "-saved")
 
+    def adjust_style(name, delta, cancel=False):
+        target = "story.layout." + name
+        width = widgets()[target][2]
+        start = 48 - width/2
+
+        def move(at, down):
+            host.call("input", event=dict(action="mouse", target=target, offset=[at, 0], down=down))
+            host.frames(3)
+
+        original = table.read_bytes()
+        move(start, False)
+        move(start, True)
+        move(start + delta, True)
+        shot("layout-" + name + ("-cancel" if cancel else "-held"))
+        assert table.read_bytes() == original and stage()["uiPreview"]
+        if cancel:
+            for down in (True, False):
+                host.call("input", event=dict(action="key", key="Escape", down=down))
+                host.frames(2)
+        move(start + delta, False)
+        host.frames()
+        current = table.read_bytes()
+        assert (current == original) == cancel
+        if not cancel:
+            value = json.loads(current)["value"]["skin"]["layout"][name]
+            assert abs(value - (1 + delta/100)) < .05, (name, value, delta)
+            history("Undo", original)
+            history("Redo", current)
+            receipt[name] = value
+
     click("tab.story-writing")
     click("story.mode.layout")
     host.frames()
@@ -137,6 +177,16 @@ def exercise(host, project, receipt):
     click("story.layout.guides")
     assert "story.layout.box.dialog" not in widgets() and stage()["uiPreview"]
     shot("layout-skin")
+    adjust_style("fontScale", 22, cancel=True)
+    adjust_style("fontScale", 32)
+    shot("layout-font")
+    adjust_style("panelOpacity", -39)
+    shot("layout-styled")
+    assert pixels("layout-skin") != pixels("layout-font") != pixels("layout-styled")
+    assert pixels("layout-fontScale-held") == pixels("layout-font")
+    assert pixels("layout-panelOpacity-held") == pixels("layout-styled")
+    assert boxes() == receipt["boxes"]
+    final = table.read_bytes()
     click("story.layout.guides")
     click("story.layout.choices")
     assert "story.layout.box.choices" not in widgets()

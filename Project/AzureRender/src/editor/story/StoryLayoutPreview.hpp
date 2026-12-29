@@ -24,6 +24,10 @@ public:
         Rect original, draft;
         nlohmann::json expected;
     };
+    struct StyleChange {
+        std::string field;
+        double original, draft;
+    };
     explicit LayoutPreview(const LayeredSequencePreview& view);
     void sync(const LayeredSequencePreview& view);
     void begin(int handle,Point pointer);
@@ -44,6 +48,8 @@ public:
 
     Role selected=StoryLayout::Dialog;
     std::optional<Gesture> gesture;
+    std::optional<StyleChange> style;
+    bool editing() const { return gesture.has_value() || style.has_value(); }
     bool guides=true, snap=true;
     void measure(GameUi& target, Point extent);
 
@@ -54,6 +60,7 @@ private:
     std::array<Rect,StoryLayout::Count> measured_;
     std::vector<std::string> layers_;
     std::string node_, choiceNode_, error_, theme_, color_;
+    double fontScale_=1, panelOpacity_=1;
     std::uint64_t revision_=1;
     bool choices_=true, contentDirty_=true, boxesDirty_=true, frameDirty_=true;
     void bind(GameUi& target);

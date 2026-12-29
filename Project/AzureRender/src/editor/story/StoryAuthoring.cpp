@@ -247,6 +247,7 @@ void skinPatch(Json& document, const Json& parameters) {
     } else if (field == "layout") {
         if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin layout requires an object");
         document["skin"][field] = parameters.at("value");
+        return; // Layout edits preserve the save revision.
     } else if (field == "colors") {
         if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin colors require an object");
         document["skin"][field] = parameters.at("value");
@@ -388,6 +389,7 @@ Json patchNode(EditorSession& session, const Json& parameters) {
         try { insertNode(candidate, parameters); }
         catch (const std::exception& error) { throw std::invalid_argument(std::string("Story insert: ") + error.what()); }
     }
+    else if (operation == "style") StoryLayout::style(candidate,parameters);
     else if (operation == "layout") StoryLayout::edit(candidate,parameters);
     else if (operation == "hotspot") editHotspot(candidate, parameters);
     else if (operation == "timeline") {

@@ -26,8 +26,10 @@ struct StoryLayout {
     std::array<Rect,Count> boxes{};
     std::array<std::string,Count> targets;
     std::array<bool,Count> authored{};
+    double fontScale=1, panelOpacity=1;
     explicit StoryLayout(const Json& document);
     static Json current(const Json& document, Role role);
+    static void style(Json& document, const Json& parameters);
     static void edit(Json& document, const Json& parameters);
 };
 } // namespace azurerender::story

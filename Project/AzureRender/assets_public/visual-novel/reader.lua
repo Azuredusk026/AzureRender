@@ -146,8 +146,8 @@ function Reader.open(story, nodes, slot, journal, hooks)
         page, pending = nextPage, nil
         api.page = page
         local pane = page=="slots" or page=="settings" or page=="history" or page=="gallery"
-        self:ui_visible("dialog", page=="play")
-        self:ui_visible("choices", page=="play")
+        self:ui_visible(story.skin.root, page=="play")
+        self:ui_visible(story.uiTargets.choices, page=="play")
         show("title",page=="title")
         show("panel",pane)
         for _,id in ipairs({"slots-page","settings","history","gallery","art","scene"}) do

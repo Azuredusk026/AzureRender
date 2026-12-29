@@ -47,7 +47,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
         !storyTimeline_.drag && !storyTimeline_.resize && !storyTimeline_.running &&
         !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0 &&
-        (!storyLayout_ || !storyLayout_->gesture);
+        (!storyLayout_ || !storyLayout_->editing());
     if (idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
         source.poll(std::chrono::steady_clock::now());
     bool refreshed = false;
@@ -468,13 +468,15 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         auto layout = skin.value("layout", Json::object());
         storySkinFontScale_ = static_cast<float>(layout.value("fontScale", 1.0));
         storySkinOpacity_ = static_cast<float>(layout.value("panelOpacity", 1.0));
-        bool skinChanged = ImGui::SliderFloat("Font scale", &storySkinFontScale_, .25F, 4.F) ||
-                           ImGui::SliderFloat("Panel opacity", &storySkinOpacity_, 0.F, 1.F);
-        if (skinChanged) {
-            layout["fontScale"] = storySkinFontScale_;
-            layout["panelOpacity"] = storySkinOpacity_;
-            static_cast<void>(session_->edit("skin-patch", {{"field", "layout"}, {"value", layout}}, "story.skin.layout"));
-        }
+        const auto factor=[&](const char* name, const char* field, float& v, float lo, float hi) {
+            if (!ImGui::SliderFloat(name,&v,lo,hi,"%.2f",ImGuiSliderFlags_AlwaysClamp)) return;
+            auto result=session_->edit("story.layout.style",
+                {{"field",field},{"expected",layout.value(field,1.)},{"value",v}},std::string("story.skin.")+field);
+            if (!result) storyError_=session_->lastError();
+            else { storyError_.clear(); storySnapshotRevision_=0; }
+        };
+        factor("Font scale","fontScale",storySkinFontScale_,.25F,4.F);
+        factor("Panel opacity","panelOpacity",storySkinOpacity_,0.F,1.F);
         ImGui::SeparatorText("Cast manager");
         if (document.contains("cast") && !document.at("cast").empty()) {
             if (storyCastId_.empty()) storyCastId_ = document.at("cast").begin().key();

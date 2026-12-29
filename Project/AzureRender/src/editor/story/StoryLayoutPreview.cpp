@@ -65,6 +65,7 @@ void LayoutPreview::adjust(Rect next) {
 }
 
 void LayoutPreview::cancel() {
+    style.reset();
     if (!gesture) return;
     if (gesture->role==L::Actors) frameDirty_=true;
     else {
@@ -171,11 +172,22 @@ void LayoutPreview::pose(GameUi& target) {
 void LayoutPreview::apply(GameUi& target,bool mounted) {
     if (!target.isPreview() || !frame_) throw std::logic_error("No sampled stage for UI preview");
     if (mounted) {
+        fontScale_=panelOpacity_=1;
         theme_.clear();
         color_.clear();
         contentDirty_=boxesDirty_=frameDirty_=true;
     }
     if (contentDirty_) bind(target);
+    const double font=style && style->field=="fontScale" ? style->draft : layout_.fontScale;
+    const double opacity=style && style->field=="panelOpacity" ? style->draft : layout_.panelOpacity;
+    if (fontScale_!=font) {
+        target.setStyleFactor("vn-text","font-scale",font);
+        fontScale_=font;
+    }
+    if (panelOpacity_!=opacity) {
+        target.setStyleFactor(layout_.targets[L::Dialog],"background-opacity",opacity);
+        panelOpacity_=opacity;
+    }
     if (boxesDirty_) {
         for (unsigned i=0; i<L::Count; ++i) {
             if (i==L::Actors || !(layout_.authored[i] || (gesture && gesture->role==i))) continue;

@@ -176,16 +176,19 @@ local function prepareLayout(s,layers)
     local layout = s.skin.layout or {}
     local names, used, boxes = layout.targets or {}, {}, layout.boxes or {}
     for name in pairs(names) do assert(targets[name],"Unknown UI layout target") end
-    s.uiBoxes = {}
+    assert(layout.fontScale==nil or bounds(layout.fontScale,.25,4),"Invalid dialogue font scale")
+    assert(layout.panelOpacity==nil or bounds(layout.panelOpacity,0,1),"Invalid panel opacity")
+    s.uiBoxes, s.uiTargets = {}, {}
     for name, fallback in pairs(targets) do
         local id = names[name] or fallback
         assert(key(id) and not used[id],"Invalid or repeated UI layout target")
         used[id]=true
+        s.uiTargets[name]=id
     end
     for role, box in pairs(boxes) do
         assert(role=="actors" or targets[role],"Invalid layout role")
         rectangle(box)
-        if targets[role] then s.uiBoxes[names[role] or targets[role]]=box end
+        if targets[role] then s.uiBoxes[s.uiTargets[role]]=box end
     end
     local reference = rectangle(layout.actorReference or {.25,0,.5,1})
     local actor = boxes.actors
@@ -199,6 +202,11 @@ end
 
 function Story.layout(s)
     for id, rect in pairs(s.uiBoxes) do self:ui_box(id,rect) end
+    local layout=s.skin.layout
+    if layout and layout.fontScale then self:ui_style_factor("vn-text","font-scale",layout.fontScale) end
+    if layout and layout.panelOpacity then
+        self:ui_style_factor(s.uiTargets.dialog,"background-opacity",layout.panelOpacity)
+    end
 end
 
 function Story.prepare(s)
