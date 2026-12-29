@@ -54,6 +54,8 @@
         "shadow3rdReceive": {"$ref": "#/$defs/toonUnit"},
         "shadowStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowMainStrength": {"$ref": "#/$defs/toonUnit"},
+        "shadowPostAO": {"type": "boolean"},
+        "backfaceForceShadow": {"$ref": "#/$defs/toonUnit"},
         "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowBorderRange": {"$ref": "#/$defs/toonUnit"},
         "asUnlit": {"$ref": "#/$defs/toonUnit"},
@@ -89,7 +91,10 @@
         "rimIndirColor": {"$ref": "#/$defs/toonRadiance"},
         "rimShadeColor": {"$ref": "#/$defs/toonColor"},
         "backlightColor": {"$ref": "#/$defs/toonRadiance"},
+        "matcapEnabled": {"type": "boolean"},
         "matcapColor": {"$ref": "#/$defs/toonRadiance"},
+        "matcapEnableLighting": {"$ref": "#/$defs/toonUnit"},
+        "matcapMainStrength": {"$ref": "#/$defs/toonUnit"},
         "reflectionColor": {"$ref": "#/$defs/toonRadiance"},
         "outlineColor": {"$ref": "#/$defs/toonColor"},
         "lightMinLimit": {"$ref": "#/$defs/toonLight"},
@@ -110,6 +115,8 @@
           "additionalProperties": {"enum": ["linear", "srgb"]}
         },
         "outlineWidth": {"type": "number", "minimum": 0, "maximum": 8},
+        "applySpecular": {"type": "boolean"},
+        "applyReflection": {"type": "boolean"},
         "specularToon": {"type": "boolean"},
         "matcapBlendMode": {"enum": ["normal", "add", "screen", "multiply"]}
       },

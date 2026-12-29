@@ -28,6 +28,12 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
         if (!std::isfinite(x) || x < low || x > high) fail(name);
         return static_cast<float>(x);
     };
+    const auto toggle = [&](const char* name, auto& out) {
+        if (!input.contains(name)) return;
+        if (!input.at(name).is_boolean()) fail(name);
+        out = input.at(name).get<bool>();
+        ++consumed;
+    };
     const auto scalar = [&](const std::string& name, float& out, double low = 0, double high = 1) {
         if (!input.contains(name)) return;
         out = number(input.at(name), name, low, high);
@@ -60,6 +66,8 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     band("shadow3rd", t.shadow3rd);
     scalar("shadowStrength", t.shadowStrength);
     scalar("shadowMainStrength", t.shadowMainStrength);
+    toggle("shadowPostAO", t.shadowPostAO);
+    scalar("backfaceForceShadow", t.backfaceForceShadow);
     scalar("shadowEnvStrength", t.shadowEnvStrength);
     scalar("shadowBorderRange", t.shadowBorderRange);
     color("shadowBorderColor", t.shadowBorderColor);
@@ -94,6 +102,9 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("backlightMainStrength", t.backlightMainStrength);
     scalar("backlightViewStrength", t.backlightViewStrength);
     scalar("backlightNormalStrength", t.backlightNormalStrength);
+    toggle("matcapEnabled", t.matcapEnabled);
+    scalar("matcapEnableLighting", t.matcapEnableLighting);
+    scalar("matcapMainStrength", t.matcapMainStrength);
     color("matcapColor", t.matcapColor, 16);
     if (input.contains("matcapBlendMode")) {
         const auto& mode = input.at("matcapBlendMode");
@@ -108,11 +119,9 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("smoothness", t.smoothness);
     scalar("specularBorder", t.specularBorder);
     scalar("specularBlur", t.specularBlur);
-    if (input.contains("specularToon")) {
-        if (!input.at("specularToon").is_boolean()) fail("specularToon");
-        t.specularToon = input.at("specularToon").get<bool>();
-        ++consumed;
-    }
+    toggle("specularToon", t.specularToon);
+    toggle("applySpecular", t.applySpecular);
+    toggle("applyReflection", t.applyReflection);
     color("outlineColor", t.outlineColor);
     scalar("outlineWidth", t.outlineWidth, 0, 8);
     const auto encodings = input.find("textureColorSpaces");

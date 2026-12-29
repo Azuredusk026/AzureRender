@@ -21,7 +21,8 @@ struct StylizedToon {
     Band shadow{{.65F, .65F, .65F, 1}};
     Band shadow2nd{}, shadow3rd{};
     float shadowStrength = 1, shadowEnvStrength = 0, shadowBorderRange = 0;
-    float shadowMainStrength = 0;
+    float shadowMainStrength = 0, backfaceForceShadow = 0;
+    bool shadowPostAO = false;
     std::optional<std::uint32_t> probeAnchor;
     Color shadowBorderColor = disabled;
     Triple shadowMaskScale{1, 1, 1}, shadowMaskBias{};
@@ -39,12 +40,16 @@ struct StylizedToon {
     float backlightBorder = .5F, backlightBlur = 0, backlightDirectivity = 3;
     float backlightReceiveShadow = 1, backlightMainStrength = 1;
     float backlightViewStrength = 1, backlightNormalStrength = 1;
+    // Absent uses the presence of matcapTex. An explicitly enabled
+    // MatCap without an assigned image samples white.
+    std::optional<bool> matcapEnabled;
+    float matcapEnableLighting = 0, matcapMainStrength = 0;
     Color matcapColor{1, 1, 1, 1};
     enum class Blend { Normal, Add, Screen, Multiply };
     Blend matcapBlendMode = Blend::Add;
     Color reflectionColor = disabled;
     float smoothness = .5F, specularBorder = .5F, specularBlur = 0;
-    bool specularToon = false;
+    bool specularToon = false, applySpecular = true, applyReflection = true;
     float outlineWidth = 0;
     Color outlineColor{0, 0, 0, 1};
 
@@ -56,9 +61,12 @@ struct StylizedToon {
     static constexpr std::size_t firstSlot = 2;
     static constexpr bool colorSlot(std::size_t slot) { return slot != 2 && slot != 4; }
     [[nodiscard]] unsigned flags() const {
-        // 0: specular, 2..8: texture bits, 9: anchor, 10..22: fixed-point strength.
+        // 0: toon lobe, 1: omit environment, 2..8: texture bits, 9: anchor,
+        // 10..22: fixed-point shadow strength, 23: omit specular.
         // All combinations are exactly representable by a 32-bit float.
         unsigned value = specularToon ? 1U : 0U;
+        if (!applyReflection) value |= 1U << 1;
+        if (!applySpecular) value |= 1U << 23;
         if (probeAnchor) value |= 1U << 9;
         value |= static_cast<unsigned>(shadowMainStrength * 4096.F + .5F) << 10;
         for (std::size_t i = 0; i < textures.size(); ++i)

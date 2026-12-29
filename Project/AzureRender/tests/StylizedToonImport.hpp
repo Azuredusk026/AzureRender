@@ -109,6 +109,25 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
         require(failed, "invalid probe anchor");
     }
     const auto plain = load(minimal, "OPAQUE");
+    const auto noCap = packMaterialSurfaceProfile(plain).rows;
+    require(noCap[16][3] == 0 && rows[16][3] == 1, "infer MatCap from image binding");
+    auto response = minimal;
+    response["stylizedToon"].update(Json{
+        {"matcapEnabled", true}, {"matcapEnableLighting", 1}, {"matcapMainStrength", 1},
+        {"matcapBlendMode", "multiply"}, {"shadowPostAO", true}, {"backfaceForceShadow", 1},
+        {"applyReflection", false}, {"applySpecular", false}, {"shadowMainStrength", 1}});
+    const auto full = packMaterialSurfaceProfile(load(response)).rows;
+    require(full[4][3] == 16777215.F && full[16] == StylizedToon::Color{1, 1, 1, 1} &&
+            full[18][3] == float((1U << 23) | 2U | (4096U << 10)), "white unassigned MatCap and mask bits");
+    response["stylizedToon"].update(Json{
+        {"matcapEnabled", false}, {"matcapTex", texture}, {"matcapMainStrength", .408},
+        {"matcapEnableLighting", 0}, {"applySpecular", true}, {"backfaceForceShadow", .5}});
+    const auto direct = packMaterialSurfaceProfile(load(response)).rows;
+    require(direct[16][3] == 0 && direct[18][3] == float(32U | 2U | (4096U << 10)) &&
+            direct[4][3] == float(7U | (52U << 10) | (64U << 17)), "independent MatCap and direct specular");
+    response["stylizedToon"].update(Json{{"applySpecular", false}, {"applyReflection", true}});
+    require(packMaterialSurfaceProfile(load(response)).rows[18][3] ==
+            float((1U << 23) | 32U | (4096U << 10)), "environment without direct specular");
     auto radiant = minimal;
     radiant["stylizedToon"]["reflectionColor"] = {1.5, 1., .5, .25};
     const auto reflected = packMaterialSurfaceProfile(load(radiant, "OPAQUE")).rows[17];
@@ -129,6 +148,9 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             Json{{"textureColorSpaces", {{"rimColorTex", "srgb"}}}},
             Json{{"textureColorSpaces", {{"invalidMap", "srgb"}}}},
             Json{{"textureColorSpaces", 1}},
+            Json{{"applyReflection", 0}}, Json{{"applySpecular", 1}}, Json{{"shadowPostAO", "true"}},
+            Json{{"matcapEnabled", nullptr}}, Json{{"matcapMainStrength", 1.01}},
+            Json{{"matcapEnableLighting", -.1}}, Json{{"backfaceForceShadow", true}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},
             Json{{"reflectionColor", {16.1, 1, 1}}}, Json{{"rimColor", {2, 1, 1, 1.1}}},
             Json{{"shadowColor", {1.01, 1, 1}}}, Json{{"shadowMainStrength", 1.01}},

@@ -21,6 +21,11 @@ inline void validateToonSurface(const AssetMaterial& m) {
     const auto& t = *m.stylizedToon;
     if (!(t.shadowMainStrength >= 0 && t.shadowMainStrength <= 1))
         throw std::invalid_argument(m.name + " stylizedToon invalid shadowMainStrength");
+    for (const auto value : {t.backfaceForceShadow, t.matcapEnableLighting, t.matcapMainStrength})
+        if (!(value >= 0 && value <= 1))
+            throw std::invalid_argument(m.name + " stylizedToon invalid shading response");
+    if (static_cast<unsigned>(t.matcapBlendMode) > static_cast<unsigned>(StylizedToon::Blend::Multiply))
+        throw std::invalid_argument(m.name + " stylizedToon invalid MatCap mode");
     if (m.lightmap && t.probeAnchor)
         throw std::invalid_argument(m.name + " azureProbeAnchor conflicts with a baked lightmap");
     constexpr auto allowed = MaterialFeatureSilhouetteOutline | MaterialFeatureShadowCoverageMask
@@ -43,6 +48,16 @@ inline void validateToonSurface(const AssetMaterial& m) {
         throw std::invalid_argument(m.name + " stylizedToon inconsistent outline width");
 }
 
+// A 24-bit integer is exactly representable in the profile's float lane.
+// Mode 0..1, post-band AO 2 and three UNORM7 coefficients, low bit first.
+// The shader decodes this word in azureToonResponse.
+inline unsigned packToonResponse(const StylizedToon& toon) {
+    const auto unit = [](float x) { return static_cast<unsigned>(x * 127.F + .5F); };
+    return static_cast<unsigned>(toon.matcapBlendMode) | (toon.shadowPostAO ? 4U : 0U) |
+           (unit(toon.matcapEnableLighting) << 3U) | (unit(toon.matcapMainStrength) << 10U) |
+           (unit(toon.backfaceForceShadow) << 17U);
+}
+
 // Binding 27. The final three rows keep display, scale and normal routing common
 // to all lit materials. Tag 2 uses probes, 3 + intensity uses the mesh's UV1 atlas.
 inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMaterial& m) {
@@ -52,7 +67,7 @@ inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMate
     r[1] = toonLinearColor(t.shadow2nd.color);
     r[2] = toonLinearColor(t.shadow3rd.color);
     r[3] = {t.shadow.border, t.shadow2nd.border, t.shadow3rd.border, t.shadowBorderRange};
-    r[4] = {t.shadow.blur, t.shadow2nd.blur, t.shadow3rd.blur, static_cast<float>(t.matcapBlendMode)};
+    r[4] = {t.shadow.blur, t.shadow2nd.blur, t.shadow3rd.blur, static_cast<float>(packToonResponse(t))};
     r[5] = {t.shadow.receive, t.shadow2nd.receive, t.shadow3rd.receive, t.shadowStrength};
     r[6] = toonLinearColor(t.shadowBorderColor);
     // Store the border tint premultiplied so the fourth component is free.
@@ -67,7 +82,8 @@ inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMate
     r[13] = {t.rimEnableLighting, t.rimShadowMask, t.rimMainStrength, t.rimShadeFresnelPower};
     r[14] = toonLinearColor(t.backlightColor);
     r[15] = {t.backlightBorder, t.backlightBlur, t.backlightDirectivity, t.backlightReceiveShadow};
-    r[16] = toonLinearColor(t.matcapColor);
+    r[16] = t.matcapEnabled.value_or(t.textures[3] >= 0) ? toonLinearColor(t.matcapColor)
+                                                      : StylizedToon::Color{};
     r[17] = toonLinearColor(t.reflectionColor);
     r[18] = {t.specularBorder, t.specularBlur, t.smoothness, static_cast<float>(t.flags())};
     r[19] = {t.backlightMainStrength, t.backlightViewStrength, t.backlightNormalStrength, m.radianceScale};

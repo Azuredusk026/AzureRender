@@ -38,8 +38,10 @@ UV1 光照贴图替代探针漫反射，保留实时直射、阴影和局部灯�
 Unity 导入器对使用混合光照探针且显式指定同一骨架内 `m_ProbeAnchor` 的渲染器写入该值。
 缺省时按片元位置采样。UV1 烘焙贴图与锚点互斥。
 
-受光方向由主光亮度和探针一阶系数共同决定。明暗两侧共用一份球谐样本和二阶项，
-一阶项按相反方向求值。边界处按探针覆盖率补入环境光。
+探针方向由主光方向乘线性亮度与一阶系数的通道均值相加得到。亮度权重为 `(0.0396819152, 0.458021790, 0.00609653955)`。
+明暗两侧在正反方向的三分之二处求值，共用球谐样本和二阶项。边界处按探针覆盖率补入环境光。
+分阶方向对一阶系数均值的竖直分量取绝对值，再加入主光和附加灯方向。每盏附加灯按衰减后 RGB 均值加权。
+灯光颜色先叠加，法线夹角仅参与最终分阶。光照先钳制再按 `asUnlit` 混入单位光照，漫反射和最终输出均受上限保护。
 
 颜色采用 sRGB 的 RGB 或 RGBA 数组。阴影、边缘阴影和描边各通道范围为 0 至 1。
 `rimColor`、`rimIndirColor`、`backlightColor`、`matcapColor`、`reflectionColor` 的 RGB 允许 0 至 16。
@@ -50,19 +52,24 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 
 | 功能 | 字段与约定 |
 | --- | --- |
-| 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。 |
+| 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。三阶受影和逆光按主光与探针修正方向的单位向量距离减弱遮挡。`shadow-visibility` 输出修正前的可见性。 |
 | 阴影混合 | `shadowStrength` 默认 1，`shadowEnvStrength` 默认 0。`shadowBorderColor` 与 `shadowBorderRange` 控制交界色。`shadowMaskScale` 和 `shadowMaskBias` 为三个通道的缩放和偏移，分别取自 `_ShadowAOShift` 的 xz、yw 和 `_ShadowAOShift2` 的 x、y。 |
 | 阴影底色 | `shadowMainStrength` 对应 `_ShadowMainStrength`，取 0 到 1，默认 0。取 1 时在环境光混合前，阴影颜色额外乘一次线性底色。 |
 | 光照范围 | `asUnlit` 向单位光照混合。`lightMinLimit` 和 `lightMaxLimit` 在线性空间限制光照，默认 0 和 1，上限也约束叠加高光后的结果。`radianceScale` 在材质输出后生效。 |
 | 边缘光 | `rimColor`、`rimBorder`、`rimBlur`、`rimFresnelPower`、`rimDirRange`、`rimDirStrength`、`rimIndirColor`、`rimIndirRange`、`rimIndirBorder`、`rimIndirBlur`。方向强度默认 0，设为 1 可独立控制明暗两侧。`rimEnableLighting`、`rimShadowMask`、`rimMainStrength` 控制光照、遮蔽与底色混合。 |
 | 边缘阴影 | `rimShadeColor`、`rimShadeBorder`、`rimShadeBlur`、`rimShadeFresnelPower`。只有启用边缘阴影时才导出颜色。 |
 | 逆光 | `backlightColor`、`backlightBorder`、`backlightBlur`、`backlightDirectivity`、`backlightReceiveShadow`、`backlightMainStrength`、`backlightViewStrength`、`backlightNormalStrength`。 |
-| 材质捕获和反射 | `matcapColor` 与贴图相乘，`matcapBlendMode` 可取 `normal`、`add`、`screen`、`multiply`。`reflectionColor`、`smoothness`、`specularToon`、`specularBorder`、`specularBlur` 控制环境反射和主光高光。 |
+| 遮罩与背面 | 默认在分阶前乘阴影遮罩。启用 `shadowPostAO` 时先分阶，在覆盖率钳制前乘遮罩。`backfaceForceShadow` 默认 0，取 1 时将背面的三阶受光覆盖率置零。 |
+| 材质捕获 | `matcapEnabled` 省略时按贴图绑定判断。显式开启且没有绑定贴图时使用白色。`matcapColor` 与贴图相乘，`matcapBlendMode` 可取 `normal`、`add`、`screen`、`multiply`。`matcapEnableLighting` 与 `matcapMainStrength` 分别控制乘入光照和底色的比例，默认均为 0。 |
+| 镜面与环境 | `applySpecular`、`applyReflection` 分别开启主光高光和环境反射，默认均为真。两项共用 `reflectionColor` 与反射贴图。`smoothness`、`specularToon`、`specularBorder`、`specularBlur` 控制高光形状。赛璐璐高光对半角余弦使用平方粗糙度的倒数作指数。独立检查用 `direct-specular` 和 `reflection`。 |
 | 轮廓 | 启用外轮廓的变体写入 `outlineWidth` 和 `outlineColor`，沿用[视距缩放描边](outline-projection.md)的宽度单位，范围 0 至 8。零表示关闭。 |
 
 ## 纹理槽位
 
 每项纹理引用都是 glTF `textures` 表内的非负整数下标。例中的 2 指 `textures[2]`。
+背面强度和两项材质捕获比例的范围为 0 到 1。上传时各自就近量化到 127 个等分间隔，端点精确，最大绝对误差为 1/254。
+布尔开关使用 JSON 布尔值。导入器将源材质的数值开关转换后写入。
+
 同一源图可以分别作为颜色和数据引用，按用途建立采样视图。UV 采用主纹理坐标，MatCap 使用视空间法线。
 下表给出各槽位的默认编码。`stylizedToon.textureColorSpaces` 可按槽位声明 `"srgb"` 或 `"linear"`。
 例如 `"textureColorSpaces": {"shadowBorderMask": "srgb", "rimColorTex": "linear"}` 对这两张贴图分别指定解码方式。
@@ -85,6 +92,17 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 着色模型依据本地 lilToon 1.8.5 的材质属性和 `Shader/Includes/lil_common_frag.hlsl` 独立实现。参考项目采用 MIT 许可，版权归 lilxyzw 所有。
 
 ## 单帧契约验证
+
+[材质响应](../../tests/python/test_toon_response.py)在一张图中检查 16 个解析色块。
+覆盖材质捕获的开关、白色默认值、底色与明度乘积、主光高光、遮罩顺序和背面投影。
+`--lights` 用红色主光、来自背面的蓝绿色附加光和四组探针检查能量、钳制与分阶边界。
+每块检查中心 6 × 6 像素，各通道容差为 3 级。下列用例使用独立目录。
+
+```powershell
+python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --output "$run/response"
+python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --fixed --output "$run/response-fixed"
+python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --lights --output "$run/response-lights"
+```
 
 使用同一份 Release Player，按验证范围在调度器中执行单帧采样。`$run` 指向当前任务的产物目录，每个用例使用独立的空输出路径。
 
