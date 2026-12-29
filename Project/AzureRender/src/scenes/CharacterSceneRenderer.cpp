@@ -95,19 +95,19 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
     }
     if (graphicsPreparation_.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) return false;
     graphicsPreparation_.get();
-    skinningFeature_.initializeMotion(*graphicsPreparationContext_, reflection_.ownedMotion.get());
+    if (!view_.features.depthOnly) skinningFeature_.initializeMotion(*graphicsPreparationContext_, reflection_.ownedMotion.get());
     buildSceneState();
-    view_.frameSettings = *graphicsPreparationContext_->renderSettings;
-    view_.settings = &view_.frameSettings;
+    view_.setSettings(*graphicsPreparationContext_->renderSettings);
     graphicsPreparationContext_.reset();
     return true;
 }
 
 bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
-    if (!shadowBinding().matches(context)) return false;
-    if (!surface_.referencePass.compatible(mesh::SurfaceResources::referenceDemand(context), context.referenceObjectVisibilityNumerics))
+    if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == view_.features)) return false;
+    if (view_.features.shadows && !shadowBinding().matches(context)) return false;
+    if (!view_.features.depthOnly && !surface_.referencePass.compatible(mesh::SurfaceResources::referenceDemand(context), context.referenceObjectVisibilityNumerics))
         return false;
-    if (!shadows_.objectShadowPrepared &&
+    if (view_.features.shadows && !shadows_.objectShadowPrepared &&
         std::any_of(context.scene.nodes.begin(), context.scene.nodes.end(),
                     [](const auto& node) { return node.objectShadow && node.objectShadow->enabled; }))
         return false;
@@ -126,12 +126,12 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     const scene::ResourceLayout layout(context.scene);
     if (scene::ResourceLayout(view_.scene).keys != layout.keys) return false;
     auto identities = layout.identities;
-    const auto plane = PlanarReflectionView::select(context.scene);
+    const auto plane = view_.features.reflections ? PlanarReflectionView::select(context.scene) : std::nullopt;
     if (plane != reflection_.planarIndex) return false;
     if (plane && context.scene.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale
               != view_.scene.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale)
         return false;
-    auto light = SceneIndirectLight::create(context.scene);
+    auto light = view_.features.depthOnly ? nullptr : SceneIndirectLight::create(context.scene);
     if (bool(lighting_.indirectLight) != bool(light) || (light && light->rows().size() != lighting_.indirectLight->rows().size()))
         return false;
     reflection_.planarSources.reset(context.scene, plane);
@@ -147,19 +147,27 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
 }
 
 void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
-    shadowBinding().requireCompatible(context);
+    if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == view_.features))
+        throw std::invalid_argument("Changing mesh features requires reloading the view");
+    if (view_.features.shadows) shadowBinding().requireCompatible(context);
     invalidateTemporalHistory();
     skin_.motion.releaseTarget();
-    view_.settings = context.renderSettings;
+    if (context.renderSettings) view_.setSettings(*context.renderSettings);
+    view_.renderWidth = context.renderExtent.width;
+    if (view_.features.depthOnly) {
+        skinningFeature_.resize(context);
+        depthOnly_.resize(context);
+        return;
+    }
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
-    reflectionFeature_.detach(context);
+    if (view_.features.reflections) reflectionFeature_.detach(context);
     surfaces_.detach(context);
     skinningFeature_.resize(context);
-    shadowFeature_.resize(context);
-    outlineFeature_.resize(context);
+    if (view_.features.shadows) shadowFeature_.resize(context);
+    if (view_.features.outline) outlineFeature_.resize(context);
     surfaces_.attach(context);
-    reflectionFeature_.attach(context);
+    if (view_.features.reflections) reflectionFeature_.attach(context);
     surfaces_.bindReflections(context);
     rebuildSceneBindings();
     createGraphicsPipeline(context);
@@ -167,26 +175,33 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
 }
 
 void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
-    shadowBinding().requireCompatible(context);
+    if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == view_.features))
+        throw std::invalid_argument("Changing mesh features requires reloading the view");
+    if (view_.features.shadows) shadowBinding().requireCompatible(context);
+    if (view_.features.depthOnly) {
+        onSwapchainRecreate(context);
+        return;
+    }
     // Optional targets can choose different attachment formats or become available
     // under a different pixel budget. Re-evaluate their full resource profile.
-    outlineFeature_.releaseLocalTargets();
+    if (view_.features.outline) outlineFeature_.releaseLocalTargets();
     if ((!outline_.localPass && context.sceneRenderPass != bindings_.sampling.renderPass()) ||
         context.rasterizationSamples != view_.rasterizationSamples ||
         bool(surface_.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
         surface_.surfaceRadianceCapable || shadows_.historyCapable || surface_.referencePass.ready() ||
         surface_.referencePass.hasObjects() || mesh::SurfaceResources::referenceDemand(context).depth || mesh::SurfaceResources::referenceDemand(context).objects ||
         reflection_.planar || reflection_.screenReflectionPrepared() ||
-        (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
+        (view_.features.reflections && context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
         surfaces_.snapshotSurfaceFormat(context) != surface_.surfaceFormat) {
         onSwapchainRecreate(context);
         return;
     }
     invalidateTemporalHistory();
     skin_.motion.releaseTarget();
-    view_.settings = context.renderSettings;
+    if (context.renderSettings) view_.setSettings(*context.renderSettings);
+    view_.renderWidth = context.renderExtent.width;
     skinningFeature_.resize(context);
-    outlineFeature_.resize(context);
+    if (view_.features.outline) outlineFeature_.resize(context);
     surfaces_.resize(context);
     if (!surfaces_.compatiblePass()) {
         onSwapchainRecreate(context);
@@ -209,7 +224,8 @@ void CharacterSceneRenderer::onUnload(const RenderContext& context) {
     invalidateTemporalHistory();
     loadJobs_.clear();
     loadInitialized_ = false;
-    destroyResources(context);
+    features_.clear();
+    if (device_.rhi && device_.allocator) destroyResources(context);
     surface_.transparencyScratch = {};
     surface_.transparentTopologies.clear();
     device_.preparationWorkers = nullptr;

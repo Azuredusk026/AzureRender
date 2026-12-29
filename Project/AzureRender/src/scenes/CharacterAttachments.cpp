@@ -40,7 +40,7 @@ VkFormat OpaqueAndTransparentFeature::snapshotSurfaceFormat(const RenderContext&
     };
     const bool screenNormals = std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), needsScreenNormal);
     const bool requested =
-        screenNormals || (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled);
+        screenNormals || (view_.features.reflections && context.renderSettings && context.renderSettings->screenSpaceReflection.enabled);
     const bool multisample = context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT;
     const bool fits = !multisample || std::uint64_t(context.renderExtent.width) * context.renderExtent.height *
                                               (context.depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT ? 32U : 28U) *
@@ -326,7 +326,7 @@ void OpaqueAndTransparentFeature::writeOpaqueSsrResolveDescriptors() {
                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         const VkImageView reflView = (reflection_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
                                          ? reflection_.screenReflectionOutput(static_cast<unsigned>(frame)).view
-                                         : reflection_.fallbackView;
+                                         : bindings_.fallbacks.storageView;
         const VkImageLayout reflLayout = (reflection_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
                                              ? reflection_.screenReflectionOutput(static_cast<unsigned>(frame)).layout
                                              : VK_IMAGE_LAYOUT_GENERAL;

@@ -81,6 +81,13 @@ target_compile_definitions(AzureMeshCameraTests PRIVATE AZURERENDER_TEST_SOURCE_
 add_dependencies(AzureMeshCameraTests AzureRenderShaders)
 add_test(NAME AzureRender.MeshCamera COMMAND AzureMeshCameraTests "${SHADER_BINARY_DIR}")
 
+add_executable(AzureMeshProfilesGpuTests tests/render/MeshProfilesGpuTests.cpp)
+target_link_libraries(AzureMeshProfilesGpuTests PRIVATE AzureSceneRenderers)
+target_compile_definitions(AzureMeshProfilesGpuTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_dependencies(AzureMeshProfilesGpuTests AzureRenderShaders)
+add_test(NAME AzureRender.MeshProfilesGpu COMMAND AzureMeshProfilesGpuTests "${SHADER_BINARY_DIR}")
+set_tests_properties(AzureRender.MeshProfilesGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 75 SKIP_RETURN_CODE 77)
+
 add_executable(AzureScreenEffectsTests tests/ScreenEffectsTests.cpp)
 target_link_libraries(AzureScreenEffectsTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.ScreenEffects COMMAND AzureScreenEffectsTests)

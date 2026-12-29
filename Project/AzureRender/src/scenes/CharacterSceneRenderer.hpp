@@ -68,6 +68,7 @@
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionFeature.hpp"
 #include "scenes/mesh/OpaqueAndTransparentFeature.hpp"
+#include "scenes/mesh/DepthOnlyFeature.hpp"
 #include "extensions/RenderFeatureSchedule.hpp"
 #include "scenes/mesh/OutlineAndPostFeature.hpp"
 #include "scenes/mesh/MeshDrawEncoder.hpp"
@@ -151,8 +152,9 @@ private:
                                          reflection_, skinningFeature_, draws_};
     OpaqueAndTransparentFeature surfaces_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_,
                                           shadows_, reflection_, outline_, skinningFeature_, outlineFeature_, draws_};
-    std::vector<IExecutableRenderFeature*> features_{&skinningFeature_, &shadowFeature_, &outlineFeature_,
-                                                     &reflectionFeature_, &surfaces_};
+    DepthOnlyFeature depthOnly_{device_, view_, inventory_, bindings_, surface_, skin_, draws_};
+    void selectFeatures(const RendererProfile*);
+    std::vector<IExecutableRenderFeature*> features_;
     RenderFeatureSchedule schedule_;
     void invalidateTemporalHistory() noexcept;
     void releaseGraphicsPipelines() noexcept;
@@ -193,6 +195,7 @@ private:
                            TextureFilterSemantic semantic = TextureFilterSemantic::Linear, float alphaCutoff = 0,
                            const TextureImportSettings* importSettings = nullptr);
     void createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias);
+    void createShadingBuffers(float maximumSamplerLodBias);
     void rebuildSceneBindings();
     void writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets);
     [[nodiscard]] std::size_t totalMaterialCount() const noexcept { return inventory_.materials.size(); }

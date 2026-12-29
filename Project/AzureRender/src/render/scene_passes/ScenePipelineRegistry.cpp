@@ -62,9 +62,9 @@ ScenePipelineRegistry::ScenePipelineRegistry(rhi::IRhi& backend, SceneMaterialSa
           (programs_.computeSkinning ? "/shadow_compute.vert.spv" : "/shadow.vert.spv"))),
       shadowFragment_(sampling, shadowPath_) {}
 
-void ScenePipelineRegistry::setFacing(Description& desc, unsigned facing) const {
+void ScenePipelineRegistry::setFacing(Description& desc, unsigned facing, bool faceCulling) {
     desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
-    desc.cullMode = facing >= 2 || !raster_.faceCulling ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+    desc.cullMode = facing >= 2 || !faceCulling ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
 }
 
 VkPipelineLayout ScenePipelineRegistry::createLayout(VkDescriptorSetLayout sets, unsigned pushBytes) const {
@@ -73,10 +73,16 @@ VkPipelineLayout ScenePipelineRegistry::createLayout(VkDescriptorSetLayout sets,
 }
 
 ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLayout layout) const {
+    return meshRaster(raster_, layout, vertex_.get(), fragment_.get());
+}
+
+ScenePipelineRegistry::Description ScenePipelineRegistry::meshRaster(const Raster& raster, VkPipelineLayout layout,
+                                                                     VkShaderModule vertex, VkShaderModule fragment) {
+    checkedRaster(raster);
     Description desc{};
     desc.layout = layout;
-    desc.vertexShader = vertex_.get();
-    desc.fragmentShader = fragment_.get();
+    desc.vertexShader = vertex;
+    desc.fragmentShader = fragment;
     desc.vertexBindings = {{0, static_cast<unsigned>(sizeof(AssetVertex)), VK_VERTEX_INPUT_RATE_VERTEX},
                            {1, 0, VK_VERTEX_INPUT_RATE_VERTEX}};
     desc.vertexAttributes = {
@@ -108,15 +114,15 @@ ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLay
          static_cast<std::uint32_t>(offsetof(AssetVertex, browMask))},
         {9,VK_FORMAT_R32G32B32A32_SFLOAT,0,1},
     };
-    desc.colorAttachmentCount = raster_.attachments;
-    desc.colorWriteMasks.assign(raster_.attachments, 0xf);
-    if (raster_.displayMask) desc.colorWriteMasks[2] = VK_COLOR_COMPONENT_R_BIT;
-    desc.renderPass = raster_.scene;
-    desc.rasterizationSamples = raster_.samples;
-    desc.minSampleShading = raster_.samples != VK_SAMPLE_COUNT_1_BIT ? 1.F : 0.F;
+    desc.colorAttachmentCount = raster.attachments;
+    desc.colorWriteMasks.assign(raster.attachments, 0xf);
+    if (raster.displayMask) desc.colorWriteMasks[2] = VK_COLOR_COMPONENT_R_BIT;
+    desc.renderPass = raster.scene;
+    desc.rasterizationSamples = raster.samples;
+    desc.minSampleShading = raster.samples != VK_SAMPLE_COUNT_1_BIT ? 1.F : 0.F;
     desc.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-    desc.depthTest = raster_.depthTest;
-    desc.cullMode = raster_.faceCulling ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
+    desc.depthTest = raster.depthTest;
+    desc.cullMode = raster.faceCulling ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
     desc.alphaBlend = false;
     desc.depthWrite = true;
     return desc;

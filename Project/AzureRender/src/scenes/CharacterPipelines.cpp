@@ -68,12 +68,16 @@ void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
     surface_.surfaceOverlays.reset();
     bindings_.sampling.reset();
     bindings_.graphics.reset();
-    outlineFeature_.releaseLocalPass();
+    if (view_.features.outline) outlineFeature_.releaseLocalPass();
 }
 
 void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context) {
+    if (view_.features.depthOnly) {
+        depthOnly_.attach(context);
+        return;
+    }
     auto materialContext = context;
-    if (localLighting_)
+    if (localLighting_ && view_.features.outline)
         materialContext.sceneRenderPass = outlineFeature_.createLocalPass(context);
     bindings_.graphics.build(*device_.rhi, [&](ScenePipelineResources::View& pending) {
         populateGraphicsPipelines(materialContext, pending);
@@ -118,6 +122,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         validateMaterialUvGradientPolicy(MaterialUvGradientPolicy::MirroredCoarseY,
                                          queryMaterialUvGradientSupport(context.physicalDevice));
 
+    demand.projectedSurface &= view_.features.outline;
     surface_.referenceProjectedSurface = demand.projectedSurface;
     {
         ScenePipelineRegistry registry(*device_.rhi, bindings_.sampling,
@@ -149,7 +154,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         blend.cullMode = VK_CULL_MODE_NONE;
         bindings_.sampling.initializeHairIntegralPipelines(context, opaque, sources);
         registry.createComposites(pending.surfaces, blend, demand);
-        createOutlinePipelines(build, blend);
+        if (view_.features.outline) createOutlinePipelines(build, blend);
         createViewPipelines(build, blend);
     }
     progress.completed("remaining");
@@ -315,6 +320,7 @@ void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, con
         pending.resolve = build.registry.createResolve(pending.resolveLayout);
     }
 
+    if (!view_.features.shadows) return;
     const auto shadow = build.registry.createShadows(base, {build.context.shadowRenderPass, false, false});
     pending.shadows.shaded = shadow.shaded;
     pending.shadows.depth = shadow.depth;

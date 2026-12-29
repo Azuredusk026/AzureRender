@@ -18,7 +18,7 @@ void SkinningAndCullingFeature::resize(const RenderContext& context) {
     skin_.occlusion.configure(*device_.rhi, *device_.allocator,
                               {static_cast<unsigned>(mesh::kMaxFramesInFlight), context.renderExtent,
                                context.scenePassDescription, context.depthFormat, context.computeShaders,
-                               context.gpuCulling, context.depthTestEnabled, context.rasterizationSamples});
+                               skin_.gpuCullingEnabled, context.depthTestEnabled, context.rasterizationSamples});
 }
 
 void SkinningAndCullingFeature::createJointBuffers() {

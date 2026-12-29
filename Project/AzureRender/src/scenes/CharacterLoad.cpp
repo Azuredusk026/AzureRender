@@ -55,6 +55,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     const auto prepareStart = std::chrono::steady_clock::now();
     loadTimings_ = {};
     decodedMaterialPixelBytes_ = 0;
+    selectFeatures(context.rendererProfile);
     bindLoadContext(context);
     if (context.scene.resources.empty()) throw std::runtime_error("Scene must reference at least one asset");
     view_.scene = context.scene;
@@ -68,7 +69,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     auto& sceneMaterials = preparation ? preparation->materials() : localMaterials;
     const auto initialMaterialHits = sceneMaterials.hits;
     const auto predecodedProfiles = prepareMeshes(context, layout, sceneMaterials, blocking);
-    if (outlineFeature_.configureProjection())
+    if (view_.features.outline && outlineFeature_.configureProjection())
         enqueueLoad("outline projection", loadTimings_.materialUploadMs,
                     [this, limit = context.descriptorLimits.maxStorageBufferRange] {
                         outlineFeature_.uploadProjection(limit);
@@ -88,7 +89,7 @@ void CharacterSceneRenderer::bindLoadContext(const RenderContext& context) {
     if (context.shadowCascadeCount != 0 && context.shadowCascadeCount != 2 &&
         context.shadowCascadeCount != mesh::kShadowCascadeCount)
         throw std::invalid_argument("Unsupported main light cascade count");
-    shadows_.activeShadowCascades = context.shadowCascadeCount;
+    shadows_.activeShadowCascades = view_.features.shadows ? context.shadowCascadeCount : 0;
     shadows_.filter = context.mainLightShadowFilter;
     shadows_.cascadeResolution = context.shadowMapSize / 2;
     device_ = context.deviceContext();
@@ -112,15 +113,16 @@ void CharacterSceneRenderer::bindLoadContext(const RenderContext& context) {
     bindings_.computeSkinningEnabled = context.computeSkinning;
     bindings_.shaderDirectory = context.shaderDirectory;
     skin_.qaInstanceCount = std::max(context.qaInstanceCount, 1U);
-    view_.settings = context.renderSettings;
+    view_.setSettings(*context.renderSettings);
+    view_.renderWidth = context.renderExtent.width;
     surface_.referenceCameraPrepared =
         context.referenceCameraPrograms || context.referenceSceneDepthPrograms ||
         context.referenceSceneVisibilityPrograms || context.referenceSceneObjectVisibilityPrograms ||
         (view_.settings->cameraView && view_.settings->cameraView->referenceCalibration.has_value());
     inventory_.faceSdfPrepared = view_.settings->faceSdfFeature;
     inventory_.platformPrepared = view_.settings->showcasePlatformFeature;
-    skin_.gpuCullingEnabled = context.gpuCulling;
-    skin_.visibilityPrototype = context.visibilityPrototype && context.gpuCulling;
+    skin_.gpuCullingEnabled = context.gpuCulling && !view_.features.depthOnly;
+    skin_.visibilityPrototype = context.visibilityPrototype && skin_.gpuCullingEnabled;
     device_.maxDrawIndirectCount = std::max(1U, context.maxDrawIndirectCount);
     bindings_.rampAtlasPath = context.rampAtlasPath;
     bindings_.environmentSource = context.environment;
@@ -172,7 +174,8 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
         queueMeshUpload(key);
     };
     prepareMesh(0);
-    enqueueLoad("shared textures", loadTimings_.sharedTexturesMs, [this] { createTexture(); }, true);
+    if (!view_.features.depthOnly)
+        enqueueLoad("shared textures", loadTimings_.sharedTexturesMs, [this] { createTexture(); }, true);
     std::vector<double> decodeTimes(layout.paths.size() - 1);
     double prepareAdditionalMs = 0;
     const auto loadAdditional = [&](std::size_t index) { return loadMesh(index + 1, &decodeTimes[index]); };
@@ -275,9 +278,9 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     // The fragment stage also carries one uniform and six storage buffers.
     const std::uint64_t indexedSlots =
         mesh::kSharedTextureSlots + std::uint64_t{mesh::kMaterialTextureSlots} * totalMaterialCount();
-    bindings_.probeFieldActive = view_.scene.reflectionProbe.field.has_value() && !view_.scene.reflectionProbe.texture.empty();
+    bindings_.probeFieldActive = !view_.features.depthOnly && view_.scene.reflectionProbe.field.has_value() && !view_.scene.reflectionProbe.texture.empty();
     view_.scene.viewFog.validate();
-    const std::uint32_t fogSlots = view_.scene.viewFog.enabled ? 1U : 0U;
+    const std::uint32_t fogSlots = !view_.features.depthOnly && view_.scene.viewFog.enabled ? 1U : 0U;
     if (fogSlots && !device_.rhi->supportsSampledImage(VK_FORMAT_R16G16B16A16_SFLOAT, true))
         throw std::runtime_error("View fog requires linear RGBA16F sampling");
     const auto& limits = context.descriptorLimits;
@@ -293,7 +296,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     capabilities.descriptorIndexingEnabled = context.bindlessTextures;
     capabilities.limits = limits;
     lighting_.irradianceClipmapActive =
-        !view_.scene.irradianceVolume.asset.empty() &&
+        !view_.features.depthOnly && !view_.scene.irradianceVolume.asset.empty() &&
         readIrradianceResourceKind(std::filesystem::u8path(view_.scene.irradianceVolume.asset)) ==
             IrradianceResourceKind::Clipmap;
     const std::uint32_t irradianceSlots = lighting_.irradianceClipmapActive ? 6U : 0U;
@@ -315,7 +318,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     objectRequirements.separateImageSlots += 3;
     objectRequirements.fixedSeparateImageSlots += 3;
     const auto objectAccess = ResourceAccessProfile::select(capabilities, objectRequirements);
-    const bool objectRequested = std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(), [](const auto& node) {
+    const bool objectRequested = view_.features.shadows && std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(), [](const auto& node) {
         return node.objectShadow && node.objectShadow->enabled;
     });
     shadows_.objectShadowMaxDimension = limits.maxImageDimension2D;
@@ -330,7 +333,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
         access = objectAccess;
     }
     shadows_.objectShadowPrepared =
-        objectFormat && objectAccess.mode != ResourceAccessMode::Unsupported && objectAccess.mode == access.mode;
+        view_.features.shadows && objectFormat && objectAccess.mode != ResourceAccessMode::Unsupported && objectAccess.mode == access.mode;
     if (access.mode == ResourceAccessMode::Unsupported) throw std::runtime_error(access.diagnostic);
 #if defined(AZURE_SURFACE_RADIANCE_PROGRAMS)
     auto radianceRequirements = shadows_.objectShadowPrepared ? objectRequirements : requirements;
@@ -358,7 +361,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     };
     const bool hasRadianceMaterial = std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), plainOrdinary);
     surface_.surfaceRadianceCapable =
-        hasRadianceMaterial && context.fragmentPrimitiveIdentity && context.fragmentQuadControl &&
+        !view_.features.depthOnly && hasRadianceMaterial && context.fragmentPrimitiveIdentity && context.fragmentQuadControl &&
         limits.maxColorAttachments >= 6 && context.renderSettings &&
         context.renderSettings->sceneLightingEnabled &&
         ResourceAccessProfile::select(capabilities, radianceRequirements).mode == access.mode &&
@@ -372,7 +375,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     historyRequirements.fragmentBuffers += 3;
     historyRequirements.descriptorSetBuffers += 3;
     shadows_.historyCapable =
-        !surface_.surfaceRadianceCapable && context.fragmentPrimitiveIdentity && context.fragmentStorageAtomics &&
+        view_.features.shadows && !surface_.surfaceRadianceCapable && context.fragmentPrimitiveIdentity && context.fragmentStorageAtomics &&
         context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         limits.maxPerStageDescriptorStorageBuffers >= historyRequirements.fragmentBuffers &&
         limits.maxDescriptorSetStorageBuffers >= historyRequirements.descriptorSetBuffers &&
@@ -388,7 +391,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     if (context.physicalDevice && context.fragmentStorageAtomics && context.fragmentPrimitiveIdentity &&
         bindings_.bindlessTextures && shadows_.objectShadowPrepared && lighting_.irradianceClipmapActive && bindings_.probeFieldActive &&
         context.renderSettings && context.renderSettings->sceneLightingEnabled &&
-        context.renderSettings->screenSpaceReflection.enabled && context.displayMaskEnabled &&
+        view_.features.reflections && context.renderSettings->screenSpaceReflection.enabled && context.displayMaskEnabled &&
         !surface_.referenceCameraPrepared) {
         auto cacheRequirements = objectRequirements;
         ++cacheRequirements.fragmentBuffers;
@@ -424,7 +427,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
 }
 
 void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
-    const bool referenceObjectRaster = mesh::SurfaceResources::referenceDemand(context).objects;
+    const bool referenceObjectRaster = !view_.features.depthOnly && mesh::SurfaceResources::referenceDemand(context).objects;
     enqueueLoad(
         "buffers", loadTimings_.buffersMs,
         [this, context, referenceObjectRaster] {
@@ -438,7 +441,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
             }
             createUniformBuffers(referenceObjectRaster, context.descriptorLimits.maxSamplerLodBias);
             skinningFeature_.attach(context);
-            if (view_.scene.viewFog.enabled)
+            if (!view_.features.depthOnly && view_.scene.viewFog.enabled)
                 lighting_.fog = std::make_unique<ViewFogResources>(
                     *device_.rhi, view_.scene.viewFog, static_cast<unsigned>(mesh::kMaxFramesInFlight), bindings_.shaderDirectory);
         },
@@ -448,11 +451,14 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
     enqueueLoad(
         "descriptors", loadTimings_.descriptorsMs,
         [this, context] {
-            shadowFeature_.attach(context);
-            outlineFeature_.attach(context);
-            surfaces_.attach(context);
-            reflectionFeature_.attach(context);
-            surfaces_.bindReflections(context);
+            if (view_.features.shadows) shadowFeature_.attach(context);
+            if (view_.features.outline) outlineFeature_.attach(context);
+            if (!view_.features.depthOnly) {
+                bindings_.fallbacks.initialize(device_, !view_.features.shadows);
+                surfaces_.attach(context);
+                if (view_.features.reflections) reflectionFeature_.attach(context);
+                surfaces_.bindReflections(context);
+            }
             rebuildSceneBindings();
         },
         true);
@@ -465,7 +471,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
             "pipelines", loadTimings_.pipelinesMs,
             [this, context] {
                 runLoadPhase("createGraphicsPipeline", [&] { createGraphicsPipeline(context); });
-                runLoadPhase("initializeMotion", [&] { skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get()); });
+                if (!view_.features.depthOnly) runLoadPhase("initializeMotion", [&] { skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get()); });
                 runLoadPhase("buildSceneState", [&] { buildSceneState(); });
             },
             true);

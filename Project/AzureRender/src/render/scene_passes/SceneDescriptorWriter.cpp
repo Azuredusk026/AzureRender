@@ -102,13 +102,30 @@ void SceneDescriptorWriter::writeTextures(VkDescriptorSet set, std::size_t mater
     texture(backend_, set, 25, entry.slot(8));
 }
 
+void SceneDescriptorWriter::writeDepthSlot(const Owner::Sets& sets, unsigned slot, const Buffer& uniform,
+                                            Geometry geometry) const {
+    const auto count = images_.empty() ? materials_.entries.size() : std::size_t{1};
+    if (sets.size() % count || slot >= sets.size() / count) throw std::out_of_range("Pending descriptor slot");
+    if (geometry.instanceRange > geometry.instances.size) throw std::out_of_range("Instance descriptor range");
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto set = sets[slot * count + i];
+        backend_.writeDescriptorBuffer({set, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, uniform.buffer, uniform.size});
+        writeTextures(set, i);
+        storage(backend_, set, 10, geometry.joints);
+        storage(backend_, set, 17, geometry.vertices);
+        storage(backend_, set, 21, geometry.targets);
+        storage(backend_, set, 22, geometry.weights);
+        backend_.writeDescriptorBuffer({set, 13, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                                        geometry.instances.buffer, geometry.instanceRange});
+    }
+}
+
 void SceneDescriptorWriter::writeSlot(const Owner::Sets& sets, unsigned slot, const Buffer& uniform,
                                       Geometry geometry, Lighting lighting, Shadows shadows,
                                       Snapshot snapshot, Radiance cache) const {
     const auto count = images_.empty() ? materials_.entries.size() : std::size_t{1};
-    if (sets.size() % count || slot >= sets.size() / count) throw std::out_of_range("Pending descriptor slot");
     if (cache.opaque && (cache.surface || images_.empty())) throw std::invalid_argument("Invalid radiance binding");
-    if (geometry.instanceRange > geometry.instances.size) throw std::out_of_range("Instance descriptor range");
+    writeDepthSlot(sets, slot, uniform, geometry);
     const auto fallback = materials_.entries.front().baseColor;
     for (std::size_t i = 0; i < count; ++i) {
         const auto set = sets[slot * count + i];
@@ -120,7 +137,9 @@ void SceneDescriptorWriter::writeSlot(const Owner::Sets& sets, unsigned slot, co
         texture(backend_, set, 23, lighting.probe);
         if (lighting.field) storage(backend_, set, 33, *lighting.field);
         if (lighting.clipmap) lighting.clipmap->writeTextures(set, 32);
-        shadow(backend_, set, 9, shadows.map.view);
+        if (shadows.depthMap) shadow(backend_, set, 9, shadows.map.view);
+        else backend_.writeDescriptorImage({set, 9, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                                            shadows.map.view, VK_NULL_HANDLE, sampled});
         backend_.writeDescriptorImage({set, 28, VK_DESCRIPTOR_TYPE_SAMPLER,
                                        VK_NULL_HANDLE, shadows.map.sampler, VK_IMAGE_LAYOUT_UNDEFINED});
         if (shadows.atlas) {
@@ -152,14 +171,6 @@ void SceneDescriptorWriter::writeSlot(const Owner::Sets& sets, unsigned slot, co
         texture(backend_, set, 18, snapshot.depth);
         texture(backend_, set, 19, {snapshot.color, snapshot.depth.sampler});
         storage(backend_, set, 20, shadows.bounds);
-        backend_.writeDescriptorBuffer({set, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, uniform.buffer, uniform.size});
-        writeTextures(set, i);
-        storage(backend_, set, 10, geometry.joints);
-        storage(backend_, set, 17, geometry.vertices);
-        storage(backend_, set, 21, geometry.targets);
-        storage(backend_, set, 22, geometry.weights);
-        backend_.writeDescriptorBuffer({set, 13, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                        geometry.instances.buffer, geometry.instanceRange});
         storage(backend_, set, 14, lighting.lights);
         storage(backend_, set, 15, lighting.headers);
         storage(backend_, set, 16, lighting.indices);

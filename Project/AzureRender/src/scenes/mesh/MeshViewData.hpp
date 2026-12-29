@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scenes/mesh/MeshShaderData.hpp"
+#include "scenes/mesh/MeshFeatureSelection.hpp"
 #include "render/RenderSettings.hpp"
 #include <cmath>
 #include "render/scene_passes/SceneMaterialFrame.hpp"
@@ -16,6 +17,12 @@ struct MeshViewData {
     VkSampleCountFlagBits rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     const RenderSettings* settings = nullptr;
     RenderSettings frameSettings;
+    MeshFeatureSelection features;
+    void setSettings(const RenderSettings& input) {
+        frameSettings = input;
+        features.apply(frameSettings);
+        settings = &frameSettings;
+    }
     UniformBufferObject staticCamera{};
     std::array<float, 2> samplingJitter{};
     std::uint64_t temporalSceneGeneration = 1;
@@ -23,6 +30,7 @@ struct MeshViewData {
     scene::SceneTransformCache transforms;
     bool worldCoordinates = false;
     std::size_t currentFrame = 0;
+    std::uint32_t renderWidth = 0;
     ScenePlaybackSnapshot playback;
     std::array<float, 3> cameraPosition{0.0F, 0.0F, 0.0F};
     std::array<float, 3> cameraTarget{0.0F, 0.0F, 0.0F};

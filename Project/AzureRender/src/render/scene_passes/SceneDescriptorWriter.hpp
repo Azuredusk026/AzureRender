@@ -59,6 +59,7 @@ public:
         std::optional<VkImageView> atlas;
         Visibility fallback;
         const History* history;
+        bool depthMap = true;
     };
     struct Snapshot {
         Texture depth;
@@ -79,6 +80,7 @@ public:
 
     // Build the shared array once per pending pool. A fixed layout uses an empty array.
     SceneDescriptorWriter(rhi::IRhi&, Materials, bool indexed, std::uint32_t indexedReserve = 0);
+    void writeDepthSlot(const Owner::Sets&, unsigned slot, const Buffer& uniform, Geometry) const;
     void writeSlot(const Owner::Sets&, unsigned slot, const Buffer& uniform, Geometry,
                    Lighting, Shadows, Snapshot, Radiance) const;
 

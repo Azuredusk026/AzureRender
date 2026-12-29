@@ -90,6 +90,24 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     constexpr float kPi = 3.14159265358979323846F;
     Matrix4 projection = characterProjection(*view_.settings, aspect);
     view_.projectionMatrix = projection;
+    skin_.viewFrustum = scene::extractFrustumPlanes(multiply(projection, view));
+    if (view_.features.depthOnly) {
+        view_.samplingProjectionMatrix = projection;
+        view_.samplingJitter = {};
+        surface_.referenceCamera = view_.settings->cameraView ? resolveReferenceCamera(*view_.settings->cameraView)
+                                                               : std::nullopt;
+        mesh::UniformBufferObject camera{};
+        if (surface_.referenceCamera) {
+            if (!surface_.referenceCameraPrepared)
+                throw std::invalid_argument("Depth view requires a prepared reference camera");
+            camera.referenceCamera = referenceRasterProjectionParameters(*surface_.referenceCamera);
+        }
+        const auto forward = normalize(subtract(view_.cameraTarget, view_.cameraPosition));
+        camera.cameraPosition = {view_.cameraPosition[0], view_.cameraPosition[1], view_.cameraPosition[2], 1.F};
+        camera.cameraForward = {forward[0], forward[1], forward[2], 0.F};
+        std::memcpy(bindings_.uniformBuffers.at(frame.currentFrame).mapped, &camera, sizeof(camera));
+        return;
+    }
     if (lighting_.fog) {
         const auto camera = view_.cameraView();
         const auto& activation = view_.scene.viewFog.activationNode;
@@ -102,7 +120,6 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     const auto* activeGrid = updateIrradianceVariant(frame.currentFrame);
     skinningFeature_.prepareTemporalFrame(frame);
     updateClusteredLighting(view, projection);
-    skin_.viewFrustum = scene::extractFrustumPlanes(multiply(projection, view));
     const RenderSettings& settings = *view_.settings;
     Vector3 lightDirection =
         settings.showcasePreset == 1 ? normalize({0.62F, 0.68F, 0.38F}) : normalize({0.48F, 0.82F, 0.32F});

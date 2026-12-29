@@ -114,25 +114,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
 
 void ReflectionFeature::createScreenReflectionResources(const RenderContext& context) {
     destroyScreenReflectionResources();
-    rhi::GpuBuffer staging{};
     try {
-        staging = device_.allocator->createBuffer(16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
-        std::memset(staging.mapped, 0, 16);
-        device_.allocator->flush(staging, 0, 16);
-        reflection_.fallback = device_.allocator->createImage2D(
-            1, 1, VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-        device_.rhi->transitionImageLayout(reflection_.fallback, VK_IMAGE_LAYOUT_UNDEFINED,
-                                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1);
-        device_.rhi->copyBufferToImage(staging, reflection_.fallback, 1, 1, 1, 16);
-        device_.rhi->executeOneShot([&](rhi::ICommandRecorder& commands) {
-            commands.imageBarrier({reflection_.fallback.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                   VK_IMAGE_LAYOUT_GENERAL, 1, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
-                                   VK_ACCESS_SHADER_READ_BIT});
-        });
-        device_.allocator->destroyBuffer(staging);
-        reflection_.fallbackView = device_.rhi->createImageView(
-            reflection_.fallback.image, VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         reflection_.preparation = "initial-setting-disabled";
         reflection_.algorithmRequest = context.renderSettings
                                            ? context.renderSettings->screenSpaceReflection.algorithm
@@ -234,7 +216,6 @@ void ReflectionFeature::createScreenReflectionResources(const RenderContext& con
                 ReflectionPyramidPrecision::PreferPacked, resolutionDivisor);
         reflection_.preparation = "compute";
     } catch (...) {
-        device_.allocator->destroyBuffer(staging);
         destroyScreenReflectionResources();
         throw;
     }
@@ -247,9 +228,6 @@ void ReflectionFeature::destroyScreenReflectionResources() {
     reflection_.shadingActive.fill(false);
     reflection_.fallbackReason.clear();
     destroyReflectionHistoryResources();
-    if (reflection_.fallbackView) device_.rhi->destroyImageView(reflection_.fallbackView);
-    reflection_.fallbackView = VK_NULL_HANDLE;
-    device_.allocator->destroyImage(reflection_.fallback);
 }
 void ReflectionFeature::destroyReflectionHistoryResources() {
     destroyProjectedHistoryLayer();

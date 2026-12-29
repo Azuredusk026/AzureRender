@@ -130,6 +130,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                                           rhi::ICommandRecorder& commands, DepthCoverageMode mode,
                                           SceneSubmissionCounters* counters) {
     const bool validation = mode == DepthCoverageMode::RadianceValidation;
+    const bool outputDepth = mode == DepthCoverageMode::OutputDepth;
     const bool referenceDepth = mode == DepthCoverageMode::ReferenceDepth;
     const bool visibilityInputs = referenceDepth && snapshot.draw.referenceNormalAxes.has_value();
     const float normalAxes = static_cast<float>(snapshot.draw.referenceNormalAxes.value_or(0));
@@ -180,7 +181,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                     continue;
             }
 
-            if (!mainPrefill && !referenceDepth && m.nprDiffuse.screenLightingNormal) continue;
+            if (!mainPrefill && !referenceDepth && !outputDepth && m.nprDiffuse.screenLightingNormal) continue;
             if (prefill && m.alphaMode != AssetAlphaMode::Opaque) continue;
             if (mainPrefill &&
                 (m.materialFeatures & (MaterialFeatureSceneTint | MaterialFeatureMultiplyComposite)) != 0)
@@ -190,11 +191,11 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                                                              &primitive - mesh.primitives.data());
             // Radial eyes can transform the alpha-test UV before coverage.
             const bool simpleDepth =
-                !colorRequired && !(m.alphaMode == AssetAlphaMode::Mask &&
-                                    (m.materialFeatures & MaterialFeatureEyeRadialSurface) != 0);
+                outputDepth || (!colorRequired && !(m.alphaMode == AssetAlphaMode::Mask &&
+                                   (m.materialFeatures & MaterialFeatureEyeRadialSurface) != 0));
             const bool ordinaryColor =
                 colorRequired && ordinaryOpaqueMaterial(m) && snapshot.draw.samples == VK_SAMPLE_COUNT_1_BIT;
-            const auto classPipeline = bindings_.sampling.materialClassPipeline(m, mirrored, true);
+            const auto classPipeline = outputDepth ? VK_NULL_HANDLE : bindings_.sampling.materialClassPipeline(m, mirrored, true);
             const bool classColor =
                 colorRequired && !ordinaryOpaqueMaterial(m) && fullyCoveredClassMaterial(m, 1.F) &&
                 snapshot.draw.samples == VK_SAMPLE_COUNT_1_BIT && classPipeline != VK_NULL_HANDLE;

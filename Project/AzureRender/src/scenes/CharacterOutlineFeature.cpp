@@ -91,6 +91,7 @@ void OutlineAndPostFeature::recordOutlineShells(const RenderContext& context, co
                                                 const std::vector<scene::InstanceSpan>& spans,
                                                 OutlineShellPass pass, SceneSubmissionCounters* counters,
                                                 std::optional<std::size_t> spanIndex) {
+    if (!outline_.maskPass) return;
     using Target = SceneOutlinePass::Target;
     const auto target = pass == OutlineShellPass::Color            ? Target::Color
                         : pass == OutlineShellPass::ReferenceDepth ? Target::ReferenceDepth

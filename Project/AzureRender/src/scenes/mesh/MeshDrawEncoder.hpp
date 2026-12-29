@@ -28,7 +28,8 @@ public:
         SnapshotPrefill,
         MainPrefill,
         RadianceValidation,
-        ReferenceDepth
+        ReferenceDepth,
+        OutputDepth
     };
     void recordDepthCoverage(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
                              rhi::ICommandRecorder& commands, DepthCoverageMode mode,

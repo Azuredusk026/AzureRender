@@ -1,6 +1,9 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "scenes/mesh/MeshSurfaceGraph.hpp"
+#include "scenes/mesh/MeshFeatureSelection.hpp"
 #include "render/UniversalFrameData.hpp"
+#include "assets/GltfLoader.hpp"
+#include <map>
 #include "runtime/CameraTargetViews.hpp"
 #include "rhi/NullRhi.hpp"
 #include "../support/Check.hpp"
@@ -18,6 +21,86 @@ void dispatch(FeatureCameraStack& stack) {
     AZURE_TEST_CHECK(stack.targets.size() == 1 && stack.targets[0].id == "planar.wall");
     CameraTargetViews::resolveFeatureCameras(stack);
     ++resolutions;
+}
+
+void checkProfile(RenderContext context, SceneFrameData frame, const RendererProfile& profile,
+                  AssetAlphaMode mode = AssetAlphaMode::Opaque) {
+    CharacterSceneRenderer renderer;
+    RenderSettings settings = *context.renderSettings;
+    context.rendererProfile = &profile;
+    context.renderSettings = frame.renderSettings = &settings;
+    frame.currentFrame = context.currentFrame = 0;
+    const auto path = (std::filesystem::path(AZURERENDER_TEST_SOURCE_DIR) /
+                       "assets_public/scene_inspector/assets/cube.gltf").generic_string();
+    context.scene.resources = {{"cube", path}};
+    auto cube = std::make_shared<LoadedAsset>(loadGltfAsset(path));
+    for (auto& material : cube->materials) material.alphaMode = mode;
+    std::map<std::string, std::shared_ptr<const LoadedAsset>> meshes{{path, cube}};
+    context.preparedMeshes = &meshes;
+    renderer.onLoad(context);
+    const auto* features = renderer.sceneFeatures();
+    AZURE_TEST_CHECK(features && features->size() == profile.features.size());
+    for (auto* feature : *features) AZURE_TEST_CHECK(feature && profile.enables(feature->name()));
+
+    const bool depth = profile.depthOnly();
+    for (unsigned slot = 0; slot < 2; ++slot) {
+        if (slot) {
+            context.renderExtent.width = frame.swapchainWidth = 192;
+            renderer.onViewportResize(context);
+        }
+        frame.currentFrame = context.currentFrame = slot;
+        // Switching the script settings must not re-enable a removed producer.
+        settings.silhouetteOutlineEnabled = true;
+        settings.screenSpaceReflection.enabled = true;
+        renderer.updateFrame(frame);
+        RenderGraph graph;
+        RenderGraphBlackboard board;
+        SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                      graph.addResource("normal"), graph.addResource("shadow")};
+        renderer.registerViewPasses(graph, resources, context, board);
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        const auto& geometry = *board.require(characterGeometry).instances;
+        AZURE_TEST_CHECK(geometry.frameIndex == slot);
+        AZURE_TEST_CHECK(geometry.draw.width == context.renderExtent.width);
+        AZURE_TEST_CHECK(geometry.settings.screenSpaceReflection.enabled == profile.enables("reflections"));
+        AZURE_TEST_CHECK(geometry.settings.silhouetteOutlineEnabled == profile.enables("outline-post"));
+        AZURE_TEST_CHECK(settings.silhouetteOutlineEnabled && settings.screenSpaceReflection.enabled);
+        AZURE_TEST_CHECK(bool(board.find(characterShadow)) == profile.enables("shadows"));
+        AZURE_TEST_CHECK(bool(board.find(characterOutline)) == profile.enables("outline-post"));
+        AZURE_TEST_CHECK(bool(board.find(planarCamera)) == profile.enables("reflections"));
+        AZURE_TEST_CHECK(bool(board.find(characterReflection)) == profile.enables("reflections"));
+        AZURE_TEST_CHECK(bool(board.find(meshSurfaceSnapshot)) == !depth);
+        AZURE_TEST_CHECK(bool(board.find(universal::opaqueColor)) == !depth);
+        AZURE_TEST_CHECK(bool(board.find(sceneBuffers)) == !depth);
+        const auto& passes = graph.passes();
+        const auto find = [&](std::string_view name) {
+            return std::find_if(passes.begin(), passes.end(), [&](const auto& p) { return p.name == name; });
+        };
+        AZURE_TEST_CHECK((find("character-main") == passes.end()) == depth);
+        AZURE_TEST_CHECK((find("character-opaque-depth") == passes.end()) == depth);
+        const auto it = find("mesh-depth-only");
+        AZURE_TEST_CHECK((it != passes.end()) == depth);
+        if (depth) {
+            rhi::NullCommandRecorder recorder;
+            it->recordCommands(recorder);
+            const auto draws = std::count_if(recorder.calls.begin(), recorder.calls.end(),
+                                             [](const auto& call) { return call.name == "drawIndexed"; });
+            AZURE_TEST_CHECK((draws > 0) == (mode != AssetAlphaMode::Blend));
+        }
+        renderer.onFrameSubmitted(slot + 1);
+    }
+    auto invalid = depth ? RendererProfile::named("standard-3d") : RendererProfile::named("depth-only");
+    context.rendererProfile = &invalid;
+    bool rejected = false;
+    try { renderer.onSwapchainRecreate(context); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    AZURE_TEST_CHECK(rejected);
+    context.rendererProfile = &profile;
+    renderer.onUnload(context);
+    AZURE_TEST_CHECK(renderer.sceneFeatures()->empty());
+    const auto stats = context.allocator->statistics();
+    AZURE_TEST_CHECK(!stats.liveImages && !stats.liveBuffers);
 }
 
 void exercise(const char* shaders) {
@@ -126,6 +209,21 @@ void exercise(const char* shaders) {
     checkDraws(record(1, true), true);
     AZURE_TEST_CHECK(resolutions == 2);
     renderer.onUnload(context);
+    const auto& depth = RendererProfile::named("depth-only");
+    for (const auto mode : {AssetAlphaMode::Mask, AssetAlphaMode::Opaque, AssetAlphaMode::Blend})
+        checkProfile(context, frame, depth, mode);
+    checkProfile(context, frame, {"solid", {"skinning-culling", "opaque-transparent"}});
+    checkProfile(context, frame, {"mirror", {"skinning-culling", "opaque-transparent", "reflections"}});
+    checkProfile(context, frame, {"ink", {"skinning-culling", "opaque-transparent", "outline-post", "shadows"}});
+    for (const RendererProfile& invalid : std::vector<RendererProfile>{
+             {"missing-geometry", {"opaque-transparent"}}, {"missing-output", {"skinning-culling"}},
+             {"conflicting-output", {"skinning-culling", "opaque-transparent", "depth-only"}},
+             {"depth-reflection", {"skinning-culling", "depth-only", "reflections"}}}) {
+        bool rejected = false;
+        try { mesh::MeshFeatureSelection::from(&invalid); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        AZURE_TEST_CHECK(rejected);
+    }
     const auto stats = backend.allocator().statistics();
     AZURE_TEST_CHECK(!stats.liveImages && !stats.liveBuffers);
 }

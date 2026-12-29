@@ -61,9 +61,11 @@ public:
     std::string fragmentPath(std::string file, bool material = false) const;
     const std::string& materialFragmentPath() const noexcept { return materialPath_; }
     VkPipelineLayout createLayout(VkDescriptorSetLayout, unsigned pushBytes) const;
+    static Description meshRaster(const Raster&, VkPipelineLayout, VkShaderModule vertex, VkShaderModule fragment);
     Description material(VkPipelineLayout) const;
     Description outline(const Description&) const;
-    void setFacing(Description&, unsigned facing) const;
+    static void setFacing(Description&, unsigned facing, bool faceCulling);
+    void setFacing(Description& desc, unsigned facing) const { setFacing(desc, facing, raster_.faceCulling); }
     void createFacing(Facing&, const Description&) const;
     void createOpaqueAndDepth(Facing&, const Description&, Facing&, const Description&) const;
     void createStencil(Surfaces&, const Description&, const SceneSurfaceDemand&, bool supported) const;

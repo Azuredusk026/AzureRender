@@ -15,6 +15,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/mesh/SurfaceInputs.cpp
     src/scenes/mesh/SurfaceSnapshot.cpp
     src/scenes/mesh/SurfaceDraws.cpp
+    src/scenes/mesh/DepthOnlyFeature.cpp
     src/scenes/mesh/StaticSurfaceDraws.cpp
     src/scenes/CharacterReflectionFeature.cpp
     src/scenes/mesh/PlanarReflection.cpp
@@ -23,6 +24,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterRecording.cpp
     src/scenes/CharacterTextures.cpp
     src/scenes/CharacterResources.cpp
+    src/scenes/mesh/MaterialFallbacks.cpp
     src/scenes/CharacterAttachments.cpp
     src/scenes/CharacterDepth.cpp
     src/scenes/CharacterLighting.cpp

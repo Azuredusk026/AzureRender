@@ -36,8 +36,6 @@ struct ReflectionResources {
     std::uint64_t historySubmission = 0;
     unsigned historySlot = 0;
     std::string historyPreparation;
-    rhi::GpuImage fallback{};
-    VkImageView fallbackView{};
     std::string preparation;
     std::array<bool, kMaxFramesInFlight> descriptorPublished{}, active{}, shadingActive{};
     std::array<ReflectionTraceView, kMaxFramesInFlight> views{};

@@ -28,6 +28,11 @@ void OffscreenSurface::open(RenderContext& context, const RenderViewDescriptor& 
     const auto extent = resolveSceneRenderExtent(desc.extent.width, desc.extent.height, desc.settings, limit);
     context.swapchainExtent = desc.extent;
     context.renderExtent = {extent.width, extent.height};
+    if (!profile.enables("shadows")) {
+        // Keep the common frame layout for injected renderers. There is no atlas producer.
+        context.shadowMapSize = 1;
+        context.shadowCascadeCount = 0;
+    }
     if (limit && context.shadowMapSize > limit)
         throw std::invalid_argument("Render view shadow extent exceeds the device image limit");
     const bool stencil = (depthBarrierAspects(context.depthFormat) & VK_IMAGE_ASPECT_STENCIL_BIT) != 0;

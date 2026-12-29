@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scenes/mesh/MeshProgramTypes.hpp"
+#include "scenes/mesh/MaterialFallbacks.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "render/OctahedralEnvironmentGpu.hpp"
@@ -11,6 +12,7 @@
 namespace azurerender::mesh {
 
 struct MeshMaterialResources {
+    MaterialFallbacks fallbacks;
     SceneDescriptorBindings descriptors;
     ScenePipelineResources graphics;
     SceneMaterialSampling sampling;

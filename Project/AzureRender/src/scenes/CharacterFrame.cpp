@@ -83,10 +83,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
             throw std::invalid_argument("Irradiance grid changes require reloading scene resources");
         view_.scene.irradianceVolume = frame.sceneSnapshot->irradianceVolume;
     }
-    if (frame.renderSettings != nullptr) {
-        view_.frameSettings = *frame.renderSettings;
-        view_.settings = &view_.frameSettings;
-    }
+    if (frame.renderSettings) view_.setSettings(*frame.renderSettings);
     if (bindings_.sampling.needsEllipse() && view_.settings &&
         (view_.settings->antiAliasing == 3 || view_.settings->antiAliasing == 4))
         throw std::invalid_argument("coverageTexture ellipse-major requires single-sample spatial rendering");
@@ -106,17 +103,21 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     view_.qaHarnessEnabled = frame.qaHarnessEnabled;
     updateUniformBuffer(frame);
     skinningFeature_.buildInstances();
-    shadowFeature_.bindInstances();
+    if (view_.features.shadows) shadowFeature_.bindInstances();
     skinningFeature_.prepare(frame);
-    shadowFeature_.prepare(frame);
-    surfaces_.prepare(frame);
+    if (view_.features.shadows) shadowFeature_.prepare(frame);
+    if (!view_.features.depthOnly) surfaces_.prepare(frame);
     const auto occlusion = skin_.occlusion.output(view_.currentFrame);
     buildSceneState();
     view_.playback = frame.playback;
-    outlineFeature_.prepare(frame);
+    if (view_.features.outline) outlineFeature_.prepare(frame);
     publishInstanceSnapshot(occlusion, static_cast<float>(frame.timeSeconds));
+    if (view_.features.depthOnly) {
+        depthOnly_.prepare(frame);
+        return;
+    }
     if (lighting_.indirectLight) prepareLocalTransport(frame);
-    reflectionFeature_.prepare(frame);
+    if (view_.features.reflections) reflectionFeature_.prepare(frame);
     skinningFeature_.prepareMotion();
 }
 
@@ -135,7 +136,10 @@ RecordingBufferSet CharacterSceneRenderer::prepareRecordingBuffers(SceneOcclusio
     buffers.vertexColors.reserve(inventory_.meshResourceCount());
     buffers.multiDrawIndirect = device_.multiDrawIndirect;
     buffers.maxDrawIndirectCount = device_.maxDrawIndirectCount;
-    buffers.transparentPrimitives.resize(surface_.transparentPrimitivesByMesh.size());
+    // A depth camera has one deliberately empty transparency list per mesh.
+    const auto mappingCount = view_.features.depthOnly ? inventory_.meshResourceCount()
+                                                       : surface_.transparentPrimitivesByMesh.size();
+    buffers.transparentPrimitives.resize(mappingCount);
     for (std::size_t key = 0; key < surface_.transparentPrimitivesByMesh.size(); ++key) {
         const auto& mesh = inventory_.meshes.at(key);
         for (const auto* primitive : surface_.transparentPrimitivesByMesh[key])
@@ -162,7 +166,7 @@ void CharacterSceneRenderer::publishInstanceSnapshot(SceneOcclusionPass::Output 
     policy.material = view_.materialFrame(skin_.motion.enabled());
     policy.timeSeconds = timeSeconds;
     policy.samples = view_.rasterizationSamples;
-    policy.width = outline_.maskViewExtent.width;
+    policy.width = view_.renderWidth;
     policy.screenReflection = reflection_.active[view_.currentFrame];
     policy.primitiveIds = surface_.surfaceRadiance || shadows_.history;
     if (SceneReferenceDepthPass::active(surface_.referenceCamera).visibility)
@@ -225,11 +229,12 @@ void CharacterSceneRenderer::publishInstanceSnapshot(SceneOcclusionPass::Output 
             snapshot.emissionGains.bind(instance.sourceIndex, index, control->gain);
         }
     }
-    outlineFeature_.publishMask(snapshot.buffers);
+    if (view_.features.outline) outlineFeature_.publishMask(snapshot.buffers);
     snapshot.instances = std::move(skin_.sceneInstances);
     snapshot.visibleSpans = std::move(skin_.visibleSpansByMeshKey);
     snapshot.indirectOffsets = std::move(skin_.indirectInstanceOffsets);
-    snapshot.transparentOffsets = std::move(surface_.transparentIndexOffsets);
+    if (view_.features.depthOnly) snapshot.transparentOffsets.resize(snapshot.instances.size());
+    else snapshot.transparentOffsets = std::move(surface_.transparentIndexOffsets);
     snapshot.objectShadowPages = std::move(shadows_.objectShadowPages);
     skin_.snapshot = std::move(snapshot).freeze();
     skin_.visibleInstances.clear();
@@ -239,24 +244,27 @@ void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {
     surface_.staticDraws.invalidate();
     skin_.motion.clearHistory(view_.state.temporalFrame);
     surface_.referencePass.abandon();
-    reflectionFeature_.onFrameAbandoned();
+    if (view_.features.reflections) reflectionFeature_.onFrameAbandoned();
     view_.samplingJitter = {};
 }
 
 void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept {
-    surfaces_.onFrameSubmitted(submission);
+    if (!view_.features.depthOnly) surfaces_.onFrameSubmitted(submission);
     skinningFeature_.onFrameSubmitted(submission);
-    shadowFeature_.onFrameSubmitted(submission);
-    if (skin_.motion.submit(submission, view_.state.temporalFrame)) reflectionFeature_.onFrameSubmitted(submission);
-    else reflectionFeature_.onFrameAbandoned();
+    if (view_.features.shadows) shadowFeature_.onFrameSubmitted(submission);
+    const bool advanced = skin_.motion.submit(submission, view_.state.temporalFrame);
+    if (view_.features.reflections) {
+        if (advanced) reflectionFeature_.onFrameSubmitted(submission);
+        else reflectionFeature_.onFrameAbandoned();
+    }
 }
 
 void CharacterSceneRenderer::onFrameAbandoned() noexcept {
-    surfaces_.onFrameAbandoned();
+    if (!view_.features.depthOnly) surfaces_.onFrameAbandoned();
     skinningFeature_.onFrameAbandoned();
-    shadowFeature_.onFrameAbandoned();
+    if (view_.features.shadows) shadowFeature_.onFrameAbandoned();
     skin_.motion.abandon(view_.state.temporalFrame);
-    reflectionFeature_.onFrameAbandoned();
+    if (view_.features.reflections) reflectionFeature_.onFrameAbandoned();
 }
 
 void CharacterSceneRenderer::buildSceneState() {
