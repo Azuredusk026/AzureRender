@@ -106,24 +106,14 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
                                       static_cast<unsigned>(mesh::kMaxFramesInFlight), context.renderExtent,
                                       context.depthFormat, context.scenePassDescription.get(), bindings_.shaderDirectory);
     }
-    reflection_.planarIndex = PlanarReflectionView::select(view_.scene);
-    reflection_.planarSources.reset(view_.scene, reflection_.planarIndex);
-    if (reflection_.planarIndex) {
-        const auto& plane = *view_.scene.nodes[*reflection_.planarIndex].renderComponents->get<scene::PlanarReflector>();
-        reflection_.planar = std::make_unique<PlanarReflectionGpu>(*device_.rhi, mesh::kMaxFramesInFlight, context.renderExtent,
-                                                        context.depthFormat, plane);
-        const auto extent = reflection_.planar->extent();
-        RuntimeDiagnostics::instance().info("render", "Planar reflection target: " +
-                                           std::to_string(extent.width) + "x" + std::to_string(extent.height));
-    }
-    createScreenReflectionResources(context);
+    reflectionFeature_.attach(context);
     if (surface_.singlePassOpaquePrepared) {
         createOpaqueSsrResolveDescriptors();
         writeOpaqueSsrResolveDescriptors();
     }
     const auto slots = static_cast<unsigned>(mesh::kMaxFramesInFlight);
     const auto range = context.descriptorLimits.maxStorageBufferRange;
-    if (!surface_.singlePassOpaquePrepared && surface_.opaqueRadianceCapable && screenReflectionPrepared() &&
+    if (!surface_.singlePassOpaquePrepared && surface_.opaqueRadianceCapable && reflectionFeature_.screenReflectionPrepared() &&
         bindings_.computeSkinningEnabled && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         OpaqueRadianceCache::fits(context.renderExtent, slots, range)) {
         try {
@@ -295,11 +285,11 @@ void CharacterSceneRenderer::writeOpaqueSsrResolveDescriptors() {
         device_.rhi->writeDescriptorImage({surface_.opaqueSsrResolveSets[frame], 4, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
                                     surface_.singlePassSsrAmbient[frame].view, sampler,
                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-        const VkImageView reflView = (screenReflectionPrepared() && reflection_.descriptorPublished[frame])
-                                         ? screenReflectionOutput(static_cast<unsigned>(frame)).view
+        const VkImageView reflView = (reflectionFeature_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
+                                         ? reflectionFeature_.screenReflectionOutput(static_cast<unsigned>(frame)).view
                                          : reflection_.fallbackView;
-        const VkImageLayout reflLayout = (screenReflectionPrepared() && reflection_.descriptorPublished[frame])
-                                             ? screenReflectionOutput(static_cast<unsigned>(frame)).layout
+        const VkImageLayout reflLayout = (reflectionFeature_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
+                                             ? reflectionFeature_.screenReflectionOutput(static_cast<unsigned>(frame)).layout
                                              : VK_IMAGE_LAYOUT_GENERAL;
         device_.rhi->writeDescriptorImage({surface_.opaqueSsrResolveSets[frame], 5, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, reflView,
                                     VK_NULL_HANDLE, reflLayout});
@@ -320,17 +310,12 @@ void CharacterSceneRenderer::destroyOpaqueSsrResolveDescriptors() noexcept {
 }
 
 void CharacterSceneRenderer::destroyOverlayDepth() {
-    reflection_.planar.reset();
-    reflection_.planarIndex.reset();
-    reflection_.planarView.reset();
-    reflection_.planarSources.reset(view_.scene, {});
     surface_.referencePass.reset();
     if (surface_.referenceObjectIdFallbackView) device_.rhi->destroyImageView(surface_.referenceObjectIdFallbackView);
     surface_.referenceObjectIdFallbackView = VK_NULL_HANDLE;
     device_.allocator->destroyImage(surface_.referenceObjectIdFallback);
     surface_.radianceSelection.reset();
     destroyOpaqueSsrResolveDescriptors();
-    destroyScreenReflectionResources();
     surface_.snapshotMultisampling.reset();
     releaseSnapshotAttachments();
     surface_.surfaceRadiance.reset();

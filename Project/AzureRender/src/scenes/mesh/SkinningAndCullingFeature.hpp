@@ -1,5 +1,5 @@
 #pragma once
-#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/mesh/MeshGraphData.hpp"
 #include "scenes/mesh/GeometryResources.hpp"
 #include "render/RenderContext.hpp"
 
@@ -10,6 +10,7 @@ struct MeshInventory;
 struct MeshMaterialResources;
 struct SurfaceResources;
 struct ShadowResources;
+struct OutlineResources;
 }
 
 class SkinningAndCullingFeature final : public IExecutableRenderFeature {
@@ -17,9 +18,9 @@ public:
     SkinningAndCullingFeature(const RenderDeviceContext& device, mesh::MeshViewData& view,
                               const mesh::MeshInventory& inventory, mesh::MeshMaterialResources& bindings,
                               mesh::GeometryResources& skin, mesh::SurfaceResources& surface,
-                              mesh::ShadowResources& shadows)
+                              mesh::ShadowResources& shadows, const mesh::OutlineResources& outline)
         : device_(device), view_(view), inventory_(inventory), bindings_(bindings), skin_(skin), surface_(surface),
-          shadows_(shadows) {}
+          shadows_(shadows), outline_(outline) {}
     std::string_view name() const noexcept override { return "skinning-culling"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::ComputePrepass; }
     void attach(const RenderContext&) override;
@@ -34,6 +35,13 @@ public:
     MeshDepthCommands declareHierarchy(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
                                        const rhi::RenderPassBeginDesc&,
                                        std::function<void(rhi::ICommandRecorder&)>);
+    void declareMotionInputs(RenderGraph&, RenderGraph::PassId, const RenderContext&,
+                             const CharacterGeometryBindings&, std::optional<CharacterResource>) const;
+    void initializeMotion(const RenderContext&, MotionVectorTarget*);
+    void prepareMotion();
+    void prepareTemporalFrame(const SceneFrameData&);
+    void declareMotionOutput(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                             const CharacterGeometryBindings&, std::optional<CharacterResource> mask);
     void onFrameSubmitted(std::uint64_t) noexcept override;
     void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
@@ -46,6 +54,7 @@ private:
     mesh::GeometryResources& skin_;
     mesh::SurfaceResources& surface_;
     mesh::ShadowResources& shadows_;
+    const mesh::OutlineResources& outline_;
     void createJointBuffers();
     void uploadInstances();
     void recordComputeSkinningMesh(const RenderContext&, std::uint32_t, rhi::ICommandRecorder&,

@@ -9,7 +9,10 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/mesh/LocalLighting.cpp
     src/scenes/CharacterSkinning.cpp
     src/scenes/mesh/GeometryPasses.cpp
+    src/scenes/mesh/MotionPasses.cpp
     src/scenes/CharacterGraph.cpp
+    src/scenes/CharacterReflectionFeature.cpp
+    src/scenes/mesh/PlanarReflection.cpp
     src/scenes/CharacterShadowFeature.cpp
     src/scenes/mesh/ObjectShadowBindings.cpp
     src/scenes/CharacterRecording.cpp

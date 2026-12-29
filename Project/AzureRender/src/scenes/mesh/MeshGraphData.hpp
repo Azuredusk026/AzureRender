@@ -7,7 +7,6 @@
 #include <optional>
 
 namespace azurerender {
-class CharacterSceneRenderer;
 using CharacterResource = RenderGraph::ResourceId;
 
 namespace mesh {
@@ -61,25 +60,4 @@ inline constexpr RenderGraphKey<CharacterReflectionInputs> characterReflectionIn
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> characterReflection{
     "character.filtered-reflection"};
 
-// The renderer owns the per-view allocations and retires them with its submission fences.
-// These features declare passes over prepared geometry without allocating a second GPU copy.
-class CharacterGraphFeature : public IExecutableRenderFeature {
-  public:
-    explicit CharacterGraphFeature(CharacterSceneRenderer &renderer) : renderer_(renderer) {}
-    void attach(const RenderContext &) override {}
-    void prepare(const SceneFrameData &) override {}
-    void detach(const RenderContext &) noexcept override {}
-
-  protected:
-    CharacterSceneRenderer &renderer_;
-};
-
-class CharacterReflectionFeature final : public CharacterGraphFeature {
-  public:
-    using CharacterGraphFeature::CharacterGraphFeature;
-    std::string_view name() const noexcept override { return "character.reflection"; }
-    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::OpaqueScene; }
-    void declarePasses(RenderGraph &, const SceneGraphResources &, const RenderContext &,
-                       RenderGraphBlackboard &) override;
-};
 } // namespace azurerender

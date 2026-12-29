@@ -59,14 +59,14 @@
 #include "scene/RenderBatching.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/SceneTransformCache.hpp"
-#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/mesh/MeshGraphData.hpp"
 #include "scenes/mesh/MeshViewData.hpp"
 #include "scenes/mesh/MeshInventory.hpp"
 #include "scenes/mesh/MeshMaterialResources.hpp"
 #include "scenes/mesh/MeshLighting.hpp"
 #include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/ShadowFeature.hpp"
-#include "scenes/mesh/ReflectionResources.hpp"
+#include "scenes/mesh/ReflectionFeature.hpp"
 #include "scenes/mesh/OutlineAndPostFeature.hpp"
 #include "scenes/mesh/MeshDrawEncoder.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
@@ -154,18 +154,13 @@ private:
                                              const CharacterGeometryBindings&,
                                              const std::shared_ptr<MainCounters>&);
     void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
-    SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_};
+    SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_, outline_};
     ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
     OutlineAndPostFeature outlineFeature_{device_, view_, inventory_, bindings_, skin_, surface_, outline_};
     MeshDrawEncoder draws_{inventory_, bindings_, surface_, lighting_.fog, skin_.occlusion, outlineFeature_};
-    friend class CharacterReflectionFeature;
-    CharacterReflectionFeature reflectionFeature_{*this};
-    void declareMotionInputs(RenderGraph&, RenderGraph::PassId, const RenderContext&,
-                             const CharacterGeometryBindings&, std::optional<CharacterResource>) const;
+    ReflectionFeature reflectionFeature_{device_, view_, inventory_, bindings_, skin_, surface_,
+                                         reflection_, skinningFeature_, draws_};
     void invalidateTemporalHistory() noexcept;
-    void initializeMotion(const RenderContext&);
-    void prepareMotion();
-    void prepareTemporalFrame(const SceneFrameData&);
     void releaseGraphicsPipelines() noexcept;
     struct PipelineBuild;
     static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
@@ -175,7 +170,6 @@ private:
     void createOutlinePipelines(const PipelineBuild&, const rhi::GraphicsPipelineDesc&);
     void createViewPipelines(const PipelineBuild&, const rhi::GraphicsPipelineDesc&);
     void prepareLocalTransport(const SceneFrameData& frame);
-    std::shared_ptr<const PlanarReflectionGpu::Draws> freezeReflectionDraws(std::size_t slot) const;
     SceneShadowBinding shadowBinding() const noexcept {
         return {shadows_.imageView, shadows_.sampler, shadows_.cascadeResolution, shadows_.activeShadowCascades};
     }
@@ -196,27 +190,6 @@ private:
     SceneDiagnostics::LoadTimings loadTimings_;
     std::uint64_t decodedMaterialPixelBytes_ = 0;
 
-    void createScreenReflectionResources(const RenderContext&);
-    void destroyScreenReflectionResources();
-    void destroyReflectionHistoryResources();
-    void createReflectionMotionResources(const RenderContext&);
-    void createProjectedHistoryLayer(const RenderContext&);
-    void destroyProjectedHistoryLayer() noexcept;
-    rhi::RenderPassBeginDesc projectedHistoryLayerBegin(const RenderContext&) const;
-    bool screenReflectionTemporalPrepared() const noexcept {
-        return reflection_.reprojection || reflection_.projectedReflectionHistoryPrepared;
-    }
-    bool reflectionHistoryAvailable(unsigned slot) const noexcept;
-    void recordScreenReflection(rhi::ICommandRecorder&, unsigned, const ReflectionTraceInputs&,
-                                const ReflectionTraceView&, const ScreenSpaceReflectionSettings&);
-    VkFramebuffer reflectionMotionFramebuffer(unsigned slot) const;
-    void publishScreenReflectionOutput(unsigned frame);
-    bool screenReflectionPrepared() const noexcept {
-        return reflection_.screenReflections || reflection_.projectedReflections;
-    }
-    ReflectionFilterOutput screenReflectionOutput(unsigned slot) const;
-    const char* screenReflectionProducer(unsigned slot) const;
-    std::string screenReflectionFallback(unsigned slot) const;
     VkRenderPass snapshotPass() const {
         return surface_.snapshotMultisampling ? surface_.snapshotMultisampling->renderPass()
                                               : surface_.overlayDepthPass;

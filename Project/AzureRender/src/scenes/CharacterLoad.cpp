@@ -463,7 +463,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
             "pipelines", loadTimings_.pipelinesMs,
             [this, context] {
                 runLoadPhase("createGraphicsPipeline", [&] { createGraphicsPipeline(context); });
-                runLoadPhase("initializeMotion", [&] { initializeMotion(context); });
+                runLoadPhase("initializeMotion", [&] { skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get()); });
                 runLoadPhase("buildSceneState", [&] { buildSceneState(); });
             },
             true);

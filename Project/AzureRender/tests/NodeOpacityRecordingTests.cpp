@@ -1,5 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
-#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/mesh/MeshGraphData.hpp"
 #include "rhi/NullRhi.hpp"
 #include <algorithm>
 #include <array>

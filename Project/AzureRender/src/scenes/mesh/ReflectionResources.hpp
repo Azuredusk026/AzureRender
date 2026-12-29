@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scenes/mesh/MeshProgramTypes.hpp"
+#include "render/MotionVectorTarget.hpp"
 #include "render/PlanarReflectionGpu.hpp"
 #include "render/PlanarReflectionView.hpp"
 #include "render/ProjectedScreenReflectionGpu.hpp"

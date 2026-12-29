@@ -1,7 +1,6 @@
 # Hosts choose this catalog. Core passes and the runtime have no concrete renderer.
 add_library(AzureSceneRenderers STATIC
     src/scenes/CharacterFogFeature.cpp
-    src/scenes/CharacterReflectionFeature.cpp
     ${AZURE_CHARACTER_SOURCES}
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/scenes/BuiltinRendererCatalog.cpp

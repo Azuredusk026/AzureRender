@@ -1,6 +1,6 @@
 #include "scenes/mesh/ViewFogResources.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
-#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/mesh/MeshGraphData.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/BinaryFile.hpp"
 #include "render/FogVolumeData.hpp"

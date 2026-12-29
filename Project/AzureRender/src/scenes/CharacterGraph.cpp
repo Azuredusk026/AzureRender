@@ -325,33 +325,6 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
     return main;
 }
 
-std::shared_ptr<const PlanarReflectionGpu::Draws>
-CharacterSceneRenderer::freezeReflectionDraws(std::size_t slot) const {
-    auto draws = std::make_shared<PlanarReflectionGpu::Draws>();
-    if (!reflection_.planarView) return draws;
-    if (!skin_.snapshot) throw std::logic_error("Expected the submitted scene snapshot");
-    PlanarReflectionGpu::Inputs inputs{*inventory_.gpu, inventory_.materials, bindings_.descriptors,
-                                      skin_.snapshot->nodeWorldOpacities, slot};
-    bool active = false;
-    // The main eye's visible subset omits objects reflected from off screen.
-    const auto& instances = skin_.snapshot->instances;
-    for (std::size_t i = 0; i < instances.size(); ++i) {
-        const auto& instance = instances[i];
-        inputs.instance = static_cast<std::uint32_t>(i);
-        const auto& bounds = instance.worldBounds;
-        if (!reflection_.planarView->accepts(bounds.minimum, bounds.maximum)) continue;
-        const auto key = instance.meshKey;
-        const auto& mesh = inventory_.meshes.at(key);
-        const auto& pose = skin_.instancePoses.at(instance.sourceIndex);
-        inputs.radiance = reflection_.planarSources.includes(instance.nodeId);
-        const auto before = draws->size();
-        reflection_.planar->append(*draws, inputs, mesh, key, instance.model, pose.jointBase, pose.morph);
-        active |= inputs.radiance && draws->size() > before;
-    }
-    if (!active) draws->clear();
-    return draws;
-}
-
 void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const SceneGraphResources& resources,
                                                  const RenderContext& context, RenderGraphBlackboard& board) {
     const auto& geometry = board.require(characterGeometry);
@@ -366,17 +339,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto mainCounters = context.submissionCounters ? std::make_shared<MainCounters>() : nullptr;
     const auto indirectResource = board.require(meshIndirectDraws);
     const auto visibility = declareReferenceDepth(graph, geometry, objectAtlasResource);
-    std::optional<RenderGraph::ResourceId> mirror;
-    if (reflection_.planar) {
-        const auto slot = context.currentFrame;
-        const auto draws = freezeReflectionDraws(slot);
-        const auto pass = graph.addGraphicsPass("character-planar-view", reflection_.planar->begin(slot),
-            [owner = reflection_.planar.get(), draws](rhi::ICommandRecorder& cmd) { owner->record(cmd, *draws); });
-        mirror = graph.addResource("character-planar-radiance");
-        graph.write(pass, *mirror);
-        geometry.use(graph, pass, false);
-        if (grid) graph.use(pass, *grid, RenderGraphUsage::FragmentStorage, false);
-    }
+    const auto mirror = reflectionFeature_.declarePlanar(graph, context, geometry, grid);
     const auto useMaterialInputs = [&](RenderGraph::PassId pass) {
         if (mirror) graph.read(pass, *mirror);
         if (visibility) visibility->use(graph, pass);
@@ -583,22 +546,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         graph.attachment(main, resources.displayMask, RenderGraphUsage::ColorAttachment,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
-    if (skin_.motion.enabled() && context.motionOutput) {
-        if (resources.motion == UINT32_MAX || resources.motionSurfaceDepth == UINT32_MAX)
-            throw std::invalid_argument("Motion-enabled renderer requires imported view outputs");
-        const auto pass = graph.addCommandPass(
-            "character-motion", [this, frozenContext, draws = skin_.motion.draws()](rhi::ICommandRecorder& commands) {
-                skin_.motion.encoder().record(commands, frozenContext->currentFrame, frozenContext->imageIndex,
-                                         frozenContext->renderExtent, draws);
-            });
-        declareMotionInputs(graph, pass, context, geometry, outlineMaskResource);
-        graph.attachment(pass, resources.depth, RenderGraphUsage::DepthReadAttachment,
-                         VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-        graph.attachment(pass, resources.motion, RenderGraphUsage::ColorAttachment,
-                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        graph.attachment(pass, resources.motionSurfaceDepth, RenderGraphUsage::ColorAttachment,
-                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    }
+    skinningFeature_.declareMotionOutput(graph, resources, context, geometry, outlineMaskResource);
 }
 
 } // namespace azurerender

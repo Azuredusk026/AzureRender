@@ -115,7 +115,6 @@ void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, fl
 }
 
 void CharacterSceneRenderer::rebuildSceneBindings() {
-    reflection_.descriptorPublished.fill(false);
     surface_.radianceSelection.invalidateBindings();
     surface_.visibilityBound.fill(std::nullopt);
     shadows_.objectShadowBoundViews.fill(VK_NULL_HANDLE);
@@ -141,7 +140,7 @@ void CharacterSceneRenderer::rebuildSceneBindings() {
         bindings_.descriptors.initialize(*device_.rhi, layout, write);
     }
     surface_.visibilityBound.fill(false);
-    if (reflection_.planar) reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.descriptors.layout(), bindings_.bindlessTextures);
+    reflectionFeature_.bindDescriptors();
     shadows_.objectShadowBoundViews.fill(shadows_.objectShadowPrepared && shadows_.objectAtlas->view() ? shadows_.objectAtlas->view()
                                                                                      : shadows_.imageView);
 }
@@ -221,6 +220,7 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     releaseGraphicsPipelines();
     lighting_.fog.reset();
     skin_.motion.releaseTarget();
+    reflectionFeature_.detach(context);
     destroyOverlayDepth();
     if (device_.rhi == nullptr) {
         return;

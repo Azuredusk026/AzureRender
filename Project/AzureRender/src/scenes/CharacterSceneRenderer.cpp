@@ -103,7 +103,7 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
     }
     if (graphicsPreparation_.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) return false;
     graphicsPreparation_.get();
-    initializeMotion(*graphicsPreparationContext_);
+    skinningFeature_.initializeMotion(*graphicsPreparationContext_, reflection_.ownedMotion.get());
     buildSceneState();
     view_.frameSettings = *graphicsPreparationContext_->renderSettings;
     view_.settings = &view_.frameSettings;
@@ -165,6 +165,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     view_.settings = context.renderSettings;
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
+    reflectionFeature_.detach(context);
     destroyOverlayDepth();
     skinningFeature_.resize(context);
     shadowFeature_.resize(context);
@@ -172,7 +173,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     createOverlayDepth(context);
     rebuildSceneBindings();
     createGraphicsPipeline(context);
-    initializeMotion(context);
+    skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get());
 }
 
 void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
@@ -185,7 +186,7 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
         bool(surface_.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
         surface_.surfaceRadianceCapable || shadows_.historyCapable || surface_.referencePass.ready() ||
         surface_.referencePass.hasObjects() || referenceDemand(context).depth || referenceDemand(context).objects ||
-        reflection_.planar || screenReflectionPrepared() ||
+        reflection_.planar || reflectionFeature_.screenReflectionPrepared() ||
         (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
         snapshotSurfaceFormat(context) != reflection_.surfaceFormat) {
         onSwapchainRecreate(context);
@@ -211,7 +212,7 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     }
     if (surface_.singlePassOpaquePrepared) writeOpaqueSsrResolveDescriptors();
     rebuildSceneBindings();
-    initializeMotion(context);
+    skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get());
     RuntimeDiagnostics::instance().info(
         "render", "Scene pipelines retained on viewport resize: samples=" + std::to_string(view_.rasterizationSamples));
 }
@@ -300,16 +301,16 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
                               lighting_.irradianceClipmapActive,
                               !lighting_.irradianceVariants.empty(),
                               !lighting_.irradianceVolume.cells.empty()};
-    const auto extent = screenReflectionPrepared() ? screenReflectionOutput(0).extent : VkExtent2D{};
+    const auto extent = reflectionFeature_.screenReflectionPrepared() ? reflectionFeature_.screenReflectionOutput(0).extent : VkExtent2D{};
     const Report::Reflection reflection{reflection_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT,
-                                        screenReflectionPrepared(),
+                                        reflectionFeature_.screenReflectionPrepared(),
                                         reflection_.active[slot],
                                         reflection_.shadingActive[slot],
                                         reflection_.projectedReflections != nullptr,
                                         reflection_.settings[slot].algorithm,
-                                        screenReflectionProducer(slot),
-                                        screenReflectionFallback(slot),
-                                        screenReflectionTemporalPrepared(),
+                                        reflectionFeature_.screenReflectionProducer(slot),
+                                        reflectionFeature_.screenReflectionFallback(slot),
+                                        reflectionFeature_.screenReflectionTemporalPrepared(),
                                         reflection_.historyValid[slot],
                                         reflection_.historyPreparation,
                                         reflection_.historySubmission,

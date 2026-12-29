@@ -1,5 +1,5 @@
 #pragma once
-#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/mesh/MeshGraphData.hpp"
 #include "scenes/mesh/OutlineResources.hpp"
 #include "render/OutlineMaskLayout.hpp"
 #include "render/RenderContext.hpp"
