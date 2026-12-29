@@ -239,6 +239,7 @@ void registerSharedSystems(SystemRegistry& registry) {
     registry.add("physics",[](const auto& config) { fields(config,{});return std::make_unique<PhysicsSystem>(); });
     registry.add("locomotion",locomotionSystem);
     registry.add("camera",cameraFollowSystem);
+    registry.add("viewport-pointer",viewportPointerSystem);
     registry.add("interaction",[](const auto& config) { return std::make_unique<InteractionSystem>(config); });
 }
 }

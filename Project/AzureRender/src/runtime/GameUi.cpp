@@ -206,6 +206,8 @@ struct GameUi::Impl: Rml::EventListener {
             { rememberRow(target.get()); action(std::move(command)); }
     }
     bool down=false,registered=false;
+    ViewportPointer viewport;
+    bool uiDrag = false;
     Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer,
          std::shared_ptr<const Layered2DScene> preview) : layers(std::move(preview)),previewing(bool(layers)) {
         if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Game UI document missing");
@@ -414,6 +416,8 @@ void GameUi::resize(int width,int height,float density){
     if (!impl_->context) return;
     if (impl_->context->GetDimensions()!=Rml::Vector2i(width,height) ||
         impl_->context->GetDensityIndependentPixelRatio()!=density) impl_->style.invalidate();
+    if (impl_->context->GetDimensions()!=Rml::Vector2i(width,height))
+        impl_->viewport.valid = impl_->viewport.down = false;
     impl_->context->SetDimensions({width,height});
     impl_->context->SetDensityIndependentPixelRatio(density);
 }
@@ -487,20 +491,33 @@ bool GameUi::clickTarget(const std::string& id, int x, int y) {
     pointer(x,y,false);
     return true;
 }
+GameUi::ViewportPointer GameUi::viewportPointer() const { return impl_->viewport; }
 bool GameUi::pointer(int x, int y, bool down) {
     if (!impl_->context) return false;
     impl_->context->ProcessMouseMove(x, y, 0);
     if (down != impl_->down) {
         impl_->down = down;
         if (down) {
+            impl_->uiDrag = wantsPointer(x,y);
             impl_->beginPointer();
             impl_->context->ProcessMouseButtonDown(0, 0);
         } else {
             impl_->context->ProcessMouseButtonUp(0, 0);
             impl_->finishPointer();
+            impl_->uiDrag = false;
         }
     }
-    return wantsPointer(x, y);
+    const auto size = impl_->context->GetDimensions();
+    const bool owned = wantsPointer(x, y);
+    auto& sample = impl_->viewport;
+    sample.valid = !owned && !impl_->uiDrag && x >= 0 && x < size.x && y >= 0 && y < size.y;
+    sample.down = sample.valid && down;
+    if (sample.valid) {
+        sample.x = static_cast<double>(x) / size.x;
+        sample.y = static_cast<double>(y) / size.y;
+        sample.aspect = static_cast<double>(size.x) / size.y;
+    }
+    return owned;
 }
 bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
     if (!impl_->context) return false;
@@ -509,7 +526,11 @@ bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
 
     impl_->context->ProcessMouseMove(x, y, 0);
     // Window input uses up for a positive vertical delta; RmlUi uses down.
-    return !impl_->context->ProcessMouseWheel({horizontal, -vertical}, 0);
+    const bool consumed = !impl_->context->ProcessMouseWheel({horizontal, -vertical}, 0);
+    const auto size = impl_->context->GetDimensions();
+    if (!consumed && !impl_->uiDrag && x >= 0 && x < size.x && y >= 0 && y < size.y && !wantsPointer(x,y))
+        impl_->viewport.wheel += vertical;
+    return consumed;
 }
 void GameUi::update(double delta){
     if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");

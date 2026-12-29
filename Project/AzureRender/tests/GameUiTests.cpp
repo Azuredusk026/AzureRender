@@ -322,6 +322,18 @@ static void testTargetClicks(const std::filesystem::path& folder, const std::fil
         check("inner",true);
         hide("inner");
         check("primary",true);
+        if (ui.viewportPointer().valid) throw std::runtime_error("Click leaked through a control");
+        ui.pointer(x,y,true);
+        ui.pointer(480,270,true);
+        if (ui.viewportPointer().valid) throw std::runtime_error("Drag escaped a control");
+        ui.pointer(480,270,false);
+        ui.pointer(480,270,true);
+        const auto sample=ui.viewportPointer();
+        if (!sample.valid || !sample.down || sample.x!=.75 || sample.y!=.75 || sample.aspect!=640./360.)
+            throw std::runtime_error("Incorrect viewport coordinates");
+        ui.pointer(-1,270,false);
+        if (ui.viewportPointer().valid || ui.viewportPointer().down)
+            throw std::runtime_error("Off-screen pointer remained active");
         ui.pointer(x,y,true);
         check("primary",false);
         if (ui.scrollIntoView("tail")) throw std::runtime_error("Scroll interrupted a pointer gesture");
@@ -577,6 +589,7 @@ int main(int argc,char** argv){
    if(!scroll.wheel(40,40,0,1)||scroll.bounds("a")!=start)throw std::runtime_error("Scroll container must own up at the top");
    if(scroll.wheel(560,310,0,-1))throw std::runtime_error("Outside wheel must be available to the host");
    if(!scroll.wheel(40,40,0,-1))throw std::runtime_error("Scroll container did not consume the wheel");
+   if(scroll.viewportPointer().wheel!=-1)throw std::runtime_error("A panel wheel event leaked into the viewport");
    for(int frame=0;frame<24;++frame)scroll.update(.016);
    if(scroll.bounds("a")[1]>=start[1])throw std::runtime_error("Wheel must move the card up");
    scroll.resetScroll("scroll");scroll.update(.016);
@@ -585,6 +598,15 @@ int main(int argc,char** argv){
    if(scroll.bounds("a")[2]!=regular[2])throw std::runtime_error("Class removal must restore the original layout");
    scroll.setVisible("scroll",false);scroll.update(.016);
    if(scroll.wheel(40,40,0,-1))throw std::runtime_error("Hidden scroll container consumed the wheel");
+   scroll.pointer(480,270,true);
+   if(!scroll.viewportPointer().down || scroll.viewportPointer().wheel!=-2)
+       throw std::runtime_error("Viewport wheel or drag lost after closing a panel");
+   scroll.resize(800,360,1.5F);
+   if(scroll.viewportPointer().valid || scroll.viewportPointer().down)
+       throw std::runtime_error("Resize retained stale viewport dimensions");
+   scroll.pointer(400,180,false);
+   if(!scroll.viewportPointer().valid || scroll.viewportPointer().x!=.5 || scroll.viewportPointer().y!=.5)
+       throw std::runtime_error("DPI scale was applied twice");
   }
   std::filesystem::remove_all(folder);
   if(renderer.imageLoads!=2)throw std::runtime_error("Relative and dynamic Unicode images must both reach the renderer");

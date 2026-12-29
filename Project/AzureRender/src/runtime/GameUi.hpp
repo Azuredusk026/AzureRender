@@ -53,6 +53,13 @@ public:
     void focus(const std::string& id);
     std::array<float,4> bounds(const std::string& id) const;
     void setActionHandler(std::function<void(std::string)> handler);
+    // Unclaimed viewport input, sampled once by the host in render pixels.
+    // Wheel is cumulative so multiple fixed ticks can read the same event.
+    struct ViewportPointer {
+        double x = 0, y = 0, wheel = 0, aspect = 1;
+        bool valid = false, down = false;
+    };
+    ViewportPointer viewportPointer() const;
     bool pointer(int x, int y, bool down);
     // Dispatch through the normal pointer path only if this control owns the hit.
     bool clickTarget(const std::string& id, int x, int y);

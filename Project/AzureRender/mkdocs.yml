@@ -83,6 +83,7 @@ nav:
       - 草稿预设: runtime/workbench-presets.md
       - 逐帧动画预览: runtime/animation-workbench.md
       - 游戏输入回放: runtime/game-input-replay.md
+      - 视口指针: runtime/viewport-pointer.md
       - 平台跳跃关卡: runtime/platformer-gameplay.md
       - 内容制作服务: runtime/content-workflows.md
       - 角色材质验收: runtime/character-finish.md
