@@ -233,6 +233,7 @@ public:
 }
 void registerSharedSystems(SystemRegistry& registry) {
     registry.add("character-movement",characterMovementSystem);
+    registry.add("surface-traversal",surfaceTraversalSystem);
     registry.add("ocean-buoyancy",[](const auto& config){return std::make_unique<OceanBuoyancy>(config);});
     registry.add("tether",tetherSystem);
     registry.add("physics",[](const auto& config) { fields(config,{});return std::make_unique<PhysicsSystem>(); });

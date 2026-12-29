@@ -2,6 +2,7 @@
 #include "ecs/World.hpp"
 #include "runtime/physics/MovementBlackboard.hpp"
 #include "runtime/AnimationStateMachine.hpp"
+#include "scene/SurfaceContacts.hpp"
 #include <cmath>
 
 namespace azurerender {
@@ -23,5 +24,10 @@ inline void bindMovementParameters(AnimationStateMachine& graph, const ecs::Worl
     if (graph.parameterMatches("grounded", "bool")) graph.set("grounded", sample->grounded);
     write("slopeCosine", sample->groundNormal[1]);
     if (graph.parameterMatches("phase", "int")) graph.set("phase", static_cast<int>(sample->phase));
+    if (const auto* surface = world.tryGet<scene::SurfaceMotion>(entity)) {
+        if (graph.parameterMatches("sliding", "bool"))
+            graph.set("sliding", surface->sliding && sample->grounded);
+        write("charge", surface->charge);
+    }
 }
 }

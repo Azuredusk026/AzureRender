@@ -172,6 +172,7 @@ target_include_directories(AzureLuaScripting PRIVATE ${LUA_INCLUDE_DIR})
 
 add_library(AzureGameplay STATIC
     src/gameplay/CharacterMovementSystem.cpp
+    src/gameplay/SurfaceTraversalSystem.cpp
     src/gameplay/CameraFollowSystem.cpp
     src/gameplay/LocomotionSystem.cpp
     src/gameplay/TetherSystem.cpp

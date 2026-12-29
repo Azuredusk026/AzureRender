@@ -4,6 +4,7 @@
 #include "animation/PoseInertializer.hpp"
 #include "runtime/RuntimeFootPlant.hpp"
 #include "runtime/RuntimeSpringBones.hpp"
+#include "scene/SurfaceContacts.hpp"
 
 namespace azurerender {
 
@@ -65,7 +66,20 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
     if (!active()) return;
     if (!mesh_) throw std::logic_error("Pose stack must be bound before evaluation");
     if (!(delta >= 0 && std::isfinite(delta))) throw std::invalid_argument("Invalid post-process time step");
+    std::shared_ptr<scene::SurfaceContacts> contacts;
     if (feet_) {
+        if (const auto* motion = runtime.world().tryGet<scene::SurfaceMotion>(entity)) {
+            contacts = std::make_shared<scene::SurfaceContacts>();
+            contacts->motion = *motion;
+            if (const auto movement = physics.movement(entity)) {
+                const auto& v = movement->last.velocity;
+                contacts->speed = std::hypot(v[0], v[2]);
+                contacts->grounded = movement->last.grounded;
+                contacts->landings = movement->landings;
+                contacts->impactSpeed = movement->impactSpeed;
+            }
+        }
+        frame.surfaceContacts = contacts;
         feet_->observation = {};
         if (frame.samples.empty()) feet_->reset();
     }
@@ -97,7 +111,7 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
     layer->authoredWeight = frame.expressionWeight;
     if (feet_ && !frame.samples.empty()) {
         FootPlantFrame contact{*feet_,runtime,physics,entity,frame,model,pose,delta};
-        contact.evaluate(*layer,observe,idle_.value_or(frame.clip));
+        contact.evaluate(*layer,observe,idle_.value_or(frame.clip),contacts.get());
     }
     if (lookAt_) lookAt_->evaluate(*mesh_,pose,*layer,model,targetWorld,observe);
     if (springs_) springs_->evaluate(pose,*layer,model,delta,observe);

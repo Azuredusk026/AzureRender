@@ -66,7 +66,8 @@ struct FootPlantFrame {
                                  Vector3 offset = {}) const;
     bool solve(RuntimeFootPlant::Leg&, const FootPlantTarget&, bool trackingAnchor);
     float pelvisDrop(const std::array<LegInput,2>&);
-    void evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32_t idle);
+    void evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32_t idle,
+                  scene::SurfaceContacts* contacts = nullptr);
 };
 
 } // namespace azurerender

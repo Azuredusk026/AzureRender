@@ -1,4 +1,5 @@
 #include "runtime/RuntimeFootPlant.hpp"
+#include "scene/SurfaceContacts.hpp"
 #include "animation/OzzLegIK.hpp"
 #include <set>
 
@@ -134,7 +135,8 @@ void RuntimeFootPlant::bind(std::shared_ptr<const LoadedAsset> source) {
     reset();
 }
 
-void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32_t idle) {
+void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32_t idle,
+                              scene::SurfaceContacts* contacts) {
     const auto root=foot_plant::origin(model);
     if (feet.previousRoot && vectorLength(subtract(root,*feet.previousRoot))>.4F) feet.reset();
     feet.previousRoot=root;
@@ -369,12 +371,31 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             for (const auto joint : leg.joints) publishBone(joint);
             if (lock && leg.toeJoint) publishBone(*leg.toeJoint);
         }
+        if (contacts) {
+            const auto ankle = multiply(model, pose.nodeWorldMatrices[leg.joints[2]]);
+            auto& sole = contacts->soles[i];
+            sole.heel = transformPosition(ankle, leg.markers[1]);
+            sole.forefoot = transformPosition(ankle, leg.markers[0]);
+            sole.down = supported && in.confidence >= settings.acquire &&
+                        (leg.state.planted || (in.contact && std::abs(in.contact->lift) < .095F));
+        }
         if (observe) feet.observation["feet"].push_back({{"confidence",in.confidence},{"planted",leg.state.planted},
             {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},
             {"soleLift",stanceLift+(takingOff && corrected ? lift : 0.F)},{"swingLift",corrected && !takingOff ? lift : 0.F},
             {"landingPrepared",leg.prepared},{"landingRecovery",corrected && recovery},{"landingOffset",corrected ? shift : 0},
             {"anchor",leg.state.anchor},{"animatedSole",in.sole},{"sole",transformPosition(
                 multiply(model,pose.nodeWorldMatrices[leg.joints[2]]),leg.markers[0])}});
+        if (observe && contacts) {
+            auto& sample = feet.observation["feet"].back();
+            sample["heel"] = contacts->soles[i].heel;
+            sample["down"] = contacts->soles[i].down;
+        }
+    }
+    if (observe && contacts) {
+        const auto& motion = contacts->motion;
+        feet.observation["surface"] = {{"sliding", motion.sliding}, {"charge", motion.charge},
+            {"pulseCenter", motion.pulseCenter}, {"pulseStrength", motion.pulseStrength},
+            {"pulseAge", motion.pulseAge}, {"grounded", contacts->grounded}, {"speed", contacts->speed}};
     }
 }
 

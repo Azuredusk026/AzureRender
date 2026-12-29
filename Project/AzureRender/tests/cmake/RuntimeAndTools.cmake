@@ -18,6 +18,9 @@ add_executable(AzureSystemCompositionTests tests/SystemCompositionTests.cpp)
 target_link_libraries(AzureSystemCompositionTests PRIVATE AzureProjectRuntime)
 target_compile_definitions(AzureSystemCompositionTests PRIVATE AZURE_OCEAN_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/projects/OceanCloudsMesh" AZURE_INSPECTOR_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector")
 add_test(NAME AzureEngine.SystemComposition COMMAND AzureSystemCompositionTests)
+add_executable(AzureSurfaceTraversalTests tests/granular/SurfaceTraversalTests.cpp)
+target_link_libraries(AzureSurfaceTraversalTests PRIVATE AzureGameplay)
+add_test(NAME AzureEngine.SurfaceTraversal COMMAND AzureSurfaceTraversalTests)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_test(NAME AzureEngine.SceneInspectorHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_scene_inspector_host.py"
     --editor $<TARGET_FILE:AzureRender> --player $<TARGET_FILE:AzurePlayer>

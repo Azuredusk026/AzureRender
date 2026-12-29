@@ -25,6 +25,7 @@ struct AssetPose;
 struct ExpressionPose;
 
 namespace azurerender {
+namespace scene { struct SurfaceContacts; }
 
 namespace rhi {
 class IGpuAllocator;
@@ -128,6 +129,7 @@ struct NodeAnimationFrame {
     std::vector<AnimationClipLayerFrame> clipLayers;
     // Immutable sampled local pose, before expressions and procedural bone layers.
     std::shared_ptr<const AssetPose> inertialPose;
+    std::shared_ptr<const scene::SurfaceContacts> surfaceContacts;
 };
 struct SceneFrameData {
     float deltaSeconds = 0.0F;
