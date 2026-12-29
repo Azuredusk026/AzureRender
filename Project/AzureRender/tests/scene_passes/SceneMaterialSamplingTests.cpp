@@ -1,6 +1,8 @@
 #include "render/scene_passes/SceneMaterialSampling.hpp"
 #include "rhi/NullRhi.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/RenderSettings.hpp"
 
 #include <chrono>
 #include <filesystem>

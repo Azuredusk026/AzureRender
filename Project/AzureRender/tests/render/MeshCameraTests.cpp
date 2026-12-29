@@ -1,4 +1,7 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/RenderSettings.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include "scene/PlanarReflector.hpp"
 #include "scenes/mesh/MeshSurfaceGraph.hpp"
 #include "scenes/mesh/MeshFeatureSelection.hpp"
 #include "render/UniversalFrameData.hpp"
@@ -37,7 +40,24 @@ void checkProfile(RenderContext context, SceneFrameData frame, const RendererPro
     for (auto& material : cube->materials) material.alphaMode = mode;
     std::map<std::string, std::shared_ptr<const LoadedAsset>> meshes{{path, cube}};
     context.preparedMeshes = &meshes;
-    renderer.onLoad(context);
+    if (profile.depthOnly() && mode == AssetAlphaMode::Opaque) {
+        context.backgroundPipelinePreparation = true;
+        CharacterSceneRenderer canceled;
+        AZURE_TEST_CHECK(!canceled.prepareLoad(context, 0));
+        AZURE_TEST_CHECK(!canceled.reuseScene(context));
+        canceled.onUnload(context);
+        AZURE_TEST_CHECK(!canceled.reuseScene(context));
+        const auto live = context.allocator->statistics();
+        AZURE_TEST_CHECK(!live.liveImages && !live.liveBuffers);
+        AZURE_TEST_CHECK(!renderer.prepareLoad(context, 0));
+        context.preparedMeshes = nullptr;
+        context.renderSettings = nullptr;
+        renderer.onLoad(context);
+        AZURE_TEST_CHECK(!renderer.reuseScene(context));
+        context.renderSettings = &settings;
+    } else {
+        renderer.onLoad(context);
+    }
     const auto* features = renderer.sceneFeatures();
     AZURE_TEST_CHECK(features && features->size() == profile.features.size());
     for (auto* feature : *features) AZURE_TEST_CHECK(feature && profile.enables(feature->name()));

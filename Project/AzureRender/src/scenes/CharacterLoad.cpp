@@ -1,4 +1,9 @@
-#include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/mesh/MeshAssetLoader.hpp"
+#include "render/MorphGpuData.hpp"
+#include "render/ReferenceRasterProjection.hpp"
+#include "scenes/mesh/MeshFeatureSet.hpp"
+#include "scenes/mesh/MeshPrograms.hpp"
+#include "scenes/mesh/MeshFrameBuilder.hpp"
 #include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialPixelStorage.hpp"
 #include "assets/SceneMaterialCache.hpp"
@@ -50,29 +55,30 @@ template <typename Action> void runLoadPhase(const char* name, Action&& action) 
 }
 } // namespace
 
-void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool blocking) {
-    view_.transforms.clear();
+void mesh::MeshAssetLoader::initializeLoad(const RenderContext& context, bool blocking) {
+    data_.view.transforms.clear();
     const auto prepareStart = std::chrono::steady_clock::now();
     loadTimings_ = {};
     decodedMaterialPixelBytes_ = 0;
-    selectFeatures(context.rendererProfile);
+    data_.view.features = mesh::MeshFeatureSelection::from(context.rendererProfile);
+    features_.select(data_.view.features);
     bindLoadContext(context);
     if (context.scene.resources.empty()) throw std::runtime_error("Scene must reference at least one asset");
-    view_.scene = context.scene;
-    view_.worldCoordinates = context.sceneWorldCoordinates;
-    const scene::ResourceLayout layout(view_.scene);
+    data_.view.scene = context.scene;
+    data_.view.worldCoordinates = context.sceneWorldCoordinates;
+    const scene::ResourceLayout layout(data_.view.scene);
     if (layout.paths.size() > UINT32_MAX) throw std::overflow_error("Too many distinct meshes");
-    inventory_.meshes.resize(layout.paths.size());
-    inventory_.loadedResourceMeshKeys = layout.identities;
-    SceneMaterialCache localMaterials(*inventory_.pixels);
+    data_.inventory.meshes.resize(layout.paths.size());
+    data_.inventory.loadedResourceMeshKeys = layout.identities;
+    SceneMaterialCache localMaterials(*data_.inventory.pixels);
     auto* preparation = context.sceneViewPreparation;
     auto& sceneMaterials = preparation ? preparation->materials() : localMaterials;
     const auto initialMaterialHits = sceneMaterials.hits;
     const auto predecodedProfiles = prepareMeshes(context, layout, sceneMaterials, blocking);
-    if (view_.features.outline && outlineFeature_.configureProjection())
+    if (data_.view.features.outline && features_.outline.configureProjection())
         enqueueLoad("outline projection", loadTimings_.materialUploadMs,
                     [this, limit = context.descriptorLimits.maxStorageBufferRange] {
-                        outlineFeature_.uploadProjection(limit);
+                        features_.outline.uploadProjection(limit);
                     });
     configureMaterialAccess(context);
     queueViewResources(context);
@@ -85,57 +91,58 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
                       ", predecodedProfiles=" + std::to_string(predecodedProfiles));
 }
 
-void CharacterSceneRenderer::bindLoadContext(const RenderContext& context) {
+void mesh::MeshAssetLoader::bindLoadContext(const RenderContext& context) {
     if (context.shadowCascadeCount != 0 && context.shadowCascadeCount != 2 &&
         context.shadowCascadeCount != mesh::kShadowCascadeCount)
         throw std::invalid_argument("Unsupported main light cascade count");
-    shadows_.activeShadowCascades = view_.features.shadows ? context.shadowCascadeCount : 0;
-    shadows_.filter = context.mainLightShadowFilter;
-    shadows_.cascadeResolution = context.shadowMapSize / 2;
-    device_ = context.deviceContext();
-    if (device_.allocator == nullptr) {
+    data_.shadows.activeShadowCascades = data_.view.features.shadows ? context.shadowCascadeCount : 0;
+    data_.shadows.cascadeSplits = {};
+    data_.shadows.filter = context.mainLightShadowFilter;
+    data_.shadows.cascadeResolution = context.shadowMapSize / 2;
+    data_.device = context.deviceContext();
+    if (data_.device.allocator == nullptr) {
         throw std::runtime_error("RenderContext must carry the engine GPU allocator");
     }
-    if (device_.rhi == nullptr) {
+    if (data_.device.rhi == nullptr) {
         throw std::runtime_error("RenderContext must carry the engine RHI");
     }
 
     if (!context.renderSettings) throw std::invalid_argument("Scene load requires render settings");
     auto* preparation = context.sceneViewPreparation;
-    inventory_.materials.initialize(preparation ? preparation->textures(*device_.allocator, *device_.rhi)
-                                          : std::make_shared<SampledTextureCache>(*device_.allocator, *device_.rhi),
-                              preparation ? SceneMaterialTable::CacheScope::Shared
-                                          : SceneMaterialTable::CacheScope::Private,
-                              context.renderSettings->faceSdfFeature);
-    inventory_.pixels = std::make_unique<ImmutableBytePool>();
-    bindings_.bindlessTextures = context.bindlessTextures;
-    skin_.cullingEnabled = context.cullingEnabled;
-    bindings_.computeSkinningEnabled = context.computeSkinning;
-    bindings_.shaderDirectory = context.shaderDirectory;
-    skin_.qaInstanceCount = std::max(context.qaInstanceCount, 1U);
-    view_.setSettings(*context.renderSettings);
-    view_.renderWidth = context.renderExtent.width;
-    surface_.referenceCameraPrepared =
+    data_.inventory.materials.initialize(
+        preparation ? preparation->textures(*data_.device.allocator, *data_.device.rhi)
+                    : std::make_shared<SampledTextureCache>(*data_.device.allocator, *data_.device.rhi),
+        preparation ? SceneMaterialTable::CacheScope::Shared : SceneMaterialTable::CacheScope::Private,
+        context.renderSettings->faceSdfFeature);
+    data_.inventory.pixels = std::make_unique<ImmutableBytePool>();
+    data_.bindings.bindlessTextures = context.bindlessTextures;
+    data_.geometry.cullingEnabled = context.cullingEnabled;
+    data_.bindings.computeSkinningEnabled = context.computeSkinning;
+    data_.bindings.shaderDirectory = context.shaderDirectory;
+    data_.geometry.qaInstanceCount = std::max(context.qaInstanceCount, 1U);
+    data_.view.setSettings(*context.renderSettings);
+    data_.view.renderWidth = context.renderExtent.width;
+    data_.surface.referenceCameraPrepared =
         context.referenceCameraPrograms || context.referenceSceneDepthPrograms ||
         context.referenceSceneVisibilityPrograms || context.referenceSceneObjectVisibilityPrograms ||
-        (view_.settings->cameraView && view_.settings->cameraView->referenceCalibration.has_value());
-    inventory_.faceSdfPrepared = view_.settings->faceSdfFeature;
-    inventory_.platformPrepared = view_.settings->showcasePlatformFeature;
-    skin_.gpuCullingEnabled = context.gpuCulling && !view_.features.depthOnly;
-    skin_.visibilityPrototype = context.visibilityPrototype && skin_.gpuCullingEnabled;
-    device_.maxDrawIndirectCount = std::max(1U, context.maxDrawIndirectCount);
-    bindings_.rampAtlasPath = context.rampAtlasPath;
-    bindings_.environmentSource = context.environment;
-    shadows_.imageView = context.shadowImageView;
-    shadows_.sampler = context.shadowSampler;
+        (data_.view.settings->cameraView && data_.view.settings->cameraView->referenceCalibration.has_value());
+    data_.inventory.faceSdfPrepared = data_.view.settings->faceSdfFeature;
+    data_.inventory.platformPrepared = data_.view.settings->showcasePlatformFeature;
+    data_.geometry.gpuCullingEnabled = context.gpuCulling && !data_.view.features.depthOnly;
+    data_.geometry.visibilityPrototype = context.visibilityPrototype && data_.geometry.gpuCullingEnabled;
+    data_.device.maxDrawIndirectCount = std::max(1U, context.maxDrawIndirectCount);
+    data_.bindings.rampAtlasPath = context.rampAtlasPath;
+    data_.bindings.environmentSource = context.environment;
+    data_.shadows.imageView = context.shadowImageView;
+    data_.shadows.sampler = context.shadowSampler;
 }
 
-std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
-                                                  const scene::ResourceLayout& layout,
-                                                  SceneMaterialCache& sceneMaterials, bool blocking) {
-    const auto initialTextureStats = inventory_.materials.cache().statistics();
+std::size_t mesh::MeshAssetLoader::prepareMeshes(const RenderContext& context, const scene::ResourceLayout& layout,
+                                                 SceneMaterialCache& sceneMaterials, bool blocking) {
+    const auto initialTextureStats = data_.inventory.materials.cache().statistics();
     const auto& resolvedAssetPath = context.scene.resources.front().path;
-    const auto budget = blocking ? GltfSceneImageCache::budget(std::getenv("AZURERENDER_SCENE_IMAGE_CACHE_MIB")) : 0;
+    const auto budget =
+        blocking ? GltfSceneImageCache::budget(std::getenv("AZURERENDER_SCENE_IMAGE_CACHE_MIB")) : 0;
     GltfSceneImageCache images(budget);
     const auto loadMesh = [&](std::size_t key, double* decodeMs = nullptr) -> LoadedAsset {
         const auto& path = layout.paths.at(key);
@@ -148,33 +155,32 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
         }
         const auto start = std::chrono::steady_clock::now();
         bool selfContained = false;
-        auto mesh = loadSceneGltfAsset(key == 0 ? resolvedAssetPath : path, selfContained, budget ? &images : nullptr);
+        auto mesh =
+            loadSceneGltfAsset(key == 0 ? resolvedAssetPath : path, selfContained, budget ? &images : nullptr);
         if (decodeMs)
-            *decodeMs =
-                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            *decodeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         return mesh;
     };
-    auto& primary = inventory_.meshes.front();
+    auto& primary = data_.inventory.meshes.front();
     primary = loadMesh(0);
     preparePreview(primary, resolvedAssetPath);
     const auto predecodedProfiles =
         context.preparedMeshes
             ? predecodeMaterialProfiles(sceneMaterials, layout.paths, layout.materials, *context.preparedMeshes)
             : 0;
-    inventory_.jointBounds.clear();
-    inventory_.jointBounds.reserve(inventory_.meshes.size());
-    inventory_.gpu.emplace(
-        *device_.allocator,
-        [backend = device_.rhi](const rhi::GpuBuffer& source, const rhi::GpuBuffer& destination, VkDeviceSize bytes) {
-            backend->copyBuffer(source, destination, bytes);
-        },
+    data_.inventory.jointBounds.clear();
+    data_.inventory.jointBounds.reserve(data_.inventory.meshes.size());
+    data_.inventory.gpu.emplace(
+        *data_.device.allocator,
+        [backend = data_.device.rhi](const rhi::GpuBuffer& source, const rhi::GpuBuffer& destination,
+                                     VkDeviceSize bytes) { backend->copyBuffer(source, destination, bytes); },
         layout.paths.size());
     const auto prepareMesh = [&](std::size_t key) {
-        applyMaterialBindings(inventory_.meshes.at(key), layout.materials.at(key), &sceneMaterials);
+        applyMaterialBindings(data_.inventory.meshes.at(key), layout.materials.at(key), &sceneMaterials);
         queueMeshUpload(key);
     };
     prepareMesh(0);
-    if (!view_.features.depthOnly)
+    if (!data_.view.features.depthOnly)
         enqueueLoad("shared textures", loadTimings_.sharedTexturesMs, [this] { createTexture(); }, true);
     std::vector<double> decodeTimes(layout.paths.size() - 1);
     double prepareAdditionalMs = 0;
@@ -182,11 +188,11 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
     const auto prepareAdditional = [&](std::size_t index, LoadedAsset mesh) {
         const auto start = std::chrono::steady_clock::now();
         const auto key = index + 1;
-        inventory_.meshes.at(key) = std::move(mesh);
+        data_.inventory.meshes.at(key) = std::move(mesh);
         prepareMesh(key);
         if (key % 16 == 0 || key + 1 == layout.paths.size())
             loadJobs_.push_back([this, key, initialTextureStats] {
-                const auto& stats = inventory_.materials.cache().statistics();
+                const auto& stats = data_.inventory.materials.cache().statistics();
                 RuntimeDiagnostics::instance().info(
                     "render",
                     "Scene material progress: resource=" + std::to_string(key) +
@@ -203,45 +209,44 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
     };
     // A level can pre-load just its animated meshes. Missing static meshes
     // are still independent reads. Keep fully prepared and staged loads serial.
-    const bool readAhead = blocking && !context.backgroundPipelinePreparation && device_.preparationWorkers &&
+    const bool readAhead = blocking && !context.backgroundPipelinePreparation && data_.device.preparationWorkers &&
                            std::any_of(layout.paths.begin() + 1, layout.paths.end(), [&](const auto& path) {
                                return !context.preparedMeshes || !context.preparedMeshes->count(path);
                            });
-    prepareSceneMeshes(layout.paths.size() - 1, readAhead ? device_.preparationWorkers : nullptr, loadAdditional,
-                       prepareAdditional);
+    prepareSceneMeshes(layout.paths.size() - 1, readAhead ? data_.device.preparationWorkers : nullptr,
+                       loadAdditional, prepareAdditional);
     // ResourceLayout deduplicates instances. The first resource may be a static prop.
     std::size_t clips = 0, animatedMeshes = 0, animatedSkins = 0;
-    for (const auto& mesh : inventory_.meshes) {
+    for (const auto& mesh : data_.inventory.meshes) {
         if (mesh.animations.empty()) continue;
         clips += mesh.animations.size();
         ++animatedMeshes;
         if (mesh.hasSkin) ++animatedSkins;
     }
-    RuntimeDiagnostics::instance().print("asset", "Animations: " + std::to_string(clips) +
-        " (animated resources=" + std::to_string(animatedMeshes) +
-        ", with joint palettes=" + std::to_string(animatedSkins) + ")");
+    RuntimeDiagnostics::instance().print(
+        "asset", "Animations: " + std::to_string(clips) + " (animated resources=" + std::to_string(animatedMeshes) +
+                     ", with joint palettes=" + std::to_string(animatedSkins) + ")");
     if (budget) {
         const auto stats = images.statistics();
         RuntimeDiagnostics::instance().info("render", "Scene decode cache: hits=" + std::to_string(stats.hits) +
-            ", reusedBytes=" + std::to_string(stats.reusedBytes) +
-            ", retainedBytes=" + std::to_string(stats.retainedBytes) + ", budget=" + std::to_string(budget));
+                                                          ", reusedBytes=" + std::to_string(stats.reusedBytes) +
+                                                          ", retainedBytes=" + std::to_string(stats.retainedBytes) +
+                                                          ", budget=" + std::to_string(budget));
     }
     const double decodeSumMs = std::accumulate(decodeTimes.begin(), decodeTimes.end(), 0.0);
-    RuntimeDiagnostics::instance().info("render",
-                                        "Additional scene meshes: count=" + std::to_string(decodeTimes.size()) +
-                                            ", readAhead=" + std::to_string(readAhead) +
-                                            ", decodeSumMs=" + std::to_string(decodeSumMs) +
-                                            ", prepareMs=" + std::to_string(prepareAdditionalMs));
+    RuntimeDiagnostics::instance().info(
+        "render", "Additional scene meshes: count=" + std::to_string(decodeTimes.size()) +
+                      ", readAhead=" + std::to_string(readAhead) + ", decodeSumMs=" + std::to_string(decodeSumMs) +
+                      ", prepareMs=" + std::to_string(prepareAdditionalMs));
     return predecodedProfiles;
 }
 
-void CharacterSceneRenderer::enqueueLoad(std::string label, double& elapsed, std::function<void()> action,
-                                         bool alwaysReport) {
+void mesh::MeshAssetLoader::enqueueLoad(std::string label, double& elapsed, std::function<void()> action,
+                                        bool alwaysReport) {
     loadJobs_.push_back([label = std::move(label), &elapsed, action = std::move(action), alwaysReport] {
         const auto start = std::chrono::steady_clock::now();
         action();
-        const auto ms =
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         elapsed += ms;
         if (alwaysReport || ms >= 1000)
             RuntimeDiagnostics::instance().info("render",
@@ -251,66 +256,70 @@ void CharacterSceneRenderer::enqueueLoad(std::string label, double& elapsed, std
 
 // Queue by key. Pixel preparation and registration run in layout order
 // on the loading thread. Deferred jobs borrow only the published slots.
-void CharacterSceneRenderer::queueMeshUpload(std::size_t key) {
-    auto& mesh = inventory_.meshes.at(key);
-    inventory_.jointBounds.push_back(JointBounds::build(mesh));
-    inventory_.materials.registerMesh(key, mesh.materials.size());
+void mesh::MeshAssetLoader::queueMeshUpload(std::size_t key) {
+    auto& mesh = data_.inventory.meshes.at(key);
+    data_.inventory.jointBounds.push_back(JointBounds::build(mesh));
+    data_.inventory.materials.registerMesh(key, mesh.materials.size());
     decodedMaterialPixelBytes_ += SceneDiagnostics::materialSourcePixelBytes(mesh);
     enqueueLoad("mesh " + std::to_string(key), loadTimings_.meshUploadMs,
-                [this, key] { inventory_.gpu->upload(key, inventory_.meshes.at(key)); });
-    for (auto& material : mesh.materials) prepareMaterialPixels(material, *inventory_.pixels);
+                [this, key] { data_.inventory.gpu->upload(key, data_.inventory.meshes.at(key)); });
+    for (auto& material : mesh.materials)
+        prepareMaterialPixels(material, *data_.inventory.pixels);
     for (std::size_t index = 0; index < mesh.materials.size(); ++index) {
         for (unsigned slot = 0; slot < mesh::kMaterialTextureSlots; ++slot) {
             enqueueLoad("material resource=" + std::to_string(key) + " material=" + std::to_string(index) +
                             " slot=" + std::to_string(slot),
                         loadTimings_.materialUploadMs, [this, key, index, slot] {
-                            auto& source = inventory_.meshes.at(key);
-                            inventory_.materials.upload(inventory_.materials.globalIndex(key, index), slot,
-                                                  source.materials.at(index));
+                            auto& source = data_.inventory.meshes.at(key);
+                            data_.inventory.materials.upload(data_.inventory.materials.globalIndex(key, index),
+                                                             slot, source.materials.at(index));
                         });
         }
     }
 }
 
-void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& context) {
+void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context) {
     // The full material inventory must fit an ordinary descriptor layout.
     // Combined image samplers consume both sampler and sampled-image limits;
     // The fragment stage also carries one uniform and six storage buffers.
     const std::uint64_t indexedSlots =
-        mesh::kSharedTextureSlots + std::uint64_t{mesh::kMaterialTextureSlots} * totalMaterialCount();
-    bindings_.probeFieldActive = !view_.features.depthOnly && view_.scene.reflectionProbe.field.has_value() && !view_.scene.reflectionProbe.texture.empty();
-    view_.scene.viewFog.validate();
-    const std::uint32_t fogSlots = !view_.features.depthOnly && view_.scene.viewFog.enabled ? 1U : 0U;
-    if (fogSlots && !device_.rhi->supportsSampledImage(VK_FORMAT_R16G16B16A16_SFLOAT, true))
+        mesh::kSharedTextureSlots + std::uint64_t{mesh::kMaterialTextureSlots} * data_.inventory.materials.size();
+    data_.bindings.probeFieldActive = !data_.view.features.depthOnly &&
+                                      data_.view.scene.reflectionProbe.field.has_value() &&
+                                      !data_.view.scene.reflectionProbe.texture.empty();
+    data_.view.scene.viewFog.validate();
+    const std::uint32_t fogSlots = !data_.view.features.depthOnly && data_.view.scene.viewFog.enabled ? 1U : 0U;
+    if (fogSlots && !data_.device.rhi->supportsSampledImage(VK_FORMAT_R16G16B16A16_SFLOAT, true))
         throw std::runtime_error("View fog requires linear RGBA16F sampling");
     const auto& limits = context.descriptorLimits;
     if ((limits.maxPerStageDescriptorStorageBuffers &&
-         limits.maxPerStageDescriptorStorageBuffers < (bindings_.probeFieldActive ? 7U : 6U) + fogSlots) ||
+         limits.maxPerStageDescriptorStorageBuffers < (data_.bindings.probeFieldActive ? 7U : 6U) + fogSlots) ||
         (limits.maxDescriptorSetStorageBuffers &&
-         limits.maxDescriptorSetStorageBuffers <
-             (outline_.projectionEnabled ? 12U : 11U) + (bindings_.probeFieldActive ? 1U : 0U) + fogSlots))
+         limits.maxDescriptorSetStorageBuffers < (data_.outline.projectionEnabled ? 12U : 11U) +
+                                                     (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots))
         throw std::runtime_error("Scene storage buffers cannot fit the selected material layout");
-    lighting_.irradianceBufferBudget = limits.maxStorageBufferRange;
+    data_.lighting.irradianceBufferBudget = limits.maxStorageBufferRange;
     RenderDeviceCapabilities capabilities;
     capabilities.descriptorIndexingSupported = context.bindlessTextures;
     capabilities.descriptorIndexingEnabled = context.bindlessTextures;
     capabilities.limits = limits;
-    lighting_.irradianceClipmapActive =
-        !view_.features.depthOnly && !view_.scene.irradianceVolume.asset.empty() &&
-        readIrradianceResourceKind(std::filesystem::u8path(view_.scene.irradianceVolume.asset)) ==
+    data_.lighting.irradianceClipmapActive =
+        !data_.view.features.depthOnly && !data_.view.scene.irradianceVolume.asset.empty() &&
+        readIrradianceResourceKind(std::filesystem::u8path(data_.view.scene.irradianceVolume.asset)) ==
             IrradianceResourceKind::Clipmap;
-    const std::uint32_t irradianceSlots = lighting_.irradianceClipmapActive ? 6U : 0U;
+    const std::uint32_t irradianceSlots = data_.lighting.irradianceClipmapActive ? 6U : 0U;
     ResourceAccessRequirements requirements{indexedSlots + 5 + irradianceSlots + 2 * fogSlots,
                                             16 + irradianceSlots + 2 * fogSlots,
-                                            7 + (bindings_.probeFieldActive ? 1U : 0U) + fogSlots};
+                                            7 + (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots};
     requirements.separateImageSlots = requirements.fixedSeparateImageSlots = 1;
     requirements.separateSamplerSlots = requirements.fixedSeparateSamplerSlots = 1;
     requirements.fragmentColorAttachments = sceneColorAttachmentCount(context);
-    requirements.vertexCombinedImageSamplers = outline_.projectionEnabled ? totalMaterialCount() : 0;
-    requirements.fixedVertexCombinedImageSamplers = outline_.projectionEnabled ? 1 : 0;
-    requirements.vertexBuffers = outline_.projectionEnabled ? 7 : 6;
+    requirements.vertexCombinedImageSamplers =
+        data_.outline.projectionEnabled ? data_.inventory.materials.size() : 0;
+    requirements.fixedVertexCombinedImageSamplers = data_.outline.projectionEnabled ? 1 : 0;
+    requirements.vertexBuffers = data_.outline.projectionEnabled ? 7 : 6;
     requirements.descriptorSetBuffers =
-        (outline_.projectionEnabled ? 13U : 12U) + (bindings_.probeFieldActive ? 1U : 0U) + fogSlots;
+        (data_.outline.projectionEnabled ? 13U : 12U) + (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots;
     auto access = ResourceAccessProfile::select(capabilities, requirements);
     auto objectRequirements = requirements;
     objectRequirements.sampledImageSlots += 3;
@@ -318,13 +327,14 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
     objectRequirements.separateImageSlots += 3;
     objectRequirements.fixedSeparateImageSlots += 3;
     const auto objectAccess = ResourceAccessProfile::select(capabilities, objectRequirements);
-    const bool objectRequested = view_.features.shadows && std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(), [](const auto& node) {
-        return node.objectShadow && node.objectShadow->enabled;
-    });
-    shadows_.objectShadowMaxDimension = limits.maxImageDimension2D;
-    const bool objectFormat =
-        device_.rhi->supportsSampledImage(VK_FORMAT_D16_UNORM, true) &&
-        (!shadows_.objectShadowMaxDimension || shadows_.objectShadowMaxDimension >= ObjectShadowAtlas::kWidth);
+    const bool objectRequested =
+        data_.view.features.shadows &&
+        std::any_of(data_.view.scene.nodes.begin(), data_.view.scene.nodes.end(),
+                    [](const auto& node) { return node.objectShadow && node.objectShadow->enabled; });
+    data_.shadows.objectShadowMaxDimension = limits.maxImageDimension2D;
+    const bool objectFormat = data_.device.rhi->supportsSampledImage(VK_FORMAT_D16_UNORM, true) &&
+                              (!data_.shadows.objectShadowMaxDimension ||
+                               data_.shadows.objectShadowMaxDimension >= ObjectShadowAtlas::kWidth);
     if (objectRequested) {
         if (!objectFormat || objectAccess.mode == ResourceAccessMode::Unsupported)
             throw std::runtime_error(
@@ -332,11 +342,12 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
                 objectAccess.diagnostic);
         access = objectAccess;
     }
-    shadows_.objectShadowPrepared =
-        view_.features.shadows && objectFormat && objectAccess.mode != ResourceAccessMode::Unsupported && objectAccess.mode == access.mode;
+    data_.shadows.objectShadowPrepared = data_.view.features.shadows && objectFormat &&
+                                         objectAccess.mode != ResourceAccessMode::Unsupported &&
+                                         objectAccess.mode == access.mode;
     if (access.mode == ResourceAccessMode::Unsupported) throw std::runtime_error(access.diagnostic);
 #if defined(AZURE_SURFACE_RADIANCE_PROGRAMS)
-    auto radianceRequirements = shadows_.objectShadowPrepared ? objectRequirements : requirements;
+    auto radianceRequirements = data_.shadows.objectShadowPrepared ? objectRequirements : requirements;
     if (kSurfaceRadianceDiagnostics) {
         ++radianceRequirements.fragmentBuffers;
         ++radianceRequirements.descriptorSetBuffers;
@@ -359,120 +370,132 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
                    !material.coverageTexture.present;
         });
     };
-    const bool hasRadianceMaterial = std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), plainOrdinary);
-    surface_.surfaceRadianceCapable =
-        !view_.features.depthOnly && hasRadianceMaterial && context.fragmentPrimitiveIdentity && context.fragmentQuadControl &&
-        limits.maxColorAttachments >= 6 && context.renderSettings &&
+    const bool hasRadianceMaterial =
+        std::any_of(data_.inventory.meshes.begin(), data_.inventory.meshes.end(), plainOrdinary);
+    data_.surface.surfaceRadianceCapable =
+        !data_.view.features.depthOnly && hasRadianceMaterial && context.fragmentPrimitiveIdentity &&
+        context.fragmentQuadControl && limits.maxColorAttachments >= 6 && context.renderSettings &&
         context.renderSettings->sceneLightingEnabled &&
         ResourceAccessProfile::select(capabilities, radianceRequirements).mode == access.mode &&
-        SurfaceRadianceCache::supported(*device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight));
+        SurfaceRadianceCache::supported(*data_.device.rhi, context.renderExtent,
+                                        static_cast<unsigned>(mesh::kMaxFramesInFlight));
 #else
-    surface_.surfaceRadianceCapable = false;
+    data_.surface.surfaceRadianceCapable = false;
 #endif
-    shadows_.historyCapable = false;
+    data_.shadows.historyCapable = false;
 #if defined(AZURE_SHADOW_HISTORY_PROGRAMS)
-    auto historyRequirements = shadows_.objectShadowPrepared ? objectRequirements : requirements;
+    auto historyRequirements = data_.shadows.objectShadowPrepared ? objectRequirements : requirements;
     historyRequirements.fragmentBuffers += 3;
     historyRequirements.descriptorSetBuffers += 3;
-    shadows_.historyCapable =
-        view_.features.shadows && !surface_.surfaceRadianceCapable && context.fragmentPrimitiveIdentity && context.fragmentStorageAtomics &&
-        context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
+    data_.shadows.historyCapable =
+        data_.view.features.shadows && !data_.surface.surfaceRadianceCapable && context.fragmentPrimitiveIdentity &&
+        context.fragmentStorageAtomics && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         limits.maxPerStageDescriptorStorageBuffers >= historyRequirements.fragmentBuffers &&
         limits.maxDescriptorSetStorageBuffers >= historyRequirements.descriptorSetBuffers &&
         std::uint64_t(context.renderExtent.width) * context.renderExtent.height * 8 <=
             limits.maxStorageBufferRange &&
-        96 + 8 * std::max<std::uint64_t>(skin_.qaInstanceCount, view_.scene.nodes.size()) <= limits.maxStorageBufferRange &&
+        96 + 8 * std::max<std::uint64_t>(data_.geometry.qaInstanceCount, data_.view.scene.nodes.size()) <=
+            limits.maxStorageBufferRange &&
         ResourceAccessProfile::select(capabilities, historyRequirements).mode == access.mode &&
         ShadowHistoryCache::fits(context.renderExtent, 2, 1);
 #endif
-    bindings_.bindlessTextures = access.mode == ResourceAccessMode::Indexed;
-    surface_.opaqueRadianceCapable = false;
+    data_.bindings.bindlessTextures = access.mode == ResourceAccessMode::Indexed;
+    data_.surface.opaqueRadianceCapable = false;
 #if !defined(AZURE_SURFACE_RADIANCE_PROGRAMS) && !defined(AZURE_SHADOW_HISTORY_PROGRAMS)
     if (context.physicalDevice && context.fragmentStorageAtomics && context.fragmentPrimitiveIdentity &&
-        bindings_.bindlessTextures && shadows_.objectShadowPrepared && lighting_.irradianceClipmapActive && bindings_.probeFieldActive &&
-        context.renderSettings && context.renderSettings->sceneLightingEnabled &&
-        view_.features.reflections && context.renderSettings->screenSpaceReflection.enabled && context.displayMaskEnabled &&
-        !surface_.referenceCameraPrepared) {
+        data_.bindings.bindlessTextures && data_.shadows.objectShadowPrepared &&
+        data_.lighting.irradianceClipmapActive && data_.bindings.probeFieldActive && context.renderSettings &&
+        context.renderSettings->sceneLightingEnabled && data_.view.features.reflections &&
+        context.renderSettings->screenSpaceReflection.enabled && context.displayMaskEnabled &&
+        !data_.surface.referenceCameraPrepared) {
         auto cacheRequirements = objectRequirements;
         ++cacheRequirements.fragmentBuffers;
         ++cacheRequirements.descriptorSetBuffers;
-        surface_.opaqueRadianceCapable =
+        data_.surface.opaqueRadianceCapable =
             limits.maxPerStageDescriptorStorageBuffers >= cacheRequirements.fragmentBuffers &&
             limits.maxDescriptorSetStorageBuffers >= cacheRequirements.descriptorSetBuffers &&
             ResourceAccessProfile::select(capabilities, cacheRequirements).mode == access.mode;
     }
 #endif
-    auto active = shadows_.objectShadowPrepared ? objectRequirements : requirements;
+    auto active = data_.shadows.objectShadowPrepared ? objectRequirements : requirements;
 #if defined(AZURE_SURFACE_RADIANCE_PROGRAMS)
-    if (surface_.surfaceRadianceCapable) active = radianceRequirements;
+    if (data_.surface.surfaceRadianceCapable) active = radianceRequirements;
 #endif
 #if defined(AZURE_SHADOW_HISTORY_PROGRAMS)
-    if (shadows_.historyCapable) active = historyRequirements;
+    if (data_.shadows.historyCapable) active = historyRequirements;
 #endif
-    if (surface_.opaqueRadianceCapable) {
+    if (data_.surface.opaqueRadianceCapable) {
         ++active.fragmentBuffers;
         ++active.descriptorSetBuffers;
     }
-    bindings_.indexedMaterialReserve = bindings_.bindlessTextures
-        ? indexedMaterialReserve(std::getenv("AZURERENDER_INDEXED_MATERIAL_RESERVE"), totalMaterialCount(),
-                                 capabilities, active)
-        : 0U;
-    if (bindings_.indexedMaterialReserve)
+    data_.bindings.indexedMaterialReserve =
+        data_.bindings.bindlessTextures
+            ? indexedMaterialReserve(std::getenv("AZURERENDER_INDEXED_MATERIAL_RESERVE"),
+                                     data_.inventory.materials.size(), capabilities, active)
+            : 0U;
+    if (data_.bindings.indexedMaterialReserve)
         RuntimeDiagnostics::instance().info("render", "Indexed material capacity: " +
-                                                         std::to_string(bindings_.indexedMaterialReserve));
+                                                          std::to_string(data_.bindings.indexedMaterialReserve));
     azurerender::RuntimeDiagnostics::instance().info(
-        "render", "Character texture access: " + std::string(bindings_.bindlessTextures ? "indexed" : "fixed") +
-                      ", requested slots=" + std::to_string(indexedSlots) +
-                      ", stage sampler limit=" + std::to_string(limits.maxPerStageDescriptorSamplers));
+        "render",
+        "Character texture access: " + std::string(data_.bindings.bindlessTextures ? "indexed" : "fixed") +
+            ", requested slots=" + std::to_string(indexedSlots) +
+            ", stage sampler limit=" + std::to_string(limits.maxPerStageDescriptorSamplers));
 }
 
-void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
-    const bool referenceObjectRaster = !view_.features.depthOnly && mesh::SurfaceResources::referenceDemand(context).objects;
+void mesh::MeshAssetLoader::queueViewResources(const RenderContext& context) {
+    // Deferred jobs share a single view snapshot. No frame, preparation cache
+    // or caller-owned settings can outlive the synchronous part of the load.
+    pending_ = context;
+    pending_->renderSettings = data_.view.settings;
+    pending_->preparedMeshes = nullptr;
+    pending_->sceneViewPreparation = nullptr;
+    pending_->commands = nullptr;
+    pending_->submissionCounters = nullptr;
+    pending_->localReadReport = nullptr;
+    const bool referenceObjectRaster =
+        !data_.view.features.depthOnly && mesh::SurfaceResources::referenceDemand(context).objects;
     enqueueLoad(
         "buffers", loadTimings_.buffersMs,
-        [this, context, referenceObjectRaster] {
-            inventory_.loadedBindPoses.clear();
-            inventory_.loadedBindPoses.reserve(inventory_.meshes.size());
-            inventory_.loadedAnimations.clear();
-            inventory_.loadedAnimations.reserve(inventory_.meshes.size());
-            for (const auto& mesh : inventory_.meshes) {
-                inventory_.loadedBindPoses.push_back(std::make_shared<const AssetPose>(bindAnimationPose(mesh)));
-                inventory_.loadedAnimations.emplace_back(mesh);
+        [this, referenceObjectRaster] {
+            data_.inventory.loadedBindPoses.clear();
+            data_.inventory.loadedBindPoses.reserve(data_.inventory.meshes.size());
+            data_.inventory.loadedAnimations.clear();
+            data_.inventory.loadedAnimations.reserve(data_.inventory.meshes.size());
+            for (const auto& mesh : data_.inventory.meshes) {
+                data_.inventory.loadedBindPoses.push_back(
+                    std::make_shared<const AssetPose>(bindAnimationPose(mesh)));
+                data_.inventory.loadedAnimations.emplace_back(mesh);
             }
-            createUniformBuffers(referenceObjectRaster, context.descriptorLimits.maxSamplerLodBias);
-            skinningFeature_.attach(context);
-            if (!view_.features.depthOnly && view_.scene.viewFog.enabled)
-                lighting_.fog = std::make_unique<ViewFogResources>(
-                    *device_.rhi, view_.scene.viewFog, static_cast<unsigned>(mesh::kMaxFramesInFlight), bindings_.shaderDirectory);
+            programs_.createUniformBuffers(referenceObjectRaster, pending_->descriptorLimits.maxSamplerLodBias);
+            features_.geometry.attach(*pending_);
+            if (!data_.view.features.depthOnly && data_.view.scene.viewFog.enabled)
+                data_.lighting.fog = std::make_unique<ViewFogResources>(
+                    *data_.device.rhi, data_.view.scene.viewFog, static_cast<unsigned>(mesh::kMaxFramesInFlight),
+                    data_.bindings.shaderDirectory);
         },
         true);
-    enqueueLoad("skinning", loadTimings_.skinningMs, [this] { skinningFeature_.buildDeformationResources(); }, true);
+    enqueueLoad(
+        "skinning", loadTimings_.skinningMs, [this] { features_.geometry.buildDeformationResources(); }, true);
 
     enqueueLoad(
         "descriptors", loadTimings_.descriptorsMs,
-        [this, context] {
-            if (view_.features.shadows) shadowFeature_.attach(context);
-            if (view_.features.outline) outlineFeature_.attach(context);
-            if (!view_.features.depthOnly) {
-                bindings_.fallbacks.initialize(device_, !view_.features.shadows);
-                surfaces_.attach(context);
-                if (view_.features.reflections) reflectionFeature_.attach(context);
-                surfaces_.bindReflections(context);
-            }
-            rebuildSceneBindings();
+        [this] {
+            features_.attachTargets(*pending_, data_);
+            programs_.rebuildSceneBindings();
         },
         true);
-    if (context.backgroundPipelinePreparation) {
-        graphicsPreparationContext_ = context;
-        graphicsPreparationContext_->sceneViewPreparation = nullptr;
-    } else {
+    if (!pending_->backgroundPipelinePreparation) {
         // Keep the synchronous load job atomic and retain its aggregate timing.
         enqueueLoad(
             "pipelines", loadTimings_.pipelinesMs,
-            [this, context] {
-                runLoadPhase("createGraphicsPipeline", [&] { createGraphicsPipeline(context); });
-                if (!view_.features.depthOnly) runLoadPhase("initializeMotion", [&] { skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get()); });
-                runLoadPhase("buildSceneState", [&] { buildSceneState(); });
+            [this] {
+                runLoadPhase("createGraphicsPipeline", [&] { programs_.createGraphicsPipeline(*pending_); });
+                if (!data_.view.features.depthOnly)
+                    runLoadPhase("initializeMotion", [&] {
+                        features_.geometry.initializeMotion(*pending_, data_.reflection.ownedMotion.get());
+                    });
+                runLoadPhase("buildSceneState", [&] { frame_.buildSceneState(); });
             },
             true);
     }

@@ -1,5 +1,14 @@
 #include "render/scene_passes/SceneDiagnostics.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/MotionVectorTarget.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/SceneInstanceSnapshot.hpp"
+#include "render/scene_passes/SceneMaterialSampling.hpp"
+#include "render/scene_passes/SceneMaterialTable.hpp"
+#include "render/scene_passes/SceneMotionPass.hpp"
+#include "render/scene_passes/SceneOcclusionPass.hpp"
+#include "render/scene_passes/SceneRadianceSelection.hpp"
 #include "rhi/NullRhi.hpp"
 #include <nlohmann/json.hpp>
 #include <filesystem>

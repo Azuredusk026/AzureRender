@@ -2,7 +2,9 @@
 set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterPreview.cpp
     src/scenes/CharacterLoad.cpp
+    src/scenes/mesh/MeshAssetLoader.cpp
     src/scenes/CharacterSceneRenderer.cpp
+    src/scenes/mesh/MeshCapture.cpp
     src/scenes/CharacterFrame.cpp
     src/scenes/CharacterInstances.cpp
     src/scenes/CharacterOutlineFeature.cpp
@@ -20,6 +22,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterReflectionFeature.cpp
     src/scenes/mesh/PlanarReflection.cpp
     src/scenes/CharacterShadowFeature.cpp
+    src/scenes/mesh/ShadowCascades.cpp
     src/scenes/mesh/ObjectShadowBindings.cpp
     src/scenes/CharacterRecording.cpp
     src/scenes/CharacterTextures.cpp

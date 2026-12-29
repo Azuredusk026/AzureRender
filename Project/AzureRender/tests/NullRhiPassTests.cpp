@@ -4,6 +4,7 @@
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
 #include "scenes/BlackholeSceneRenderer.hpp"

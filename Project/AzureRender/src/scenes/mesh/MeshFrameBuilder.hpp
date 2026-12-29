@@ -1,0 +1,26 @@
+#pragma once
+#include "scenes/mesh/MeshResources.hpp"
+#include "render/SceneInstanceSnapshot.hpp"
+
+namespace azurerender::mesh {
+struct MeshFeatureSet;
+
+class MeshFrameBuilder final {
+public:
+    MeshFrameBuilder(MeshResources& data, MeshFeatureSet& features, bool localLighting)
+        : data_(data), features_(features), localLighting_(localLighting) {}
+    void begin(const SceneFrameData&);
+    void buildSceneState();
+    void publishInstanceSnapshot(SceneOcclusionPass::Output, float timeSeconds);
+    void prepareLocalTransport(const SceneFrameData&);
+
+private:
+    MeshResources& data_;
+    MeshFeatureSet& features_;
+    const bool localLighting_;
+    const GridVariant* updateIrradianceVariant(std::size_t frame);
+    void updateUniformBuffer(const SceneFrameData&);
+    void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
+    RecordingBufferSet prepareRecordingBuffers(SceneOcclusionPass::Output);
+};
+} // namespace azurerender::mesh

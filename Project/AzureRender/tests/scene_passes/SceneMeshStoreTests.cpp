@@ -2,6 +2,8 @@
 #include "render/scene_passes/SceneMeshStore.hpp"
 #include "rhi/NullRhi.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/RenderSettings.hpp"
 
 #include <algorithm>
 #include <chrono>

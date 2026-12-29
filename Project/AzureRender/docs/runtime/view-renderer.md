@@ -43,6 +43,40 @@ API 19 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘
 
 单通道场景可以保留默认的空指针返回值，由调度器按阶段调用 `registerStagePasses`。返回空列表表示该视图关闭全部场景特性。
 
+## 网格视图配置
+
+`CharacterSceneRenderer` 为网格视图装配特性。配置在加载前确定，改变网格特性集合需要重新载入视图。
+同一配置可在两帧之间修改相机、动画、材质和已经准备的照明选项。
+
+| 配置标识 | 实现 | 职责 |
+| --- | --- | --- |
+| `skinning-culling` | `SkinningAndCullingFeature` | 实例、蒙皮、可见性、层次深度和运动矢量 |
+| `shadows` | `ShadowFeature` | 级联投影、对象阴影页和阴影历史 |
+| `opaque-transparent` | `OpaqueAndTransparentFeature` | 不透明快照、聚类光照、PBR、风格化材质、透明和雾效绘制 |
+| `reflections` | `ReflectionFeature` | 镜面相机请求、平面反射、屏幕空间反射和历史 |
+| `outline-post` | `OutlineAndPostFeature` | 描边遮罩、轮廓外壳和局部读取子通道 |
+| `depth-only` | `DepthOnlyFeature` | 单独输出不透明和裁切网格的设备深度 |
+
+每个网格视图选择 `skinning-culling`，再从两种输出中选择一种。
+彩色输出使用 `opaque-transparent`，可独立选配阴影、反射和描边。
+深度输出使用 `depth-only`。混合透明与叠加材质不写入深度，遮罩贴图和节点透明度参与覆盖判定。主视图的深度预填偏移只用于预填通道。
+当前深度输出复用场景帧缓冲，开始绘制时一并清除颜色附件。深度管线关闭颜色写入，省去材质着色、环境预过滤、阴影、反射、描边和显示合成。
+
+```cpp
+RenderViewDescriptor view;
+view.rendererId = "character";
+view.profile = RendererProfile{"solid", {"skinning-culling", "opaque-transparent"}};
+```
+
+`MeshAssetLoader` 按帧预算推进装载。装载开始时复制视图设置，准备完网格后停止借用调用方的网格表和准备缓存。
+只有已就绪的视图允许复用。装载失败后需要卸载当前视图，卸载时清空待办工作并等待在建管线退出，再释放特性和资源。
+`MeshPrograms` 维护材质布局与程序变体，`MeshFrameBuilder` 构造帧状态和只读实例快照。
+运行时的 `ScenePlaybackBridge` 持有播放进度，渲染线程只读取 `ScenePlaybackSnapshot`。
+录制回调保留相应帧槽的实例、材质、相机和绘制选择。下一帧可以在另一个已退休的帧槽准备。
+
+平面反射通过 `FeatureCameraStack` 请求目标纹理相机。宿主将请求交给 `CameraRegistry`，网格特性消费返回的视图与句柄。
+镜面被关闭或缺少可见来源时只清理相应附件。图执行使用本次声明时的镜面绘制列表。
+
 ## 目标纹理相机
 
 `CameraTargetViews` 接受运行时生成的 `CameraTextureRequest`。每个请求有稳定的相机标识和独立输出尺寸。提供相机姿态时，通过 `CameraRegistry` 登记 `TargetTexture`，由注册表检查投影、重复写入、缺失依赖和依赖环。

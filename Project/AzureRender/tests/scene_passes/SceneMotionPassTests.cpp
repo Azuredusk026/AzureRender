@@ -1,5 +1,13 @@
 #include "render/scene_passes/SceneMotionPass.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/MorphGpuData.hpp"
+#include "render/MotionVectorTarget.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/SceneInstanceSnapshot.hpp"
+#include "render/TemporalViewState.hpp"
+#include "render/scene_passes/SceneMaterialTable.hpp"
+#include "render/scene_passes/SceneMeshStore.hpp"
 #include "rhi/NullRhi.hpp"
 #include <filesystem>
 #include <iostream>

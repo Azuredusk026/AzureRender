@@ -1,4 +1,7 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/SceneInstanceGpuData.hpp"
 #include "scenes/mesh/MeshGraphData.hpp"
 #include "rhi/NullRhi.hpp"
 #include <algorithm>

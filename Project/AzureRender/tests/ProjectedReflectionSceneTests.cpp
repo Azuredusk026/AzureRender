@@ -1,4 +1,7 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/MotionVectorTarget.hpp"
+#include "render/RenderSettings.hpp"
 #include "rhi/NullRhi.hpp"
 #include <algorithm>
 #include <cmath>

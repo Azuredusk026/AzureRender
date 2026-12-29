@@ -1,4 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/RenderSettings.hpp"
 #include "render/MaterialUvGradients.hpp"
 #include "rhi/NullRhi.hpp"
 #include "support/VulkanComputeFixture.hpp"

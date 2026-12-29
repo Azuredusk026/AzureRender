@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/RenderSettings.hpp"
 #include "rhi/NullRhi.hpp"
 #include <algorithm>
 #include <filesystem>

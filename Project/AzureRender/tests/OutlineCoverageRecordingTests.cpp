@@ -1,5 +1,7 @@
 #include <algorithm>
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
+#include "render/RenderSettings.hpp"
 #include "rhi/NullRhi.hpp"
 #include <array>
 #include <cstring>

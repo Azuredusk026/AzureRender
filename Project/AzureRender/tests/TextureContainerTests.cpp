@@ -4,6 +4,7 @@
 #include "assets/image/TextureContainerAdapter.hpp"
 #include "rhi/NullRhi.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfLoader.hpp"
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
 #include "editor/EditorSession.hpp"
