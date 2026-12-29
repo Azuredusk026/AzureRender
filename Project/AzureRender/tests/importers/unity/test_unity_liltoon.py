@@ -79,7 +79,11 @@ class LilToonTests(unittest.TestCase):
         self.assertEqual(src["floats"], floats)
         self.assertEqual(src["integers"], {"_VendorFlags": 37})
         self.assertEqual(src["colors"], colors)
-        self.assertEqual(self.surface["pbrMetallicRoughness"]["baseColorFactor"], colors["_Color"])
+        factor = self.surface["pbrMetallicRoughness"]["baseColorFactor"]
+        self.assertAlmostEqual(factor[0], .0100228256)
+        self.assertAlmostEqual(factor[1], .0331047666)
+        self.assertAlmostEqual(factor[2], .0051556684)
+        self.assertEqual(factor[3], .4)
         self.assertEqual(src["shader"]["name"], "lilToon")
         self.assertEqual(src["shader"]["guid"], SHADER["guid"])
         self.assertIn("Assets/UnrelatedName.shader", self.project.dependencies)
@@ -226,9 +230,22 @@ class LilToonTests(unittest.TestCase):
         material = self.surface
         self.assertFalse(for_lightmap(material))
         self.assertIn("shadowBorderMask", material["extras"]["azureRenderMaterial"]["stylizedToon"])
-        self.assertEqual(material["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"], 2)
+        self.assertAlmostEqual(material["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"],
+                               2 ** 2.2)
         self.assertIn("emissiveTexture", material)
         self.assertNotIn("_EmissionMap", self.report["profile"]["unboundTextures"])
+
+    def test_linear_factors_preserve_alpha_and_hdr_reflection(self):
+        src = self.compile({"m_Floats": [{"_UseReflection": 1}, {"_UseEmission": 1}, {"_EmissionBlend": .5}],
+                            "m_Colors": [{"_Color": rgba([.5, .01, 1., .25])},
+                                         {"_ReflectionColor": rgba([1.5, 1.25, .8, .4])},
+                                         {"_EmissionColor": rgba([1, .5, 0, .6])}]})
+        self.assertEqual(src["colors"]["_Color"], [.5, .01, 1, .25])
+        self.assertAlmostEqual(self.surface["pbrMetallicRoughness"]["baseColorFactor"][1], .01 / 12.92)
+        self.assertAlmostEqual(self.surface["emissiveFactor"][1], .3 * .21404114)
+        self.assertAlmostEqual(self.surface["emissiveFactor"][0], .3)
+        toon = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertEqual(toon["reflectionColor"], [1.5, 1.25, .8, .4])
 
     def test_transmission_slot_conflict_and_out_of_range_colors_remain_lossless(self):
         for shader, props, reason in (
@@ -237,7 +254,7 @@ class LilToonTests(unittest.TestCase):
                              "m_TexEnvs": [{"_OutlineTex": self.slot()}],
                              "m_Colors": [{"_EmissionColor": rgba([1, 1, 1, 1])}]}, "emission"),
                 ("lilToon", {"m_Floats": [{"_UseReflection": 1}],
-                             "m_Colors": [{"_ReflectionColor": rgba([4, 1, 1, 1])}]}, "_ReflectionColor")):
+                             "m_Colors": [{"_ReflectionColor": rgba([17, 1, 1, 1])}]}, "_ReflectionColor")):
             self.compile(props, shader)
             extra = self.surface["extras"]
             self.assertNotIn("stylizedToon", extra["azureRenderMaterial"])

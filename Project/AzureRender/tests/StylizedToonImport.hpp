@@ -92,6 +92,11 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             "per-slot encoding on shared image");
     const Json minimal = {{"schemaVersion", 2}, {"class", "generic"}, {"stylizedToon", {{"schemaVersion", 1}}}};
     const auto plain = load(minimal, "OPAQUE");
+    auto radiant = minimal;
+    radiant["stylizedToon"]["reflectionColor"] = {1.5, 1., .5, .25};
+    const auto reflected = packMaterialSurfaceProfile(load(radiant, "OPAQUE")).rows[17];
+    require(std::abs(reflected[0] - 2.4400615F) < 1e-5F && reflected[1] == 1.F &&
+            std::abs(reflected[2] - .21404114F) < 1e-5F && reflected[3] == .25F, "HDR color and linear weight");
     require(plain.stylizedToon && !plain.outlineSurface.present && !ordinaryOpaqueMaterial(plain) &&
             !specializedLitSurface(plain) && plain.stylizedToon->flags() == 0, "generic routing");
     auto reject = [&](Json invalid, const char* mode = "MASK") {
@@ -108,6 +113,8 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             Json{{"textureColorSpaces", {{"invalidMap", "srgb"}}}},
             Json{{"textureColorSpaces", 1}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},
+            Json{{"reflectionColor", {16.1, 1, 1}}}, Json{{"rimColor", {2, 1, 1, 1.1}}},
+            Json{{"shadowColor", {1.01, 1, 1}}},
             Json{{"rimShadeMask", 0.5}}, Json{{"matcapTex", 100000}}, Json{{"lightMinLimit", 1.2}},
             Json{{"rimColour", 1}}, Json{{"outlineTex", 0}}, Json{{"shadowMaskBias", {0, 0}}}})) {
         auto invalid = minimal;

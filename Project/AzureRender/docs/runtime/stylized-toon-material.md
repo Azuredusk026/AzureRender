@@ -33,7 +33,11 @@ UV1 光照贴图替代探针漫反射，保留实时直射、阴影和局部灯�
 
 ## 光照输入
 
-颜色采用 sRGB 的 RGB 或 RGBA 数组，各通道范围为 0 至 1。省略 Alpha 表示 1。上传时仅将 RGB 转为线性。
+颜色采用 sRGB 的 RGB 或 RGBA 数组。阴影、边缘阴影和描边各通道范围为 0 至 1。
+`rimColor`、`rimIndirColor`、`backlightColor`、`matcapColor`、`reflectionColor` 的 RGB 允许 0 至 16。
+上传时仅将 RGB 转为线性，超过 1 的分量按 2.2 次幂解码。所有 Alpha 均为 0 至 1，省略时取 1。
+Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发光强度乘以源颜色的 Alpha 和 `_EmissionBlend`。
+原始 `unityLilToon` 记录保留序列化颜色。`stylizedToon` 按原值写入，上传时解码一次。
 将 Unity 材质中已启用的属性去掉前导下划线，首字母改为小写。导入器按着色器变体与功能开关选择有效输入。
 
 | 功能 | 字段与约定 |

@@ -84,12 +84,12 @@
         "shadow2ndColor": {"$ref": "#/$defs/toonColor"},
         "shadow3rdColor": {"$ref": "#/$defs/toonColor"},
         "shadowBorderColor": {"$ref": "#/$defs/toonColor"},
-        "rimColor": {"$ref": "#/$defs/toonColor"},
-        "rimIndirColor": {"$ref": "#/$defs/toonColor"},
+        "rimColor": {"$ref": "#/$defs/toonRadiance"},
+        "rimIndirColor": {"$ref": "#/$defs/toonRadiance"},
         "rimShadeColor": {"$ref": "#/$defs/toonColor"},
-        "backlightColor": {"$ref": "#/$defs/toonColor"},
-        "matcapColor": {"$ref": "#/$defs/toonColor"},
-        "reflectionColor": {"$ref": "#/$defs/toonColor"},
+        "backlightColor": {"$ref": "#/$defs/toonRadiance"},
+        "matcapColor": {"$ref": "#/$defs/toonRadiance"},
+        "reflectionColor": {"$ref": "#/$defs/toonRadiance"},
         "outlineColor": {"$ref": "#/$defs/toonColor"},
         "lightMinLimit": {"$ref": "#/$defs/toonLight"},
         "lightMaxLimit": {"$ref": "#/$defs/toonLight"},
@@ -621,6 +621,22 @@
       "then": { "required": ["lodPolicy"] },
       "else": { "not": { "required": ["lodPolicy"] } }
     },
+    "materialStencil": {
+      "type": "object", "additionalProperties": false, "required": ["schemaVersion"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "reference": {"$ref": "#/$defs/stencilByte"},
+        "readMask": {"$ref": "#/$defs/stencilByte"},
+        "writeMask": {"$ref": "#/$defs/stencilByte"},
+        "queue": {"type": "integer", "minimum": 0, "maximum": 5000},
+        "compare": {"enum": ["never", "less", "equal", "less-or-equal", "greater", "not-equal", "greater-or-equal", "always"]},
+        "pass": {"$ref": "#/$defs/stencilOp"},
+        "fail": {"$ref": "#/$defs/stencilOp"},
+        "depthFail": {"$ref": "#/$defs/stencilOp"},
+        "depthCompare": {"enum": ["less", "less-or-equal", "always"]},
+        "depthWrite": {"type": "boolean"}
+      }
+    },
     "referenceDepthStencil": {
       "type": "object",
       "additionalProperties": false,
@@ -684,10 +700,20 @@
   },
   "allOf": [
     {
+      "if": {"required": ["materialStencil"]},
+      "then": {
+        "properties": {"schemaVersion": {"const": 2}},
+        "not": {"anyOf": [
+          {"required": ["blendDepth"]}, {"required": ["composite"]},
+          {"required": ["sceneRefraction"]}, {"required": ["referenceDepthStencil"]}
+        ]}
+      }
+    },
+    {
       "if": {"required": ["stylizedToon"]},
       "then": {
         "propertyNames": {"enum": ["schemaVersion", "class", "features", "stylizedToon",
-          "displayTransform", "radianceScale", "materialStencil", "referenceDepthStencil"]},
+          "displayTransform", "radianceScale", "referenceDepthStencil"]},
         "properties": {
           "schemaVersion": {"const": 2},
           "class": {"enum": ["generic", "hair", "skin", "face", "metal", "fabric"]},
@@ -979,10 +1005,21 @@
     }
   ],
   "$defs": {
+    "stencilByte": {"type": "integer", "minimum": 0, "maximum": 255},
+    "stencilOp": {"enum": ["keep", "zero", "replace", "increment-clamp", "decrement-clamp", "invert", "increment-wrap", "decrement-wrap"]},
     "toonUnit": {"type": "number", "minimum": 0, "maximum": 1},
     "toonRange": {"type": "number", "minimum": -0.999, "maximum": 1},
     "toonPower": {"type": "number", "minimum": 0.001, "maximum": 128},
     "toonColor": {"type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "toonRadiance": {
+      "type": "array", "minItems": 3, "maxItems": 4,
+      "prefixItems": [
+        {"type": "number", "minimum": 0, "maximum": 16},
+        {"type": "number", "minimum": 0, "maximum": 16},
+        {"type": "number", "minimum": 0, "maximum": 16},
+        {"$ref": "#/$defs/toonUnit"}
+      ]
+    },
     "toonLight": {"type": "number", "minimum": 0, "maximum": 16},
     "toonTriple": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -4096, "maximum": 4096}},
     "toonTexture": {"type": "integer", "minimum": 0, "maximum": 2147483647},

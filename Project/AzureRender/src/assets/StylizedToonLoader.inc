@@ -33,11 +33,11 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
         out = number(input.at(name), name, low, high);
         ++consumed;
     };
-    const auto color = [&](const std::string& name, Toon::Color& out) {
+    const auto color = [&](const std::string& name, Toon::Color& out, double maximum = 1) {
         if (!input.contains(name)) return;
         const auto& v = input.at(name);
         if (!v.is_array() || (v.size() != 3 && v.size() != 4)) fail(name);
-        for (unsigned i = 0; i < 3; ++i) out[i] = number(v.at(i), name, 0, 1);
+        for (unsigned i = 0; i < 3; ++i) out[i] = number(v.at(i), name, 0, maximum);
         out[3] = v.size() == 4 ? number(v.at(3), name, 0, 1) : 1.F;
         ++consumed;
     };
@@ -68,8 +68,8 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("lightMinLimit", t.lightMinLimit, 0, 16);
     scalar("lightMaxLimit", t.lightMaxLimit, 0, 16);
     if (t.lightMinLimit > t.lightMaxLimit) fail("lightMinLimit");
-    color("rimColor", t.rimColor);
-    color("rimIndirColor", t.rimIndirColor);
+    color("rimColor", t.rimColor, 16);
+    color("rimIndirColor", t.rimIndirColor, 16);
     scalar("rimBorder", t.rimBorder);
     scalar("rimBlur", t.rimBlur);
     scalar("rimFresnelPower", t.rimFresnelPower, .001, 128);
@@ -85,7 +85,7 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("rimShadeBorder", t.rimShadeBorder);
     scalar("rimShadeBlur", t.rimShadeBlur);
     scalar("rimShadeFresnelPower", t.rimShadeFresnelPower, .001, 128);
-    color("backlightColor", t.backlightColor);
+    color("backlightColor", t.backlightColor, 16);
     scalar("backlightBorder", t.backlightBorder);
     scalar("backlightBlur", t.backlightBlur);
     scalar("backlightDirectivity", t.backlightDirectivity, .001, 128);
@@ -93,7 +93,7 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("backlightMainStrength", t.backlightMainStrength);
     scalar("backlightViewStrength", t.backlightViewStrength);
     scalar("backlightNormalStrength", t.backlightNormalStrength);
-    color("matcapColor", t.matcapColor);
+    color("matcapColor", t.matcapColor, 16);
     if (input.contains("matcapBlendMode")) {
         const auto& mode = input.at("matcapBlendMode");
         if (mode == "normal") t.matcapBlendMode = Toon::Blend::Normal;
@@ -103,7 +103,7 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
         else fail("matcapBlendMode");
         ++consumed;
     }
-    color("reflectionColor", t.reflectionColor);
+    color("reflectionColor", t.reflectionColor, 16);
     scalar("smoothness", t.smoothness);
     scalar("specularBorder", t.specularBorder);
     scalar("specularBlur", t.specularBlur);

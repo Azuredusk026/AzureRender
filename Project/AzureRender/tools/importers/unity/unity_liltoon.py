@@ -138,6 +138,16 @@ def extract(project, source, add_image):
     return record
 
 
+def _linear(value):
+    """Decode an inspector Color component for a linear glTF factor."""
+    c = _number(value)
+    if c < 0:
+        raise ValueError("Negative surface color")
+    if c > 1:
+        return c ** 2.2
+    return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+
+
 def surface_properties(source):
     """Project the active lilToon channels onto the standard surface without stale URP aliases."""
     shader, fields = source
@@ -154,4 +164,13 @@ def surface_properties(source):
         props["_Surface"] = 1
     if float(props.get("_UseBumpMap", 1)) == 0:
         props.pop("_BumpMap", None)
+    # Only the glTF factors are linear. Keep the source record and the
+    # native toon controls in their serialized color space.
+    if "_Color" in props:
+        base = props["_Color"]
+        props["_Color"] = {**base, **{c: _linear(base.get(c, 1)) for c in "rgb"}}
+    if "_EmissionColor" in props and float(props.get("_UseEmission", 1)) != 0:
+        emission = props["_EmissionColor"]
+        gain = _number(emission.get("a", 1)) * _number(props.get("_EmissionBlend", 1))
+        props["_EmissionColor"] = {c: _linear(emission.get(c, 0)) * gain for c in "rgb"}
     return props

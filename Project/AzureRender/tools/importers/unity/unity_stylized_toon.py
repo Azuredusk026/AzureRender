@@ -35,8 +35,9 @@ def _value(key, value):
             raise ValueError("Expected a specular toggle")
         return bool(value)
     if key.endswith("Color"):
-        if len(value) != 4 or not all(0 <= c <= 1 for c in value):
-            raise ValueError("HDR or negative color")
+        maximum = 16 if key in ("rimColor", "rimIndirColor", "backlightColor", "matcapColor", "reflectionColor") else 1
+        if len(value) != 4 or not 0 <= value[3] <= 1 or not all(0 <= c <= maximum for c in value[:3]):
+            raise ValueError("Color outside the native range")
         return value
     if key.startswith("light"):
         limits = (0, 16)

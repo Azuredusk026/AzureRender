@@ -10,7 +10,8 @@ namespace azurerender {
 inline StylizedToon::Color toonLinearColor(StylizedToon::Color color) {
     for (unsigned i = 0; i < 3; ++i) {
         const float c = color[i];
-        color[i] = c <= .04045F ? c / 12.92F : std::pow((c + .055F) / 1.055F, 2.4F);
+        if (c > 1.F) color[i] = std::pow(c, 2.2F);
+        else color[i] = c <= .04045F ? c / 12.92F : std::pow((c + .055F) / 1.055F, 2.4F);
     }
     return color;
 }
