@@ -3,6 +3,7 @@
 #include "MaterialDocument.hpp"
 #include "runtime/Level.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
+#include "runtime/SkyMaterialBinding.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -281,11 +282,12 @@ SceneDocument loadProjectScene(const Project& project, const std::filesystem::pa
         if (!std::filesystem::is_regular_file(resource.path))
             throw std::runtime_error("Scene resource missing: " + resource.path.u8string());
     }
-    if(!scene.viewFog.asset.empty()||!scene.renderSettings.grade.lut.asset.empty()||std::any_of(scene.nodes.begin(),scene.nodes.end(),[](const auto& node){return !node.materialSlots.empty();})){
+    if(scene.renderSettings.sky.material||!scene.viewFog.asset.empty()||!scene.renderSettings.grade.lut.asset.empty()||std::any_of(scene.nodes.begin(),scene.nodes.end(),[](const auto& node){return !node.materialSlots.empty();})){
         std::optional<AssetDatabase> owned;
         if (!prepared) { owned.emplace(project); owned->refresh(); prepared=&*owned; }
         const auto& assets=*prepared;
         resolveSceneMaterials(scene,assets);
+        resolveSkyImages(scene.renderSettings.sky, assets);
         if(!scene.viewFog.asset.empty())scene.viewFog.asset=assets.resolveReference(scene.viewFog.asset).u8string();
         auto& lut=scene.renderSettings.grade.lut;
         if(!lut.asset.empty()){

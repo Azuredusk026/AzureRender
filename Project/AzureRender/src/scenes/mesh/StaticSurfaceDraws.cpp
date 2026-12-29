@@ -6,6 +6,7 @@
 #include "scenes/mesh/ShadowResources.hpp"
 #include "scenes/mesh/ReflectionResources.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
+#include "render/sky/SkyMaterial.hpp"
 #include "scenes/StaticSnapshotReuse.hpp"
 
 #include <algorithm>
@@ -82,6 +83,8 @@ bool OpaqueAndTransparentFeature::prepareStaticDraws(const RenderContext& contex
     opaque.add(view_.viewMatrix, view_.samplingProjectionMatrix, inputs.view, inputs.lighting,
                inputs.face, inputs.planar, inputs.sky, inputs.referenceCamera, inputs.ssr,
                inputs.surface, inputs.skyDetail);
+    if (const auto& material = settings.sky.material)
+        opaque.add(material->sky, material->clouds, material->fog);
     opaque.sequence(s.visibleSpans);
     opaque.sequence(s.buffers.vertices);
     opaque.sequence(s.buffers.indices);

@@ -84,6 +84,7 @@ add_library(AzureRenderCore STATIC
     src/render/scene_passes/SceneMaterialUv.cpp
     src/render/pathtracing/TraceScene.cpp
     src/render/sky/SkyPass.cpp
+    src/render/sky/SkyMaterialGpu.cpp
 )
 include(src/render/features/screen_effects/ScreenEffects.cmake)
 target_link_libraries(AzureRenderCore

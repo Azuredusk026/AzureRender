@@ -2,6 +2,7 @@
 #include "render/RenderSettings.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "scene/PlanarReflector.hpp"
+#include "SkyMaterialFixture.hpp"
 #include "scenes/mesh/MeshSurfaceGraph.hpp"
 #include "scenes/mesh/MeshFeatureSelection.hpp"
 #include "scenes/mesh/MeshUniformBuffers.hpp"
@@ -321,6 +322,7 @@ void exercise(const char* shaders) {
     camera.target = {0, 0, 0};
     camera.projectionOffsetX = .1F;
     settings.cameraView = camera;
+    settings.sky.material = test::skyFixture(assets, 0);
     context.renderSettings = &settings;
     renderer.onLoad(context);
     const auto* features = renderer.sceneFeatures();
@@ -336,6 +338,9 @@ void exercise(const char* shaders) {
     frame.renderSettings = &settings;
     auto record = [&](unsigned slot, bool enabled) {
         settings.sceneLightingEnabled = enabled;
+        auto nextSky = std::make_shared<SkyMaterial>(*settings.sky.material);
+        nextSky->clouds.coverage = enabled ? 2.F : 0.F;
+        settings.sky.material = nextSky;
         frame.currentFrame = context.currentFrame = slot;
         renderer.updateFrame(frame);
         RenderGraph graph;

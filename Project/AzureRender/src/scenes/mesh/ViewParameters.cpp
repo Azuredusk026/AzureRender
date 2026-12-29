@@ -99,5 +99,11 @@ void mesh::MeshFrameBuilder::buildSky(const SceneFrameData& frame, const CameraB
     uniform.sky.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
                                  settings.sky.rotationDegrees * kPi / 180.F,
                                  settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
+    if (data_.bindings.sky) {
+        const auto& sky = uniform.sky;
+        data_.bindings.sky->update(frame.currentFrame, settings.sky.material.get(),
+                                   {sky.skyRight, sky.skyUp, sky.skyForward, sky.skyColor, sky.skyParameters,
+                                    uniform.skyDetail});
+    }
 }
 } // namespace azurerender

@@ -13,6 +13,7 @@
 #include "runtime/LightingVariants.hpp"
 #include "runtime/MaterialDocument.hpp"
 #include "granular/SurfaceResourceChecks.hpp"
+#include "render/SkyMaterialCases.hpp"
 #include <fstream>
 #include <iterator>
 #include <future>
@@ -238,6 +239,7 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
     const auto level = Level::parse(data, db);
     check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
     testIndependentViews(db,root,data);
+    tests::skyMaterialCases(db, data);
     auto authored = data;
     const std::array<float,3> baseColor{.25F,.375F,.625F};
     authored["renderSettings"]["skyColor"] = baseColor;
@@ -633,9 +635,14 @@ int main() {
   analyticFog.analytic->aerial->density=.3F;analyticLevel["viewFog"]=analyticFog;
   check(Level::parse(analyticLevel,db).resourceKey!=composedParsed.resourceKey);
   SceneDocument fogScene;fogScene.viewFog=parsed.scene.viewFog;fogScene.viewFog.asset=fogId;
+  fogScene.renderSettings.sky.material = decodeSkyMaterial(
+      {{"schemaVersion", 1}, {"maps", {{"starMap", {{"asset", id}}}}}});
   fogScene.save(root/"assets/fog.azscene");db.refresh();
   const auto& textFogDependencies=db.records().at(db.idForPath("assets:/fog.azscene")).dependencies;
   check(std::find(textFogDependencies.begin(),textFogDependencies.end(),fogId)!=textFogDependencies.end());
+  check(std::find(textFogDependencies.begin(),textFogDependencies.end(),id)!=textFogDependencies.end());
+  const auto skyScene = project.loadScene(root/"assets/fog.azscene",db);
+  check(skyScene.renderSettings.sky.material->images->files[0]==db.resolve(id));
   std::filesystem::rename(root/"assets/view.azfog",root/"assets/moved-view.azfog");
   std::filesystem::rename(root/"assets/view.azfog.azmeta",root/"assets/moved-view.azfog.azmeta");
   db.refresh();check(Level::parse(level,db).scene.viewFog.asset==db.resolve(fogId).u8string());

@@ -36,6 +36,12 @@ void SkyPass::load(const RenderDeviceContext& device, const RenderViewContext& v
   for(auto set:sets_){uniforms_.push_back(allocator_->createBuffer(sizeof(Uniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true));rhi_->writeDescriptorBuffer({set,0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,uniforms_.back().buffer,sizeof(Uniform)});rhi_->writeDescriptorImage({set,1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,view_,sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});}
   layout_=rhi_->createPipelineLayout(setLayout_,nullptr);
   const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(view.shaderDirectory));
+  if (settings_.material) {
+      material_ = std::make_unique<SkyMaterialGpu>(*rhi_, *allocator_);
+      material_->load(*settings_.material, slots);
+      materialPipeline_ = triangle.create("sky_material.frag.spv",
+          triangle.target(material_->layout(), view.sceneRenderPass, sceneColorAttachmentCount(view)));
+  }
   pipeline_ = triangle.create("sky.frag.spv", triangle.target(layout_, view.sceneRenderPass, sceneColorAttachmentCount(view)));
  }catch(...){release();throw;}
 }
@@ -52,11 +58,26 @@ void SkyPass::update(const SceneFrameData& f){
      writeSkyLayer(*f.sceneSnapshot, uniform.right, uniform.up, uniform.color, uniform.detail,
                    f.simulationPresentationSeconds.value_or(f.timeSeconds), f.skyDetailTier);
  uniform.parameters={static_cast<float>(settings_.mode),settings_.intensity,settings_.rotationDegrees*.01745329252F,0};
+ if (material_) {
+     material_->update(frame_, settings_.material.get(), uniform);
+     if (material_->active(frame_)) return;
+ }
  auto& buffer=uniforms_.at(frame_);std::memcpy(buffer.mapped,&uniform,sizeof(uniform));allocator_->flush(buffer,0,sizeof(uniform));
 }
-void SkyPass::draw(rhi::ICommandRecorder& cmd){cmd.bindPipeline(pipeline_);cmd.bindDescriptorSet(layout_,sets_.at(frame_));cmd.draw(3);}
+void SkyPass::draw(rhi::ICommandRecorder& cmd) {
+    if (material_ && material_->active(frame_)) {
+        material_->draw(cmd, frame_, materialPipeline_);
+        return;
+    }
+    cmd.bindPipeline(pipeline_);
+    cmd.bindDescriptorSet(layout_, sets_.at(frame_));
+    cmd.draw(3);
+}
 void SkyPass::release(){
  if(!rhi_||!allocator_)return;
+ if (materialPipeline_) rhi_->destroyPipeline(materialPipeline_);
+ materialPipeline_ = VK_NULL_HANDLE;
+ material_.reset();
  rhi_->destroyPipeline(pipeline_);rhi_->destroyPipelineLayout(layout_);rhi_->destroyDescriptorPool(pool_);rhi_->destroyDescriptorSetLayout(setLayout_);
  pipeline_=VK_NULL_HANDLE;layout_=VK_NULL_HANDLE;pool_=VK_NULL_HANDLE;setLayout_=VK_NULL_HANDLE;
  for(auto& buffer:uniforms_)allocator_->destroyBuffer(buffer);uniforms_.clear();sets_.clear();

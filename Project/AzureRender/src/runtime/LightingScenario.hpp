@@ -49,6 +49,16 @@ inline void applySky(Json& document, Json& components, const Json& sky, const st
     settings["skyMode"] = static_cast<unsigned>(SkyMode::Procedural);
     if (sky.contains("color")) settings["skyColor"] = triple(sky.at("color"), 0, 1);
     if (sky.contains("intensity")) settings["skyIntensity"] = number(sky.at("intensity"), 0, 32);
+    if (sky.contains("material")) {
+        const auto& overlay = sky.at("material");
+        if (!settings.contains("skyMaterial") || !overlay.is_object())
+            throw std::invalid_argument("lightingScenario.sky.material requires renderSettings.skyMaterial");
+        for (const auto& [group, block] : overlay.items()) {
+            if ((group != "sky" && group != "clouds" && group != "fog") || !block.is_object())
+                throw std::invalid_argument("Invalid sky material override: " + group);
+            settings.at("skyMaterial")[group].update(block);
+        }
+    }
     const auto coverage = preset == "cloudy" ? .88F : preset == "night" ? .23F : .48F;
     using Layer = scene::SkyLayer;
     components[Layer::kTypeId] = {{"type", Layer::kTypeId}, {"version", Layer::kVersion},
@@ -60,7 +70,7 @@ inline void applySky(Json& document, Json& components, const Json& sky, const st
     // Keep scene exposure and renderer replacement outside the component.
     auto& data = components[Layer::kTypeId]["data"];
     for (const auto& [key, value] : sky.items()) {
-        if (key == "color" || key == "intensity" || key == "replaceNodes" || data.contains(key)) continue;
+        if (key == "color" || key == "intensity" || key == "replaceNodes" || key == "material" || data.contains(key)) continue;
         data[key] = value;
     }
     if (!sky.contains("replaceNodes")) return;

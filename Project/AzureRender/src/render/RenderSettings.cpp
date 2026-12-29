@@ -1,4 +1,5 @@
 #include "RenderSettings.hpp"
+#include "render/sky/SkyMaterial.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -144,6 +145,7 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (static_cast<std::uint32_t>(settings.sky.mode)>2) throw std::invalid_argument("Unknown sky mode");
     requireRange(settings.sky.intensity,0.F,32.F,"sky.intensity");
     requireRange(settings.sky.rotationDegrees,-360.F,360.F,"sky.rotationDegrees");
+    if (settings.sky.material) validateSkyMaterial(*settings.sky.material);
     for(float value:settings.sky.color)requireRange(value,0.F,1.F,"sky.color");
     builtinSceneSettings().validate(settings.sceneSettings);
 

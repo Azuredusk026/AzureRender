@@ -295,6 +295,8 @@ endif()
 compile_shader("${SHADER_SOURCE_DIR}/pathtracing.comp")
 compile_shader("${SHADER_SOURCE_DIR}/pathtracing.frag")
 compile_shader("${SHADER_SOURCE_DIR}/sky.frag")
+compile_shader("${SHADER_SOURCE_DIR}/sky_material.frag")
+compile_shader("${SHADER_SOURCE_DIR}/sky_material.frag" DEFINES AZURE_GEOMETRY_SAMPLES=1 OUTPUT_NAME sky_material_samples.frag)
 if(NOT AZURE_OMIT_BLACKHOLE_EXAMPLE)
     compile_shader("${SHADER_SOURCE_DIR}/blackhole_taa.frag")
     compile_shader(

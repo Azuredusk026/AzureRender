@@ -6,6 +6,7 @@
 #include "scene/RenderResourceReferences.hpp"
 #include "scene/ResidentEnvironment.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
+#include "runtime/SkyMaterialBinding.hpp"
 #include "runtime/Prefab.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/MaterialDocument.hpp"
@@ -92,8 +93,17 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         resolveColorGradingLutSettings(lut,&assets);
         level.resourceKey+="gradeLut:"+lut.resourceFingerprint;level.reloadKey_+="gradeLut:"+lut.resourceFingerprint;
     }
+    auto& sky = level.scene.renderSettings.sky;
+    if (sky.material) {
+        resolveSkyImages(sky, assets);
+        level.resourceKey += sky.material->images->fingerprint;
+        level.reloadKey_ += sky.material->images->fingerprint;
+    }
     if (variants) {
-        for (auto& entry : variants->entries) entry.settings.grade.lut = lut;
+        for (auto& entry : variants->entries) {
+            entry.settings.grade.lut = lut;
+            if (sky.material) setSkyImages(entry.settings.sky, sky.material->images);
+        }
         const auto* basis = variants->entries.front().sky->get<scene::ResidentEnvironment>();
         if (!basis) throw std::logic_error("Missing resident environment projection");
         const auto key = "residentEnvironment:" + nlohmann::json(basis->color).dump() + "|";

@@ -1,4 +1,5 @@
 #include "runtime/AssetDatabase.hpp"
+#include "runtime/LevelSkyMaterial.hpp"
 #include "runtime/AssetSourceCache.hpp"
 #include "runtime/Level.hpp"
 #include "runtime/LuaLibrarySet.hpp"
@@ -426,6 +427,8 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             if(!scene.irradianceVolume.asset.empty()||!scene.irradianceVolume.variants.empty())
                 document["irradianceVolume"]=scene.irradianceVolume;
             if(!scene.viewFog.asset.empty())document["viewFog"]=scene.viewFog;
+            if (scene.renderSettings.sky.material)
+                document["skyMaterial"] = encodeSkyMaterial(*scene.renderSettings.sky.material);
             if(!scene.renderSettings.grade.lut.asset.empty())document["gradeLut"]={{"asset",scene.renderSettings.grade.lut.asset}};
             for(const auto& resource:scene.resources)document["resources"].push_back({{"asset",resource.path.generic_u8string()}});
             document["nodes"]=Json::array();for(const auto& node:scene.nodes)if(!node.materialSlots.empty())document["nodes"].push_back({{"materialSlots",node.materialSlots}});

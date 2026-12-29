@@ -1,9 +1,14 @@
 #include "render/RenderViewService.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include "scene/SkyLayer.hpp"
+#include "SkyMaterialFixture.hpp"
+#include "SkyCardRenderer.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "../support/VulkanComputeFixture.hpp"
 #include "../support/Check.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <cmath>
 #include <iostream>
@@ -32,27 +37,38 @@ void checkCube(const float* actual, int distance, int centerX) {
     }
 }
 
+using Rgba = std::array<std::uint8_t, 4>;
+using Pixels = std::array<Rgba, kProfilePixels>;
+static_assert(sizeof(Pixels) == kProfileBytes);
+
 void compare(test::VulkanComputeFixture& gpu, RenderContext& base, RenderViewService& views,
-             RenderViewHandle depth, std::uint64_t serial, int distance, int centerX) {
+             RenderViewHandle view, std::uint64_t serial, int distance, int centerX, Pixels* color = nullptr) {
     SceneFrameData frame;
     base.currentFrame = serial % 2;
-    views.request(depth);
+    views.request(view);
     RenderGraph graph;
     views.schedule(graph, frame, base, serial);
-    const auto sample = views.sampleForGraph(depth, graph, serial);
-    AZURE_TEST_CHECK(sample && sample->view && sample->layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    const auto sample = views.sampleForGraph(view, graph, serial);
+    AZURE_TEST_CHECK(sample && sample->view && sample->layout == (color ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                    : VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL));
     const auto input = sample->resource;
-    AZURE_TEST_CHECK(graph.resources().at(input).initial.aspectMask == VK_IMAGE_ASPECT_DEPTH_BIT);
+    const VkImageAspectFlags expectedAspect = color ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT;
+    AZURE_TEST_CHECK(graph.resources().at(input).initial.aspectMask == expectedAspect);
     const auto passCount = [&](const char* name) {
         return std::count_if(graph.passes().begin(), graph.passes().end(),
                              [&](const auto& p) { return p.name == name; });
     };
-    AZURE_TEST_CHECK(passCount("mesh-depth-only") == 1 && passCount("character-main") == 0);
-    AZURE_TEST_CHECK(passCount("character-opaque-depth") == 0);
+    if (color) {
+        AZURE_TEST_CHECK(passCount("mesh-depth-only") == 0);
+    } else {
+        AZURE_TEST_CHECK(passCount("mesh-depth-only") == 1 && passCount("character-main") == 0);
+        AZURE_TEST_CHECK(passCount("character-opaque-depth") == 0);
+    }
     auto buffer = gpu.allocator.createBuffer(kProfileBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
     try {
-        const auto copy = graph.addCommandPass("read-profile-depth", [&](rhi::ICommandRecorder& commands) {
-            commands.copyDepthImageToBuffer(graph.image(input), buffer.buffer, {kProfileWidth, kProfileHeight});
+        const auto copy = graph.addCommandPass("read-profile", [&](rhi::ICommandRecorder& commands) {
+            if (color) commands.copyImageToBuffer(graph.image(input), buffer.buffer, {kProfileWidth, kProfileHeight});
+            else commands.copyDepthImageToBuffer(graph.image(input), buffer.buffer, {kProfileWidth, kProfileHeight});
             rhi::BufferBarrierDesc host{};
             host.buffer = buffer.buffer;
             host.size = kProfileBytes;
@@ -63,7 +79,7 @@ void compare(test::VulkanComputeFixture& gpu, RenderContext& base, RenderViewSer
             commands.bufferBarrier(host);
         });
         graph.use(copy, input, RenderGraphUsage::TransferSrc, false);
-        const auto ready = graph.addPass("restore-profile-depth");
+        const auto ready = graph.addPass("restore-profile");
         graph.dependsOn(ready, copy);
         graph.use(ready, input, RenderGraphUsage::Sampled, false);
         std::string error;
@@ -72,14 +88,57 @@ void compare(test::VulkanComputeFixture& gpu, RenderContext& base, RenderViewSer
         AZURE_TEST_CHECK(views.submitted(serial));
         views.complete(serial);
         gpu.allocator.invalidate(buffer, 0, kProfileBytes);
-        checkCube(static_cast<const float*>(buffer.mapped), distance, centerX);
+        if (color) std::memcpy(color->data(), buffer.mapped, sizeof(*color));
+        else checkCube(static_cast<const float*>(buffer.mapped), distance, centerX);
     } catch (...) {
         gpu.allocator.destroyBuffer(buffer);
         throw;
     }
     gpu.allocator.destroyBuffer(buffer);
 }
-}
+void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, RenderViewService& views,
+                    RenderViewDescriptor desc, const std::filesystem::path& assets) {
+    desc.rendererId = "test-sky";
+    desc.scene.resources.clear();
+    desc.scene.nodes.at(0).resourceId.clear();
+    desc.settings.characterPresentation.backgroundEnabled = true;
+    desc.settings.sky.color = {0, 0, 0};
+    desc.profile = RendererProfile::named("standard-3d");
+    scene::SkyLayer sky;
+    sky.cloudColor = {0, 0, 1};
+    auto components = std::make_shared<scene::RenderComponentSet>();
+    components->values.emplace(scene::SkyLayer::kTypeId, sky);
+    desc.scene.nodes.at(0).renderComponents = components;
+    std::array<Pixels, 3> captures{};
+    for (int layer = 0; layer < 3; ++layer) {
+        desc.settings.sky.material = test::skyFixture(assets, layer);
+        const auto view = views.create(desc);
+        AZURE_TEST_CHECK(views.describe(view).at("outputFormat") == "rgba8-linear");
+        compare(gpu, base, views, view, 3 + layer, 0, 0, &captures[layer]);
+        views.clear();
+        views.complete(3 + layer);
+    }
+    // Three different sky materials must cover every background texel in
+    // the top strip, including the viewport corners. No material can
+    // affect a single opaque pixel or leak below the stellar horizon.
+    for (unsigned x = 0; x < kProfileWidth; ++x) {
+        for (unsigned y = 4; y < 12; ++y)
+            for (unsigned channel = 0; channel < 3; ++channel) {
+                const auto& pixel = captures[channel][x + kProfileWidth * y];
+                AZURE_TEST_CHECK(pixel[channel] > 100 && pixel[(channel + 1) % 3] < 8 &&
+                                 pixel[(channel + 2) % 3] < 8);
+            }
+        AZURE_TEST_CHECK(captures[0][x + kProfileWidth * 40][0] < 4);
+    }
+    for (unsigned x = 26; x < 38; ++x)
+        for (unsigned y = 18; y < 30; ++y) {
+            const auto i = x + kProfileWidth * y;
+            AZURE_TEST_CHECK(captures[0][i] == captures[1][i] && captures[0][i] == captures[2][i]);
+            AZURE_TEST_CHECK(captures[0][i][0] > 12 && captures[0][i][0] == captures[0][i][1] &&
+                             captures[0][i][1] == captures[0][i][2]);
+        }
+    std::cout << "Checked star, fog and cloud samples over three views and 144 foreground pixels\n";
+}}
 
 int main(int argc, char** argv) try {
     AZURE_TEST_CHECK(argc == 2);
@@ -135,6 +194,10 @@ int main(int argc, char** argv) try {
         compare(gpu, base, views, depth, 2, 6, 30);
         views.clear();
         views.complete(2);
+        RenderViewService backgrounds(
+            base, [](const std::string&) { return std::make_unique<test::SkyCardRenderer>(); },
+            [] {});
+        checkMappedSky(gpu, base, backgrounds, desc, assets);
     }
     AZURE_TEST_CHECK(!gpu.errors.load() && !gpu.allocator.statistics().liveImages &&
                      !gpu.allocator.statistics().liveBuffers);

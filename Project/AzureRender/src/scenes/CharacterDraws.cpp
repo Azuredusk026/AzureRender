@@ -72,28 +72,30 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
                          static_cast<float>(context.renderExtent.height));
     commands.setScissor(context.renderExtent);
 
-    // The global texture array serves every pipeline in this pass, so one
-    // bind at the top replaces the per-primitive table switches.
-    if (bindings_.bindlessTextures) {
-        bindings_.bind(commands, context.currentFrame);
-        if (counters != nullptr) {
-            ++counters->descriptorSetBinds;
-        }
-    }
-
     const auto& settings = snapshot.settings;
     const bool opaque = stage != MainStage::Transparent;
-    if (opaque && settings.characterPresentation.backgroundEnabled) {
-        commands.bindPipeline(bindings_.graphics.view().background);
-        if (counters) ++counters->pipelineBinds;
-        if (!bindings_.bindlessTextures) {
-            bindings_.bind(commands, context.currentFrame);
-            if (counters != nullptr) {
-                ++counters->descriptorSetBinds;
-            }
+    const bool background = opaque && settings.characterPresentation.backgroundEnabled;
+    const bool materialSky = background && bindings_.sky && bindings_.sky->active(context.currentFrame);
+    if (materialSky) {
+        bindings_.sky->draw(commands, context.currentFrame, bindings_.graphics.view().materialSky);
+        if (counters) {
+            ++counters->pipelineBinds;
+            ++counters->descriptorSetBinds;
+            ++counters->drawCalls;
         }
+    }
+    // Bind mesh sets after the optional sky, which uses its own layout.
+    if (bindings_.bindlessTextures || (background && !materialSky)) {
+        bindings_.bind(commands, context.currentFrame);
+        if (counters) ++counters->descriptorSetBinds;
+    }
+    if (background && !materialSky) {
+        commands.bindPipeline(bindings_.graphics.view().background);
         commands.draw(3);
-        if (counters) ++counters->drawCalls;
+        if (counters) {
+            ++counters->pipelineBinds;
+            ++counters->drawCalls;
+        }
     }
     bool replaySurfaceOverlays = false;
     if (opaque) {

@@ -3,6 +3,7 @@
 #include "runtime/PostProcessControls.hpp"
 #include "runtime/volume/LevelSurfaceControls.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
+#include "runtime/LevelSkyMaterial.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <limits>
@@ -168,6 +169,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     result.update(encodeFaceSdfSettings(settings.faceSdf));
     result.update(encodeLayered2DSettings(settings.layered));
     result.update(encodeRenderEnvironment(settings));
+    if (settings.sky.material) result["skyMaterial"] = encodeSkyMaterial(*settings.sky.material);
     return result;
 }
 inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::json& data){
@@ -199,6 +201,7 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
         settings.localLightStrength = strength.get<float>();
     }
     settings.featureSettings.reset();
+    if (data.contains("skyMaterial")) settings.sky.material = decodeSkyMaterial(data.at("skyMaterial"));
     decodeLayered2DSettings(settings.layered, data);
     decodeFaceSdfSettings(settings.faceSdf, data);
     if(data.contains("unlitEffects")) {

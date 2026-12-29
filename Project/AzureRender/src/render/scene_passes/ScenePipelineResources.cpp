@@ -65,6 +65,8 @@ void ScenePipelineResources::release(rhi::IRhi& backend, View& view) noexcept {
     retire(backend, shadows.objectCoverage);
     retire(backend, view.background);
     retire(backend, view.snapshotBackground);
+    retire(backend, view.materialSky);
+    retire(backend, view.snapshotSky);
     retire(backend, view.resolve);
     if (view.resolveLayout) backend.destroyPipelineLayout(std::exchange(view.resolveLayout, VK_NULL_HANDLE));
     if (view.layout) backend.destroyPipelineLayout(std::exchange(view.layout, VK_NULL_HANDLE));

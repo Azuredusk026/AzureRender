@@ -104,9 +104,13 @@ void MeshDrawEncoder::recordOverlayDepth(const RenderContext& context, const Sce
         commands.setViewport(static_cast<float>(context.renderExtent.width),
                              static_cast<float>(context.renderExtent.height));
         commands.setScissor(context.renderExtent);
-        commands.bindPipeline(pipelines.snapshotBackground);
-        bindings_.bind(commands, context.currentFrame);
-        commands.draw(3);
+        if (bindings_.sky && bindings_.sky->active(context.currentFrame)) {
+            bindings_.sky->draw(commands, context.currentFrame, pipelines.snapshotSky);
+        } else {
+            commands.bindPipeline(pipelines.snapshotBackground);
+            bindings_.bind(commands, context.currentFrame);
+            commands.draw(3);
+        }
         if (auto* counters = context.submissionCounters) {
             ++counters->pipelineBinds;
             ++counters->descriptorSetBinds;

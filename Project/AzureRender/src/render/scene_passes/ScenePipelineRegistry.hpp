@@ -72,7 +72,7 @@ public:
     void createStencil(Surfaces&, const Description&, const SceneSurfaceDemand&, bool supported) const;
     void createTransparency(Surfaces&, const Description&, const SceneSurfaceDemand&, VkRenderPass history) const;
     void createComposites(Surfaces&, const Description&, const SceneSurfaceDemand&) const;
-    VkPipeline createBackground(const Description&) const;
+    VkPipeline createBackground(const Description&, VkPipelineLayout skyLayout = VK_NULL_HANDLE) const;
     VkPipeline createResolve(VkPipelineLayout) const;
     ShadowPipelines createShadows(const Description&, ShadowPass) const;
 

@@ -24,7 +24,8 @@ void SampleSceneRenderer::onLoad(const RenderContext& context) {
 }
 
 bool SampleSceneRenderer::reuseScene(const RenderContext& context) {
-    return loaded_ && context.scene.resources.empty();
+    return loaded_ && context.scene.resources.empty() &&
+           (!context.renderSettings || sky_.accepts(context.renderSettings->sky));
 }
 
 void SampleSceneRenderer::onSwapchainRecreate(const RenderContext& context) {

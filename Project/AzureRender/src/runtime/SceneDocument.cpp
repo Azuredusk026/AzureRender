@@ -127,6 +127,8 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
     const auto& fractions = document.renderSettings.shadow.cascadeFractions;
     if (!fractions.empty())
         output << "shadowCascadeFractions " << encodeShadowCascadeFractions(fractions).dump() << '\n';
+    if (document.renderSettings.sky.material)
+        output << "skyMaterial " << encodeSkyMaterial(*document.renderSettings.sky.material).dump() << '\n';
     if (document.renderSettings.pipeline)
         output << "renderPipeline " << encodeRenderPipeline(*document.renderSettings.pipeline).dump() << '\n';
     if (document.renderSettings.renderPath != RenderSettings::RenderPath::Traditional)
@@ -467,6 +469,9 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
             seen = true;
             std::getline(input, json);
             decodeLevelRenderSettings(document.renderSettings, {{key, nlohmann::json::parse(json)}});
+        } else if (key == "skyMaterial" && !document.renderSettings.sky.material) {
+            std::getline(input, json);
+            document.renderSettings.sky.material = decodeSkyMaterial(nlohmann::json::parse(json));
         } else if (key == "renderPipeline" && !document.renderSettings.pipeline) {
             std::getline(input, json);
             document.renderSettings.pipeline = decodeRenderPipeline(nlohmann::json::parse(json));

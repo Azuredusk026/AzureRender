@@ -112,7 +112,7 @@ BuiltinRendererCatalog::shaderFeatures() {
 #endif
         {"pathtracing.integrator", "pathtracing", {"pathtracing.comp", "pathtracing.frag"}},
         {"sample.clear", "sample", {}},
-        {kSampleWorldSky, kSampleFeaturePipeline, {"features/fullscreen_triangle.vert", "sky.frag"}},
+        {kSampleWorldSky, kSampleFeaturePipeline, {"features/fullscreen_triangle.vert", "sky.frag", "sky_material.frag"}},
         {kSampleShadowClear, kSampleFeaturePipeline, {}},
     };
     return features;

@@ -330,6 +330,8 @@ void mesh::MeshPrograms::createOutlinePipelines(const PipelineBuild& build, cons
 void mesh::MeshPrograms::createViewPipelines(const PipelineBuild& build, const Description& base) {
     auto& pending = build.output;
     pending.background = build.registry.createBackground(base);
+    const auto* material = data_.bindings.sky.get();
+    if (material) pending.materialSky = build.registry.createBackground(base, material->layout());
     // Refraction samples the opaque snapshot, including rays which miss all
     // geometry. Do not write coverage, linear depth or any radiance payload.
     const bool refractive = std::any_of(build.sources.begin(), build.sources.end(), [](const auto* mesh) {
@@ -344,6 +346,7 @@ void mesh::MeshPrograms::createViewPipelines(const PipelineBuild& build, const D
         sky.colorWriteMasks.assign(sky.colorAttachmentCount, 0);
         sky.colorWriteMasks[0] = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
         pending.snapshotBackground = build.registry.createBackground(sky);
+        if (material) pending.snapshotSky = build.registry.createBackground(sky, material->layout());
     }
     if (data_.surface.singlePassOpaquePrepared && data_.surface.opaqueSsrResolveLayout) {
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(std::uint32_t)};

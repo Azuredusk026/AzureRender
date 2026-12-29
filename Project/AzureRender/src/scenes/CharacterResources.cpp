@@ -94,6 +94,11 @@ void mesh::MeshPrograms::createShadingBuffers(float maximumSamplerLodBias) {
 void mesh::MeshPrograms::createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias) {
     if (!data_.view.features.depthOnly) createShadingBuffers(maximumSamplerLodBias);
     data_.bindings.uniforms.create(*data_.device.rhi, *data_.device.allocator, referenceObjectRaster);
+    if (!data_.view.features.depthOnly && data_.view.settings && data_.view.settings->sky.material) {
+        auto sky = std::make_unique<SkyMaterialGpu>(*data_.device.rhi, *data_.device.allocator);
+        sky->load(*data_.view.settings->sky.material, mesh::kMaxFramesInFlight);
+        data_.bindings.sky = std::move(sky);
+    }
     data_.surface.materialOriginNodes.clear();
     for (const auto& mesh : data_.inventory.meshes)
         data_.surface.materialOriginNodes.push_back(materialOriginNodes(mesh));
@@ -243,6 +248,7 @@ void mesh::MeshPrograms::writeSceneDescriptors(const SceneDescriptorBindings::Se
 }
 
 void mesh::MeshPrograms::releaseBindings() {
+    data_.bindings.sky.reset();
     data_.bindings.uniforms.reset();
     data_.device.allocator->destroyBuffer(data_.bindings.materialSurfaceProfiles);
     data_.surface.gpuTransparentSort.reset();

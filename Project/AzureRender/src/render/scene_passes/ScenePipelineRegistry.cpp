@@ -4,6 +4,7 @@
 #include "resources/BinaryFile.hpp"
 #include "rhi/VulkanRhi.hpp"
 
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -190,10 +191,15 @@ void ScenePipelineRegistry::createFamilies(Facing& color, const Description& mai
     if (depth) *depth = pending[1];
 }
 
-VkPipeline ScenePipelineRegistry::createBackground(const Description& base) const {
+VkPipeline ScenePipelineRegistry::createBackground(const Description& base, VkPipelineLayout skyLayout) const {
     auto desc = base;
     desc.vertexShader = backgroundVertex_.get();
-    desc.fragmentShader = backgroundFragment_.get();
+    std::optional<rhi::ScopedShaderModule> sky;
+    if (skyLayout) {
+        sky.emplace(backend_, readBinaryFile(fragmentPath("/sky_material.frag.spv")));
+        desc.layout = skyLayout;
+    }
+    desc.fragmentShader = sky ? sky->get() : backgroundFragment_.get();
     desc.vertexStride = 0;
     desc.vertexBindings.clear();
     desc.vertexAttributes.clear();

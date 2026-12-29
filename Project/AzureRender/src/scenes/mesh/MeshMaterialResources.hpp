@@ -4,6 +4,7 @@
 #include "scenes/mesh/MaterialFallbacks.hpp"
 #include "scenes/mesh/MeshUniformBuffers.hpp"
 #include "render/EnvironmentAsset.hpp"
+#include "render/sky/SkyMaterialGpu.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "render/OctahedralEnvironmentGpu.hpp"
 #include "render/scene_passes/SceneDescriptorBindings.hpp"
@@ -39,6 +40,7 @@ struct MeshMaterialResources {
     VkPipelineLayout iblPrefilterPipelineLayout = VK_NULL_HANDLE;
     VkPipeline iblPrefilterPipeline = VK_NULL_HANDLE;
     MeshUniformBuffers uniforms;
+    std::unique_ptr<SkyMaterialGpu> sky;
 
     SceneSetLayouts layouts() const { return uniforms.layouts(descriptors.layout()); }
     void bind(rhi::ICommandRecorder& commands, std::size_t slot, std::size_t material = 0) const {

@@ -1,7 +1,7 @@
 #pragma once
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
-#include "render/sky/SkyLayerUniform.hpp"
+#include "render/sky/SkyMaterialGpu.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "rhi/Rhi.hpp"
 namespace azurerender {
@@ -14,9 +14,13 @@ public:
  void update(const SceneFrameData&);
  void draw(rhi::ICommandRecorder&);
  void release();
+ bool accepts(const SkySettings& sky) const {
+     return !sky.material || (material_ && material_->accepts(*sky.material));
+ }
 private:
- struct Uniform{std::array<float,4> right{},up{},forward{},color{},parameters{};SkyDetailUniform detail;};
- static_assert(sizeof(Uniform) == 5 * 16 + sizeof(SkyDetailUniform));
+ using Uniform=SkyViewData;
+ std::unique_ptr<SkyMaterialGpu> material_;
+ VkPipeline materialPipeline_{};
  rhi::IRhi* rhi_=nullptr;rhi::IGpuAllocator* allocator_=nullptr;
  VkDescriptorSetLayout setLayout_=VK_NULL_HANDLE;VkDescriptorPool pool_=VK_NULL_HANDLE;
  VkPipelineLayout layout_=VK_NULL_HANDLE;VkPipeline pipeline_=VK_NULL_HANDLE;
