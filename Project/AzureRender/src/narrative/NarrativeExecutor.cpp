@@ -118,8 +118,12 @@ void NarrativeExecutor::complete(const Request& call, const std::string& output,
         auto next = enter(current().routes.at(output),candidate,cursor().payload);
         stack_.back() = std::move(next);
         serial_ = cursor().activation;
-        resultType_ = pending->schema.id;
-        result_ = std::move(result);
+        // A fire-and-forget notification after a branching command must
+        // not erase the last structured result before the next line sees it.
+        if (!pending->schema.results.entries().empty()) {
+            resultType_ = pending->schema.id;
+            result_ = std::move(result);
+        }
     }
     board_ = std::move(candidate);
 }

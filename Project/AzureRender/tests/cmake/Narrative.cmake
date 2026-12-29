@@ -23,3 +23,7 @@ add_test(NAME AzureEngine.SceneServices COMMAND AzureSceneServiceTests)
 add_executable(AzureNarrativeRuntimeTests tests/narrative/NarrativeRuntimeTests.cpp)
 target_link_libraries(AzureNarrativeRuntimeTests PRIVATE AzureNarrativeRuntime)
 add_test(NAME AzureNarrative.Runtime COMMAND AzureNarrativeRuntimeTests)
+
+add_executable(AzureGameplayBridgeTests tests/narrative/GameplayBridgeTests.cpp)
+target_link_libraries(AzureGameplayBridgeTests PRIVATE AzureNarrative)
+add_test(NAME AzureNarrative.Gameplay COMMAND AzureGameplayBridgeTests)

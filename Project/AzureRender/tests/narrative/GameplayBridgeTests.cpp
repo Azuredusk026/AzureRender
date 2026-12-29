@@ -1,0 +1,175 @@
+#include "narrative/GameplayBridge.hpp"
+
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace azurerender::narrative;
+using Json = nlohmann::json;
+
+void check(bool ok,const char* reason) { if (!ok) throw std::runtime_error(reason); }
+template<class F> void reject(F f,const char* reason) {
+    try { f(); } catch (const std::exception&) { return; }
+    throw std::runtime_error(reason);
+}
+
+auto program() {
+    auto catalog = std::make_shared<const NarrativeCommandRegistry>(Json::parse(R"({
+      "version":1,"commands":[
+        {"id":"Start","handler":"state.setup","execution":"invoke","color":"#112233","category":"Game",
+          "inputs":[{"id":"enter"}],"outputs":[{"id":"done"}],"parameters":[]},
+        {"id":"Hint","handler":"ui.note","execution":"invoke","timeline":true,"color":"#112233","category":"Game",
+          "inputs":[{"id":"show"}],"outputs":[{"id":"ok"}],
+          "parameters":[{"id":"message","type":"string","default":"Hint"}]},
+        {"id":"Visit","handler":"visit","execution":"await","color":"#112233","category":"Game",
+          "inputs":[{"id":"shop"},{"id":"retry"}],"outputs":[{"id":"bought"},{"id":"left"}],
+          "parameters":[{"id":"price","type":"integer","default":2}],
+          "results":[{"id":"item","type":"string","enum":["key","none"]}]},
+        {"id":"Notify","handler":"emit.paid","execution":"invoke","color":"#112233","category":"Game",
+          "inputs":[{"id":"in"}],"outputs":[{"id":"ok"}],
+          "parameters":[{"id":"paid","type":"boolean","default":true}]}
+      ]})"));
+    return std::make_shared<const NarrativeProgram>(Json::parse(R"({
+      "storyVersion":2,"id":"bridge","revision":2,"start":"init",
+      "variables":{"gold":0,"owned":false},
+      "variableTypes":{"gold":{"type":"integer","minimum":0,"maximum":12}},
+      "nodes":[
+        {"id":"init","command":{"type":"Start","params":{},"routes":{"done":{"next":"one","input":"in"}}}},
+        {"id":"one","text":"A","duration":1,"next":"shop","input":"retry",
+         "cues":[{"id":"hint","time":0,"type":"Hint","params":{"message":"Press"}}]},
+        {"id":"shop","command":{"type":"Visit","params":{"price":2},"routes":{
+          "bought":{"next":"notice","input":"in"},"left":{"next":"no","input":"in"}}}},
+        {"id":"notice","command":{"type":"Notify","params":{"paid":true},"routes":{"ok":{"next":"yes","input":"in"}}}},
+        {"id":"yes","text":"Bought","duration":1,"ending":true},
+        {"id":"no","text":"Left","duration":1,"ending":true},
+        {"id":"ping","text":"Signal","duration":1,"ending":true}
+      ]})"),std::move(catalog));
+}
+
+auto routes() {
+    return Json::parse(R"({
+      "version":1,
+      "signals":[
+        {"id":"sale","fields":[{"id":"paid","type":"boolean"}],"handler":"emit.paid"},
+        {"id":"tap","fields":[{"id":"n","type":"integer","minimum":0}],"entry":{"next":"ping"}}
+      ],
+      "modules":[
+        {"id":"shop","node":"merchant","handlers":["visit","ui.note"],"publish":["tap"],"subscribe":["sale"],
+         "reads":["gold"],"writes":["owned","gold"],
+         "state":[{"id":"selected","type":"boolean","default":false}]},
+        {"id":"hud","node":"screen","subscribe":["sale","tap"]}
+      ]})");
+}
+
+ImmediateHandlers native() {
+    return {{"state.setup",[](const Request& call,const auto& board) {
+        check(call.input=="enter" && board.read("gold")==0,"Immediate handler order");
+        return CommandResult{"done",Json::object(),{{"gold",5}}};
+    }}};
+}
+
+void exercise() {
+    const auto book = program();
+    const auto config = routes();
+    reject([&]{GameplayBridge bad(book,config);},"Unresolved handler");
+    auto duplicate=config;
+    duplicate["modules"][1]["handlers"]={"visit"};
+    reject([&]{GameplayBridge bad(book,duplicate,native());},"Claimed handler twice");
+    auto wrong=config;
+    wrong["modules"][0]["writes"]={"unknown"};
+    reject([&]{GameplayBridge bad(book,wrong,native());},"Undeclared field");
+    GameplayBridge game(book,config,native());
+    check(game.values("shop")==Json{{"gold",5}} && game.values("hud").empty(),"Overbroad snapshot");
+    reject([&]{game.read("shop","owned");},"Unauthorized read");
+    reject([&]{game.write("hud",{{"gold",6}});},"Unauthorized write");
+    game.write("shop",{{"gold",4}});
+    check(game.read("shop","gold")==4,"Typed patch");
+    game.write("shop",{{"gold",5}});
+    check(game.bindings().caller("merchant").id=="shop" && game.player().current().id=="one" &&
+          game.blackboard().read("gold")==5,"Native command");
+    reject([&]{game.bindings().caller("stranger");},"Foreign identity");
+    const auto fresh=game.save();
+    const auto invoke=game.takeInvocation("shop");
+    check(invoke && invoke->source=="show" && invoke->topic=="Hint" && invoke->fields.at("message")=="Press" &&
+          !game.takeInvocation("shop"),"Timeline invocation");
+    game.restore(fresh);
+    check(game.takeInvocation("shop").has_value(),"Queued invocation was lost");
+    game.step({0,true});
+    const auto request=game.poll("shop");
+    const auto ticket=request.at("ticket").get<std::string>();
+    check(request.at("active") && request.at("handler")=="visit" && request.at("input")=="retry" &&
+          request.at("params").at("price")==2 && !game.poll("hud").at("active").get<bool>(),"Await metadata");
+    game.progress("shop",ticket,{{"selected",true}});
+    const auto held=game.save();
+    game.step({100,true});
+    check(game.save()==held,"Suspended clock drift");
+    const CommandResult success{"bought",{{"item","key"}},{{"owned",true},{"gold",3}}};
+    reject([&]{game.complete("hud",ticket,success);},"Foreign completion");
+    reject([&]{game.progress("shop",ticket,{{"selected",1}});},"Untyped state");
+    reject([&]{game.complete("shop",ticket,{"bought",{{"item","bad"}}});},"Untyped result");
+    reject([&]{game.complete("shop",ticket,{"other",{{"item","key"}}});},"Invalid branch");
+    reject([&]{game.complete("shop",ticket,{"bought",{{"item","key"}},{{"owned",true},{"gold",-2}}});},"Invalid board");
+    reject([&]{game.publish("hud","tap",{{"n",1}});},"Foreign publisher");
+    reject([&]{game.publish("shop","tap",{{"n","x"}});},"Untyped signal");
+    check(game.save()==held,"Partial write on rejection");
+    game.publish("shop","tap",{{"n",7}});
+    const auto saved=game.save();
+    game.restore(saved);
+    const auto live=game.poll("shop");
+    const auto resumed=live.at("ticket").get<std::string>();
+    check(resumed!=ticket && live.at("state").at("selected")==true && game.save()==saved,"Restore lease or state");
+    reject([&]{game.complete("shop",ticket,success);},"Stale request");
+    game.step({0,true});
+    check(game.player().depth()==2 && game.player().current().id=="ping" &&
+          game.player().cursor().payload.at("fields").at("n")==7 && !game.poll("shop").at("active").get<bool>(),
+          "Signal did not interrupt suspended gameplay");
+    check(game.receive("hud")->fields.at("n")==7,"Signal fan-out");
+    game.complete("shop",resumed,success);
+    check(game.blackboard().read("gold")==5,"Background reply applied to interruption");
+    reject([&]{game.complete("shop",resumed,success);},"Duplicate deferred reply");
+    const auto deferred=game.save();
+    game.restore(deferred);
+    game.step({0,true});
+    check(game.player().current().id=="yes" && game.player().depth()==1 &&
+          game.blackboard().read("gold")==3 && game.blackboard().read("owned")==true,"Resume and branch");
+    const auto notify=game.save();
+    check(game.player().result().at("item")=="key" && notify.at("story").at("resultType")=="Visit",
+          "Notification erased the awaited result");
+    check(game.receive("shop")->fields.at("paid")==true && game.receive("hud")->source=="narrative",
+          "Reverse announcement");
+    game.step({0,true});
+    check(game.player().finished(),"Finish");
+    game.publish("shop","tap",{{"n",0}});
+    game.step({});
+    check(game.player().current().id=="ping" && game.player().depth()==1,"Trigger after finish");
+    game.restore(held);
+    game.complete("shop",game.poll("shop").at("ticket"),{"left",{{"item","none"}}});
+    check(game.player().current().id=="no" && game.blackboard().read("gold")==5 &&
+          !game.receive("hud") && !game.takeInvocation("shop"),"Alternative output or stale queue");
+    const auto before=game.save();
+    const auto invalid=[&](Json snapshot,const char* path,Json value) {
+        snapshot[Json::json_pointer(path)]=std::move(value);
+        reject([&]{game.restore(snapshot);},path);
+        check(game.save()==before,"Corrupt slot leaked partial state");
+    };
+    invalid(held,"/work",Json::array());
+    invalid(held,"/work/0/module","hud");
+    invalid(held,"/work/0/frame",1);
+    invalid(held,"/work/0/state/selected",1);
+    invalid(deferred,"/work/0/reply/output","missing");
+    invalid(deferred,"/story/frames/1/payload/fields/n",-1);
+    invalid(notify,"/story/result/item","unknown");
+    invalid(saved,"/signals/0/source","hud");
+    invalid(notify,"/signals/0/to","bad");
+    invalid(fresh,"/invocations/0/source","bad");
+}
+} // namespace
+
+int main() try {
+    exercise();
+    std::cout << "Gameplay invoke, typed updates, await interruption, branch, signal and restore passed\n";
+    return 0;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}
