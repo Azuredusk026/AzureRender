@@ -4,7 +4,7 @@ local nodes={}
 local graph={groups={interaction=1},channels={},loops={},effectNodes={}}
 local rule={
     events={consume={change="consume"},pour={change="hot"},ring={ice=true,keys={"ring"}}},
-    drink={low=0,high=1,full=3,chance=50,seconds=4,interval=7},
+    drink={low=0,high=1,full=3,chance=50,seconds=4,interval=7,heat=3},
     sequences={series={{key="a",delay=0},{key="b",delay=.5},{key="c",delay=.25}},
                other={{key="d",delay=2}}},
     predicates={busy={sequences={"series","other"},sounds={"a","ring"}},voice={sequences={},sounds={"b"}}},
@@ -55,18 +55,23 @@ assert(table.concat(played)=="adb" and not mixer.motion("ring"))
 assert(mixer.refill()=="cold")
 value=.9
 assert(mixer.refill()=="cold" and mixer.refill("cold") and not mixer.refill("cold"))
-assert(mixer.motion("ring") and mixer.waiting("busy"))
+assert(not mixer.hot() and mixer.motion("ring") and mixer.waiting("busy"))
 for _=1,3 do mixer.motion("consume") end
 nodes.ring:audio_stop()
 mixer.advance(4.5)
 assert(not mixer.refill() and not mixer.waiting("busy") and not mixer.motion("ring"))
 mixer.advance(2.51)
 assert(mixer.refill()=="hot" and not mixer.refill("cold"))
-assert(mixer.motion("pour") and not mixer.refill())
-mixer.advance(8)
-assert(not mixer.refill())
+assert(not mixer.hot() and mixer.motion("pour") and mixer.hot() and not mixer.refill())
+mixer.advance(2.75)
+assert(mixer.hot())
+mixer.advance(.25)
+assert(not mixer.hot() and not mixer.refill())
+mixer.advance(5)
 for _=1,3 do mixer.motion("consume") end
 assert(mixer.refill()=="hot")
+assert(mixer.motion("pour") and mixer.hot())
+assert(mixer.motion("consume") and not mixer.hot())
 assert(mixer.motion("series") and mixer.motion("other"))
 mixer.cancelMotion("series")
 assert(not nodes.a.active and not nodes.d.active and mixer.waiting("busy"))

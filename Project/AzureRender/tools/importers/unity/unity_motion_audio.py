@@ -195,6 +195,9 @@ def audio_plan(index, catalog):
     if spec.get("awaited"):
         from unity_awaited_audio import refill, sequences
         state["interval"] = refill(drinks, state["full"])
+        if "boolIsHot(" in _code(drinks):
+            from unity_activity_states import heat_seconds
+            state["heat"] = heat_seconds(drinks, state["full"])
         chains, predicates = sequences(controller, rules, keys)
         linked.update(row["key"] for steps in chains.values() for row in steps)
         linked.update(key for query in predicates.values() for key in query["sounds"])

@@ -35,7 +35,8 @@ def _span(source, fields, allow_zero=False):
 
 
 def _timer(body, key):
-    match = _one(key + r"\.(?:SetTargetSeconds\((\w+)\)|ChangeTargetSecondsForRandom\((\w+,\w+)\));", body)
+    match = _one(r"(?<!\w)" + re.escape(key) +
+                 r"\.(?:SetTargetSeconds\((\w+)\)|ChangeTargetSecondsForRandom\((\w+,\w+)\));", body)
     return match[1] or match[2]
 
 
@@ -63,7 +64,7 @@ def _payment(code, body, base, clock, counter, source):
         portion = _transfer(body, amount, base)
         lock = _one(r"(\w+)\.Watch\.Restart\(\);", body)[1]
         cooldown = _timer(body, lock)
-        delay = _timer(body, clock) if clock + "." in body else None
+        delay = _timer(body, clock) if re.search(r"(?<!\w)"+re.escape(clock)+r"\.", body) else None
     _require(counter.get(amount, (None,))[0] == lock)
     result = dict(add=_number(source, counter[amount][1], 1), take=_number(source, portion, 1),
                   cooldown=_span(source, cooldown, True))

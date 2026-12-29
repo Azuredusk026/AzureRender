@@ -320,6 +320,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     if master.get("departures"):
         from unity_departure_motion import bind
         spec["departures"] = bind(compiler, ai, config, table, axes, master["departures"])
+    if config.get("cycle"):
+        from unity_activity_states import compile_cycle
+        spec["cycle"] = compile_cycle(compiler, ai, config, table, spec, master["motionAudio"])
     spec.update(node=host, events=actions, trigger=target, areas=areas)
     return spec, axes
 

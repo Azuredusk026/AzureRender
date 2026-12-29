@@ -56,11 +56,12 @@ end
 
 local function beverage(drink)
     local amount=drink.low+math.floor(math.random()*(drink.high-drink.low))
-    local ice,cooldown,choice=0,0,nil
+    local ice,cooldown,choice,heat=0,0,nil,0
     local function draw() return math.random()*100<drink.chance and "cold" or "hot" end
     local function fill(kind)
         amount,choice=drink.full,nil
         ice=kind=="cold" and drink.seconds or 0
+        heat=kind=="hot" and (drink.heat or 0) or 0
         cooldown=drink.interval or 0
     end
     if amount>=drink.full then fill(draw()) end
@@ -78,15 +79,17 @@ local function beverage(drink)
     end
     local function advance(dt)
         ice=math.max(0,ice-dt)
+        heat=math.max(0,heat-dt)
         cooldown=math.max(0,cooldown-dt)
     end
-    return advance,change,decide,function()return ice>0 end
+    local function firstSip() return heat>0 and amount==drink.full end
+    return advance,change,decide,function()return ice>0 end,firstSip
 end
 
 -- Model-dependent one-shots are isolated by cue. The selected model may be a temporary story override.
 local function motionAudio(plan,active,play,stop)
     local pending,bags={},{}
-    local stepDrink,change,refill,iced=beverage(plan.drink)
+    local stepDrink,change,refill,iced,hot=beverage(plan.drink)
     local sequence,stepSequence,waiting,cancel=soundSchedule(plan,active,play)
     local function interrupt(name)
         local keys=cancel(name)
@@ -144,7 +147,7 @@ local function motionAudio(plan,active,play,stop)
         if rule.overlay then run(rule.overlay,arg,gear) end
         return ok
     end
-    return run,advance,waiting,refill,interrupt
+    return run,advance,waiting,refill,interrupt,hot
 end
 
 function Mixer.open(graph, catalog, profile, find, setting)
@@ -243,7 +246,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return play("interaction",clip.asset,gain)
     end
     if catalog.motionAudio then
-        api.motion,stepMotion,api.waiting,api.refill,api.cancelMotion=motionAudio(catalog.motionAudio,
+        api.motion,stepMotion,api.waiting,api.refill,api.cancelMotion,api.hot=motionAudio(catalog.motionAudio,
             function(key)return find(graph.effectNodes[key]):audio_playing() end,
             api.effect,function(keys)
                 for _,key in ipairs(keys) do
