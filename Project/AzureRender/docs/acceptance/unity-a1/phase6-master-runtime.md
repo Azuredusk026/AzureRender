@@ -11,6 +11,7 @@
 [当前包复核](#活动轮换与剧情还原复核)对应调度 15698 的装配。
 [五阶段原生交互复核](#五阶段原生交互复核)对应同一清单上的调度 15714。
 [五阶段实拍](#五阶段入口与首次教学实拍)对应调度 15482，两份清单分别保存。
+[平台依赖](#平台依赖与适用范围)列出 Windows 画中画、账户同步和成就查询的适用范围。
 源工程、台词、音频、生成资产和个人存档只在本机使用。
 调度 15150 将阶段五的可变输入和清单保存到 `tmp/core-phase5.zip`，共 761 项。
 
@@ -1137,8 +1138,7 @@ CPU 任务 `#15583` 使用编译中的脚本和原生角色动画图，记录在
 调度 15482 至 15703 的 52 项 A1 记录按提交和结束时间核对，无在途重叠。
 唯一的 GPU 任务是 15482，归档实拍的 30 项输入摘要一致。当前发布包的新增动作以原生状态和事件为证，
 音频时钟使用原始音源时长。未新增 GPU 实拍或声卡录音。
-27 个设置字段中 25 个有操作入口。`EnablePictureInPicture` 依赖画中画窗口接口，
-`SaveDataSyncInterval` 依赖平台存档服务。热饮抽签采用原脚本中查询不到平台成就时的分支。
+27 个设置字段中 25 个有操作入口。其余两个字段及热饮抽签的外部条件见[平台依赖](#平台依赖与适用范围)。
 
 ## 五阶段原生交互复核
 
@@ -1172,3 +1172,20 @@ $run = 'build/runs/20261227-225503-a1-uv-hull-project-6ef6bb'
 $trace = "$run/tmp/runtime-contract-evidence/day4/core-entry-ui-pack9.json"
 python -B tests/importers/unity/entry_ui_evidence.py "$run/project" "$run/tmp/core-entry-ui-host.exe" --report "$trace"
 ```
+
+## 平台依赖与适用范围
+
+以下路径相对源工程的 `Assets/Scripts/Assembly-CSharp`。引擎交接清单中的 10 个已验接口保持原有范围。
+账户和成就实机验证沿用[平台场景](../npr-room/platform-scenarios.md)的身份与版本要求。
+
+- 源 Windows 构建未启用**画中画**。`Bulbul/Mobile/PictureInPictureService.cs` 将 `IsSupported` 和 `IsActive` 固定为假。
+  `Bulbul/SettingService.cs` 只在移动端比较 `EnablePictureInPicture`。Windows 保留字段，隐藏开关。
+  移动端验证需要支持画中画的构建、系统生命周期接口和有效使用资格。核对退到后台、重新进入和停用后的状态。
+- **账户存档同步**在 `Bulbul/SettingUI.cs` 和 `Bulbul/SaveDataSyncInterval.cs` 提供 30、60、90 秒三档，默认 60 秒。
+  `Bulbul/WebApiPulser.cs` 按该间隔检查账户存档变更。服务关闭时退出轮询，设备身份为空或长篇、教学播放期间跳过上传。
+  当前包只写本地存档。开放 `SaveDataSyncInterval` 需要账户会话和同步服务，
+  在同一授权测试档的两端核对变更上传、离线重试、重新登录和读回。Steam 客户端云存档单独采证。
+- **热饮动作**受平台成就影响。`Bulbul/ProjectRegister.cs` 将 `IAchievementList` 绑定到 `SteamAchievements`。
+  `HeroineStateBreakTeaTime.cs` 只在热饮时查询 `DRINK_HOT`。进度为 1 时使用第一个概率，其余情况使用第二个。
+  [活动检查](../../../tests/importers/unity/check_activity_cycle.lua)用固定抽签核对缺少查询、返回假、返回真和常温四种情况。
+  Release Lua 检查通过。当前包没有 Steam 统计读取服务，采用缺少查询的分支。实机复核需由统计接口返回授权测试档的进度。

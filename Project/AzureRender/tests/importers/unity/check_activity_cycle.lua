@@ -23,8 +23,8 @@ plan.rows.sip.tea={initial=1,interval={1,1},add=1,take=1,cooldown={0,0},delay={1
     hot=loop("hot"),warm=loop("warm"),cool={trigger="cool",path={"cooling"}},stretch=loop("stretch")}
 local drink,hot,blocked,roll=nil,false,false,0
 local audio={refill=function()return drink end,hot=function()return hot end}
-local function make()
-    return Activities.open(plan,audio,function()return roll end,function()return blocked end)
+local function make(achieved)
+    return Activities.open(plan,audio,function()return roll end,function()return blocked end,achieved)
 end
 local cycle=make()
 assert(cycle.current("rest").base.state=="read")
@@ -66,6 +66,27 @@ kind,row=tick("hot",11)
 assert(kind=="motion" and row.value=="sip")
 tick("sip",12)
 assert(not cycle.holding())
+-- A single roll between the two rates distinguishes a positive stat from a missing or negative result.
+local function firstSip(check)
+    roll=0
+    local sampler=make(check)
+    sampler.move("rest","left",12)
+    sampler.enter("rest")
+    roll=.6
+    assert(sampler.step(1,"sip",13,"left",true)=="wait")
+    local motion,choice=sampler.step(1,"sip",14,"left",true)
+    assert(motion=="motion")
+    return choice
+end
+drink,hot=nil,true
+local calls=0
+local function positive() calls=calls+1 return true end
+assert(firstSip(nil)==plan.rows.sip.tea.hot)
+assert(firstSip(function()return false end)==plan.rows.sip.tea.hot)
+assert(firstSip(positive)==plan.rows.sip.tea.cool and calls==1)
+hot=false
+assert(firstSip(positive)==plan.rows.sip.tea.warm and calls==1)
+
 -- A touch while falling asleep cannot wake the actor, and the jump waits for its voice.
 plan.first={"read","nap"}
 roll=0
