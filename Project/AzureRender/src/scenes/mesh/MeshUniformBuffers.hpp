@@ -31,6 +31,11 @@ private:
     struct Slot {
         SceneFrameSets sets;
         std::array<rhi::GpuBuffer, bindingCount> buffers{};
+        // CPU mirrors are local to the completed frame slot. Reading a
+        // host-visible GPU mapping here may be prohibitively expensive.
+        FrameUniformValues previous{};
+        SceneReferenceObjectShadowRasterArray previousPages{};
+        bool uploaded{}, pagesUploaded{};
     };
     rhi::IRhi* backend_{};
     rhi::IGpuAllocator* allocator_{};

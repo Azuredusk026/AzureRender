@@ -9,7 +9,7 @@
 namespace azurerender {
 using namespace internal;
 
-ShadowFeature::CascadeScale ShadowFeature::fitCascades(const CameraBasis& camera, const Vector3& lightDirection) {
+ShadowFeature::CascadeScale ShadowFeature::fitCascades(const mesh::CameraBasis& camera, const Vector3& lightDirection) {
     const auto& [cameraForward, cameraRight, cameraUp, worldUp, aspect, halfFovTangent] = camera;
     const auto& settings = *view_.settings;
     CascadeScale scaleInfo;

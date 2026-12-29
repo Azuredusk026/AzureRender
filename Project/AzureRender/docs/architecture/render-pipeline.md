@@ -274,6 +274,10 @@ HUD 没有描述符集与推送常量。
 诊断字段 `uniformBlockBytes` 按块给出大小。`cameraUniformBytes` 保留视图、光照与特性绑定 0 至 5 的逻辑合计。
 天空细节和阴影页分别使用片元与顶点阶段的独立缓冲。
 
+[视图准备](../../src/scenes/mesh/ViewParameters.cpp)为着色视图和深度视图生成相同的采样矩阵、相机基向量和裁剪范围。天空投影与阴影级联共用相机朝向。
+[反射特性](../../src/scenes/mesh/ScreenTraceParameters.cpp)先确定追踪方式，[表面特性](../../src/scenes/mesh/MaterialParameters.cpp)据此准备面部距离场、材质与单通道光照选项。
+每个帧槽分别保留上次上传的常量。帧槽复用时仅写入变化的块，刷新失败后重新上传该槽的对应数据。
+
 [材质常量](../../shaders/material_push.glsl)的前 128 字节对应 [MaterialPushConstants](../../src/render/scene_passes/SceneMaterialFrame.hpp)。
 不透明辐射行宽与纹理基址按宏启用，分别从第 132 和 136 字节开始。
 节点不透明度的字节偏移固定为 140。

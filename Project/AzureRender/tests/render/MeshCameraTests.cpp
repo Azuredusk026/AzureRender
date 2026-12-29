@@ -140,10 +140,12 @@ void frameBytes() {
     rhi::NullRhi gpu;
     rhi::NullGpuAllocator memory;
     std::map<VkBuffer, std::vector<std::byte>> flushes;
+    bool failFlush = false;
     memory.onFlush = [&](const auto& buffer, VkDeviceSize offset, VkDeviceSize size) {
         AZURE_TEST_CHECK(!offset && buffer.mapped && size == buffer.size);
         const auto* begin = static_cast<const std::byte*>(buffer.mapped);
         flushes[buffer.buffer].assign(begin, begin + size);
+        if (failFlush) throw std::runtime_error("Simulated frame buffer flush failure");
     };
     mesh::MeshUniformBuffers uniforms;
     uniforms.create(gpu, memory, true);
@@ -197,6 +199,40 @@ void frameBytes() {
     checkBlock(b.features, 6, SkyDetailUniform{});
     checkBlock(b.features, 7, SceneReferenceObjectShadowRasterArray{});
     AZURE_TEST_CHECK(flushes.size() == handles.size());
+    flushes.clear();
+    uniforms.upload(0, sample, 3.F);
+    uniforms.uploadObjectPages(0, pages);
+    uniforms.upload(1, {}, 9.F);
+    AZURE_TEST_CHECK(flushes.empty());
+    uniforms.upload(0, sample, 11.F);
+    camera.cameraForward[3] = 11.F;
+    AZURE_TEST_CHECK(flushes.size() == 1);
+    checkBlock(a.view, 0, camera);
+    flushes.clear();
+    sample.face.faceSdfParameters[1] = .25F;
+    uniforms.upload(0, sample, 11.F);
+    AZURE_TEST_CHECK(flushes.size() == 1);
+    checkBlock(a.features, 0, sample.face);
+    // A failed memcpy/flush pair invalidates its own slot. The next
+    // frame can safely restore the old inputs even if the new ones failed.
+    failFlush = true;
+    int caught = 0;
+    try { uniforms.upload(1, sample, 10.F); }
+    catch (const std::runtime_error&) { ++caught; }
+    try { uniforms.uploadObjectPages(1, pages); }
+    catch (const std::runtime_error&) { ++caught; }
+    AZURE_TEST_CHECK(caught == 2);
+    failFlush = false;
+    flushes.clear();
+    uniforms.upload(0, sample, 11.F);
+    uniforms.uploadObjectPages(0, pages);
+    AZURE_TEST_CHECK(flushes.empty());
+    uniforms.upload(1, {}, 9.F);
+    uniforms.uploadObjectPages(1, {});
+    AZURE_TEST_CHECK(flushes.size() == handles.size() / 2);
+    camera.cameraForward[3] = 9.F;
+    checkBlock(b.view, 0, camera);
+    checkBlock(b.features, 7, SceneReferenceObjectShadowRasterArray{});
     uniforms.reset();
     AZURE_TEST_CHECK(!memory.statistics().liveBuffers);
 }

@@ -79,8 +79,10 @@ void MeshUniformBuffers::create(rhi::IRhi& gpu, rhi::IGpuAllocator& allocator, b
         group(features_, viewBindings, featureBindings, &SceneFrameSets::features);
         // Keep a valid, disabled page table even for variants that specialize
         // out object shadows. The shadow feature only uploads live pages.
-        for (auto& slot : slots_)
-            write(allocator, slot.buffers[kObjectPagesBlock], SceneReferenceObjectShadowRasterArray{});
+        for (auto& slot : slots_) {
+            write(allocator, slot.buffers[kObjectPagesBlock], slot.previousPages);
+            slot.pagesUploaded = true;
+        }
     } catch (...) {
         reset();
         throw;
@@ -107,22 +109,38 @@ void MeshUniformBuffers::reset() noexcept {
 
 void MeshUniformBuffers::upload(std::size_t slot, const FrameUniformValues& values, float seconds) {
     if (!allocator_) throw std::logic_error("Mesh uniforms are not initialized");
-    const auto& buffers = slots_.at(slot).buffers;
+    auto& frame = slots_.at(slot);
+    auto& last = frame.previous;
+    const bool valid = frame.uploaded;
+    // If flush throws, even an unchanged retry must restore all mapped data.
+    frame.uploaded = false;
+    const auto update = [&](Block index, auto& previous, const auto& value) {
+        static_assert(std::is_same_v<decltype(previous), std::decay_t<decltype(value)>&>);
+        if (valid && std::memcmp(&previous, &value, sizeof(value)) == 0) return;
+        write(*allocator_, frame.buffers[index], value);
+        previous = value;
+    };
     auto camera = values.view;
     camera.cameraForward[3] = seconds;
-    write(*allocator_, buffers[kViewBlock], camera);
-    write(*allocator_, buffers[kLightingBlock], values.lighting);
-    write(*allocator_, buffers[kFaceBlock], values.face);
-    write(*allocator_, buffers[kPlanarBlock], values.planar);
-    write(*allocator_, buffers[kSkyBlock], values.sky);
-    write(*allocator_, buffers[kReferenceBlock], values.referenceCamera);
-    write(*allocator_, buffers[kReflectionBlock], values.ssr);
-    write(*allocator_, buffers[kSurfaceBlock], values.surface);
-    write(*allocator_, buffers[kSkyDetailBlock], values.skyDetail);
+    update(kViewBlock, last.view, camera);
+    update(kLightingBlock, last.lighting, values.lighting);
+    update(kFaceBlock, last.face, values.face);
+    update(kPlanarBlock, last.planar, values.planar);
+    update(kSkyBlock, last.sky, values.sky);
+    update(kReferenceBlock, last.referenceCamera, values.referenceCamera);
+    update(kReflectionBlock, last.ssr, values.ssr);
+    update(kSurfaceBlock, last.surface, values.surface);
+    update(kSkyDetailBlock, last.skyDetail, values.skyDetail);
+    frame.uploaded = true;
 }
 
 void MeshUniformBuffers::uploadObjectPages(std::size_t slot, const SceneReferenceObjectShadowRasterArray& pages) {
     if (!referenceObjects_) throw std::logic_error("Object shadow raster pages were not requested");
-    write(*allocator_, slots_.at(slot).buffers[kObjectPagesBlock], pages);
+    auto& frame = slots_.at(slot);
+    if (frame.pagesUploaded && std::memcmp(&frame.previousPages, &pages, sizeof(pages)) == 0) return;
+    frame.pagesUploaded = false;
+    write(*allocator_, frame.buffers[kObjectPagesBlock], pages);
+    frame.previousPages = pages;
+    frame.pagesUploaded = true;
 }
 } // namespace azurerender::mesh

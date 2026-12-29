@@ -5,6 +5,7 @@
 
 namespace azurerender {
 namespace mesh {
+struct CameraBasis;
 struct MeshViewData;
 struct MeshInventory;
 struct MeshMaterialResources;
@@ -27,14 +28,10 @@ public:
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::Shadow; }
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;
-    struct CameraBasis {
-        std::array<float, 3> forward, right, up, worldUp;
-        float aspect, halfFovTangent;
-    };
     struct CascadeScale {
         std::array<float, 4> depthRanges{}, worldDiameters{};
     };
-    CascadeScale fitCascades(const CameraBasis&, const std::array<float, 3>& lightDirection);
+    CascadeScale fitCascades(const mesh::CameraBasis&, const std::array<float, 3>& lightDirection);
     void bindInstances();
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,

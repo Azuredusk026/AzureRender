@@ -78,7 +78,10 @@ bool OpaqueAndTransparentFeature::prepareStaticDraws(const RenderContext& contex
                surface_.overlaySceneDepth[slot].image.image, surface_.overlayDepthAttachments[slot].image,
                surface_.singlePassNormal[slot].image.image, surface_.singlePassSsrResponse[slot].image.image,
                surface_.singlePassSsrAmbient[slot].image.image);
-    opaque.add(view_.viewMatrix, view_.samplingProjectionMatrix, view_.staticCamera);
+    const auto& inputs = view_.staticCamera;
+    opaque.add(view_.viewMatrix, view_.samplingProjectionMatrix, inputs.view, inputs.lighting,
+               inputs.face, inputs.planar, inputs.sky, inputs.referenceCamera, inputs.ssr,
+               inputs.surface, inputs.skyDetail);
     opaque.sequence(s.visibleSpans);
     opaque.sequence(s.buffers.vertices);
     opaque.sequence(s.buffers.indices);

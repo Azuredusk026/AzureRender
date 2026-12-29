@@ -1,8 +1,5 @@
 #include "scenes/mesh/MeshFrameBuilder.hpp"
-#include "render/ScreenReflectionGpu.hpp"
-#include "render/ReflectionReprojection.hpp"
 #include "scenes/mesh/MeshFeatureSet.hpp"
-#include "render/ReferenceRasterProjection.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/CameraProjection.hpp"
 #include "render/CascadedShadow.hpp"
@@ -12,7 +9,6 @@
 #include "render/RenderMath.hpp"
 #include "render/ViewFogGpu.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
-#include "render/sky/SkyLayerUniform.hpp"
 #include "scene/DirectionalLightSelection.hpp"
 
 #include <algorithm>
@@ -99,26 +95,7 @@ void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
     if (data_.view.features.depthOnly) {
         data_.view.samplingProjectionMatrix = projection;
         data_.view.samplingJitter = {};
-        data_.surface.referenceCamera = data_.view.settings->cameraView
-                                            ? resolveReferenceCamera(*data_.view.settings->cameraView)
-                                            : std::nullopt;
-        auto& camera = data_.view.staticCamera;
-        camera = {};
-        camera.referenceCamera.control[2] = 0;
-        if (data_.surface.referenceCamera) {
-            if (!data_.surface.referenceCameraPrepared)
-                throw std::invalid_argument("Depth view requires a prepared reference camera");
-            camera.referenceCamera = referenceRasterProjectionParameters(*data_.surface.referenceCamera);
-        }
-        const auto forward = normalize(subtract(data_.view.cameraTarget, data_.view.cameraPosition));
-        camera.view.cameraPosition = {data_.view.cameraPosition[0], data_.view.cameraPosition[1],
-                                      data_.view.cameraPosition[2], 1.F};
-        camera.view.cameraForward = {forward[0], forward[1], forward[2], 0.F};
-        camera.view.cameraRight = {view[0], view[4], view[8], 0};
-        camera.view.cameraUp = {view[1], view[5], view[9], 0};
-        camera.view.clipViewport = {data_.view.settings->cameraNear, data_.view.settings->cameraFar,
-                                    float(frame.swapchainWidth), float(frame.swapchainHeight)};
-        camera.view.worldToClip = multiply(projection, view);
+        buildView(frame, normalize(subtract(data_.view.cameraTarget, data_.view.cameraPosition)));
         return;
     }
     if (data_.lighting.fog) {
@@ -156,142 +133,25 @@ void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
     const Vector3 cameraRight = normalize(cross(cameraForward, worldUp));
     const Vector3 cameraUp = normalize(cross(cameraRight, cameraForward));
     const float halfFovTangent = 1.0F / std::abs(projection[5]);
+    const mesh::CameraBasis cameraBasis{cameraForward, cameraRight, cameraUp, worldUp, aspect, halfFovTangent};
     ShadowFeature::CascadeScale cascades;
     if (data_.view.features.shadows) {
-        cascades = features_.shadows.fitCascades(
-            {cameraForward, cameraRight, cameraUp, worldUp, aspect, halfFovTangent}, lightDirection);
+        cascades = features_.shadows.fitCascades(cameraBasis, lightDirection);
     }
 
+    buildView(frame, cameraForward);
     auto& uniform = data_.view.staticCamera;
-    uniform = {};
-    data_.surface.referenceCamera =
-        settings.cameraView ? resolveReferenceCamera(*settings.cameraView) : std::nullopt;
-    uniform.referenceCamera.control[2] = 0;
-    if (data_.surface.referenceCamera) {
-        if (!data_.surface.referenceCameraPrepared)
-            throw std::invalid_argument(
-                "Reference camera requires project reference programs prepared before scene loading");
-        if (settings.antiAliasing == 3)
-            throw std::invalid_argument("Reference camera requires a spatial anti-aliasing mode; temporal "
-                                        "reference motion is not prepared");
-        if (settings.screenSpaceReflection.enabled || data_.lighting.fog)
-            throw std::invalid_argument("Reference camera screen-space reflection and view-fog projection "
-                                        "require separate qualification");
-        if (SceneReferenceDepthPass::active(data_.surface.referenceCamera).depth &&
-            (!data_.surface.referencePass.ready() || data_.view.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
-             settings.antiAliasing == 4))
-            throw std::invalid_argument(
-                "Scene reference depth requires prepared single-sample spatial attachments");
-        if (SceneReferenceDepthPass::active(data_.surface.referenceCamera).visibility &&
-            !data_.surface.referencePass.targets().visibilityInputs())
-            throw std::invalid_argument("Scene reference visibility inputs must be prepared before scene loading");
-        if (SceneReferenceDepthPass::active(data_.surface.referenceCamera).objects &&
-            !data_.surface.referencePass.hasObjects())
-            throw std::invalid_argument("Scene reference object visibility must be prepared before scene loading");
-        uniform.referenceCamera = referenceRasterProjectionParameters(*data_.surface.referenceCamera);
-        uniform.referenceCamera.control[3] =
-            SceneReferenceDepthPass::active(data_.surface.referenceCamera).objects ? 1U : 0U;
-    }
-    // The actual view rotation is independent of sky projection scale.
-    uniform.view.cameraRight = {data_.view.viewMatrix[0], data_.view.viewMatrix[4], data_.view.viewMatrix[8],
-                                data_.view.samplingJitter[0]};
-    uniform.view.cameraUp = {data_.view.viewMatrix[1], data_.view.viewMatrix[5], data_.view.viewMatrix[9],
-                             data_.view.samplingJitter[1]};
-    const auto& reflection = settings.screenSpaceReflection;
-    const bool reflectionActive =
-        screenSpaceReflectionActive(reflection, settings.sceneLightingEnabled, data_.view.qaIsolationMode,
-                                    !(data_.view.qaEffectMode == 5 && !data_.view.qaEffectEnabled));
-    const bool reflectionComputed =
-        data_.reflection.screenReflectionPrepared() && reflection.algorithm == data_.reflection.algorithmRequest &&
-        (!data_.reflection.projectedReflections ||
-         (data_.view.samplingProjectionMatrix[11] == -1 && data_.view.samplingProjectionMatrix[15] == 0 &&
-          data_.view.samplingProjectionMatrix[10] < -1 && data_.view.samplingProjectionMatrix[14] < 0));
-    uniform.view.worldToClip = multiply(data_.view.samplingProjectionMatrix, data_.view.viewMatrix);
-    uniform.ssr.screenReflectionTrace = {reflectionActive ? (reflectionComputed ? 2.F : 1.F) : 0.F,
-                                         reflection.maxDistance, reflection.thickness, reflection.normalBias};
-    uniform.ssr.screenReflectionQuality = {float(reflection.maxSteps), reflection.maxRoughness, reflection.edgeFade,
-                                           reflection.strength};
     uniform.lighting.cascadeDepthRanges = cascades.depthRanges;
     uniform.lighting.cascadeWorldDiameters = cascades.worldDiameters;
-    validateUnlitEffectFrame(settings.unlitEffects);
-    uniform.surface.unlitGrade = {settings.unlitEffects.exposureGain, settings.unlitEffects.saturation, 0, 0};
-    uniform.surface.unlitColorGain = {settings.unlitEffects.colorGain[0], settings.unlitEffects.colorGain[1],
-                                      settings.unlitEffects.colorGain[2], 0};
-    const float skyScale =
-        settings.cameraView && settings.cameraView->projection == CameraProjectionKind::Orthographic
-            ? 0.F
-            : halfFovTangent;
-    uniform.sky.skyRight = {cameraRight[0] * skyScale * aspect, cameraRight[1] * skyScale * aspect,
-                            cameraRight[2] * skyScale * aspect, 0};
-    uniform.sky.skyUp = {cameraUp[0] * skyScale, cameraUp[1] * skyScale, cameraUp[2] * skyScale, 0};
-    // skyParameters.w also selects the native mesh shadow filter. Use the
-    // spare forward component for the studio backdrop, independently of it.
-    uniform.sky.skyForward = {cameraForward[0], cameraForward[1], cameraForward[2],
-                              localLighting_ && settings.showcasePreset != 0 ? 1.F : 0.F};
-    if (settings.cameraView) {
-        const auto shift =
-            cameraProjectionRayOffset(*settings.cameraView, cameraRight, cameraUp, skyScale * aspect, skyScale);
-        for (unsigned axis = 0; axis < 3; ++axis)
-            uniform.sky.skyForward[axis] += shift[axis];
-    }
-    uniform.sky.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
-    if (settings.sky.mode == SkyMode::Procedural && skyScale > 0.F)
-        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : data_.view.scene, uniform.sky.skyRight,
-                      uniform.sky.skyUp, uniform.sky.skyColor, uniform.skyDetail,
-                      frame.simulationPresentationSeconds.value_or(frame.timeSeconds), frame.skyDetailTier);
-    uniform.sky.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
-                                 settings.sky.rotationDegrees * kPi / 180.F,
-                                 settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
+    buildSky(frame, cameraBasis);
     uniform.lighting.clusterLighting = {settings.sceneLightingEnabled ? 1.F : 0.F, settings.sky.intensity,
                                         settings.sky.rotationDegrees * kPi / 180.F,
                                         float(settings.environmentSpecularModel)};
-    uniform.view.cameraPosition = {
-        data_.view.cameraPosition[0],
-        data_.view.cameraPosition[1],
-        data_.view.cameraPosition[2],
-        1.0F,
-    };
-    uniform.view.cameraForward = {
-        cameraForward[0],
-        cameraForward[1],
-        cameraForward[2],
-        0.0F,
-    };
-    data_.reflection.shadingActive[data_.view.currentFrame] = reflectionActive;
-    data_.reflection.active[data_.view.currentFrame] = reflectionActive && reflectionComputed;
-    data_.surface.singlePassOpaqueActive =
-        data_.surface.singlePassOpaquePrepared && data_.bindings.graphics.view().resolve != VK_NULL_HANDLE &&
-        settings.sceneLightingEnabled && !data_.surface.referenceCamera && !data_.view.gizmoActive &&
-        data_.view.selectedPrimitiveIndex < 0 && data_.view.qaIsolationMode == 0 && data_.view.qaEffectMode == 0 &&
-        (!reflectionActive || reflectionComputed);
-    data_.surface.opaqueRadianceActive = !data_.surface.singlePassOpaqueActive && data_.surface.opaqueRadiance &&
-                                         data_.reflection.active[data_.view.currentFrame] &&
-                                         !data_.surface.referenceCamera && !data_.view.gizmoActive &&
-                                         data_.view.qaIsolationMode == 0 && data_.view.qaEffectMode == 0 &&
-                                         std::any_of(data_.bindings.sampling.opaqueRadiance().begin(),
-                                                     data_.bindings.sampling.opaqueRadiance().end(),
-                                                     [](VkPipeline p) { return p != VK_NULL_HANDLE; });
-    data_.reflection.settings[data_.view.currentFrame] = reflection;
-    auto& traceView = data_.reflection.views[data_.view.currentFrame];
-    traceView.projection = data_.view.samplingProjectionMatrix;
-    traceView.worldToClip = uniform.view.worldToClip;
-    for (unsigned axis = 0; axis < 3; ++axis) {
-        traceView.position[axis] = uniform.view.cameraPosition[axis];
-        traceView.right[axis] = uniform.view.cameraRight[axis];
-        traceView.up[axis] = uniform.view.cameraUp[axis];
-        traceView.forward[axis] = uniform.view.cameraForward[axis];
-    }
     uniform.lighting.clusterGrid = {
         static_cast<float>(mesh::kClusterGridX),
         static_cast<float>(mesh::kClusterGridY),
         static_cast<float>(mesh::kClusterGridZ),
         static_cast<float>(data_.lighting.frameLights.lights().size()),
-    };
-    uniform.view.clipViewport = {
-        settings.cameraNear,
-        settings.cameraFar,
-        static_cast<float>(std::max(frame.swapchainWidth, 1U)),
-        static_cast<float>(std::max(frame.swapchainHeight, 1U)),
     };
     uniform.lighting.cascadeSplits = {
         data_.shadows.cascadeSplits[0],
@@ -299,38 +159,9 @@ void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
         data_.shadows.cascadeSplits[2],
         data_.shadows.cascadeSplits[3],
     };
-    uniform.surface.renderingParameters = {
-        settings.outline.silhouetteWidthPixels * (settings.antiAliasing == 2 ? 2.F : 1.F),
-        settings.stylizedLightingEnabled ? settings.styleMaskStrength : 0.0F,
-        settings.stylizedLightingEnabled ? settings.diffuseBandThreshold : -1.0F,
-        mainShadowKernelParameter(data_.shadows.filter, settings.shadow.maximumFilterRadiusTexels),
-    };
-    constexpr std::array<std::array<float, 4>, 5> kShowcasePresets = {{
-        {0.0F, 1.08F, 0.24F, 0.18F},
-        {1.0F, 1.08F, 0.26F, 0.10F},
-        {2.0F, 0.95F, 0.08F, 0.05F},
-        {3.0F, 0.48F, 0.04F, 0.85F},
-        {4.0F, 0.18F, 0.02F, 0.08F},
-    }};
-    uniform.surface.showcaseParameters =
-        kShowcasePresets[std::min<std::size_t>(settings.showcasePreset, kShowcasePresets.size() - 1)];
-    uniform.surface.qaParameters = {
-        static_cast<float>(data_.view.qaIsolationMode),
-        static_cast<float>(data_.view.qaEffectMode),
-        data_.view.qaEffectEnabled ? 1.0F : 0.0F,
-        data_.view.qaHarnessEnabled ? 1.0F : 0.0F,
-    };
     data_.view.frameCharacterLight = mainCharacterLight && mainCharacterLight != mainSceneLight
                                          ? scaleVector(mainCharacterLight->shape.direction, -1.F)
                                          : lightDirection;
-    uniform.face.faceLightDirection = {0, 0, -1, 0};
-    uniform.face.faceSdfParameters = {
-        data_.inventory.faceSdfPrepared && settings.faceSdf.enabled ? 1.0F : 0.0F,
-        settings.faceSdf.threshold,
-        settings.faceSdf.softness,
-        settings.faceSdf.mirrorHorizontal ? 1.0F : 0.0F,
-    };
-    uniform.face.faceSdfShadowColor = settings.faceSdf.shadowColor;
     uniform.lighting.mainLightDirection = {lightDirection[0], lightDirection[1], lightDirection[2],
                                            (frame.qaLightScan || mainSceneLight) ? 1.0F : 0.0F};
     const auto& npr = settings.nprLighting;
@@ -382,8 +213,11 @@ void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
             activeGrid ? activeGrid->basis : data_.lighting.irradianceVolume.basis))};
     uniform.lighting.irradianceParameters = {gi.intensity, gi.sampling.normalOffset, gi.sampling.jitterAmplitude,
                                              gi.sampling.phase};
+    if (data_.view.features.reflections) features_.reflections.prepareTrace();
+    features_.surfaces.prepareMaterialParameters();
     const auto& depthSource = data_.surface.overlaySceneDepth.at(data_.view.currentFrame);
-    const bool depthAvailable = reflectionActive && reflectionComputed && depthSource.view != VK_NULL_HANDLE &&
+    const bool depthAvailable = data_.reflection.active[data_.view.currentFrame] &&
+                                depthSource.view != VK_NULL_HANDLE &&
                                 depthSource.image.width == frame.swapchainWidth &&
                                 depthSource.image.height == frame.swapchainHeight;
     const bool lit = data_.view.settings && data_.view.settings->sceneLightingEnabled &&

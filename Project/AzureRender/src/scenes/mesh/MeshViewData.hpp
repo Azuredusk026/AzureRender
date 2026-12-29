@@ -13,6 +13,11 @@
 
 namespace azurerender::mesh {
 
+struct CameraBasis {
+    std::array<float, 3> forward, right, up, worldUp;
+    float aspect, halfFovTangent;
+};
+
 struct MeshViewData {
     VkSampleCountFlagBits rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     const RenderSettings* settings = nullptr;

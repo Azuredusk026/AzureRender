@@ -35,6 +35,7 @@ public:
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;
     void bindDescriptors();
+    void prepareTrace();
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                        RenderGraphBlackboard&) override;

@@ -48,6 +48,7 @@ public:
     void resize(const RenderContext&) override;
     bool compatiblePass() const noexcept { return compatiblePass_; }
     VkFormat snapshotSurfaceFormat(const RenderContext&) const;
+    void prepareMaterialParameters();
     void prepare(const SceneFrameData&) override;
     void declareStagePasses(RenderFeatureStage, RenderGraph&, const SceneGraphResources&, const RenderContext&,
                             RenderGraphBlackboard&) override;
