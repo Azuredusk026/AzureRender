@@ -51,12 +51,18 @@ std::shared_ptr<EditorContext> ProjectOpenService::create(const std::string& tem
             application::createGameProject(temporary, name);
         } else {
             Project::createFromTemplate(temporary, name, entry.directory);
-            const auto settings = entry.directory / "config/engine-settings.json";
-            if (std::filesystem::exists(settings)) {
-                if (!std::filesystem::is_regular_file(settings) || std::filesystem::canonical(settings) != settings)
-                    throw std::invalid_argument("Project template settings must be local");
-                std::filesystem::create_directories(temporary / "config");
-                std::filesystem::copy_file(settings, temporary / "config/engine-settings.json");
+            // Match the optional delivery files accepted by the game builder.
+            // Never inherit a template's authoring notes, caches or test harness.
+            namespace fs = std::filesystem;
+            for (const auto* nameInTemplate : {"config/engine-settings.json", "GAME-GUIDE.md", "QUALITY.json"}) {
+                const auto file = entry.directory / nameInTemplate;
+                const auto type = fs::symlink_status(file);
+                if (!fs::exists(type)) continue;
+                if (!fs::is_regular_file(type) || fs::canonical(file) != file)
+                    throw std::invalid_argument(std::string("Project template needs a local file: ") + nameInTemplate);
+                const auto copy = temporary / nameInTemplate;
+                fs::create_directories(copy.parent_path());
+                fs::copy_file(file, copy);
             }
         }
         static_cast<void>(open(temporary/"project.azureproject"));

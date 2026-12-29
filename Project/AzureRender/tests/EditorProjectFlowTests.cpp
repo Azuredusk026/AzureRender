@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <thread>
+#include <iterator>
 using namespace azurerender;
 namespace {
 void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& root) {
@@ -22,12 +23,18 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
     require(catalog.diagnostic().empty() && entry.kind == ProjectTemplate::Kind::Directory,
             "Missing resource-backed project template");
     const auto load = [](const fs::path& path) { std::ifstream file(path); return Json::parse(file); };
+    const auto guide = [](const fs::path& path) {
+        std::ifstream input(path / "GAME-GUIDE.md", std::ios::binary);
+        if (!input) throw std::runtime_error("Project template did not retain its player guide");
+        return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+    };
     const auto origin = load(entry.directory / "project.azureproject");
     const auto story = fs::path("assets/story.azluadata");
     const auto initial = load(entry.directory / story);
     {
         const auto& reader = catalog.require("after-rain");
         const auto copy = projects.create(reader.id, root / "radio", "雨线");
+        require(guide(root / "radio") == guide(reader.directory), "Reader player guide differs from its template");
         EditorSession radio(copy);
         auto bound = radio.edit("story.describe");
         require(bound && bound.value.at("bound").get<bool>() &&
@@ -46,6 +53,11 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
             "Project settings must survive creation");
     require(!fs::exists(root / "first-story/tests") && !fs::exists(root / "first-story/README.md"),
             "Sample tests and documentation do not belong to an authored project");
+    const auto sourceGuide = guide(entry.directory);
+    require(!sourceGuide.empty() && guide(root / "first-story") == sourceGuide, "Missing project player guide");
+    { std::ofstream output(root / "first-story/GAME-GUIDE.md"); output << "Revised guide"; }
+    require(guide(root / "second-story") == sourceGuide && guide(entry.directory) == sourceGuide,
+            "Editing a guide must not change another project or its template");
     EditorSession session(created);
     session.setRecentProjectsPath(root / "recent-templates.json");
     session.settings().start();

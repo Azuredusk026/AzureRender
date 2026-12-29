@@ -85,6 +85,8 @@ function(azure_install_project_templates)
         install(DIRECTORY "${source}/${id}/assets" DESTINATION "${target}/${id}"
             PATTERN ".azure" EXCLUDE PATTERN "*.tmp" EXCLUDE)
         install(FILES "${source}/${id}/config/engine-settings.json" DESTINATION "${target}/${id}/config" OPTIONAL)
+        install(FILES "${source}/${id}/GAME-GUIDE.md" "${source}/${id}/QUALITY.json"
+            DESTINATION "${target}/${id}" OPTIONAL)
     endforeach()
 endfunction()
 azure_install_project_templates()
