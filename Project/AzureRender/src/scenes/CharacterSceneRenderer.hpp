@@ -68,6 +68,7 @@
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionResources.hpp"
 #include "scenes/mesh/OutlineAndPostFeature.hpp"
+#include "scenes/mesh/MeshDrawEncoder.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
 #include "scenes/SceneShadowBinding.hpp"
 #include "scenes/StaticSnapshotReuse.hpp"
@@ -156,6 +157,7 @@ private:
     SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_};
     ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
     OutlineAndPostFeature outlineFeature_{device_, view_, inventory_, bindings_, skin_, surface_, outline_};
+    MeshDrawEncoder draws_{inventory_, bindings_, surface_, lighting_.fog, skin_.occlusion, outlineFeature_};
     friend class CharacterReflectionFeature;
     CharacterReflectionFeature reflectionFeature_{*this};
     void declareMotionInputs(RenderGraph&, RenderGraph::PassId, const RenderContext&,
@@ -174,7 +176,6 @@ private:
     void createViewPipelines(const PipelineBuild&, const rhi::GraphicsPipelineDesc&);
     void prepareLocalTransport(const SceneFrameData& frame);
     std::shared_ptr<const PlanarReflectionGpu::Draws> freezeReflectionDraws(std::size_t slot) const;
-    VkPipeline hairIntegralPipeline(const AssetMaterial&, bool mirrored, bool snapshot) const;
     SceneShadowBinding shadowBinding() const noexcept {
         return {shadows_.imageView, shadows_.sampler, shadows_.cascadeResolution, shadows_.activeShadowCascades};
     }
@@ -230,43 +231,19 @@ private:
     void createOpaqueSsrResolveDescriptors();
     void writeOpaqueSsrResolveDescriptors();
     void destroyOpaqueSsrResolveDescriptors() noexcept;
-    void recordSinglePassOpaqueResolve(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                                       rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters);
     VkFormat snapshotSurfaceFormat(const RenderContext&) const;
     void createSnapshotAttachments(const RenderContext&, SceneMultisampling::SourcePassLease previous = {});
     void releaseSnapshotAttachments();
     void createOverlayDepth(const RenderContext& context);
     void destroyOverlayDepth();
-    void recordOverlayDepth(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                            rhi::ICommandRecorder& commands);
-    void recordSurfaceOverlays(const SceneInstanceSnapshot& snapshot, rhi::ICommandRecorder& commands,
-                               SceneSurfaceOverlays::Target target, SceneSubmissionCounters* counters = nullptr);
-    enum class DepthCoverageMode {
-        SnapshotDepth,
-        SnapshotColor,
-        SnapshotPrefill,
-        MainPrefill,
-        RadianceValidation,
-        ReferenceDepth
-    };
-    void recordDepthCoverage(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                             rhi::ICommandRecorder& commands, DepthCoverageMode mode,
-                             SceneSubmissionCounters* counters = nullptr);
     bool prepareStaticDraws(const RenderContext&, std::uint64_t previous);
 
     const bool localLighting_;
     bool prepareGpuTransparentIndices(std::size_t, const internal::Vector3&);
 
-    SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&) const;
-    bool mainDepthSplitActive(const RenderContext&) const;
-    std::uint32_t materialOriginFirstInstance(const AssetMaterial& material, const SceneInstanceSnapshot* snapshot,
-                                              std::uint32_t first, std::uint32_t count) const;
     void prepareTransparentIndices();
 
     const mesh::GridVariant* updateIrradianceVariant(std::size_t frame);
-    void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&, SceneSubmissionCounters*,
-                              bool early);
-
     void createTexture();
     void createEnvironmentPrefilter();
     template <typename Pixels>
@@ -284,21 +261,8 @@ private:
     void updateUniformBuffer(const SceneFrameData& frame);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
 
-    enum class MainStage { All, Opaque, Transparent };
-    void recordMainDraws(const RenderContext& context, MainStage stage, const SceneInstanceSnapshot* snapshot,
-                         std::size_t firstTransparent = 0,
-                         std::size_t transparentCount = static_cast<std::size_t>(-1),
-                         rhi::ICommandRecorder* recordingCommands = nullptr,
-                         SceneSubmissionCounters* recordingCounters = nullptr, bool projectedHistoryLayer = false);
-    rhi::RenderPassBeginDesc mainPassDescription(const RenderContext& context) const;
-    void drawPrimitive(rhi::ICommandRecorder& commands, const LoadedAsset& mesh, const AssetPrimitive& primitive,
-                       const std::uint32_t firstIndexOffset, std::uint32_t instanceCount,
-                       std::uint32_t firstInstance, std::uint32_t textureBase, std::size_t globalMaterialBase,
-                       SceneSubmissionCounters* counters, const SceneInstanceSnapshot& snapshot,
-                       bool snapshotSurfaceOverlay = false, bool allowConservative = false,
-                       bool projectedHistoryLayer = false);
     void buildSceneState();
-    void publishInstanceSnapshot(SceneOcclusionPass::Output);
+    void publishInstanceSnapshot(SceneOcclusionPass::Output, float timeSeconds);
     RecordingBufferSet prepareRecordingBuffers(SceneOcclusionPass::Output);
 };
 

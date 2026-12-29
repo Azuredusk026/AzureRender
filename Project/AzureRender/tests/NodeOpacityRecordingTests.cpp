@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/CharacterGraphFeatures.hpp"
 #include "rhi/NullRhi.hpp"
 #include <algorithm>
 #include <array>
@@ -123,6 +124,7 @@ void verify(const std::filesystem::path& shaders,bool bindless,bool compute,bool
         return call.name=="writeDescriptorBuffer"&&call.detail.find(" binding=27")!=std::string::npos;
     }),"Both descriptor paths must bind the immutable projected hair material table");
     SceneFrameData frame;frame.renderSettings=&settings;frame.swapchainWidth=256;frame.swapchainHeight=192;
+    frame.timeSeconds = 1.25;
     frame.gizmoActive=true;frame.selectedPrimitiveIndex=0;
     frame.gizmoTranslation[0]=.75F;frame.gizmoRotation[1]=30;frame.gizmoScale[0]=2;
     renderer.updateFrame(frame);
@@ -154,6 +156,39 @@ void verify(const std::filesystem::path& shaders,bool bindless,bool compute,bool
     if(materialOrigin) {
         require(originBatches>=2,"Independent material origins must preserve three-instance surface batches and shared-node reuse");
         require(capture.indirectCalls==0,"Material origin batches must use the direct path with their own instance records");
+    }
+    // Submit the old graph after preparing a different slot. Its policy and
+    // recording must be independent of debug overrides and future transforms.
+    RenderGraph graph;
+    SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                  graph.addResource("normal"), graph.addResource("shadow")};
+    RenderGraphBlackboard board;
+    renderer.registerViewPasses(graph, resources, context, board);
+    std::string error;
+    require(graph.compile(error), "Could not compile the frozen geometry graph");
+    const auto& frozen = *board.require(characterGeometry).instances;
+    frame.currentFrame = 1;
+    frame.timeSeconds = 22;
+    frame.gizmoTranslation[0] = -1.25F;
+    frame.qaIsolationMode = 1;
+    frame.qaEffectMode = 4;
+    frame.qaEffectEnabled = false;
+    renderer.updateFrame(frame);
+    require(frozen.frameIndex == 0 && frozen.draw.width == 256 && frozen.draw.isolation == 0 &&
+                frozen.draw.effect == 0 && frozen.draw.timeSeconds == 1.25F && frozen.gizmo.translation[0] == .75F,
+            "A prepared slot must preserve its own raster choices and pose");
+    Capture replay;
+    graph.execute(&replay, {}, true);
+    require(replay.boundPipelines == capture.boundPipelines && capture.draws.size() == replay.draws.size() &&
+                replay.indirectCalls == capture.indirectCalls,
+            "Replaying a frame must preserve pass selection and indirect dispatches");
+    for (std::size_t i = 0; i < replay.draws.size(); ++i) {
+        const auto& a = capture.draws[i];
+        const auto& b = replay.draws[i];
+        require(a.pass == b.pass && a.first == b.first && a.transform == b.transform &&
+                    a.materialAndSelection == b.materialAndSelection && a.source == b.source &&
+                    a.instances == b.instances && a.materialUpdated == b.materialUpdated,
+                "Prepared draw state changed after another slot was built");
     }
     renderer.onUnload(context);
     require(backend.allocator().statistics().liveImages==0&&backend.allocator().statistics().liveBuffers==0,

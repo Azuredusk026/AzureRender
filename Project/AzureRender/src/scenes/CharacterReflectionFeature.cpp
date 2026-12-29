@@ -57,8 +57,8 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             const auto pass = graph.addGraphicsPass(
                 "character-projected-history-layer", renderer_.projectedHistoryLayerBegin(context),
                 [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
-                    renderer.recordMainDraws(*frozenContext, CharacterSceneRenderer::MainStage::Transparent, frozenInstances.get(), 0,
-                                             static_cast<std::size_t>(-1), &commands, nullptr, true);
+                    renderer.draws_.recordMainDraws(*frozenContext, MeshDrawEncoder::MainStage::Transparent, *frozenInstances, 0,
+                                             static_cast<std::size_t>(-1), commands, nullptr, true);
                 });
             graph.attachment(pass, layer, RenderGraphUsage::ColorAttachment,
                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);

@@ -2,6 +2,7 @@
 
 #include "scene/RenderBatching.hpp"
 #include "render/IndexedIndirect.hpp"
+#include "render/scene_passes/SceneMaterialFrame.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/ObjectShadow.hpp"
 #include "render/MaterialOriginInstances.hpp"
@@ -40,10 +41,24 @@ struct RecordingBufferSet {
     std::vector<std::uint32_t> outlineMaskTiles;
 };
 
+// Per-view choices which affect both depth and color submissions. Every
+// worker sees the same sampling flags, even when a later frame is prepared.
+struct SceneDrawPolicy {
+    SceneMaterialFrame material{};
+    float timeSeconds = 0.F;
+    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+    std::uint32_t width = 0;
+    bool screenReflection = false, primitiveIds = false, opaqueRadiance = false;
+    bool screenRim = false, materialRim = false;
+    std::uint32_t isolation = 0, effect = 0;
+    bool effectEnabled = true;
+};
+
 // Built by the view, then validated and published as const storage. Indices
 // never borrow pointers from mutable frame preparation data.
 struct SceneInstanceSnapshot final {
     RenderSettings settings;
+    SceneDrawPolicy draw;
     VkBuffer indirectBuffer = VK_NULL_HANDLE;
     std::uint32_t frameIndex = 0;
     RecordingGizmoState gizmo;

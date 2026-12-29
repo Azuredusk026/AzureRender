@@ -146,28 +146,4 @@ void CharacterSceneRenderer::finishMaterialDraws(const RenderContext& context, r
     }
 }
 
-rhi::RenderPassBeginDesc CharacterSceneRenderer::mainPassDescription(const RenderContext& context) const {
-    std::array<VkClearValue, 3> clearValues{};
-    clearValues[0].color.float32[0] = 0.035F;
-    clearValues[0].color.float32[1] = 0.055F;
-    clearValues[0].color.float32[2] = 0.075F;
-    clearValues[0].color.float32[3] = 1.0F;
-    clearValues[1].depthStencil = {1.0F, 0};
-    clearValues[2].color.float32[0] = 0.5F;
-    clearValues[2].color.float32[1] = 0.5F;
-    clearValues[2].color.float32[2] = 1.0F;
-    clearValues[2].color.float32[3] = 0.0F;
-    rhi::RenderPassBeginDesc renderPassInfo{};
-    renderPassInfo.renderPass = mainDepthSplitActive(context) ? skin_.occlusion.colorPass() : context.sceneRenderPass;
-    renderPassInfo.framebuffer = context.sceneFramebuffer;
-    renderPassInfo.extent = context.renderExtent;
-    renderPassInfo.clearValues.assign(clearValues.begin(), clearValues.end());
-    if (context.displayMaskEnabled) {
-        VkClearValue mask{};
-        mask.color.float32[0] = 1;
-        renderPassInfo.clearValues.push_back(mask);
-    }
-    return renderPassInfo;
-}
-
 } // namespace azurerender

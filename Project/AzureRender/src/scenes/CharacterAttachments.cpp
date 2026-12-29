@@ -17,23 +17,6 @@
 
 namespace azurerender {
 
-SceneOcclusionPass::Attachments CharacterSceneRenderer::occlusionAttachments(const RenderContext& context) const {
-    return {context.scenePassDescription.get(),
-            context.sceneFramebuffer,
-            context.sceneDepthImage,
-            context.sceneDepthView,
-            context.sceneColorImages,
-            context.renderExtent,
-            context.rasterizationSamples,
-            context.depthTestEnabled,
-            surface_.singlePassOpaqueActive};
-}
-
-bool CharacterSceneRenderer::mainDepthSplitActive(const RenderContext& context) const {
-    return !outline_.localPass && skin_.occlusion.prepared(context.currentFrame) &&
-           skin_.occlusion.active(context.currentFrame, occlusionAttachments(context));
-}
-
 VkFormat CharacterSceneRenderer::snapshotSurfaceFormat(const RenderContext& context) const {
     const auto surfaceUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     const auto needsScreenNormal = [](const LoadedAsset& mesh) {
@@ -333,30 +316,6 @@ void CharacterSceneRenderer::destroyOpaqueSsrResolveDescriptors() noexcept {
     if (surface_.opaqueSsrResolveLayout) {
         device_.rhi->destroyDescriptorSetLayout(surface_.opaqueSsrResolveLayout);
         surface_.opaqueSsrResolveLayout = VK_NULL_HANDLE;
-    }
-}
-
-void CharacterSceneRenderer::recordSinglePassOpaqueResolve(const RenderContext& context,
-                                                           const SceneInstanceSnapshot& snapshot,
-                                                           rhi::ICommandRecorder& commands,
-                                                           SceneSubmissionCounters* counters) {
-    if (!bindings_.graphics.view().resolve || !surface_.opaqueSsrResolveSets[snapshot.frameIndex]) return;
-    commands.bindPipeline(bindings_.graphics.view().resolve);
-    commands.bindDescriptorSet(bindings_.graphics.view().resolveLayout, surface_.opaqueSsrResolveSets[snapshot.frameIndex]);
-    const std::uint32_t ssrEnabled =
-        (screenReflectionPrepared() && reflection_.active[snapshot.frameIndex]) ? 1U : 0U;
-    commands.pushConstants(bindings_.graphics.view().resolveLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, &ssrEnabled,
-                           sizeof(ssrEnabled));
-    commands.draw(3);
-    if (counters) {
-        ++counters->pipelineBinds;
-        ++counters->descriptorSetBinds;
-        ++counters->pushConstantUpdates;
-        ++counters->drawCalls;
-    }
-    if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[context.currentFrame]);
-        if (counters) ++counters->descriptorSetBinds;
     }
 }
 

@@ -142,7 +142,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     buildSceneState();
     view_.playback = frame.playback;
     outlineFeature_.prepare(frame);
-    publishInstanceSnapshot(occlusion);
+    publishInstanceSnapshot(occlusion, static_cast<float>(frame.timeSeconds));
     if (reflection_.planar || lighting_.indirectLight) prepareLocalTransport(frame);
     prepareMotion();
 }
@@ -182,9 +182,29 @@ RecordingBufferSet CharacterSceneRenderer::prepareRecordingBuffers(SceneOcclusio
     return buffers;
 }
 
-void CharacterSceneRenderer::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion) {
+void CharacterSceneRenderer::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion, float timeSeconds) {
     SceneInstanceSnapshot snapshot;
     snapshot.settings = *view_.settings;
+    auto& policy = snapshot.draw;
+    policy.material = view_.materialFrame(skin_.motion.enabled());
+    policy.timeSeconds = timeSeconds;
+    policy.samples = view_.rasterizationSamples;
+    policy.width = outline_.maskViewExtent.width;
+    policy.screenReflection = reflection_.active[view_.currentFrame];
+    policy.primitiveIds = surface_.surfaceRadiance || shadows_.history;
+    policy.opaqueRadiance = surface_.opaqueRadianceActive;
+    policy.isolation = view_.qaIsolationMode;
+    policy.effect = view_.qaEffectMode;
+    policy.effectEnabled = view_.qaEffectEnabled;
+    if (snapshot.settings.nprLighting.enabled) {
+        using Mode = LightShape::CharacterResponse::SpecialMode;
+        for (const auto& light : lighting_.frameLights.lights()) {
+            const auto& response = light.shape.characterResponse;
+            if (!response.present || !light.shape.receivers.characters || light.intensity <= 0.F) continue;
+            policy.screenRim |= response.specialMode == Mode::ScreenRim;
+            policy.materialRim |= response.specialMode == Mode::MaterialRim;
+        }
+    }
     snapshot.frameIndex = static_cast<std::uint32_t>(view_.currentFrame);
     snapshot.gizmo = {view_.selectedPrimitiveIndex, view_.gizmoActive, view_.gizmoTranslation, view_.gizmoRotation, view_.gizmoScale};
     snapshot.singlePassOpaqueActive = surface_.singlePassOpaqueActive;

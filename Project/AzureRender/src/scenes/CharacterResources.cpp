@@ -39,17 +39,6 @@ std::vector<std::uint32_t> materialOriginNodes(const LoadedAsset& mesh) {
 }
 } // namespace
 
-std::uint32_t CharacterSceneRenderer::materialOriginFirstInstance(const AssetMaterial& material,
-                                                                  const SceneInstanceSnapshot* snapshot,
-                                                                  std::uint32_t first,
-                                                                  std::uint32_t count) const {
-    const auto origin = materialOriginNode(material);
-    if (!origin) return first;
-    const auto& plan = snapshot ? snapshot->materialOrigins : surface_.materialOriginInstances;
-    if (!plan) throw std::logic_error("Material origin instance plan is unavailable");
-    return plan->firstInstance(*origin, first, count);
-}
-
 static_assert(sizeof(AssetVertex) == 27 * sizeof(std::uint32_t));
 
 void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias) {

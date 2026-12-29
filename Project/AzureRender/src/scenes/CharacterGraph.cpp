@@ -135,7 +135,7 @@ CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const Characte
     const auto pass = graph.addGraphicsPass(
         "character-reference-depth", surface_.referencePass.targets().begin(slot),
         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
-            recordDepthCoverage(*frozenContext, *frozenInstances, commands, DepthCoverageMode::ReferenceDepth);
+            draws_.recordDepthCoverage(*frozenContext, *frozenInstances, commands, MeshDrawEncoder::DepthCoverageMode::ReferenceDepth);
         });
     rhi::ImageBarrierDesc raster{};
     raster.image = surface_.referencePass.targets().rasterImage(slot);
@@ -215,12 +215,12 @@ MeshDepthCommands CharacterSceneRenderer::declareDepthCommands(
     const auto& frozenContext = geometry.context;
     const auto& frozenInstances = geometry.instances;
     const auto& context = *frozenContext;
-    if (!mainDepthSplitActive(context)) return {};
+    if (!draws_.mainDepthSplitActive(context)) return {};
     auto bindings = skinningFeature_.declareHierarchy(
-        graph, resources, geometry, mainPassDescription(context),
+        graph, resources, geometry, draws_.mainPassDescription(context),
         [this, frozenContext, frozenInstances, mainCounters](rhi::ICommandRecorder& commands) {
             if (mainCounters) mainCounters->depth = {};
-            recordDepthCoverage(*frozenContext, *frozenInstances, commands, DepthCoverageMode::MainPrefill,
+            draws_.recordDepthCoverage(*frozenContext, *frozenInstances, commands, MeshDrawEncoder::DepthCoverageMode::MainPrefill,
                                 mainCounters ? &mainCounters->depth : nullptr);
         });
     if (!surface_.radianceSelection.active(context.currentFrame, true)) return bindings;
@@ -247,8 +247,8 @@ MeshDepthCommands CharacterSceneRenderer::declareDepthCommands(
     const auto validate = graph.addGraphicsPass(
         "character-radiance-validation", surface_.radianceSelection.validationDescription(selection),
         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
-            recordDepthCoverage(*frozenContext, *frozenInstances, commands,
-                                DepthCoverageMode::RadianceValidation);
+            draws_.recordDepthCoverage(*frozenContext, *frozenInstances, commands,
+                                MeshDrawEncoder::DepthCoverageMode::RadianceValidation);
         });
     graph.read(validate, *bindings.ready);
     graph.use(validate, *bindings.indirect, RenderGraphUsage::IndirectBuffer, false);
@@ -287,8 +287,8 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
     const auto materialDraws = [this, frozenContext, mainCounters,
                                 frozenInstances](rhi::ICommandRecorder& commands) {
         if (mainCounters) mainCounters->draws = {};
-        recordMainDraws(*frozenContext, MainStage::All, frozenInstances.get(), 0, static_cast<std::size_t>(-1),
-                        &commands, mainCounters ? &mainCounters->draws.front() : nullptr);
+        draws_.recordMainDraws(*frozenContext, MeshDrawEncoder::MainStage::All, *frozenInstances, 0, static_cast<std::size_t>(-1),
+                        commands, mainCounters ? &mainCounters->draws.front() : nullptr);
     };
     const auto afterMaterials = [this, frozenContext, frozenInstances,
                                  mainCounters](rhi::ICommandRecorder& commands) {
@@ -297,10 +297,10 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
     };
 
     if (outline_.localPass)
-        return outlineFeature_.declareLocalLighting(graph, resources, context, mainPassDescription(context).clearValues,
+        return outlineFeature_.declareLocalLighting(graph, resources, context, draws_.mainPassDescription(context).clearValues,
                                                     materialDraws, afterMaterials);
     const auto main =
-        graph.addGraphicsPass("character-main", mainPassDescription(context), materialDraws, afterMaterials);
+        graph.addGraphicsPass("character-main", draws_.mainPassDescription(context), materialDraws, afterMaterials);
     // Ordered stencil draws must surround transparency in the same command buffer.
     if (!bindings_.graphics.view().surfaces.ordered.empty()) return main;
 
@@ -316,8 +316,8 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
         const auto end = chunk == 0 ? 0 : count * chunk / transparentChunks;
         mainChunks.push_back([this, frozenContext, mainCounters, chunk, first, end,
                               frozenInstances](rhi::ICommandRecorder& commands) {
-            recordMainDraws(*frozenContext, chunk == 0 ? MainStage::Opaque : MainStage::Transparent,
-                            frozenInstances.get(), first, end - first, &commands,
+            draws_.recordMainDraws(*frozenContext, chunk == 0 ? MeshDrawEncoder::MainStage::Opaque : MeshDrawEncoder::MainStage::Transparent,
+                            *frozenInstances, first, end - first, commands,
                             mainCounters ? mainCounters->beginChunk(chunk) : nullptr);
         });
     }
@@ -488,7 +488,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     } else {
         prepass = graph.addGraphicsPass("character-opaque-depth", overlayBegin,
                                         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
-                                            recordOverlayDepth(*frozenContext, *frozenInstances, commands);
+                                            draws_.recordOverlayDepth(*frozenContext, *frozenInstances, commands);
                                         });
 
         useMaterialInputs(prepass);

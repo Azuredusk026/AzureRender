@@ -100,7 +100,7 @@ void OutlineAndPostFeature::recordOutlineShells(const RenderContext& context, co
         {target, outline_.projectionEnabled,
          target == Target::ReferenceDepth && surface_.referencePass.ready() &&
              surface_.referencePass.targets().stencilEnabled(),
-         view_.materialFrame(skin_.motion.enabled())},
+         snapshot.draw.material},
         {pipelines.outline, pipelines.depth.outline, pipelines.layout, bindings_.sampling,
          bindings_.descriptors.sets(), inventory_.materials.size(), context.currentFrame,
          bindings_.bindlessTextures},
@@ -269,7 +269,7 @@ void OutlineAndPostFeature::recordOutlineMask(const RenderContext& context, cons
                         if (!bindings_.bindlessTextures)
                             commands.bindDescriptorSet(bindings_.graphics.view().layout,
                                                        bindings_.descriptors.sets()[set]);
-                        const auto material = view_.materialFrame(skin_.motion.enabled())
+                        const auto material = snapshot.draw.material
                                                   .push(m, materialBase + primitive.materialIndex);
                         mesh::MorphPushConstants morph{};
                         morph.weights = snapshot.settings.morphWeights;
