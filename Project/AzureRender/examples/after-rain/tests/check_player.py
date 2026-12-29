@@ -51,6 +51,13 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="upgrade":
+            self.send("@prior-title","continue","@prior-continue","save","card-3",
+                      "rollback","@prior-rollback","save","card-4",
+                      "quickload","@prior-quick","save","card-5",
+                      "load","card-2","@prior-second","save","card-6","load","next-page","@prior-page",
+                      "card-2","@prior-eighth","save","card-3","load","@prior-updated",
+                      "card-3","@prior-reopened")
         elif route=="choices":
             def view(row, label):
                 self.at(self.cursor, dict(op="input", domain="game-ui",
@@ -251,9 +258,34 @@ def check_layout(output, replay, receipt, width, height):
     write(output/"layout.json",dict(layout=layout,observed=bounds,poses=first["poses"]))
 
 
+def prior_progress(source, output):
+    """Copy only the completed read + continue fixture into a private profile."""
+    if source is None:
+        raise ValueError("upgrade requires --profile from the two previous release routes")
+    source=source.resolve(strict=True)
+    folder,=source.glob("project-*/save-rain-8.json")
+    project=folder.parent
+    dest=output/"profile"/project.name
+    dest.mkdir(parents=True)
+    records={}
+    for suffix in ("","-2","-8","-quick","-auto","-global","-prefs"):
+        name="save-rain"+suffix+".json"
+        file=project/name
+        assert file.resolve(strict=True).is_relative_to(source)
+        records[file]=sha(file)
+        shutil.copyfile(file,dest/name)
+        assert sha(dest/name)==records[file]
+    return records
+
+
 def run(player, output, route, width, height, profile=None, package=None, layout=None):
     output = output.resolve()
+    if route=="upgrade" and profile is not None and output.is_relative_to(profile.resolve()):
+        raise ValueError("Choose a separate evidence directory")
     output.mkdir(parents=True, exist_ok=False)
+    if route=="upgrade":
+        original=prior_progress(profile,output)
+        profile=output/"profile"
     profile = (profile or output/"profile").resolve()
     captures = output/"captures"
     assert layout is None or route=="layout"
@@ -384,6 +416,36 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="upgrade":
+        # Match restored state and history while allowing the clocks, timestamp,
+        # completion flag and thumbnail of each new visit to advance.
+        results={}
+        for previous,new in (("auto","3"),("","4"),("quick","5"),("2","6"),("8","9")):
+            key="save-rain"+("-"+previous if previous else "")+".json"
+            before=read(next(p for p in original if p.name==key))["payload"]
+            after=slot(new)
+            assert before[1:4]==after[1:4] and before[6:11]==after[6:11]
+            origin=before
+            if new=="4":
+                # This line comes from the auto slot's preceding checkpoint.
+                # The original manual card was captured a few ticks later.
+                resume=read(next(p for p in original if p.name=="save-rain-auto.json"))["payload"]
+                origin=resume[15][-1]
+                assert origin[1:4]==before[1:4] and origin[6:11]==before[6:11]
+            assert before[12:14]==after[12:14] and after[4]>=origin[4] and after[5]
+            assert after[14].startswith("rgb1:") and len(after[14])==82949
+            assert before[15]==after[15]
+            results[new]=dict(source="save-rain-auto.json" if new=="4" else key,
+                              previousLine=new=="4",reference=key,node=after[3],
+                              values=dict(after[7]),history=len(after[15]))
+        assert results["3"]["node"]==results["5"]["node"]==results["6"]["node"]=="relay"
+        assert results["4"]["node"]=="answer" and results["9"]["node"]=="call"
+        assert slot("auto")[3]=="call"
+        for file,digest in original.items():
+            assert sha(file)==digest
+            if file.name not in ("save-rain-auto.json","save-rain-global.json"):
+                assert sha(profile/file.parent.name/file.name)==digest
+        write(output/"upgrade.json",dict(passed=True,files={f.name:h for f,h in original.items()},new=results))
     elif route=="choices":
         first=read(next(profile.glob("project-*/save-rain.json")))["payload"]
         filtered=slot("2")
@@ -493,7 +555,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","upgrade"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

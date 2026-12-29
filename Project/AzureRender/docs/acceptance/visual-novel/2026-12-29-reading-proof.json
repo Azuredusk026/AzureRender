@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "revision": "048d445e87710fdbc7c37652dfcc236b39f87dc1",
+  "platform": "Windows x64 / Vulkan / Release",
+  "run": "20261229-061044-vn-player-19325a",
+  "dispatch": {
+    "caption-window": 15745,
+    "choice-restore": 15746,
+    "renew-install": 15747,
+    "renew-publish": 15748,
+    "renew-play": 15749,
+    "renew-pv": 15750,
+    "renew-pair": 15751,
+    "renew-delivery": 15752,
+    "reading-upgrade": 15753,
+    "reading-suite": 15754
+  },
+  "installation": {
+    "files": 3022,
+    "bytes": 504526453,
+    "keyFiles": 80,
+    "editorSha256": "1818b854a35d6574b87a3da818eefdba34070930dcfe3120017b215ee88b8cb3",
+    "inventorySha256": "e21c6a0743f6d3d8001300dc695636edcae7bec16f33a6990c969226ad949047",
+    "previousFiles": 3022
+  },
+  "game": {
+    "entry": "South of Rain.exe",
+    "files": 1217,
+    "archiveSize": 171792136,
+    "archiveSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310",
+    "manifestSha256": "df57309007a5f635da4cdf2bc0573895bd13ad8e38580c4f5e108e20de994952",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "launcherSha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "project": "b2866c26-d076-4909-b941-65454e4d53e3",
+    "scope": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "assets": {
+      "assets/bearing.wav": "036216fa4ed0891adabb2317b296389fdd58d93508c3b1c15d78a5a9896f2c05",
+      "assets/call.wav": "9285eb4173d127f135cabc3c6ae9bf96107ce4a173c7213bca20f57d6633ab39",
+      "assets/code.wav": "50e7ae875dee53dba6bdba2b8ed1539f1973591327770270955f02d7025264ff",
+      "assets/dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+      "assets/dialog.rml": "24c4601d7cd2df744a13bc53a140b4a8a1a7a4c216d93d73e391be3fd0f46651",
+      "assets/en.azluadata": "db7d32fb60d66468fb0cd673ac7755fb55657df750b5dc10f31cdfeeb591dd98",
+      "assets/eyes.png": "1b37e8d1f4ef6d311ca04ed1964d3ab6f5e79c118e6e5d2455aae0cafaf93f19",
+      "assets/half.png": "6c40e041f8b9eff9152888b335c4d9ee2bc6d55fff7d54be920a9e6a46b2dcf0",
+      "assets/home.wav": "e86af6f1715191992139441311d0b9c71c39045b9819d583eeb5152c197f2fd1",
+      "assets/intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+      "assets/lamp.wav": "2cbf529a659df55ad3bad164e2d355f58007cabef66d4393ef5509dfa2dca927",
+      "assets/lin-material.png": "7fdcae742fda58e4e8544f2f8f6be98c35d3f7ea62e9280ef9081f69470b78f8",
+      "assets/lin-normal.png": "6e265f598854643ea58a1f7580658b76e5e1b634dd5b67cd54fb0ef6a36de6c7",
+      "assets/lin.png": "ab27ca2a6b4481677fe3cb1bb32682f12bf6544655b9eca3925219c884135084",
+      "assets/lookout.azure2d": "1e3c2cf0ca8bc82b159c3925cb23eecb7ba544769f4751386896910ded319fe1",
+      "assets/lookout.azurelevel": "6d49adf39d5b8a21b4aa7db9fc6300077b60f7650878653168f32e38b78c0733",
+      "assets/radio.png": "35bfcac67988bf57bbd938ca1ba7b3aaf90a96a479c8d324d7cf9d54b711b7f5",
+      "assets/speak.png": "1341ebd3be89d5d58cc68350db872e87d710e8d3878809af6edf94fdcd0cdfb4",
+      "assets/still.png": "be7438aca478562889ea8e3cd71cb60b12fe111ab55f659376ea00fc843c0424",
+      "assets/story.azluadata": "1c91f6114d544d21522d7a27cc4043ca29480b46db2ab71645b1f741bfa5d15b",
+      "assets/story.azlualibs": "be82ef00b9d52e21de5d97aa862e068d1d9b74f8a072063b88b5763421b5b99b",
+      "assets/tick.wav": "420378b21527d9a3be9c9db29f2b9fa21b614541e5e5bac3278d65dc139bba19",
+      "assets/wind.wav": "05c29fd6baacca6ac16452ac7de9b56ea666727481fd04dc92c1656d0187209c",
+      "assets/chapters/answering.azluadata": "5a144ac96da13128b6231e76693b667c335b835d6b9acbe9b7f684ab12454f7d",
+      "assets/chapters/night.azluadata": "8d2387a6707a1d2b1b13f34777ebf4f5826f9572389d779b385bea7694d67cba"
+    },
+    "preview": {
+      "frames": 4,
+      "width": 960,
+      "height": 540,
+      "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+    }
+  },
+  "player": {
+    "physicalInput": false,
+    "validationScript": true,
+    "totals": {
+      "rendered": 3227,
+      "steps": 584,
+      "clicks": 142,
+      "readbacks": 88,
+      "audioStarts": 245
+    },
+    "routes": {
+      "read": {
+        "dispatch": 15749,
+        "rendered": 329,
+        "steps": 121,
+        "clicks": 33,
+        "readbacks": 17,
+        "audioStarts": 21,
+        "pictures": {
+          "title": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "opening": "0dc3271cde7b03d58c4b500d6b2c6bd237f72c978d69871f549eacc2d76ceb5b",
+          "empty": "8a9a95ec77f191012f865bb4cc880855d0ee59f77d423d8f4f06671b53404afc",
+          "second": "13d17e3202098fbdebc8a68d9c519a44a2faf3071da3b2c1d818cfc888fa0895",
+          "stored": "fc2ccd1276685add765c341c64580a588e49ac4954ea8620be208a1fc864de28",
+          "replace": "24460614addb48fcb07dc61e550f2091e9d13b6d318fdae5e719b537f591cdb2",
+          "charts": "52575353f7abbcd5261822b0275d64e141bebf72b4794d9d19c4cd7ceea8c38f",
+          "lines": "002b143d04b8993e090a168703d8833398030e169c5f4f22c971ffc9c1c7ceba",
+          "jump": "2164921a83e0a1369b2a7f4cb7ca697653ff294e47ed33918d1402d36932cfcb",
+          "preferences": "f307e007dc5ee111a1090942d4fdb25787037ac0a84102484b8185d536e155b9",
+          "pictures": "4d068ef34d7121cfdd601a2519cfb564801551e43cc3a7b0eb6900c9ce1dddab",
+          "full": "75f77c0c9ab7d20b9909ba2b5be06f57f37eb6637e02ec267901a1d81701719f",
+          "music": "0f20047ba7a3c0c72a809e91ae6511b75310efef7f39a97a120fc36c8147db01",
+          "scenes": "d64a1f9b755c518ebbd12ca28f7d3253a05330e966529e808d27ff9e6d872f51",
+          "replay": "ba4f0581609965def97d6ee76d3b6ff816c0c2e6b297f5dbd22f5e4d0420b927",
+          "load": "fec35a216da0fd39702e5bfa2ed53e1d3b4ed1505d1b9463f473282ae75577b1",
+          "restored": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a"
+        }
+      },
+      "continue": {
+        "dispatch": 15749,
+        "rendered": 314,
+        "steps": 53,
+        "clicks": 14,
+        "readbacks": 7,
+        "audioStarts": 38,
+        "pictures": {
+          "resume-title": "a8e9055c1eaa477b4c6e589cc7d75d2e037b68128fa20c204627d1d9d83a1ba1",
+          "resumed": "897f4a76bd56a0890f79ebba3dc161be51cff361751635f2a1cfe9c1625e68e1",
+          "persisted": "324a0268593bcb4fb411c2efb2bee56c2241916982960ed7fa68c21258ea4b7c",
+          "routes": "8200d9e8045307967f818f242beb4443a61320cd719d2dff26e44fc892dd1917",
+          "choice": "57f7323cfd82228cf8213bba2621b22738a4bd2ee99484a1f9a81743d21d133f",
+          "undo-choice": "4c366a0e5581ca592bfaa326eab5a4eb0a4414b9b128d13515617bf0f1b84b5a",
+          "quick-read": "8ad641495a0c822997849f1c3036e2acf018ad0856375e56611b38c8dbfe3589"
+        }
+      },
+      "gallery": {
+        "dispatch": 15749,
+        "rendered": 747,
+        "steps": 96,
+        "clicks": 25,
+        "readbacks": 14,
+        "audioStarts": 68,
+        "pictures": {
+          "scene-shelf": "6b645b21ad28039622648dc36b595486149b423aae678b1b12f7618ecc6ddc90",
+          "scene-first": "c9312b57ef1d9b6eba8463768085d3a1e427bcf1be11ab319a821b9b42361753",
+          "scene-still": "af6290123b93afd863204a239676adeae1e2d319b58813425ba35d60996fab4b",
+          "scene-held": "af6290123b93afd863204a239676adeae1e2d319b58813425ba35d60996fab4b",
+          "scene-moving": "a5446158f0ba8c552d3d53ad62d833eae18d77cfb610bd6cc105891434edd6d3",
+          "scene-second": "0d8c7295a4fa9c26a83adb72f6f468b94b47cf985c698d57395a0bc839bbef7f",
+          "scene-question": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+          "scene-previous": "25e809d25c6c997342f99a67b9c20457f57ff7da8c2f8cfae331d69b18c8bbc3",
+          "scene-again": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+          "scene-restart": "2ec724596e167a4ee634d84cfc8d9b7d9ce8b3446f1d1dd3c618622e8a3523df",
+          "scene-lamp": "4df63ccf279486b564ad22b2a1d56f7a9a1cf43fe643fb6df29e0043f134d19e",
+          "scene-flash": "06d2f257515acdb37130025975aa01fada2b70afa8b76e133ce2dd4562771d4b",
+          "scene-sun": "39592bf0c83b02c90a7009a3389a834af107696724fbcefca02353de27e7374e",
+          "scene-current": "26061ee495f56750278c19b88410d0c950a8243e7f696b6bd13c9903f0a03564"
+        }
+      },
+      "display": {
+        "dispatch": 15749,
+        "rendered": 145,
+        "steps": 46,
+        "clicks": 10,
+        "readbacks": 8,
+        "audioStarts": 2,
+        "pictures": {
+          "original": "a8076ef707e7af6a0724c06fe0d884f3ace14001bec454fd815df0d115683788",
+          "hd": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+          "wide": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+          "borderless": "90864036cc40c26a43df883b34b06364a3d4a17258ce8d116f3f67bb75aa860b",
+          "window": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+          "small": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+          "artwork": "b4032293dbeecab2edee6dca2506cdfcb36425f107f922b0266de99785478df1",
+          "visible": "4d13d5d1d69e1ce91db2516b7b916b6a514f0bd535deba2bda85765e5bbac561"
+        }
+      },
+      "voice": {
+        "dispatch": 15750,
+        "rendered": 601,
+        "steps": 91,
+        "clicks": 14,
+        "readbacks": 17,
+        "audioStarts": 59,
+        "pictures": {
+          "onset": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+          "gap": "3ebc9430a39f33b51b0a931e35bff0b2a0324884c1feffa03ea9bfd24f5b65d8",
+          "out": "dad9b0f2082304ba68cd68d9c9be794966625526ff9eb547379959db8dc0ebcb",
+          "sea": "f948845000368d255f2cf790d8d34299fa93f8c656921a746774eb2bf201ac23",
+          "quiet": "6a691f22a470f1a31475fb46234ba25f71f948dde06e7310cc885c3575744ded",
+          "three": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+          "short": "7b956e9ad5f5c9684b0aff612aa5ea6ab51b610138f7aecd7b17defd22034d23",
+          "flash": "01fa4993aedd8a70838380c4abca23ac562488c491fd11e4a82154cad687742c",
+          "blink": "92556e09e60e19a7a86bdb9f24377cad983177d04326cb693234cfce600f889e",
+          "one": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+          "tail": "d1c5bd1bcf81c3cd035f5524596239e0c25d58d93d88f60007ec48efde7eb335",
+          "voiced-lines": "8e5eb2484931d3fa0989f7968c553c079a91f72497bf32311185ca1a4fd5361c",
+          "first-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+          "second-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+          "scroll-top": "e1f97e4d3ff38c2c5e5dee3e6fc8bded202ab77e0a5974e3b5ef54c246f2b026",
+          "scroll-early": "f8ab262a44ffa4311d4afe37f23a85fbbbaa24db8f0949bf7f328ad975b12bdb",
+          "jump-earliest": "e083ebd17b655a0d50719c5acd7588c0d1dac40110415df144beb013cf12f5f4"
+        }
+      },
+      "locale": {
+        "dispatch": 15750,
+        "rendered": 288,
+        "steps": 95,
+        "clicks": 29,
+        "readbacks": 11,
+        "audioStarts": 26,
+        "pictures": {
+          "english-settings": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+          "english-title": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+          "english-call": "0d75c9bc2e3badfe7b545fc42baa3699dc5f90aa6a8891ee95859973fa46ac12",
+          "charts-a": "8439590a5135af2fad1409703ab33a01eab1ceffbd2913b6a53109de562f254b",
+          "charts-b": "b19db7225aea7491ea2e17b22ab1e9629371892740f2ab480bff27396f4c8b54",
+          "english-choices": "b9a572d347765db9542215e5b0262df0d3fd25cbeea98f9e74c81daac28abc8f",
+          "native-choices": "0a894f11f365a8e3a048341d90a7ac272adb903649e9d21fa54ed62b684897ae",
+          "native-log": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+          "translation-log": "c44cb90dd876ac4765974961f5fdf8c9384a2726782a9923f06f47374cb2feab",
+          "translation-slot": "ffb16cfc7a60f78abb7ef50b825efbd96269586f14724e6569270ada0ee89742",
+          "translation-restore": "4f4e7765dcebadcad673381d4cec72b1efa00f6fa59fe2c4885bd93df8f7cecb"
+        }
+      },
+      "locale-resume": {
+        "dispatch": 15750,
+        "rendered": 277,
+        "steps": 44,
+        "clicks": 11,
+        "readbacks": 6,
+        "audioStarts": 27,
+        "pictures": {
+          "boot": "45e1df73be75dd620fa3a70ac53b5bff7c68e1f7f5fd6a440a798ae3658ed2e4",
+          "restarted": "de0ce495383ecad410c2bf39a7ca161985f3b2afb90bc70ff7c49cf0fb3696c7",
+          "cross-language": "a98afabc700bb792473966915c80dcefa6e23c9e01560bfd00df3630fe50f977",
+          "dawn": "4880a99d1cd245cb4260004602ae75f9aebfdf9699ba020dd023c32b4aecfc54",
+          "completed": "fe6b9e75efd6bfc18ceca524aae95fd923a06a107a04879d338609e0ef673e99",
+          "unlocked": "0857b49a5b0ce5788db27c9ba6eb751cdf5cfc3b17530a3b5b0127d5089d4277"
+        }
+      },
+      "movie": {
+        "dispatch": 15750,
+        "rendered": 526,
+        "steps": 38,
+        "clicks": 6,
+        "readbacks": 8,
+        "audioStarts": 4,
+        "pictures": {
+          "movie-first": "a3f4c971936966015fad8817eba562c76bef29df9e966b56f7a813aeac1d8fd7",
+          "paused": "a70139a67eff1641356584ee785446396f7eef06af8d91e6a4157b2300b58815",
+          "held": "a70139a67eff1641356584ee785446396f7eef06af8d91e6a4157b2300b58815",
+          "movie-second": "f5ce1cd634cc85c4235829e3420ff6219d96843f5c14b71a2771e456e1f9c88c",
+          "after-skip": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "movie-third": "7ed7c953b72ab05c0eb20d66dd452c19780c59a91d6dee72c6088ae946bc05e1",
+          "after-end": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "after-play": "b7d0ec02bf085fcc1983cf7144cc10a886d646987014c280cca57d055e08ad61"
+        }
+      }
+    },
+    "display": {
+      "original": [
+        960,
+        540
+      ],
+      "hd": [
+        1280,
+        720
+      ],
+      "wide": [
+        1600,
+        900
+      ],
+      "borderless": [
+        2560,
+        1440
+      ],
+      "window": [
+        1600,
+        900
+      ],
+      "small": [
+        1280,
+        720
+      ],
+      "artwork": [
+        1280,
+        720
+      ],
+      "visible": [
+        1280,
+        720
+      ]
+    },
+    "saves": {
+      "manual8": {
+        "node": "call",
+        "seconds": 1.4833333333333334,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 82949,
+        "previous": 0,
+        "sha256": "cc63809628748e946474967e3fab6cfaac69fbd3cabef33445cda95ad8242927"
+      },
+      "manual1": {
+        "node": "answer",
+        "seconds": 2.45,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 82949,
+        "previous": 3,
+        "sha256": "39e18457820ac15fb21019bdc45dda36636f0ddefc5410d7ff38bfe02a747fad"
+      },
+      "quick": {
+        "node": "relay",
+        "seconds": 1.3166666666666667,
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 82949,
+        "previous": 4,
+        "sha256": "5eb6a23b654947bfd8b38f67e4536ae920722b0809ad3bce34d9f9110cd3cdec"
+      },
+      "manual2": {
+        "node": "relay",
+        "seconds": 1.5666666666666667,
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 82949,
+        "previous": 4,
+        "sha256": "d353ef8959c7ccbb746930e4665ee72feb5aaf3fc2676d5a39ff95de33e7112a"
+      },
+      "afterGallery": {
+        "node": "close",
+        "seconds": 3.3166666666666664,
+        "values": {
+          "light": true,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 0,
+        "previous": 6,
+        "sha256": "efc7928515860aacf36c11d31e5aafc12443fc97938f229be57ae912ebede4cb"
+      },
+      "afterJump": {
+        "node": "call",
+        "seconds": 5.066666666666666,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 0,
+        "previous": 0,
+        "sha256": "bc91c21b932d00cf9b7100fd24287f003e6092b404697795130d50aa00f9f469"
+      }
+    },
+    "gallery": {
+      "paused": 0.6833333373069763,
+      "held": 0.6833333373069763,
+      "flash": 0.45679011940956116
+    }
+  },
+  "compare": {
+    "passed": true,
+    "mouth": {
+      "onset": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+        "b": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f"
+      },
+      "gap": {
+        "changed": 328,
+        "bounds": [
+          627,
+          222,
+          662,
+          233
+        ],
+        "peak": 144,
+        "a": "3ebc9430a39f33b51b0a931e35bff0b2a0324884c1feffa03ea9bfd24f5b65d8",
+        "b": "f0ce1ade1bcc4c261679ece679e4e2501bee30cc36060decc20c887e5070882d"
+      },
+      "out": {
+        "changed": 523,
+        "bounds": [
+          626,
+          220,
+          661,
+          240
+        ],
+        "peak": 155,
+        "a": "dad9b0f2082304ba68cd68d9c9be794966625526ff9eb547379959db8dc0ebcb",
+        "b": "f4645bd484f5a7036e8176e441e399f0568293d0c9258c6c0f2c76d764c4e7bf"
+      },
+      "sea": {
+        "changed": 536,
+        "bounds": [
+          623,
+          214,
+          659,
+          240
+        ],
+        "peak": 155,
+        "a": "f948845000368d255f2cf790d8d34299fa93f8c656921a746774eb2bf201ac23",
+        "b": "8fd3bf4d89693d413e9e82c3f82a23cb65defff6e0157a700632392974b52127"
+      },
+      "quiet": {
+        "changed": 524,
+        "bounds": [
+          619,
+          220,
+          657,
+          240
+        ],
+        "peak": 155,
+        "a": "6a691f22a470f1a31475fb46234ba25f71f948dde06e7310cc885c3575744ded",
+        "b": "d449c3a5dc71b5106627d7770289000d6be763f24a089637b652107fd1569065"
+      },
+      "three": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+        "b": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9"
+      },
+      "short": {
+        "changed": 529,
+        "bounds": [
+          615,
+          214,
+          651,
+          245
+        ],
+        "peak": 154,
+        "a": "7b956e9ad5f5c9684b0aff612aa5ea6ab51b610138f7aecd7b17defd22034d23",
+        "b": "542845edf07f4f9066f33724f18a680cadd4a98b038120d988704ca9e3603f15"
+      },
+      "flash": {
+        "changed": 533,
+        "bounds": [
+          613,
+          213,
+          649,
+          240
+        ],
+        "peak": 154,
+        "a": "01fa4993aedd8a70838380c4abca23ac562488c491fd11e4a82154cad687742c",
+        "b": "547759c3179484092f0a459161180d5df516f5937194b53862270129d126365b"
+      },
+      "blink": {
+        "changed": 540,
+        "bounds": [
+          611,
+          220,
+          647,
+          240
+        ],
+        "peak": 155,
+        "a": "92556e09e60e19a7a86bdb9f24377cad983177d04326cb693234cfce600f889e",
+        "b": "79c778b1a31942776b175d3223ff11fa46eaaa1fea668eac5b609f0f569c0917"
+      },
+      "one": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+        "b": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e"
+      },
+      "tail": {
+        "changed": 532,
+        "bounds": [
+          610,
+          220,
+          646,
+          240
+        ],
+        "peak": 154,
+        "a": "d1c5bd1bcf81c3cd035f5524596239e0c25d58d93d88f60007ec48efde7eb335",
+        "b": "23df7d815d4bb404f7132ff1d7b71a62a955caf42107e78a6f860f2833cefdbf"
+      }
+    },
+    "lighting": {
+      "onset": {
+        "changed": 214838,
+        "bounds": [
+          410,
+          18,
+          865,
+          719
+        ],
+        "peak": 35,
+        "a": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+        "b": "c9fe2d8acbb6f4d8c767f0afc996178c9c4c08b3b8b9f1b1faa55dc0f2d5f543"
+      },
+      "gap": {
+        "changed": 214932,
+        "bounds": [
+          407,
+          22,
+          852,
+          719
+        ],
+        "peak": 35,
+        "a": "f0ce1ade1bcc4c261679ece679e4e2501bee30cc36060decc20c887e5070882d",
+        "b": "38425b57a89eda4284d4a2c51c4fbc819587c666edff881f194fbd4d4dfda779"
+      },
+      "out": {
+        "changed": 215493,
+        "bounds": [
+          403,
+          20,
+          855,
+          719
+        ],
+        "peak": 35,
+        "a": "f4645bd484f5a7036e8176e441e399f0568293d0c9258c6c0f2c76d764c4e7bf",
+        "b": "73f2195c9d81ca251d7ffee7b61812bc7d349e6675aacef8b37387aa541205f0"
+      },
+      "sea": {
+        "changed": 215690,
+        "bounds": [
+          404,
+          19,
+          853,
+          719
+        ],
+        "peak": 34,
+        "a": "8fd3bf4d89693d413e9e82c3f82a23cb65defff6e0157a700632392974b52127",
+        "b": "f737725973506346fe3eb01df14936d0304f2ef43082cb58e284eba3aba2e069"
+      },
+      "quiet": {
+        "changed": 215195,
+        "bounds": [
+          388,
+          19,
+          852,
+          719
+        ],
+        "peak": 35,
+        "a": "d449c3a5dc71b5106627d7770289000d6be763f24a089637b652107fd1569065",
+        "b": "a9836aed31b26f303621cb75a5e8ed2143a8b98997927f825a021e96bed17b32"
+      },
+      "three": {
+        "changed": 214523,
+        "bounds": [
+          401,
+          19,
+          851,
+          719
+        ],
+        "peak": 35,
+        "a": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+        "b": "a0a8f1319b3c254c50b0429a01adaf8455ee6a210e95aebfe1bc00f20e807c47"
+      },
+      "short": {
+        "changed": 214547,
+        "bounds": [
+          399,
+          21,
+          848,
+          719
+        ],
+        "peak": 35,
+        "a": "542845edf07f4f9066f33724f18a680cadd4a98b038120d988704ca9e3603f15",
+        "b": "89ca5e827ea7b1e52457b07368c8823eb05d2128a0e017f109b1f5008b42cab5"
+      },
+      "flash": {
+        "changed": 214816,
+        "bounds": [
+          394,
+          18,
+          842,
+          719
+        ],
+        "peak": 34,
+        "a": "547759c3179484092f0a459161180d5df516f5937194b53862270129d126365b",
+        "b": "5b4378a308cca656afa874afccf41c08f08e005e1b7f5a5955d295bba6c75880"
+      },
+      "blink": {
+        "changed": 215142,
+        "bounds": [
+          393,
+          20,
+          842,
+          719
+        ],
+        "peak": 35,
+        "a": "79c778b1a31942776b175d3223ff11fa46eaaa1fea668eac5b609f0f569c0917",
+        "b": "caa464726a6b320cdff66a647dffe4e87c6436d661182a59bed72efe3aeb8dbf"
+      },
+      "one": {
+        "changed": 215534,
+        "bounds": [
+          391,
+          22,
+          837,
+          719
+        ],
+        "peak": 35,
+        "a": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+        "b": "667c3e97bc4466df464feb74811740adbd2f12f290d0052f9c87075f5595163b"
+      },
+      "tail": {
+        "changed": 214870,
+        "bounds": [
+          392,
+          20,
+          838,
+          719
+        ],
+        "peak": 35,
+        "a": "23df7d815d4bb404f7132ff1d7b71a62a955caf42107e78a6f860f2833cefdbf",
+        "b": "fe500c0ac95ae85bf9265f15966481891f1f2f92428f76b1b0953b93dd805900"
+      }
+    }
+  },
+  "priorBuild": "2026-12-29-release-proof.json",
+  "fixture": {
+    "player": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "sizes": {
+      "choices-first": [
+        1280,
+        720
+      ],
+      "choices-last": [
+        1280,
+        720
+      ],
+      "choices-filtered": [
+        1280,
+        720
+      ],
+      "choices-selected": [
+        1280,
+        720
+      ],
+      "choices-return": [
+        1280,
+        720
+      ],
+      "choices-tail": [
+        1280,
+        720
+      ],
+      "choices-restored": [
+        1280,
+        720
+      ]
+    },
+    "size": [
+      1280,
+      720
+    ],
+    "route": "choices",
+    "clicks": [
+      "vn-start",
+      "vn-next",
+      "vn-next",
+      "vn-next",
+      "vn-option-512",
+      "vn-save",
+      "vn-card-2",
+      "vn-open-settings",
+      "vn-language-next",
+      "vn-back",
+      "vn-option-255",
+      "vn-quicksave",
+      "vn-rollback",
+      "vn-rollback",
+      "vn-save",
+      "vn-card-1"
+    ],
+    "pictures": {
+      "choices-first": "b2baed36a5c27495251031a41b4fcd0162e0d54809c42da8c6744a30fa6c8075",
+      "choices-last": "72e0b7de722d2ffb720af0a5d17f70ca7df65698cfac7133b4c7f2b830e743a5",
+      "choices-filtered": "dfb6184641149b14f99f862706b3f46df691819136edaa8f06dd1b6df680112c",
+      "choices-selected": "367ba5083288215c8747f39ba552119cedab6d634e0ba1bd21e667ccd29139d6",
+      "choices-return": "86eec0455ca0b667fab5f832428368eff55779fc348eae2a6965bf6b82c2d125",
+      "choices-tail": "b431097a7fe1f67f879e640874451d698bc808f2263bf3bb49a17aede5429f3b",
+      "choices-restored": "aeb62224c8b3de900aae40f16b31a4038e46db408968cb1564d341fb2f65405b"
+    },
+    "audioStarts": 52,
+    "uiDrawCalls": 52404,
+    "steps": 67,
+    "initial": {
+      "node": "answer",
+      "seconds": 2.9166666666666665,
+      "values": {
+        "light": false,
+        "reply": 0,
+        "signals": 1
+      },
+      "chapter": "第一章　呼号",
+      "imageBytes": 82949,
+      "previous": 3,
+      "sha256": "99a26aa555b7db77e275e959c17bc564d096aca893a1a729c5a99444a7548a6f"
+    },
+    "filtered": {
+      "node": "answer",
+      "seconds": 2.283333333333333,
+      "values": {
+        "light": false,
+        "reply": 512,
+        "signals": 1
+      },
+      "chapter": "第一章　呼号",
+      "imageBytes": 82949,
+      "previous": 4,
+      "sha256": "81efb50361dba2972b2ec9e7bed8ee741aa2ac6bb891e46adffee2732348d5fb"
+    },
+    "selection": {
+      "node": "relay",
+      "seconds": 1.0833333333333333,
+      "values": {
+        "light": false,
+        "reply": 511,
+        "signals": 1
+      },
+      "chapter": "第二章　回声",
+      "imageBytes": 82949,
+      "previous": 5,
+      "sha256": "3b31d617b3110d975ebe526be46f98f161d562dd8a0d4179f6a81c6dae396f89"
+    },
+    "rendered": 445
+  },
+  "directorSha256": "634ec89926a0348c552eb0e5c0091c2079542a1fb9920e94cc2411328ce5c7e2",
+  "changes": [
+    "game/assets/bearing.wav.azmeta",
+    "game/assets/call.wav.azmeta",
+    "game/assets/chapters/answering.azluadata.azmeta",
+    "game/assets/chapters/night.azluadata.azmeta",
+    "game/assets/code.wav.azmeta",
+    "game/assets/dawn.png.azmeta",
+    "game/assets/dialog.rml.azmeta",
+    "game/assets/en.azluadata.azmeta",
+    "game/assets/eyes.png.azmeta",
+    "game/assets/half.png.azmeta",
+    "game/assets/home.wav.azmeta",
+    "game/assets/intro.mp4.azmeta",
+    "game/assets/lamp.wav.azmeta",
+    "game/assets/lin-material.png.azmeta",
+    "game/assets/lin-normal.png.azmeta",
+    "game/assets/lin.png.azmeta",
+    "game/assets/lookout.azure2d.azmeta",
+    "game/assets/lookout.azurelevel.azmeta",
+    "game/assets/radio.png.azmeta",
+    "game/assets/speak.png.azmeta",
+    "game/assets/still.png.azmeta",
+    "game/assets/story.azluadata.azmeta",
+    "game/assets/story.azlualibs.azmeta",
+    "game/assets/tick.wav.azmeta",
+    "game/assets/wind.wav.azmeta",
+    "game_manifest.json",
+    "share/AzureRender/assets_public/visual-novel/director.lua"
+  ],
+  "correctedChecks": [
+    15742,
+    15743,
+    15744
+  ],
+  "upgrade": {
+    "previousRevision": "45b2689471619188a7ba9ff14a942fb41455be85",
+    "passed": true,
+    "files": {
+      "save-rain.json": "8bd0f8ddf1f2e6c78cb316713a6ee4be6815b9c0473a1b5c021d0cbcfce4e7ea",
+      "save-rain-2.json": "15cb4f6a8341f4e6340731a4072ce5079ba670fd3d83c73114286b8e3ad90431",
+      "save-rain-8.json": "87353dcc6436847b73f6b848faf77dcaa109b8a1fb944558dbbb957333e125fb",
+      "save-rain-quick.json": "66d831840fb63c77007940f3a7b5afa399cd9cd2c73ed613ee4fe405759b6741",
+      "save-rain-auto.json": "71132781c44eb9ef1b0b3febe0207bcf24059b094b81bc4317fa3b649ca3b7e6",
+      "save-rain-global.json": "c90714c22696baa550d2729aa27f4ce08d7af302d71756094f64ce691cedc58a",
+      "save-rain-prefs.json": "1a58d04bfb485cc0703cd9f2337c97541af8b91759ab5bb52246ce2206238943"
+    },
+    "new": {
+      "3": {
+        "source": "save-rain-auto.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4,
+        "previousLine": false,
+        "reference": "save-rain-auto.json"
+      },
+      "4": {
+        "source": "save-rain-auto.json",
+        "node": "answer",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "history": 3,
+        "previousLine": true,
+        "reference": "save-rain.json"
+      },
+      "5": {
+        "source": "save-rain-quick.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4,
+        "previousLine": false,
+        "reference": "save-rain-quick.json"
+      },
+      "6": {
+        "source": "save-rain-2.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4,
+        "previousLine": false,
+        "reference": "save-rain-2.json"
+      },
+      "9": {
+        "source": "save-rain-8.json",
+        "node": "call",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "history": 0,
+        "previousLine": false,
+        "reference": "save-rain-8.json"
+      }
+    },
+    "steps": 69,
+    "rendered": 124,
+    "clicks": [
+      "vn-continue",
+      "vn-save",
+      "vn-card-3",
+      "vn-rollback",
+      "vn-save",
+      "vn-card-4",
+      "vn-quickload",
+      "vn-save",
+      "vn-card-5",
+      "vn-load",
+      "vn-card-2",
+      "vn-save",
+      "vn-card-6",
+      "vn-load",
+      "vn-next-page",
+      "vn-card-2",
+      "vn-save",
+      "vn-card-3",
+      "vn-load",
+      "vn-card-3"
+    ],
+    "pictures": {
+      "prior-title": "88e8286180d852e178696085a8f17f7fa86f468a69d6b548b6e0d3792d08223a",
+      "prior-continue": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+      "prior-rollback": "8d7ee72d5f641d94d9bca11b0f8c04dd5197bf5dbbec4c054d565824450ff929",
+      "prior-quick": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+      "prior-second": "09116f5ebec78a5b1e77ca729ddc3bb8e956cb4870a14b435394aa843fa26f92",
+      "prior-page": "8ee70b8c6f07bef36bcf75c36f4acfa8cb8fe0edd22ef6431dfeb6f21d4b611e",
+      "prior-eighth": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a",
+      "prior-updated": "b0cfa8c9da036036fcf04d5ccd242302a3525a2851a247b10f1b528682db7a75",
+      "prior-reopened": "464ffbf71292e1bd8d5f00c71aaab66e38fff87fa61764a25ed540ad405136cb"
+    },
+    "audioStarts": 11,
+    "recheckPictures": {
+      "prior-title": "88e8286180d852e178696085a8f17f7fa86f468a69d6b548b6e0d3792d08223a",
+      "prior-continue": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+      "prior-rollback": "8d7ee72d5f641d94d9bca11b0f8c04dd5197bf5dbbec4c054d565824450ff929",
+      "prior-quick": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+      "prior-second": "09116f5ebec78a5b1e77ca729ddc3bb8e956cb4870a14b435394aa843fa26f92",
+      "prior-page": "8ee70b8c6f07bef36bcf75c36f4acfa8cb8fe0edd22ef6431dfeb6f21d4b611e",
+      "prior-eighth": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a",
+      "prior-updated": "a7f3a349a60a79a8e70befbb21a839190da74ee87812545596e3bc9304c9bf60",
+      "prior-reopened": "464ffbf71292e1bd8d5f00c71aaab66e38fff87fa61764a25ed540ad405136cb"
+    },
+    "recheckDispatch": 15754
+  },
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ]
+}
