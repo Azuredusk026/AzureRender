@@ -52,7 +52,7 @@ class ReaderReplay(Replay):
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
         elif route=="variables":
-            self.send("start",42,"next",74,"next",52,"next",74,"@vars-first","quicksave",
+            self.send("start",42,"@vars-cast","next",74,"next",52,"next",74,"@vars-first","quicksave",
                       "option-6",48,"@vars-follow","rollback","@vars-back","save","card-1",
                       "rollback","@vars-before","save","card-2","next",74,"@vars-again",
                       "save","card-3","quickload","@vars-quick","save","card-4")

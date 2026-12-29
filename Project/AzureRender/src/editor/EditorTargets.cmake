@@ -48,6 +48,7 @@ add_library(AzureEditor STATIC
     src/editor/panels/StoryGraphPanel.cpp
     src/editor/panels/StoryChoicePanel.cpp
     src/editor/panels/StoryVariablePanel.cpp
+    src/editor/panels/StoryCastPanel.cpp
     src/editor/panels/StoryWritingPanel.cpp
     src/editor/panels/StoryTimelinePanel.cpp
     src/editor/panels/StoryHotspotPanel.cpp

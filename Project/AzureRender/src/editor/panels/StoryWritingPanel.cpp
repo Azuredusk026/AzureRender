@@ -24,6 +24,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyGraphSearch_.clear();
         storyChoices_.reset();
         storyVariables_.reset();
+        storyCastDraft_.reset();
         storyCastId_.clear();
         storyLayout_.reset();
         storyTimeline_ = {};
@@ -229,6 +230,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             ImGui::EndDisabled();
             return;
         }
+        drawStoryCast(document,*current,idle);
         const bool chinese = ui::language()==ui::Language::Chinese;
         const auto exportText = [&](bool chapters, const std::string& target) {
             const auto result = session_->edit("story.locale.export", {{"byChapter",chapters},{"locale",target}});
@@ -466,16 +468,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 ImGui::EndCombo();
             }
         }
-        if (ImGui::BeginCombo("Expression", storyDraftExpression_.empty() ? "Default" : storyDraftExpression_.c_str())) {
-            const auto actor = current->value("speakerActor", std::string{});
-            if (document.contains("cast") && document.at("cast").contains(actor)) {
-                for (const auto& expression : document.at("cast").at(actor).at("expressions").items())
-                    if (ImGui::Selectable(expression.key().c_str(), expression.key() == storyDraftExpression_)) {
-                        storyDraftExpression_ = expression.key(); patch("expression", storyDraftExpression_, "story.expression");
-                    }
-            }
-            ImGui::EndCombo();
-        }
         if (ImGui::BeginCombo("Atmosphere preset", storyDraftPreset_.c_str())) {
             for (const auto& preset : document.at("presets").items())
                 if (ImGui::Selectable(preset.key().c_str(), preset.key() == storyDraftPreset_)) {
@@ -516,7 +508,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         factor("Font scale","fontScale",storySkinFontScale_,.25F,4.F);
         factor("Panel opacity","panelOpacity",storySkinOpacity_,0.F,1.F);
         ImGui::SeparatorText("Cast manager");
-        if (document.contains("cast") && !document.at("cast").empty()) {
+        if (storySnapshotRevision_ && document.contains("cast") && !document.at("cast").empty()) {
             // History, external reload and a failed duplicate must leave
             // the inspector attached to an actor in the current snapshot.
             const auto& cast=document.at("cast");
@@ -532,7 +524,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                     }
                 ImGui::EndCombo();
             }
-            const auto& actor = document.at("cast").at(storyCastId_);
             if (ui::inputText("Cast name", storyCastName_)) {
                 if (!session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "name"}, {"value", storyCastName_}}, "story.cast.name"))
                     storyError_=session_->lastError();
@@ -547,16 +538,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                     }
                 ImGui::EndCombo();
             }
-            if (ui::button("Duplicate cast", {ui::ButtonVariant::Default})) {
-                auto copy = actor;
-                const auto id = storyCastId_ + "-copy";
-                copy["name"] = storyCastName_ + " Copy";
-                if (session_->edit("cast-add", {{"id", id}, {"actor", copy}})) {
-                    storyCastId_ = id;
-                    storySnapshotRevision_ = 0;
-                } else storyError_=session_->lastError();
-            }
-            observeWidget("story.cast.copy");
         }
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("Transition", &storyDraftTransition_, 0.F, 8.F, "%.2f s"))
@@ -569,6 +550,18 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 for (const auto& actor : current->value("actors", Json::array()))
                     if (ImGui::Selectable(actor.value("actor", "").c_str(), actor.value("actor", "") == storyDraftPoseActor_))
                         loadPose(actor);
+                ImGui::EndCombo();
+            }
+            if (ImGui::BeginCombo("Expression", storyDraftExpression_.c_str())) {
+                const auto& actor=document.at("cast").at(storyDraftPoseActor_);
+                for (const auto& expression : actor.at("expressions").items()) {
+                    if (ImGui::Selectable(expression.key().c_str(), expression.key() == storyDraftExpression_)) {
+                        if (session_->edit("story.node.patch", {{"node",storyDraftNode_},{"field","expression"},
+                                            {"actor",storyDraftPoseActor_},{"value",expression.key()}}))
+                            storyDraftExpression_=expression.key();
+                        else storyError_=session_->lastError();
+                    }
+                }
                 ImGui::EndCombo();
             }
             bool poseChanged = false;
