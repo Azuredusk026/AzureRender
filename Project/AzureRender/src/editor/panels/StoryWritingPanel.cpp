@@ -15,15 +15,6 @@
 #include <vector>
 
 namespace azurerender {
-namespace {
-using Json = nlohmann::json;
-
-std::string compactJson(const Json& value) {
-    return value.is_object() && value.empty() ? "" : value.dump();
-}
-
-} // namespace
-
 void ImGuiEditorLayer::drawStoryWritingPanel() {
     using Json = nlohmann::json;
     if (storyDocumentId_ != session_->context().documentId()) {
@@ -31,6 +22,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storySnapshot_ = nullptr;
         storyGraphState_ = {};
         storyGraphSearch_.clear();
+        storyChoices_.reset();
         storyLayout_.reset();
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
@@ -119,7 +111,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyDraftPreset_.clear(); storyDraftTheme_.clear(); storyDraftTransition_ = 0;
         storyDraftPoseActor_.clear(); storyDraftPoseX_ = storyDraftPoseY_ = 0; storyDraftPoseScale_ = 1;
         storyDraftAudioEntity_.clear(); storyDraftAudioVolume_ = 1; storyDraftAudioFade_ = 0;
-        storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
+        storyChoices_.reset();
         storyGraphState_.selectedNode = storyGraph_->find(id);
         if (opening || nodes.size()>story::GraphView::pageSize) storyGraphState_.focus=ui::GraphFocus::Selected;
         if (jump) seek(id);
@@ -165,13 +157,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             });
             loadPose(found == actors.end() ? actors.front() : *found);
         } else loadPose(Json::object());
-        storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
-        for (const auto& choice : current->value("choices", Json::array())) {
-            storyChoiceDrafts_.push_back(choice.value("text", std::string{}));
-            storyChoiceTargets_.push_back(choice.value("next", choice.value("link", std::string{})));
-            storyChoiceWhenDrafts_.push_back(compactJson(choice.value("when", Json::object())));
-            storyChoiceSetDrafts_.push_back(compactJson(choice.value("set", Json::object())));
-        }
         storyDraftAudioEntity_.clear();
         storyDraftAudioVolume_ = 1;
         storyDraftAudioFade_ = 0;
@@ -234,6 +219,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             ImGui::EndDisabled();
             return;
         }
+        drawStoryChoices(document,*current,idle);
         const bool chinese = ui::language()==ui::Language::Chinese;
         const auto exportText = [&](bool chapters, const std::string& target) {
             const auto result = session_->edit("story.locale.export", {{"byChapter",chapters},{"locale",target}});
@@ -593,37 +579,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             storySnapshotRevision_ = 0;
         }
 
-        ImGui::SeparatorText("Choices");
-        for (std::size_t i = 0; i < storyChoiceDrafts_.size(); ++i) {
-            ImGui::PushID(static_cast<int>(i));
-            const auto& choice = current->at("choices").at(i);
-            const auto key = choice.value("id",std::to_string(i+1));
-            ImGui::Text("Choice %zu    %s", i + 1, key.c_str());
-            const auto patchChoice = [&](const char* field, const Json& value) {
-                const auto changed = session_->edit("story.node.patch", {{"node",storyDraftNode_},
-                    {"field",field},{"choice",i},{"value",value}}, storyDraftNode_+"."+key+"."+field);
-                if (!changed) storyError_ = session_->lastError();
-                else { storyError_.clear(); storySnapshotRevision_=0; }
-            };
-            if (ui::inputText("Text", storyChoiceDrafts_[i])) patchChoice("choiceText", storyChoiceDrafts_[i]);
-            if (ui::inputText("Target", storyChoiceTargets_[i])) patchChoice("choiceNext", storyChoiceTargets_[i]);
-            if (ui::inputText("when", storyChoiceWhenDrafts_[i])) {
-                try { patchChoice("choiceWhen", Json::parse(storyChoiceWhenDrafts_[i])); } catch (...) { storyError_ = "when must be a JSON object"; }
-            }
-            if (ui::inputText("set", storyChoiceSetDrafts_[i])) {
-                try { patchChoice("choiceSet", Json::parse(storyChoiceSetDrafts_[i])); } catch (...) { storyError_ = "set must be a JSON object"; }
-            }
-            if (ui::button("Remove choice", {ui::ButtonVariant::Default})) {
-                static_cast<void>(session_->edit("story.node.patch", {{"node", storyDraftNode_}, {"field", "choiceRemove"}, {"choice", i}, {"value", Json::object()} }));
-                storySnapshotRevision_ = 0;
-            }
-            ImGui::PopID();
-        }
-        if (!ending && storyChoiceDrafts_.size() < document.value("choiceSlots", 512u) && ui::button("Add choice", {ui::ButtonVariant::Default})) {
-            static_cast<void>(session_->edit("story.node.patch", {{"node", storyDraftNode_}, {"field", "choiceAdd"},
-                {"value", {{"text", "New choice"}, {"next", storyDraftNode_}}}}));
-            storySnapshotRevision_ = 0;
-        }
         ImGui::EndChild();
         ImGui::EndTable();
     }

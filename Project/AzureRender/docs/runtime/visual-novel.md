@@ -307,7 +307,8 @@ Android 的触控、打包与帧时未列入本次验收。
 在 `Writing` 页顶部选择 `Play current node`，可定位当前节点并打开 `Render Pipeline Workbench`。
 工作台可继续检查 2D 法线打光、雨滴、景深、Bloom、LUT 与镜头通道。
 
-写作工作区还提供节点新增、删除、重排、选项增删、`when` 与 `set` 编辑。
+写作工作区提供节点新增、删除和重排。
+在[编辑选项](story-choices.md#在写作面板编辑)中选择去向、调整顺序并设置条件和赋值。
 角色库、命名表情、主题、音频淡入淡出和工作台 Draft Preset 由检查器绑定。
 立绘可在视口中拖动位置，按住 Shift 同步调整缩放，操作沿用 `EditRegistry` 历史。
 

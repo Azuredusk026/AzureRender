@@ -51,6 +51,10 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="authored":
+            self.send("start",42,"next",74,"next",52,"next",62,"@authored-list","option-5",
+                      48,"@authored-result","quicksave","rollback","@authored-back",
+                      "save","card-1","quickload","@authored-restored","save","card-2")
         elif route=="upgrade":
             self.send("@prior-title","continue","@prior-continue","save","card-3",
                       "rollback","@prior-rollback","save","card-4",
@@ -280,6 +284,8 @@ def prior_progress(source, output):
 
 def run(player, output, route, width, height, profile=None, package=None, layout=None):
     output = output.resolve()
+    if route=="authored" and package is None:
+        raise ValueError("Publish the project from tools/test_story_choices.py before this replay")
     if route=="upgrade" and profile is not None and output.is_relative_to(profile.resolve()):
         raise ValueError("Choose a separate evidence directory")
     output.mkdir(parents=True, exist_ok=False)
@@ -416,6 +422,16 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="authored":
+        # Visible row five corresponds to source row six after a condition
+        # hides the first branch. A stale visible index would lead elsewhere.
+        before = read(next(profile.glob("project-*/save-rain.json")))["payload"]
+        assert before[3] == "answer" and dict(before[7]) == dict(reply=0, signals=1, light=False)
+        for after in (slot("quick"), slot("2")):
+            assert after[3] == "wind" and dict(after[7]) == dict(reply=19, signals=1, light=True)
+            assert after[15][-1][3] == "answer" and after[15][-1][7] == before[7]
+            assert "雨快停了" in after[13]
+        assert "vn-option-5" in clicked and pictures["authored-list"] != pictures["authored-result"]
     elif route=="upgrade":
         # Match restored state and history while allowing the clocks, timestamp,
         # completion flag and thumbnail of each new visit to advance.
@@ -555,7 +571,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","upgrade"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","authored","upgrade"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)
