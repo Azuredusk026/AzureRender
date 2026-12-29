@@ -22,16 +22,6 @@
 namespace azurerender {
 using namespace internal;
 
-namespace {
-struct CharacterSceneBuffers {
-    CharacterResource lights, clusterHeaders, clusterIndices;
-    std::optional<CharacterResource> transparentIndices;
-    std::optional<CharacterResource> irradiance;
-};
-constexpr RenderGraphKey<CharacterSceneBuffers> sceneBuffers{"character.scene-buffers"};
-
-} // namespace
-
 void CharacterSceneRenderer::registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                                             const RenderContext& context) {
     RenderGraphBlackboard board;
@@ -58,6 +48,7 @@ void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage, Rende
         board.publish(reuseShadowDepth,
                       prepareStaticDraws(context, graph.resources().at(resources.shadow).previousDepthSubmission));
         shadowFeature_.declarePasses(graph, resources, context, board);
+        reflectionFeature_.declareStagePasses(stage, graph, resources, context, board);
         break;
     case RenderFeatureStage::OpaqueScene:
         declareOpaquePasses(graph, resources, context, board);
@@ -339,7 +330,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto mainCounters = context.submissionCounters ? std::make_shared<MainCounters>() : nullptr;
     const auto indirectResource = board.require(meshIndirectDraws);
     const auto visibility = declareReferenceDepth(graph, geometry, objectAtlasResource);
-    const auto mirror = reflectionFeature_.declarePlanar(graph, context, geometry, grid);
+    const auto mirror = board.require(planarRadiance);
     const auto useMaterialInputs = [&](RenderGraph::PassId pass) {
         if (mirror) graph.read(pass, *mirror);
         if (visibility) visibility->use(graph, pass);

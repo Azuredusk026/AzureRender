@@ -1,5 +1,6 @@
 #pragma once
 #include "extensions/IExecutableRenderFeature.hpp"
+#include "render/FeatureCameraStack.hpp"
 #include "render/RenderGraph.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
@@ -38,6 +39,13 @@ struct MeshDepthCommands {
 };
 
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> meshIndirectDraws{"mesh.indirect"};
+struct CharacterSceneBuffers {
+    CharacterResource lights, clusterHeaders, clusterIndices;
+    std::optional<CharacterResource> transparentIndices;
+    std::optional<CharacterResource> irradiance;
+};
+inline constexpr RenderGraphKey<CharacterSceneBuffers> sceneBuffers{"character.scene-buffers"};
+
 struct CharacterShadowOutputs {
     std::optional<CharacterResource> bounds, objectRecords, objectAtlas;
     RenderGraph::PassId shadowReady;
@@ -55,6 +63,8 @@ inline constexpr RenderGraphKey<bool> reuseShadowDepth{"mesh.reuse-shadow"};
 inline constexpr RenderGraphKey<CharacterShadowOutputs> characterShadow{"character.shadow"};
 inline constexpr RenderGraphKey<CharacterFogOutputs> characterFog{"character.fog"};
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> characterOutline{"character.outline-mask"};
+inline constexpr RenderGraphKey<FeatureCameraTarget> planarCamera{"mesh.planar-camera"};
+inline constexpr RenderGraphKey<std::optional<CharacterResource>> planarRadiance{"mesh.planar-radiance"};
 inline constexpr RenderGraphKey<CharacterReflectionInputs> characterReflectionInputs{
     "character.reflection-inputs"};
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> characterReflection{

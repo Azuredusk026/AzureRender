@@ -24,15 +24,20 @@ public:
           reflection_(reflection), skinningFeature_(skinning), draws_(draws) {}
     std::string_view name() const noexcept override { return "reflections"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::OpaqueScene; }
+    bool participatesIn(RenderFeatureStage phase) const noexcept override {
+        return phase == RenderFeatureStage::Shadow || phase == RenderFeatureStage::OpaqueScene;
+    }
+    RenderPassEvent passEvent(RenderFeatureStage phase) const noexcept override {
+        return phase == RenderFeatureStage::Shadow ? RenderPassEvent::AfterShadows : RenderPassEvent::BeforeGbuffer;
+    }
+    void declareStagePasses(RenderFeatureStage, RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                            RenderGraphBlackboard&) override;
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;
     void bindDescriptors();
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                        RenderGraphBlackboard&) override;
-    std::optional<CharacterResource> declarePlanar(RenderGraph&, const RenderContext&,
-                                                   const CharacterGeometryBindings&,
-                                                   std::optional<CharacterResource> grid);
     void onFrameSubmitted(std::uint64_t) noexcept override;
     void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
@@ -47,6 +52,12 @@ public:
     std::string screenReflectionFallback(unsigned slot) const;
 
 private:
+    decltype(RenderViewContext::resolveFeatureCameras) resolveCameras_{};
+    std::optional<FeatureCameraTarget> target_;
+    FeatureCameraTarget resolveMirror(const SceneFrameData&, const std::string&, const PlanarReflectionView&) const;
+    std::optional<CharacterResource> declarePlanar(RenderGraph&, const RenderContext&,
+                                                   const CharacterGeometryBindings&,
+                                                   std::optional<CharacterResource> grid);
     const RenderDeviceContext& device_;
     mesh::MeshViewData& view_;
     const mesh::MeshInventory& inventory_;

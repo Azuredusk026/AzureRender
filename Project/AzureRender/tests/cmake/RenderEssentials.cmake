@@ -75,6 +75,12 @@ target_link_libraries(AzureCameraTargetViewsTests PRIVATE AzureRuntime)
 add_dependencies(AzureCameraTargetViewsTests AzureRuntimeShaders)
 add_test(NAME AzureEngine.CameraTargetViews COMMAND AzureCameraTargetViewsTests "${SHADER_BINARY_DIR}")
 
+add_executable(AzureMeshCameraTests tests/render/MeshCameraTests.cpp)
+target_link_libraries(AzureMeshCameraTests PRIVATE AzureSceneRenderers AzureRuntime)
+target_compile_definitions(AzureMeshCameraTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_dependencies(AzureMeshCameraTests AzureRenderShaders)
+add_test(NAME AzureRender.MeshCamera COMMAND AzureMeshCameraTests "${SHADER_BINARY_DIR}")
+
 add_executable(AzureScreenEffectsTests tests/ScreenEffectsTests.cpp)
 target_link_libraries(AzureScreenEffectsTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.ScreenEffects COMMAND AzureScreenEffectsTests)

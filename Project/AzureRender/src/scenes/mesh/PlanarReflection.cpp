@@ -14,6 +14,7 @@
 
 namespace azurerender {
 void ReflectionFeature::attach(const RenderContext& context) {
+    resolveCameras_ = context.resolveFeatureCameras;
     reflection_.planarIndex = PlanarReflectionView::select(view_.scene);
     reflection_.planarSources.reset(view_.scene, reflection_.planarIndex);
     if (reflection_.planarIndex) {
@@ -41,6 +42,8 @@ void ReflectionFeature::bindDescriptors() {
 }
 
 void ReflectionFeature::detach(const RenderContext&) noexcept {
+    resolveCameras_ = nullptr;
+    target_.reset();
     reflection_.planar.reset();
     reflection_.planarIndex.reset();
     reflection_.planarView.reset();
@@ -66,6 +69,34 @@ void ReflectionFeature::onFrameSubmitted(std::uint64_t submission) noexcept {
     reflection_.pendingView.reset();
 }
 
+FeatureCameraTarget ReflectionFeature::resolveMirror(const SceneFrameData& frame, const std::string& node,
+                                                      const PlanarReflectionView& plane) const {
+    FeatureCameraStack stack;
+    stack.base = {view_.cameraView(), frame.camera.source};
+    RenderCamera reflected = stack.base;
+    auto& lens = reflected.view;
+    lens.position = plane.eye;
+    lens.target = internal::transformPosition(plane.mirror, stack.base.view.target);
+    const auto normal = internal::Vector3{plane.parameters.equation[0], plane.parameters.equation[1],
+                                          plane.parameters.equation[2]};
+    lens.up = internal::subtract(lens.up, internal::scaleVector(normal, 2.F * internal::dot(normal, lens.up)));
+    // A look-at frame is right-handed. Mirroring reverses X. The GPU keeps
+    // the original calibrated projection and reflects the vertices instead.
+    lens.projectionOffsetX *= -1;
+    lens.referenceCalibration.reset();
+    const auto handle = static_cast<std::uint64_t>(frame.currentFrame) + 1;
+    const auto id = "planar." + node;
+    stack.targets.push_back({id, handle, std::move(reflected), {}});
+    if (resolveCameras_) resolveCameras_(stack);
+    if (stack.targets.size() != 1 || stack.targets.front().handle != handle || stack.targets.front().id != id)
+        throw std::invalid_argument("Resolved planar camera does not own the prepared target");
+    auto target = std::move(stack.targets.front());
+    validateCameraView(target.camera.view, frame.projectionAspect());
+    if (target.camera.view.position != plane.eye)
+        throw std::invalid_argument("Resolved planar eye differs from the reflection plane");
+    return target;
+}
+
 void ReflectionFeature::prepare(const SceneFrameData& frame) {
     reflection_.pendingSlot.reset();
     reflection_.pendingView.reset();
@@ -77,6 +108,7 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
     const bool lit = view_.settings && view_.settings->sceneLightingEnabled;
     auto* camera = static_cast<char*>(bindings_.uniformBuffers.at(frame.currentFrame).mapped);
     reflection_.planarView.reset();
+    target_.reset();
     if (!reflection_.planar || !lit) return;
     const auto i = *reflection_.planarIndex;
     const auto& node = view_.scene.nodes.at(i);
@@ -84,7 +116,7 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
     if (!plane) throw std::invalid_argument("Planar reflector layout requires a scene reload");
     if (!node.resourceId.empty() && !node.visible) return;
     auto view = PlanarReflectionView::make(*plane, view_.transforms.resolve(view_.scene).at(i),
-                                           view_.cameraPosition, view_.staticCamera.screenReflectionWorldToClip);
+                                           view_.cameraView().position, view_.staticCamera.screenReflectionWorldToClip);
     if (!view) return;
     // Empty mirrors still clear their attachments. Do not schedule occluder
     // draws or fetch a zero-coverage texture when every marked source is out.
@@ -97,6 +129,8 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
             }))
             return;
     }
+    target_ = resolveMirror(frame, node.id, *view);
+    view->eye = target_->camera.view.position;
     reflection_.planarView = *view;
     view_.staticCamera.planar = view->parameters;
     std::memcpy(camera + offsetof(mesh::UniformBufferObject, planar), &view_.staticCamera.planar,
@@ -129,12 +163,25 @@ std::shared_ptr<const PlanarReflectionGpu::Draws> ReflectionFeature::freezeRefle
     return draws;
 }
 
+void ReflectionFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph& graph,
+                                           const SceneGraphResources& resources, const RenderContext& context,
+                                           RenderGraphBlackboard& board) {
+    if (phase == RenderFeatureStage::Shadow) {
+        if (target_) board.publish(planarCamera, *target_);
+        board.publish(planarRadiance, declarePlanar(graph, context, board.require(characterGeometry),
+                                                    board.require(sceneBuffers).irradiance));
+    } else if (phase == RenderFeatureStage::OpaqueScene) {
+        declarePasses(graph, resources, context, board);
+    }
+}
+
 std::optional<CharacterResource> ReflectionFeature::declarePlanar(RenderGraph& graph, const RenderContext& context,
                                                                   const CharacterGeometryBindings& geometry,
                                                                   std::optional<CharacterResource> grid) {
     std::optional<RenderGraph::ResourceId> mirror;
     if (reflection_.planar) {
-        const auto slot = context.currentFrame;
+        const auto slot = target_ ? static_cast<std::size_t>(target_->handle - 1) : context.currentFrame;
+        if (slot != context.currentFrame) throw std::logic_error("Stale planar camera frame slot");
         const auto draws = freezeReflectionDraws(slot);
         const auto pass = graph.addGraphicsPass(
             "character-planar-view", reflection_.planar->begin(slot),

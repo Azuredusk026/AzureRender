@@ -91,14 +91,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     Matrix4 projection = characterProjection(*view_.settings, aspect);
     view_.projectionMatrix = projection;
     if (lighting_.fog) {
-        auto camera = view_.settings->cameraView.value_or(CameraViewDescriptor{});
-        if (!view_.settings->cameraView) {
-            camera.position = view_.cameraPosition;
-            camera.target = view_.cameraTarget;
-            camera.fov = 2.F * std::atan(1.F / std::abs(projection[5]));
-            camera.nearPlane = view_.settings->cameraNear;
-            camera.farPlane = view_.settings->cameraFar;
-        }
+        const auto camera = view_.cameraView();
         const auto& activation = view_.scene.viewFog.activationNode;
         const bool visible = activation.empty() ||
                              std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(),

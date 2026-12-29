@@ -2,6 +2,7 @@
 
 #include "scenes/mesh/MeshShaderData.hpp"
 #include "render/RenderSettings.hpp"
+#include <cmath>
 #include "render/scene_passes/SceneMaterialFrame.hpp"
 #include "render/SceneRendererCapabilities.hpp"
 #include "render/ScenePlaybackSnapshot.hpp"
@@ -47,6 +48,16 @@ struct MeshViewData {
     internal::Vector3 frameCharacterLight{0, 1, 0};
     std::uint64_t cachedSceneLayoutGeneration = 0;
     RendererSceneState state;
+    CameraViewDescriptor cameraView() const {
+        if (settings->cameraView) return *settings->cameraView;
+        CameraViewDescriptor camera;
+        camera.position = cameraPosition;
+        camera.target = cameraTarget;
+        camera.fov = 2.F * std::atan(1.F / std::abs(projectionMatrix[5]));
+        camera.nearPlane = settings->cameraNear;
+        camera.farPlane = settings->cameraFar;
+        return camera;
+    }
     SceneMaterialFrame materialFrame(bool motionEnabled) const noexcept {
         const bool temporal = motionEnabled && settings && settings->antiAliasing == 3 && state.temporalFrame;
         return {temporal && state.temporalFrame->previous.has_value(),
