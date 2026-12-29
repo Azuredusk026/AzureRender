@@ -3,8 +3,9 @@ import argparse,json,math,struct,subprocess,sys,re,hashlib,tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
-E=next(p for p in Path(__file__).resolve().parents if (p/'tools/fixtures/cube_probe.py').exists())
-sys.path.insert(0,str(E/'tools'))
+TOOLS = str(Path(__file__).resolve().parents[1])
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
 from fixtures.cube_probe import BUDGET, fixture, observation_errors
 COLORS=np.asarray([[.125,.25,.5],[.5,.125,.25],[.25,.5,.125]])
 def volume(layer=1,fade=1):

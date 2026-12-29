@@ -258,7 +258,7 @@ UI、自动工具与脚本共用合法类型和字段边界。
 工程以 `assets:/structure.azurelevel` 为启动关卡。
 角色以脚底为原点，胶囊中心偏移为 0.9 米。
 
-`tools/test_third_person_player.py` 接收 `--collision-project`、`--collision-route` 和 `--output`。
+`tests/python/test_third_person_player.py` 接收 `--collision-project`、`--collision-route` 和 `--output`。
 `--executable` 指向待验 Player。回放以每秒 60 步运行。
 [室内路线](../../tests/fixtures/physics/interior-route.json)覆盖后廊、中央、踏阶和上层栏杆。
 [窗前路线](../../tests/fixtures/physics/window-passage-route.json)覆盖往返净空和侧框阻挡。

@@ -58,5 +58,5 @@
 现行 `AZIV0001` 保存规则网格的候选方向场。
 完整原生运行资产按对应版本另行验收。
 
-执行 `python -m unittest discover -s tools -p 'test_endfield_native*.py'`。
+执行 `python -m unittest discover -s tests/python -p 'test_endfield_native*.py'`。
 结果及剩余范围见[组合验收](../acceptance/nr/irradiance-composition.md)。

@@ -18,7 +18,7 @@ Windows 返回共享冲突表示文件正被占用，独占读取成功表示文
 `$tone` 指向 G23 音频夹具的 `reference.aac`，`$output` 为受管任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_story_ambient.py --install $install --tone $tone --output $output
+python -B tests/python/test_editor_story_ambient.py --install $install --tone $tone --output $output
 ```
 
 ## 替换结果
@@ -42,5 +42,5 @@ Player 两次从中文路径打开音源，离场后释放文件，两次进场�
 复验时，`$project` 指向替换回放生成的小剧场项目描述文件，`$moveOutput` 为新目录。
 
 ```powershell
-python -B tools/test_editor_story_ambient_move.py --install $install --project $project --output $moveOutput
+python -B tests/python/test_editor_story_ambient_move.py --install $install --project $project --output $moveOutput
 ```

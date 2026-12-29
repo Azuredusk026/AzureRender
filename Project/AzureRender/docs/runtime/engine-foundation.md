@@ -64,7 +64,7 @@ Player 装配运行世界与项目服务。编辑预览装配文档、运行世�
 ```powershell
 ./tools/msvc_env.bat cmake --preset msvc-debug
 python tools/check_module_boundaries.py --source . --build-dir build/ninja-msvc-debug
-python tools/test_module_boundaries.py
+python tests/python/test_module_boundaries.py
 ```
 
 ## 数据与所有权

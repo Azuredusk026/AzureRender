@@ -133,11 +133,11 @@
 单条射线的轮廓覆盖及时间滤波另有扩展范围。
 
 CPU 检查入口为 `AzureRender.ScreenSpaceReflection`。
-GPU 入口为 `tools/test_screen_space_reflections_gpu.py`。
+GPU 入口为 `tests/python/test_screen_space_reflections_gpu.py`。
 `--suite extended` 验证运动、遮挡和回退。
 
 原生逐像素对照需要对应帧的绑定与图像证据。
 粗糙过滤的实际结果见[专项验收](../acceptance/nr/reflection-roughness.md)。
 
-投影主场景的检查入口为 `tools/test_projected_scene_reflections.py`。
+投影主场景的检查入口为 `tests/python/test_projected_scene_reflections.py`。
 清单提供请求算法、实际生产、回退原因和图像预算。

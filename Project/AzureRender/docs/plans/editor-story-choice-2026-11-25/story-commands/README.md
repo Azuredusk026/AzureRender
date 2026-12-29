@@ -13,7 +13,7 @@
 在引擎目录执行下列命令。`$install` 指向同时包含编辑器和 Player 的 Release 安装树。`$reader` 指向房间项目的 `assets/story-reader.lua`。
 
 ```powershell
-python -B tools/test_editor_story_timing.py --install $install --reader $reader --output $timingOutput
+python -B tests/python/test_editor_story_timing.py --install $install --reader $reader --output $timingOutput
 ```
 
 发布批次为 `2672`，Player 回放批次为 `2677`。三秒版本在第 31 帧切换动作，第 211 帧开始语音。第 44、53 帧的普通点击均发生在等待期内。无点击对照得到相同帧号。
@@ -32,7 +32,7 @@ Player 在绑定资源时预解码语音。收据区分解码与实际启动播�
 原版 `ScenarioReader` 隐藏普通台词并等待脚本信号。`RoomGameManager` 在角色点击反应就绪后发出该信号。独立短剧将这项交互制作成印章按钮。作者在脚本中绑定印章动作，挂接脚本后保存、重开并发布。
 
 ```powershell
-python -B tools/test_editor_story_signal.py --install $install --reader $reader --output $signalOutput
+python -B tests/python/test_editor_story_signal.py --install $install --reader $reader --output $signalOutput
 ```
 
 批次 `2680` 完成两次发布包回放。提前点击印章后，首行仍显示。进入等待后，普通点击保持台词为空。第 145 帧的语音播放计数为零。此时退出后，存档中没有本短剧的已读记录。

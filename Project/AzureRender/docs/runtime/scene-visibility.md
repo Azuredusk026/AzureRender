@@ -68,7 +68,7 @@ CPU 与 GPU 使用 Vulkan 裁剪范围，深度满足 0 至 w。包围盒与视�
 运行公共专项夹具：
 
 ```powershell
-python tools/test_scene_visibility_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/r6/visibility
+python tests/python/test_scene_visibility_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/r6/visibility
 ```
 
 夹具覆盖镜像、混合奇偶性批次、双面、透明、深度与裁剪边界。法线与切线比较使用导入烘焙结果作为独立参照。每次捕获检查验证层与资源释放。

@@ -24,14 +24,16 @@ vcpkg.json THIRD_PARTY_NOTICES.md docs/architecture/frame-walkthrough.md
 cmake/AzureDependencies.cmake cmake/AzureEngine.cmake cmake/AzureCharacterPrograms.cmake
 cmake/AzureMaterialVariants.cmake cmake/AzureSceneShaders.cmake cmake/AzureShaderModules.cmake
 cmake/AzureShaderPrograms.cmake cmake/windows-application.manifest
+cmake/AzurePluginCatalog.cmake cmake/AzurePluginCatalog.hpp.in
 src/app/cmake/ApplicationTargets.cmake src/render/RenderGraph.cpp shaders/mesh.frag
 examples/render-only/CMakeLists.txt examples/render-only/RenderOnlyModule.cpp
-examples/render-only/create_demo.py tools/test_render_review_demo.py tools/package_source_review.py
-tools/spirv_layout.py tools/test_scene_shader_layout.py tools/render_capture_layout.py
+examples/render-only/create_demo.py tests/python/engine_paths.py tests/python/test_render_review_demo.py tools/package_source_review.py
+tools/spirv_layout.py tests/python/test_scene_shader_layout.py tools/render_capture_layout.py
 examples/render-graph/main.cpp examples/render-graph/check_schedule.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp
-tests/render/UniversalFrameDataTests.cpp
+tests/render/UniversalFrameDataTests.cpp tests/BloomPyramidTests.cpp
+docs/acceptance/render-core/view.json
 tests/RenderGraphResourceTests.cpp tests/RenderGraphGroupTests.cpp tests/ClusteredLightGridTests.cpp tests/ClusteredLightReceiverTests.cpp
 tests/ComputePassTests.cpp tests/NullRhiTests.cpp tests/NullRhiPassTests.cpp tests/ViewBatchingTests.cpp
 tests/SceneMaterialFrameTests.cpp

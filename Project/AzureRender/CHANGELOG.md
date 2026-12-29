@@ -55,6 +55,7 @@
 - [工具归档](archive/README.md)保存房间与原生资产分析脚本共 648 个文件。
   归档入口保留模块名与依赖搜索路径，捕获记录继续核对实际加载的文件。
 - 项目生成、播放验证和[渲染夹具](tools/fixtures/README.md)使用独立模块。命令行工具可以在测试目录之外生成输入。
+- [Python 回归](tests/python/README.md)集中到 `tests/python/`。CTest、发布检查和文档站点使用统一入口。
 
 ## 2026-12-29 剧本创作与玩家界面
 
@@ -187,7 +188,7 @@
 
 - [验证端点](docs/runtime/editor-game-ui.md#自动验收)支持把长列表中的目标滚入视口，返回当前边框。
 - 点击前核对命中归属，拦截遮挡、禁用、嵌套控件和拖动冲突。
-- [原生控件测试](tests/GameUiTests.cpp)覆盖三档像素密度。[独立 Player](tools/test_script_player.py)用滚动列表触发角色跳跃。
+- [原生控件测试](tests/GameUiTests.cpp)覆盖三档像素密度。[独立 Player](tests/python/test_script_player.py)用滚动列表触发角色跳跃。
 
 ## 2026-12-23 房间剧情与计时交谈
 
@@ -265,8 +266,8 @@
 
 ## 2026-12-20 编辑器回归输入
 
-- [测试窗口](tools/test_editor_native_viewport.py)依据可见状态、进程和真实前台决定是否发送系统输入。
-- [焦点回归](tools/test_editor_input_focus.py)覆盖拒绝激活、窗口句柄失效和失焦后的光标保护。
+- [测试窗口](tests/python/test_editor_native_viewport.py)依据可见状态、进程和真实前台决定是否发送系统输入。
+- [焦点回归](tests/python/test_editor_input_focus.py)覆盖拒绝激活、窗口句柄失效和失焦后的光标保护。
 
 ## 2026-12-20 着色器重载目录
 
@@ -306,12 +307,12 @@
 ## 2026-12-20 星轨仪示例
 
 - [场景生成器](examples/render-only/README.md#生成项目与首帧)加入黄铜刻度和分层底座，采用超采样，调整相机和灯光。
-- [回归测试](tools/test_render_review_demo.py)用模型顶点检查视野范围、留白和居中，并在移动项目后运行加载检查。
+- [回归测试](tests/python/test_render_review_demo.py)用模型顶点检查视野范围、留白和居中，并在移动项目后运行加载检查。
 
 ## 2026-12-20 项目装配回归
 
 - [物理系统测试](docs/runtime/system-composition.md#物理与项目配置)对照空配置与显式装配。编辑器和场景切换测试共用公开资产的隔离副本。
-- [场景驻留](tools/test_renderer_residency.py)将装载的剩余时间同步传给查询服务与套接字。
+- [场景驻留](tests/python/test_renderer_residency.py)将装载的剩余时间同步传给查询服务与套接字。
 
 ## 2026-12-20 渲染图编译与执行
 

@@ -65,7 +65,7 @@ python -B tools/package_source_review.py --revision $revision --verify $zip
 按顺序检查链接规则、文档规范和静态站点。
 
 ```bash
-python -B tools/test_docs_source_links.py
+python -B tests/python/test_docs_source_links.py
 bash tools/check_docs.sh
 python -B -m mkdocs build --strict
 ```

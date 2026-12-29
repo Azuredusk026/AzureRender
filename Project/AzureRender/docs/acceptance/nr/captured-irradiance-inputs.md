@@ -49,5 +49,5 @@
 像素法线偏移、时间抖动及最终方向增益另行验证。
 原生分项 GPU 输出仍须与该参考逐项对应。
 本仓库未收录该批的 `captured-irradiance-inputs.json` 原始收据。
-可核对[采样实现](../../../archive/endfield_native/irradiance_capture.py)和[合成检查](../../../tools/test_native_render_irradiance_capture.py)。
+可核对[采样实现](../../../archive/endfield_native/irradiance_capture.py)和[合成检查](../../../tests/python/test_native_render_irradiance_capture.py)。
 七个真实点的独立复核仍需该批原始输入和收据。

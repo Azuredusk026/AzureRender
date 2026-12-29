@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def problem(name):
     path = PurePosixPath(name)
     area = path.parts[0]
+    if path.parent == PurePosixPath("tools") and path.match("test_*.py"):
+        return "通用 Python 回归应放入 tests/python/"
     if area in {"build", "captures", "runs"} or "__pycache__" in path.parts:
         return "生成目录应由任务管理"
     if area in {"src", "tests", "tools", "shaders"} and path.suffix.lower() in {

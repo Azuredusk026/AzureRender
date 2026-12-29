@@ -142,7 +142,7 @@ surface = diffuseLighting + lerp(specularLighting, transmitted, weight) + emissi
 前景组的边缘蓝色与无遮挡组相差至多一个色阶。
 背景组须保留蓝色平面参与过滤产生的颜色变化。
 
-`tools/test_flowing_scene_refraction_gpu.py` 以固定时间步分别回放静止、仅主层、仅第二层和双层流动。夹具采样可见玻璃和不透明前景内部，核对两条流动通道的独立响应及前景遮挡。
+`tests/python/test_flowing_scene_refraction_gpu.py` 以固定时间步分别回放静止、仅主层、仅第二层和双层流动。夹具采样可见玻璃和不透明前景内部，核对两条流动通道的独立响应及前景遮挡。
 
 本机证据根为 `build/runs/20261017-175206-nr-playable-integration-d4e789/`。
 公开夹具收据为 `public-scene-refraction-v2/summary.json`。
@@ -184,7 +184,7 @@ GPU 和 CPU 工作时间 P95 分别为 9.567 和 5.346 毫秒。
 
 ## 环境反射保留率回归
 
-`tools/test_scene_refraction_gpu.py --retention` 检验间接反射。
+`tests/python/test_scene_refraction_gpu.py --retention` 检验间接反射。
 夹具使用金属度 1、粗糙度 0.25 的透明平面。
 透射亮度为零，天空和相机保持固定。
 依次将 `environmentRetention` 设为 0、0.25 和 1。

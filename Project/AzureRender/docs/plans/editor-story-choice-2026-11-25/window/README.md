@@ -18,7 +18,7 @@
 `$rule` 指向房间线的生产解锁脚本，`$output` 为受管任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_window_deadline.py --editor $editor --player $player --rule $rule --output $output
+python -B tests/python/test_editor_window_deadline.py --editor $editor --player $player --rule $rule --output $output
 ```
 
 ## 截止前后回放
@@ -37,7 +37,7 @@ python -B tools/test_editor_window_deadline.py --editor $editor --player $player
 以截止配置回放生成的小剧场项目为输入，`$mediaOutput` 为新的受管输出目录。
 
 ```powershell
-python -B tools/test_editor_window_media.py --editor $editor --player $player --project $project --output $mediaOutput
+python -B tests/python/test_editor_window_media.py --editor $editor --player $player --project $project --output $mediaOutput
 ```
 
 ## 情人节甜点窗景
@@ -49,7 +49,7 @@ python -B tools/test_editor_window_media.py --editor $editor --player $player --
 独立项目用自制甜点图对应窗景。作者挂接脚本并保存场景，修改资源中的截止字段，再从编辑器刷新、重新导入、保存并重开。回放给每个测试档写入固定的本地时间输入，生产脚本读取该档的剧情进度，执行解锁判断并保存窗景开关。
 
 ```powershell
-python -B tools/test_editor_valentine_window.py --editor $editor --player $player --rules $roomAssets --output $valentineOutput
+python -B tests/python/test_editor_valentine_window.py --editor $editor --player $player --rules $roomAssets --output $valentineOutput
 ```
 
 批次 `2654` 完成五次 Player 回放。未解锁时，截止前一秒与截止瞬间均可看到锁定卡片，点击原位置后窗景保持关闭。后一秒卡片隐藏。已有指定剧情记录的档案仍可选中甜点，重开后恢复显示，再次点击可以关闭。屏幕指定区域与独立原图逐像素相符，五次回放的音频启动数均为零。
@@ -64,7 +64,7 @@ python -B tools/test_editor_valentine_window.py --editor $editor --player $playe
 作者在独立项目中配置摩天轮、公园对照窗景和购买提示音，将草稿价格 1200 点改为 1000 点，在编辑器重新导入并保存。重开后，Player 读取同一资源。两处窗景各有独立的显示开关，购买记录和显示偏好分别写入 `room-purchases` 和 `room-windows`。
 
 ```powershell
-python -B tools/test_editor_ferris_window.py --editor $editor --player $player --rules $roomAssets --output $ferrisOutput
+python -B tests/python/test_editor_ferris_window.py --editor $editor --player $player --rules $roomAssets --output $ferrisOutput
 ```
 
 批次 `2661` 完成四次 Player 回放。999 点时，界面显示余额不足，保留公园画面；1000 点时，确认购买后余额归零，摩天轮开启，购买音只播放一次。关闭公园并重开后恢复摩天轮。关闭摩天轮、开启公园并再次重开，公园画面恢复。在零余额下再次开启已购摩天轮，公园仍开启，购买账本逐字节一致。每次切换均按截图核对自制窗景的完整图像区域。
@@ -87,7 +87,7 @@ Recovery 原场景的甜点窗景编号为 22，摩天轮为 25，已核对两�
 独立工程使用自制轮体和有上下之分的吊舱，首个吊舱使用单独的材质。作者在编辑器写入 24 秒周期脚本，改绑控制脚本并保存。撤销作用于脚本绑定，保存并重开后恢复 600 秒。另一次编辑器进程重开已保存的 24 秒工程，通过发布面板生成游戏包。两个 24 秒包中的关卡和控制脚本逐字节一致。
 
 ```powershell
-python -B tools/test_editor_window_rotation.py --install $install --output $wheelOutput
+python -B tests/python/test_editor_window_rotation.py --install $install --output $wheelOutput
 ```
 
 发布版 Player 从窗景菜单开启摩天轮。600 秒版本在 150 秒时轮体为 90°，参照吊舱局部角为 −90°。在 599.75、600、600.25 秒，轮体依次为 359.85°、0°、0.15°。24 秒版本在 6 秒时达到四分之一圈，在 24 秒时归零。各采样点读取全部吊舱的局部位置和转角，再与父节点转角合成，核对世界朝向。关闭后窗景区域与初始隐藏画面逐像素一致，再次开启从 0° 开始。冷重开使用同一测试档，从菜单再次开启，并核实 Player 重新写入起始姿态。
@@ -103,7 +103,7 @@ python -B tools/test_editor_window_rotation.py --install $install --output $whee
 作者在编辑器将草稿发射率从 0.01 改为 0.015，保存、重开并发布。批次 `2736` 从发布包的窗景菜单开启效果。预热后，三个实例的局部 Z 坐标为 0、−26.667、−53.333。五秒内各自移动两个单位，姿态和大小保持稳定。第 7 秒时第三个实例已超过寿命并隐藏，前两个仍可见。第 67 秒第三个实例重新出现，距发射点 0.133 个单位。关闭后画面恢复，再次开启时三个实例回到预热位置。
 
 ```powershell
-python -B tools/test_editor_window_particles.py --install $install --output $particleOutput
+python -B tests/python/test_editor_window_particles.py --install $install --output $particleOutput
 ```
 
 [原版参数与逐次读数](chocolate.json) · [编辑、发布及 Player 回放证据](chocolate.zip)

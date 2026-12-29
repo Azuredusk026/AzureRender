@@ -57,7 +57,9 @@ flowchart TD
 | 表面求值 | [mesh.frag](../../shaders/mesh.frag) | 查看粗糙度、阴影与颜色合成的输入，区分材质数据和编译条件 |
 | 着色器接口 | [相机](../../shaders/surface_camera_fields.glsl)、[材质](../../shaders/material_push.glsl)和[光源](../../shaders/cluster_light_ranges.glsl) | 用[编译产物与宿主记录](../../tests/SceneMaterialFrameTests.cpp)核对关键偏移、绑定和步长 |
 | 主视图录制 | [AzureRenderFrame.cpp](../../src/app/AzureRenderFrame.cpp) | 对照 `drawFrame` 和 `recordView`，检查帧槽退休、输入冻结、图录制与队列提交 |
-| 视图组装 | [ViewRenderer.cpp](../../src/render/ViewRenderer.cpp) 与[资源寿命](../runtime/view-renderer.md) | 跟踪相机输出、采样模式与时序历史，核对取消录制后保留的已提交内容 |
+| 视图组装 | [ViewRenderer.cpp](../../src/render/ViewRenderer.cpp) 与[视图输入](../../src/render/ViewRenderer.hpp) | 跟踪相机输出、采样模式与时序历史，核对取消录制后保留的已提交内容 |
+| 相机顺序 | [相机注册表](../../src/runtime/camera/CameraRegistry.cpp) | 先解析离屏相机依赖，再选择主视图并安排叠加视图 |
+| 通道声明 | [特性调度](../../src/extensions/RenderFeatureSchedule.cpp)与[帧数据](../../src/render/UniversalFrameData.hpp) | 核对稳定事件顺序、当前视图的黑板与资源读写 |
 | 显示管线 | [DisplayPipelines.cpp](../../src/render/features/screen_effects/DisplayPipelines.cpp) 和[失败注入](../../tests/DisplayPipelinesTests.cpp) | 比较调色、屏幕噪点与 HUD 的目标、混合、布局和生命周期 |
 
 修改项目资源时，先核对 [SceneSurfaceDemand](../../src/render/scene_passes/SceneSurfaceDemand.hpp) 和实际材质。
@@ -88,7 +90,8 @@ flowchart TD
 
 [recordView](../../src/app/ViewExecution.cpp)编译当前视图并交给命令录制器。
 [FrameExecutionHost](../../src/app/FrameExecutionHost.cpp)衔接帧槽、录制、提交和退役。
-排查提前复用时，按[帧同步与命令缓冲](../architecture.md#帧同步与-command-buffer)分别跟踪帧槽和图像编号。
+排查提前复用时，先跟踪[帧槽](../../src/app/FrameExecutionSlots.hpp)的提交和完成序号。
+按交换链图像编号单独核对呈现用的信号量。
 [C++ 空设备检查](../../tests/NullRhiPassTests.cpp)覆盖绘制顺序和资源释放。
 真实驱动上的同步与画面仍要通过设备检查。
 

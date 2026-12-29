@@ -189,19 +189,19 @@ add_executable(AzureDocumentActionGuardTests tests/DocumentActionGuardTests.cpp)
 target_link_libraries(AzureDocumentActionGuardTests PRIVATE AzureEditor)
 add_test(NAME AzureRender.DocumentActionGuard COMMAND AzureDocumentActionGuardTests)
 if(Python3_Interpreter_FOUND)
-    add_test(NAME AzureEditor.ContentGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_content.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u7/content")
+    add_test(NAME AzureEditor.ContentGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_content.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u7/content")
     set_tests_properties(AzureEditor.ContentGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
     if(WIN32)
-        add_test(NAME AzureEditor.NativeInputGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_native_viewport.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/p4/native")
+        add_test(NAME AzureEditor.NativeInputGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_native_viewport.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/p4/native")
         set_tests_properties(AzureEditor.NativeInputGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
         add_test(NAME AzureEditor.NativeInputFocus COMMAND "${Python3_EXECUTABLE}" -B
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_input_focus.py")
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_input_focus.py")
     endif()
-    add_test(NAME AzureEditor.UsabilityGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_usability.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u5/usability")
-    add_test(NAME AzureEditor.SceneContainerGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_scene_container.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/ux/scene-container")
+    add_test(NAME AzureEditor.UsabilityGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_usability.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u5/usability")
+    add_test(NAME AzureEditor.SceneContainerGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_scene_container.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/ux/scene-container")
     set_tests_properties(AzureEditor.SceneContainerGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
-    add_test(NAME AzureEditor.DocumentGuardGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_document_guard.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u5/documents")
-    add_test(NAME AzureEditor.ContentScanWait COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_content_wait.py")
+    add_test(NAME AzureEditor.DocumentGuardGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_document_guard.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/u5/documents")
+    add_test(NAME AzureEditor.ContentScanWait COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_content_wait.py")
     set_tests_properties(AzureEditor.UsabilityGpu AzureEditor.DocumentGuardGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
 endif()
 add_executable(AzureRenderEditorSessionTests tests/EditorSessionTests.cpp)
@@ -398,13 +398,13 @@ endif()
 if(WIN32 AND Python3_Interpreter_FOUND)
     add_test(NAME AzureRender.R4AcceptanceRules
         COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_r4_acceptance.py")
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_r4_acceptance.py")
     add_test(NAME AzureEngine.PlayerCli
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_player_cli.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_player_cli.py"
             --executable "$<TARGET_FILE:AzurePlayer>")
     add_test(NAME AzureRender.BlackholeOptimizationRules
         COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_blackhole_optimization.py")
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_blackhole_optimization.py")
     add_test(NAME AzureRender.R3Comparison
         COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_r3_comparison.py"

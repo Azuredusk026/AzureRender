@@ -94,4 +94,4 @@ CPU 烘焙覆盖实际源像素及合成参数。
 `--shader-evidence` 指定独立源指令参考收据。
 `--adapter` 可选择公共表面或样条入口。
 `--color-upload-evidence` 接收实际 GPU 颜色参考。
-纯数据验证入口为 `tools/test_native_surface_colors.py`。
+纯数据验证入口为 `tests/python/test_native_surface_colors.py`。

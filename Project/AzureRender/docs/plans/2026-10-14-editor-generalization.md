@@ -361,11 +361,11 @@ GPU、性能和长跑串行执行，实体操作避开性能采样。
 
 | 范围 | 初查结果与分类 | 验收行为 | 模块或证据 |
 | --- | --- | --- | --- |
-| 项目中心、文件菜单、未保存弹窗 | 流程摩擦候选。启动中心与工作台各有打开和重定位入口。 | 对同一失效路径提供一致恢复动作。切换时可保存、放弃或取消。取消后保留项目、选择和编辑上下文。 | [启动中心](../../src/editor/projects/ProjectCenterView.cpp) · [项目面板](../../src/editor/panels/ProjectBrowserPanel.cpp) · [文档保护回放](../../tools/test_editor_document_guard.py) |
+| 项目中心、文件菜单、未保存弹窗 | 流程摩擦候选。启动中心与工作台各有打开和重定位入口。 | 对同一失效路径提供一致恢复动作。切换时可保存、放弃或取消。取消后保留项目、选择和编辑上下文。 | [启动中心](../../src/editor/projects/ProjectCenterView.cpp) · [项目面板](../../src/editor/panels/ProjectBrowserPanel.cpp) · [文档保护回放](../../tests/python/test_editor_document_guard.py) |
 | 主栏、菜单、状态栏、停靠 | 基础布局有历史回放。状态栏直接显示首个运行任务。紧凑工具栏把模拟与单步收纳到菜单。 | 同一操作的名称、快捷键、启用原因一致。关闭、恢复和窄窗收纳后的入口可找回。状态栏可进入对应任务。 | [工作台外壳](../../src/editor/shell/EditorChrome.cpp) · [交互交付证据](../acceptance/ux/2026-10-14.md) |
 | 场景层级 | 流程摩擦。面板顶端「创建」会采用当前选择作为父级。节点右键重命名把焦点交给属性面板。 | 创建前可辨认顶层或子级目标。重命名的提交、取消和焦点恢复可预测。定位隐藏对象后可回到原筛选。 | [层级面板](../../src/editor/panels/OutlinerPanel.cpp) |
-| 属性与组件 | 流程摩擦。引用控件可直接显示内部标识。字段恢复默认值位于右键菜单。 | 显示对象名或资源名，并可复制标识。就近提示默认值和禁用原因。文本确认、拖动、批量编辑和取消符合事务契约。 | [属性面板](../../src/editor/panels/InspectorPanel.cpp) · [属性回放](../../tools/test_editor_properties.py) |
-| 资源、导入导出、纹理 | 流程摩擦。定位资源会清空名称、类型和目录条件。导入回执缺少直达结果的操作。 | 导入完成可定位、检查及放置。定位后可回到原浏览状态。批量操作先展示作用范围，过期或取消后可恢复。 | [资源面板](../../src/editor/panels/AssetBrowserPanel.cpp) · [纹理操作](../../src/editor/panels/TextureAssetPanel.cpp) · [资源导航回放](../../tools/test_editor_content_navigation.py) |
+| 属性与组件 | 流程摩擦。引用控件可直接显示内部标识。字段恢复默认值位于右键菜单。 | 显示对象名或资源名，并可复制标识。就近提示默认值和禁用原因。文本确认、拖动、批量编辑和取消符合事务契约。 | [属性面板](../../src/editor/panels/InspectorPanel.cpp) · [属性回放](../../tests/python/test_editor_properties.py) |
+| 资源、导入导出、纹理 | 流程摩擦。定位资源会清空名称、类型和目录条件。导入回执缺少直达结果的操作。 | 导入完成可定位、检查及放置。定位后可回到原浏览状态。批量操作先展示作用范围，过期或取消后可恢复。 | [资源面板](../../src/editor/panels/AssetBrowserPanel.cpp) · [纹理操作](../../src/editor/panels/TextureAssetPanel.cpp) · [资源导航回放](../../tests/python/test_editor_content_navigation.py) |
 | 材质与材质槽 | 基础编辑已有。材质资源保存与场景槽分配使用不同操作和历史。还需核对入口是否易懂。 | 从槽打开所用材质，编辑后回到原对象。参数保存、场景分配撤销及保存重开分别得到可见结果。 | [材质面板](../../src/editor/panels/MaterialAssetPanel.cpp) · [制作验收](../acceptance/p8/2026-10-14.md) |
 | 场景视口、游戏视口和捕获 | 源码缺陷。宽版把选择工具写成「平移」。诊断循环键走场景编辑。捕获有独立面板。 | 工具名称与实际动作一致。观察模式可直接选择和恢复。运行捕获、释放、停止及捕获结果均有明确反馈。 | [视口面板](../../src/editor/panels/ViewportPanel.cpp) · [诊断按键](../../src/app/AzureRenderApp.cpp) · [捕获面板](../../src/editor/panels/CapturePanel.cpp) |
 | 环境、项目设置、个人偏好 | 流程摩擦。设置分区交代保存范围。整数诊断模式走通用数字控件。 | 枚举使用可读选项。显示生效值和保存目标。重置后可见何时生效，观察操作保持会话范围。 | [设置面板](../../src/editor/panels/SettingsPanel.cpp) · [环境面板](../../src/editor/panels/EnvironmentPanel.cpp) |
@@ -373,7 +373,7 @@ GPU、性能和长跑串行执行，实体操作避开性能采样。
 | 发布 | 源码确认结果与入口来源不同。结果取自发布回执，打开目录读取当前输入框。发布区还提供项目创建。 | 发布前可确认输入、目标和覆盖范围。完成后打开本次回执对应目录。修改表单后仍能查看上一任务正确结果。项目创建可从项目中心找到。 | [发布面板](../../src/editor/panels/BuildPanel.cpp) |
 | 动画、物理、玩法调试与捕获预览 | 待回放。动画面板并列预览姿态与设置初始状态。其余工具需核对入口和作用范围。 | 可见当前对象、预览归属和清除方式。预览与写入场景的动作可辨认。对象切换、停止和关闭后的状态可验证。 | [动画面板](../../src/editor/panels/AnimationPanel.cpp) · [物理面板](../../src/editor/panels/PhysicsAuthoringPanel.cpp) · [玩法调试](../../src/editor/panels/GameplayDebugPanel.cpp) |
 | 脚本、预制体与内容辅助 | 待回放。已有创建并附加、应用到源、撤销源应用、提案应用及拒绝。 | 命令显示受影响对象或资产。过期和校验失败后保留可用工作。脚本诊断可定位，预制体及提案有可验证的恢复。 | [脚本面板](../../src/editor/panels/ScriptAuthoringPanel.cpp) · [预制体面板](../../src/editor/panels/PrefabAuthoringPanel.cpp) · [内容辅助](../../src/editor/panels/ContentAssistancePanel.cpp) |
-| 公共控件与开发入口 | 待回放。工作区注册了控件目录，可复用其示例核对控件状态。 | 相同控件具备一致的焦点、悬停和禁用反馈。生产任务中的错误和空状态仍在相应面板验收。 | [控件目录](../../src/editor/panels/UiCatalogPanel.cpp) · [面板回放](../../tools/test_editor_panel_design.py) |
+| 公共控件与开发入口 | 待回放。工作区注册了控件目录，可复用其示例核对控件状态。 | 相同控件具备一致的焦点、悬停和禁用反馈。生产任务中的错误和空状态仍在相应面板验收。 | [控件目录](../../src/editor/panels/UiCatalogPanel.cpp) · [面板回放](../../tests/python/test_editor_panel_design.py) |
 
 ### 实施顺序与阶段门禁
 

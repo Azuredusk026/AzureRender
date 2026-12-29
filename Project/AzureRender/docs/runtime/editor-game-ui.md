@@ -181,14 +181,14 @@ Player 验证端点的 `game-ui` 输入域支持按元素标识点击可见交�
 夹具为滚动条指定 8dp。批次 11817 和 11820 分别通过 Release 和 Debug 复测。
 
 批次 11830 在 Release 下通过六项检查，包含模块边界、界面渲染和脚本 Player。
-[跳跃列表](../../tools/test_script_player.py)在滚动后检查角色着地，再点击按钮并核对离地与高度变化。
+[跳跃列表](../../tests/python/test_script_player.py)在滚动后检查角色着地，再点击按钮并核对离地与高度变化。
 房间批次 11828 通过同一输入域完成窗景购买和取消。
 
 `--editor-actions <json>` 执行按帧排序的生产编辑命令。`--runtime-report <json>` 输出操作耗时、运行步数、切关、错误恢复、动画帧与界面绘制统计。
 
 ```powershell
-python tools/test_editor_workflow.py --executable build/ninja-msvc-debug/AzureRender.exe --project assets_public/gameplay/project.azureproject
-python tools/test_game_presentation.py --executable build/ninja-msvc-debug/AzurePlayer.exe --project assets_public/gameplay/project.azureproject
+python tests/python/test_editor_workflow.py --executable build/ninja-msvc-debug/AzureRender.exe --project assets_public/gameplay/project.azureproject
+python tests/python/test_game_presentation.py --executable build/ninja-msvc-debug/AzurePlayer.exe --project assets_public/gameplay/project.azureproject
 ```
 
 编辑任务验证导入、编辑、历史、保存、运行、脚本修复、切关和停止。图像任务比较实际状态动画与界面合成。单元验证覆盖导入取消、Prefab、基础项目兼容、混音与资源退休。
@@ -208,7 +208,7 @@ python tools/test_game_presentation.py --executable build/ninja-msvc-debug/Azure
 空关卡制作验收使用以下入口。输出目录应为空，构建时提供 Release 安装树。
 
 ```powershell
-python tools/test_editor_playable.py --executable build/ninja-msvc-release/AzureRender.exe --output build/u1/authoring --install build/ninja-msvc-release/release-gate/install-moved
+python tests/python/test_editor_playable.py --executable build/ninja-msvc-release/AzureRender.exe --output build/u1/authoring --install build/ninja-msvc-release/release-gate/install-moved
 ```
 
 ## 来源与许可

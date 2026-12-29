@@ -79,8 +79,8 @@ python -m endfield_native.shadow_lut --input <角色文件> --source-root <来�
 
 ```powershell
 ctest --test-dir build/ninja-msvc-debug -R 'ShadowColorLut' --output-on-failure
-python -m unittest discover -s tools -p 'test_endfield_native_shadow_lut.py'
-python tools/test_shadow_color_lut_gpu.py --executable build/ninja-msvc-debug/AzurePlayer.exe --require-validation
+python -m unittest discover -s tests/python -p 'test_endfield_native_shadow_lut.py'
+python tests/python/test_shadow_color_lut_gpu.py --executable build/ninja-msvc-debug/AzurePlayer.exe --require-validation
 ```
 
 GPU 夹具使用独立的立方体八邻点插值作为期望值。

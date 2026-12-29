@@ -58,7 +58,7 @@ GPU 摄像机常量及材质纹理槽采用既有布局。
 主资产的材质清单也记录该字段。
 画面状态指纹版本四包含主资产材质的倍率及显示策略。
 
-独立验证入口为 `tools/test_material_radiance_gpu.py`。
+独立验证入口为 `tests/python/test_material_radiance_gpu.py`。
 该入口以视图曝光核对线性输出换算。
 它还核对眼睛公开像素参考及普通表面控制。
 原生联合外观的状态由[开发总计划](../plans/azure-engine-plan.md)持有。

@@ -18,7 +18,7 @@ Project 提供公开游戏模板创建入口。`tools/build_game.py` 接收项�
 ## 文件级任务与验证
 
 - [x] 模板包含角色、两个关卡、Lua、RmlUi 界面、动画和公开音效。
-- [x] `tools/test_game_package.py` 验证创建、打包、移动、启动、游玩、切关、退出与清单校验。
+- [x] `tests/python/test_game_package.py` 验证创建、打包、移动、启动、游玩、切关、退出与清单校验。
 - [x] 接入发布工具与编辑器构建入口，提供用户可执行的启动命令。
 - [x] 验证编辑器代码与私有资产的发布边界、DLL、字体及第三方许可。
 - [x] 完整 Debug/Release 回归和最终发布门禁通过。

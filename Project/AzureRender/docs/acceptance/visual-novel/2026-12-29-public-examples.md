@@ -11,7 +11,7 @@ Windows x64，Release，Vulkan。发行工具提交 `7ae097c78`，编辑器提�
 
 任务 15502 核对 48 个关联编译单元和 42 个关键文件。
 安装树包含 2985 个文件。公共示例清单含 8 个最外层工程。
-[发布回放](../../../tools/test_editor_publish_receipt.py)使用安装版编辑器，向控件注入输入。
+[发布回放](../../../tests/python/test_editor_publish_receipt.py)使用安装版编辑器，向控件注入输入。
 任务 15505 用站台模板的副本发布到 `视觉小说-末班站台`。
 
 1. 勾选便携 ZIP、启动自检和筛选公共示例。打开「指定保留」，勾选一次 `exploration` 并读回。
@@ -56,8 +56,8 @@ Windows x64，Release，Vulkan。发行工具提交 `7ae097c78`，编辑器提�
 
 ## 交付版编辑器
 
-任务 15510 用同一编辑器执行[脚本变量回放](../../../tools/test_editor_script_watch.py)
-和[热重载回放](../../../tools/test_story_source_reload.py)。
+任务 15510 用同一编辑器执行[脚本变量回放](../../../tests/python/test_editor_script_watch.py)
+和[热重载回放](../../../tests/python/test_story_source_reload.py)。
 单步推进 1/60 秒，定点试玩时导演报告 `signal` 的 0.78 秒。
 两种错误输入均保留最近的有效画面。镜头与光照更新的变化像素数分别为 236217 和 784363。
 

@@ -131,7 +131,7 @@ build/ninja-msvc-release/AzureRender.exe `
 `shutdown` 结束服务并释放工作线程。
 
 ```powershell
-python tools/test_ai_bridge.py
+python tests/python/test_ai_bridge.py
 ctest --test-dir build/ninja-msvc-debug `
   -R '^Azure(AI|Editor.Proposal)' --output-on-failure
 ```

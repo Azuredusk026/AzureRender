@@ -88,8 +88,8 @@ Prefab 位于项目的 `assets/prefabs/`。
 `PlayableQuest` 验证真实任务脚本、重复事件和重开事务。`Interaction` 与 `ScriptEntities` 覆盖选择和句柄失效。`RuntimeSpawnGpu` 验证真实 Vulkan 生成与退出释放。
 
 ```powershell
-python tools/test_playable_player.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/quest-qa --capture
-python tools/test_runtime_spawn_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/spawn-qa
+python tests/python/test_playable_player.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/quest-qa --capture
+python tests/python/test_runtime_spawn_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/spawn-qa
 ```
 
 路线报告保存逐帧任务、对象、交互、相机遮挡和关卡版本。工具使用生产输入，检查完成时间、两次重开、界面绘制和退出释放。Manny 的整关回放见[采集记录](../../portfolio/evidence/gameplay/manny.json)。

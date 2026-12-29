@@ -15,7 +15,7 @@
 保留基线安装树后，在工程目录执行。每个输出目录须为空：
 
 ```powershell
-python tools/test_blackhole_optimization.py
+python tests/python/test_blackhole_optimization.py
 python tools/run_blackhole_optimization.py --executable build/ninja-msvc-release/AzureRender.exe --output-dir build/blackhole-optimization/screen --mode screen
 python tools/run_blackhole_optimization.py --executable build/ninja-msvc-release/AzureRender.exe --baseline-executable build/blackhole-optimization/baseline/bin/AzureRender.exe --output-dir build/blackhole-optimization/images --mode images
 python tools/run_blackhole_optimization.py --executable build/ninja-msvc-release/AzureRender.exe --output-dir build/blackhole-optimization/performance --mode performance

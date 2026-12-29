@@ -116,38 +116,38 @@ if(BUILD_TESTING)
         add_dependencies(AzureNativeRayReferenceGpuTests AzureProjectedReflectionShaders)
     endif()
     if(Python3_Interpreter_FOUND)
-        add_test(NAME AzureTools.NativeRayFixture COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_native_ray_fixture.py")
+        add_test(NAME AzureTools.NativeRayFixture COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_native_ray_fixture.py")
         add_test(NAME AzureRender.NativeRayReferenceGpu COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_native_ray_reference_gpu.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_native_ray_reference_gpu.py"
             --executable "$<TARGET_FILE:AzureNativeRayReferenceGpuTests>"
             --shader "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native_ray_vulkan/reference.spv")
         set_tests_properties(AzureRender.NativeRayReferenceGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
         if(TARGET AzureProjectedReflectionShaders)
             add_test(NAME AzureRender.ProjectedReflectionCameraGpu COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_camera_gpu.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_camera_gpu.py"
                 --executable "$<TARGET_FILE:AzureProjectedReflectionCameraGpuTests>"
                 --shader "${AZURE_PROJECTED_REFLECTION_SHADER}")
             set_tests_properties(AzureRender.ProjectedReflectionCameraGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
             add_test(NAME AzureRender.ProjectedReflectionPreparedMirrorGpu COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_camera_gpu.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_camera_gpu.py"
                 --executable "$<TARGET_FILE:AzureProjectedReflectionCameraGpuTests>"
                 --shader "${AZURE_PROJECTED_REFLECTION_SHADER}"
                 --preparation "${SHADER_BINARY_DIR}/projected_reflection_prepare.comp.spv")
             set_tests_properties(AzureRender.ProjectedReflectionPreparedMirrorGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
             add_test(NAME AzureRender.ProjectedScreenReflectionGpu COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_camera_gpu.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_camera_gpu.py"
                 --executable "$<TARGET_FILE:AzureProjectedReflectionCameraGpuTests>"
                 --shader "${AZURE_PROJECTED_REFLECTION_SHADER}"
                 --composition "${SHADER_BINARY_DIR}")
             set_tests_properties(AzureRender.ProjectedScreenReflectionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
             add_test(NAME AzureRender.ProjectedReflectionMotionGpu COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_camera_gpu.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_camera_gpu.py"
                 --executable "$<TARGET_FILE:AzureProjectedReflectionCameraGpuTests>"
                 --shader "${AZURE_PROJECTED_REFLECTION_SHADER}"
                 --composition "${SHADER_BINARY_DIR}" --motion-contract)
             set_tests_properties(AzureRender.ProjectedReflectionMotionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
             add_test(NAME AzureRender.ProjectedReflectionRayGpu COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_native_ray_reference_gpu.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_native_ray_reference_gpu.py"
                 --executable "$<TARGET_FILE:AzureNativeRayReferenceGpuTests>"
                 --shader "${AZURE_PROJECTED_REFLECTION_SHADER}" --projected)
             set_tests_properties(AzureRender.ProjectedReflectionRayGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
@@ -222,43 +222,43 @@ if(BUILD_TESTING)
     add_executable(AzureSpecularInputTests tests/SpecularInputTests.cpp)
     target_link_libraries(AzureSpecularInputTests PRIVATE AzureRenderCore)
     add_test(NAME AzureAssets.SpecularInput COMMAND AzureSpecularInputTests)
-    add_test(NAME AzureEngine.SpecularInputGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_specular_input_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureEngine.SpecularInputGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_specular_input_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
     set_tests_properties(AzureEngine.SpecularInputGpu PROPERTIES TIMEOUT 600 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureEngine.ShadowColorLutGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shadow_color_lut_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
-    add_test(NAME AzureRender.ScreenSurfaceNormalGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_screen_normal_gpu.py"
+    add_test(NAME AzureEngine.ShadowColorLutGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shadow_color_lut_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureRender.ScreenSurfaceNormalGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_screen_normal_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.ScreenSurfaceNormalGpu PROPERTIES TIMEOUT 1800 LABELS gpu RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.NprViewMaskGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_npr_view_mask_gpu.py"
+    add_test(NAME AzureRender.NprViewMaskGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_npr_view_mask_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>" --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.NprViewMaskGpu PROPERTIES TIMEOUT 1800 LABELS gpu RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.ScreenSurfaceNormalShadowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_screen_normal_shadow_gpu.py"
+    add_test(NAME AzureRender.ScreenSurfaceNormalShadowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_screen_normal_shadow_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>" --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.ScreenSurfaceNormalShadowGpu PROPERTIES TIMEOUT 1800 LABELS gpu RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.MaterialOriginGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_origin_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
-    add_test(NAME AzureRender.MaterialRadialNormalGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_origin_gpu.py"
+    add_test(NAME AzureRender.MaterialOriginGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_origin_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureRender.MaterialRadialNormalGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_origin_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --radial-normal --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.MaterialOriginGpu AzureRender.MaterialRadialNormalGpu PROPERTIES TIMEOUT 600 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.SpecularRampProductionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_specular_ramp_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureRender.SpecularRampProductionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_specular_ramp_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
     set_tests_properties(AzureRender.SpecularRampProductionGpu PROPERTIES TIMEOUT 600 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureEngine.ObjectShadowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_object_shadow_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureEngine.ObjectShadowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_object_shadow_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
     set_tests_properties(AzureEngine.ObjectShadowGpu PROPERTIES TIMEOUT 900 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureTools.GpuTextureAccess COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_gpu_texture_access.py")
-    add_test(NAME AzureTools.NativeNprLighting COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_npr_lighting.py)
-    add_test(NAME AzureTools.NativeSurfaceColors COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_native_surface_colors.py")
-    add_test(NAME AzureTools.NativeProjectedHairMath COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_character_projected_hair_math.py)
-    add_test(NAME AzureTools.OutlineDirections COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_outline_directions.py)
-    add_test(NAME AzureTools.NativeTemporalCapture COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_render_temporal_capture.py)
-    add_test(NAME AzureTools.NativeCapturedLights COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_captured_lights.py)
-    add_test(NAME AzureTools.NativeCameraProjection COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_camera_projection.py)
-    add_test(NAME AzureTools.NativeCapturePixels COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_capture_pixels.py)
-    add_test(NAME AzureRender.CameraProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_camera_projection_gpu.py"
+    add_test(NAME AzureTools.GpuTextureAccess COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_gpu_texture_access.py")
+    add_test(NAME AzureTools.NativeNprLighting COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_npr_lighting.py)
+    add_test(NAME AzureTools.NativeSurfaceColors COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_native_surface_colors.py")
+    add_test(NAME AzureTools.NativeProjectedHairMath COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_character_projected_hair_math.py)
+    add_test(NAME AzureTools.OutlineDirections COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_outline_directions.py)
+    add_test(NAME AzureTools.NativeTemporalCapture COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_render_temporal_capture.py)
+    add_test(NAME AzureTools.NativeCapturedLights COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_captured_lights.py)
+    add_test(NAME AzureTools.NativeCameraProjection COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_camera_projection.py)
+    add_test(NAME AzureTools.NativeCapturePixels COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_capture_pixels.py)
+    add_test(NAME AzureRender.CameraProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_camera_projection_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CameraProjectionGpu PROPERTIES TIMEOUT 180 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CaptureCameraGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_capture_camera_gpu.py"
+    add_test(NAME AzureRender.CaptureCameraGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_capture_camera_gpu.py"
         --player $<TARGET_FILE:AzurePlayer>)
     set_tests_properties(AzureRender.CaptureCameraGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureTools.NativePostVs COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p test_native_postvs.py)
-    add_test(NAME AzureEngine.NprIlluminationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_npr_illumination_gpu.py"
+    add_test(NAME AzureTools.NativePostVs COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p test_native_postvs.py)
+    add_test(NAME AzureEngine.NprIlluminationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_npr_illumination_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureEngine.NprIlluminationGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
     foreach(hair_group IN ITEMS surface local specular)
@@ -266,46 +266,46 @@ if(BUILD_TESTING)
         if(NOT hair_group STREQUAL "surface")
             string(APPEND hair_test ".${hair_group}")
         endif()
-        add_test(NAME "${hair_test}" COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_hair_lighting_gpu.py"
+        add_test(NAME "${hair_test}" COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_hair_lighting_gpu.py"
             --executable $<TARGET_FILE:AzurePlayer> --group "${hair_group}" --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
         set_tests_properties("${hair_test}" PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
     endforeach()
-    add_test(NAME AzureRender.ProjectedHairMainChromaGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_hair_lighting_gpu.py"
+    add_test(NAME AzureRender.ProjectedHairMainChromaGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_hair_lighting_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --main-brightness-saturation --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.ProjectedHairMainChromaGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterLocalLightGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_local_light_gpu.py"
+    add_test(NAME AzureRender.CharacterLocalLightGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_local_light_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterLocalLightGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterColorBlendGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_color_blend_gpu.py"
+    add_test(NAME AzureRender.CharacterColorBlendGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_color_blend_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterColorBlendGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterScreenRimGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+    add_test(NAME AzureRender.CharacterScreenRimGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --case edge --case interior --case near-depth --case mid-depth --case far-depth --case fixed --case material-depth
         --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterScreenRimGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterScreenRimGpu.Modulation COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+    add_test(NAME AzureRender.CharacterScreenRimGpu.Modulation COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --case zero-offset --case zero-tint --case spot --case disabled --case effect-disabled --case no-receiver --case parallel --case blend --case rim-isolation --case smooth
         --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterScreenRimGpu.Modulation PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterScreenRimGpu.Physical COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+    add_test(NAME AzureRender.CharacterScreenRimGpu.Physical COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --case pbr --case pbr-control --case pbr-specular --case pbr-material --case pbr-material-control
         --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterScreenRimGpu.Physical PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.CharacterScreenRimGpu.Facing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+    add_test(NAME AzureRender.CharacterScreenRimGpu.Facing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --case material-facing --case material-facing-fixed --case material-facing-near-depth --case material-facing-far-depth --case material-facing-front --case material-facing-disabled --case material-facing-effect-disabled --case material-facing-no-receiver --case material-facing-generic
         --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.CharacterScreenRimGpu.Facing PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureRender.ClusteredLightProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_local_light_gpu.py"
+    add_test(NAME AzureRender.ClusteredLightProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_local_light_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --case upper-light --case lower-light --case offset-camera
         --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.ClusteredLightProjectionGpu PROPERTIES TIMEOUT 120 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureAssets.TextureMipBiasGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_texture_mip_bias_gpu.py"
+    add_test(NAME AzureAssets.TextureMipBiasGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_texture_mip_bias_gpu.py"
         --executable $<TARGET_FILE:AzurePlayer> --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureAssets.TextureMipBiasGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureEditor.TextureMipBiasGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_texture_mip_bias_ui.py"
+    add_test(NAME AzureEditor.TextureMipBiasGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_texture_mip_bias_ui.py"
         --executable $<TARGET_FILE:AzureRender>)
     set_tests_properties(AzureEditor.TextureMipBiasGpu PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
-    add_test(NAME AzureEngine.NprDiffuseGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_npr_diffuse_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
+    add_test(NAME AzureEngine.NprDiffuseGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_npr_diffuse_gpu.py" --executable $<TARGET_FILE:AzurePlayer>)
     set_tests_properties(AzureEngine.NprDiffuseGpu PROPERTIES TIMEOUT 600 LABELS "gpu" RUN_SERIAL TRUE)
     set_tests_properties(AzureEngine.ShadowColorLutGpu PROPERTIES TIMEOUT 600 LABELS "gpu" RUN_SERIAL TRUE)
 endif()
@@ -314,7 +314,7 @@ if(BUILD_TESTING)
     add_executable(AzureContentEditingWorkflowTests tests/ContentEditingWorkflowTests.cpp)
     target_link_libraries(AzureContentEditingWorkflowTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.ContentEditingWorkflow COMMAND AzureContentEditingWorkflowTests)
-    add_test(NAME AzureEditor.ContentTransactionsGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_content_transactions.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/content-transactions-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.ContentTransactionsGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_content_transactions.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/content-transactions-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.ContentTransactionsGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
 endif()
 
@@ -335,15 +335,15 @@ if(BUILD_TESTING)
     target_link_libraries(AzureContentDirectoryScaleTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.ContentDirectoryScale COMMAND AzureContentDirectoryScaleTests)
     set_tests_properties(AzureEditor.ContentDirectoryScale PROPERTIES TIMEOUT 180)
-    add_test(NAME AzureEditor.ContentNavigationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_content_navigation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/content-navigation-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.ContentNavigationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_content_navigation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/content-navigation-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.ContentNavigationGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
-    add_test(NAME AzureEditor.PanelDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_panel_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/panel-design-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.PanelDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_panel_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/panel-design-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.PanelDesignGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
-    add_test(NAME AzureEditor.PanelDiagnosticsGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_panel_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/panel-diagnostics-ui-${CMAKE_BUILD_TYPE}" --cases diagnostics)
+    add_test(NAME AzureEditor.PanelDiagnosticsGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_panel_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/panel-diagnostics-ui-${CMAKE_BUILD_TYPE}" --cases diagnostics)
     set_tests_properties(AzureEditor.PanelDiagnosticsGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 120)
-    add_test(NAME AzureEditor.SelectionDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_selection_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/selection-design-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.SelectionDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_selection_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/selection-design-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.SelectionDesignGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 180)
-    add_test(NAME AzureEditor.ViewportDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_viewport_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/viewport-design-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.ViewportDesignGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_viewport_design.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/viewport-design-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.ViewportDesignGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 180)
 endif()
 
@@ -357,19 +357,19 @@ if(BUILD_TESTING)
     add_test(NAME AzureGame.PlatformerFlow COMMAND AzurePlatformerFlowTests "${AZURE_PLATFORMER_SAMPLE}" "${CMAKE_CURRENT_BINARY_DIR}/platformer-flow")
     add_test(NAME AzureGame.PlatformerPhase4 COMMAND AzurePlatformerFlowTests "${AZURE_PLATFORMER_SAMPLE}" "${CMAKE_CURRENT_BINARY_DIR}/platformer-phase4" 60)
     add_test(NAME AzureGame.PlatformerPhase9 COMMAND AzurePlatformerFlowTests "${AZURE_PLATFORMER_SAMPLE}" "${CMAKE_CURRENT_BINARY_DIR}/platformer-phase9" 135)
-    add_test(NAME AzureGame.PlatformerCompletion COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_platformer_completion.py" --executable "$<TARGET_FILE:AzurePlayer>" --planner "$<TARGET_FILE:AzurePlatformerFlowTests>" --project "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/platformer-completion")
+    add_test(NAME AzureGame.PlatformerCompletion COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_platformer_completion.py" --executable "$<TARGET_FILE:AzurePlayer>" --planner "$<TARGET_FILE:AzurePlatformerFlowTests>" --project "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/platformer-completion")
     set_tests_properties(AzureGame.PlatformerCompletion PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-    add_test(NAME AzureEngine.LiveGameState COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_live_game_state.py" --player "$<TARGET_FILE:AzurePlayer>" --project "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/live-game-state")
+    add_test(NAME AzureEngine.LiveGameState COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_live_game_state.py" --player "$<TARGET_FILE:AzurePlayer>" --project "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/live-game-state")
     set_tests_properties(AzureEngine.LiveGameState PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
-    add_test(NAME AzureEditor.NodeAdditionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_node_addition.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/node-addition-ui")
+    add_test(NAME AzureEditor.NodeAdditionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_node_addition.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/node-addition-ui")
     set_tests_properties(AzureEditor.NodeAdditionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
-    add_test(NAME AzureEditor.GeneralWorkflowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_general_workflow.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/general-editor-workflow")
+    add_test(NAME AzureEditor.GeneralWorkflowGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_general_workflow.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/general-editor-workflow")
     set_tests_properties(AzureEditor.GeneralWorkflowGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
-    add_test(NAME AzureGame.GameSequence COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_game_sequence.py" --executable "$<TARGET_FILE:AzurePlayer>" --planner "$<TARGET_FILE:AzurePlatformerFlowTests>" --exploration "${AZURE_EXPLORATION_SAMPLE}" --platformer "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/game-sequence")
+    add_test(NAME AzureGame.GameSequence COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_game_sequence.py" --executable "$<TARGET_FILE:AzurePlayer>" --planner "$<TARGET_FILE:AzurePlatformerFlowTests>" --exploration "${AZURE_EXPLORATION_SAMPLE}" --platformer "${AZURE_PLATFORMER_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/game-sequence")
     set_tests_properties(AzureGame.GameSequence PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
     target_link_libraries(AzureExplorationDesignTests PRIVATE AzureProjectRuntime)
     add_test(NAME AzureGame.ExplorationDesign COMMAND AzureExplorationDesignTests "${AZURE_EXPLORATION_SAMPLE}")
-    add_test(NAME AzureGame.ExplorationCompletion COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_exploration_completion.py" --executable "$<TARGET_FILE:AzurePlayer>" --project "${AZURE_EXPLORATION_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/exploration-completion-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureGame.ExplorationCompletion COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_exploration_completion.py" --executable "$<TARGET_FILE:AzurePlayer>" --project "${AZURE_EXPLORATION_SAMPLE}" --output "${CMAKE_CURRENT_BINARY_DIR}/exploration-completion-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureGame.ExplorationCompletion PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 600)
     add_executable(AzureMaterialSlotEditingTests tests/MaterialSlotEditingTests.cpp)
     target_link_libraries(AzureMaterialSlotEditingTests PRIVATE AzureEditor)
@@ -422,7 +422,7 @@ if(BUILD_TESTING)
     add_executable(AzureManagedAuthoringTests tests/ManagedAuthoringTests.cpp)
     target_link_libraries(AzureManagedAuthoringTests PRIVATE AzureEditor)
     if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
-        add_test(NAME AzureEditor.ManagedAuthoring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_managed_authoring.py" --tester "$<TARGET_FILE:AzureManagedAuthoringTests>" --artifacts "${AZURE_MANAGED_OUTPUT}/coreclr" --output "${CMAKE_CURRENT_BINARY_DIR}/managed-authoring-${CMAKE_BUILD_TYPE}")
+        add_test(NAME AzureEditor.ManagedAuthoring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_managed_authoring.py" --tester "$<TARGET_FILE:AzureManagedAuthoringTests>" --artifacts "${AZURE_MANAGED_OUTPUT}/coreclr" --output "${CMAKE_CURRENT_BINARY_DIR}/managed-authoring-${CMAKE_BUILD_TYPE}")
         set_tests_properties(AzureEditor.ManagedAuthoring PROPERTIES TIMEOUT 120)
     endif()
     add_executable(AzureDomainAuthoringTests tests/DomainAuthoringTests.cpp)
@@ -465,24 +465,24 @@ if(BUILD_TESTING)
     endif()
     target_link_libraries(AzureEditorDocumentManagerTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.DocumentManager COMMAND AzureEditorDocumentManagerTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector")
-    add_test(NAME AzureEditor.AuthoringGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_authoring.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/authoring-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.AuthoringGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_authoring.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/authoring-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.AuthoringGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
     target_link_libraries(AzurePreviewSimulationTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.PreviewSimulation COMMAND AzurePreviewSimulationTests)
     add_executable(AzurePhysicsAuthoringTests tests/PhysicsAuthoringTests.cpp)
     target_link_libraries(AzurePhysicsAuthoringTests PRIVATE AzureRuntime)
     add_test(NAME AzureEngine.PhysicsAuthoring COMMAND AzurePhysicsAuthoringTests)
-    add_test(NAME AzureEditor.SimulationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_simulation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/simulation-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.SimulationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_simulation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/simulation-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.SimulationGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
     target_link_libraries(AzureEditorProjectionTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.EditorProjection COMMAND AzureEditorProjectionTests)
     add_executable(AzureViewportOverlayTests tests/ViewportOverlayTests.cpp)
     target_link_libraries(AzureViewportOverlayTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.ViewportOverlays COMMAND AzureViewportOverlayTests)
-    add_test(NAME AzureEditor.ViewportNavigationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_viewport_navigation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/viewport-navigation-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.ViewportNavigationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_viewport_navigation.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/viewport-navigation-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.ViewportNavigationGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
-    add_test(NAME AzureEditor.SceneGeometryGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_scene_geometry.py" --editor "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/scene-geometry")
+    add_test(NAME AzureEditor.SceneGeometryGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_scene_geometry.py" --editor "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/scene-geometry")
     set_tests_properties(AzureEditor.SceneGeometryGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 180)
-    add_test(NAME AzureEngine.RendererResidency COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_renderer_residency.py" --player "$<TARGET_FILE:AzurePlayer>" --output "${CMAKE_CURRENT_BINARY_DIR}/renderer-residency")
+    add_test(NAME AzureEngine.RendererResidency COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_renderer_residency.py" --player "$<TARGET_FILE:AzurePlayer>" --output "${CMAKE_CURRENT_BINARY_DIR}/renderer-residency")
     set_tests_properties(AzureEngine.RendererResidency PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
 endif()

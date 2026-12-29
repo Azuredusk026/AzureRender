@@ -8,7 +8,9 @@ import sys
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+TOOLS = str(Path(__file__).resolve().parents[1])
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
 from fixtures import reflection_camera as fixture
 
 

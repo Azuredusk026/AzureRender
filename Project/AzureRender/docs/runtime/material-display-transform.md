@@ -70,6 +70,6 @@
 捕获清单列出 `materialDisplayTransforms` 非缺省项。
 清单同时记录附件格式、数量及逻辑字节数。
 画面状态指纹版本四包含主资产的显示枚举。
-验证入口为 `tools/test_material_display_gpu.py`。
+验证入口为 `tests/python/test_material_display_gpu.py`。
 
 来源画面的外观验收由[开发总计划](../plans/azure-engine-plan.md)持有。

@@ -22,7 +22,7 @@
 索引纹理与固定槽的结果逐像素相同。
 最大线性误差为 0.002445。
 本轮使用独立 Player，关闭显式验证层。
-用[图层测试](../../../tools/test_unlit_texture_layers_gpu.py)复测时，
+用[图层测试](../../../tests/python/test_unlit_texture_layers_gpu.py)复测时，
 指定 `--case coplanar-mixed-strict --case noise-band --case noise-band-mask`。
 
 ## 2026 年 10 月材质验收

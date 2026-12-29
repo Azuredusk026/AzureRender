@@ -26,7 +26,7 @@ EditorSession 提供 Play、Pause、Resume、Step 和 Stop 命令。宿主使用
 - [x] `tests/GameUiTests.cpp` 验证 RmlUi 文本绑定、交互、资源定位和窗口尺寸变化。
 - [x] 完成 EditorContext、EditorSession、ImGuiEditorLayer 和宿主运行控制。
 - [x] 集成动画、音频、Lua 接口和公开示例，确认实际渲染、声音及界面输出。
-- [x] `tools/test_editor_workflow.py` 在真实 Vulkan 编辑器中执行项目工作流并核验报告。
+- [x] `tests/python/test_editor_workflow.py` 在真实 Vulkan 编辑器中执行项目工作流并核验报告。
 - [x] Debug 与 Release 完整回归、Validation、界面截图和阶段性能记录通过。
 - [x] 同步主题文档、总计划、README、变更记录、许可证和证据，提交 U0。
 

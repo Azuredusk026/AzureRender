@@ -96,7 +96,7 @@
 
 ## 本地回放
 
-`tools/test_third_person_grounding.py` 生成两种原创庭院地形。参数 `--terrain ramp` 选择坡面，`--terrain platform` 选择平顶台阶。每种地形使用同一 Player 生成摆动清除开关组，各 430 帧。平顶台阶和坡面支持换面参数的单独开关回放。
+`tests/python/test_third_person_grounding.py` 生成两种原创庭院地形。参数 `--terrain ramp` 选择坡面，`--terrain platform` 选择平顶台阶。每种地形使用同一 Player 生成摆动清除开关组，各 430 帧。平顶台阶和坡面支持换面参数的单独开关回放。
 
 `AzureThirdPersonGroundingProbe` 根据原始模型、动画图与运行报告重建鞋底顶点。将输出保存为每组的 `geometry.csv`，再运行 `tools/verify_third_person_grounding.py`。收据保存运行命令、配对轨迹及关键帧。
 

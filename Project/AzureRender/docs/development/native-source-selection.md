@@ -51,7 +51,7 @@ python tools/select_native_scene_sources.py `
 ## 验证
 
 ```powershell
-python -m unittest discover -s tools -p 'test_endfield_native_scene*.py'
+python -m unittest discover -s tests/python -p 'test_endfield_native_scene*.py'
 ```
 
 测试覆盖两个来源布局、错误输入及重复执行。

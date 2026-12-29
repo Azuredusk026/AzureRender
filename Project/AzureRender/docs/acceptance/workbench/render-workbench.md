@@ -125,7 +125,7 @@ CPU 录制中位数为 0.040 毫秒，整帧 GPU 中位数为 8.369 毫秒。
 调度 12781 构建用例。调度 12784 检出选择失效和外部动画表情预览问题。
 调度 12789 通过 14 项检查。恢复图选择时核对通道、资源和边的身份。
 调度 12795 检查右侧默认草稿页、通道与资源详情、对比卡和重新打开。
-布局选择均通过[编辑器自动化](../../../tools/test_editor_workbench.py)执行。
+布局选择均通过[编辑器自动化](../../../tests/python/test_editor_workbench.py)执行。
 
 模块扫描首次报告七处依赖归属错误。
 局部读取的值类型契约归入 `AzureRhiContracts`，设备实现仍由 `AzureRhi` 提供。
@@ -193,7 +193,7 @@ CPU 录制中位数为 0.040 毫秒，整帧 GPU 中位数为 8.369 毫秒。
 速度控件的纵坐标为 1,338 像素，超出可见区域。
 [动画面板](../../../src/editor/panels/AnimationPanel.cpp)按可用宽度排列操作区。
 
-调度 12923 重跑[普通创作流程](../../../tools/test_editor_authoring.py)。
+调度 12923 重跑[普通创作流程](../../../tests/python/test_editor_authoring.py)。
 [底栏控件位置](animation-dock.json)显示 13 项首屏控件均可见且互不重叠。
 点击后速度为 2.31 倍，循环关闭，选中模型显示骨架。
 滚动后可见形态键、表情保存和初始状态。文档内容与脏标记保持原值。
@@ -233,7 +233,7 @@ CPU 录制中位数为 0.040 毫秒，整帧 GPU 中位数为 8.369 毫秒。
 [资源检查命令](../../../src/main.cpp)输出 UTF-8 路径。
 启动核验分为进程执行和离线复查两步。
 
-[打包规则测试](../../../tools/test_workbench_package.py)首次复现了材质回退仍通过检查的问题。
+[打包规则测试](../../../tests/python/test_workbench_package.py)首次复现了材质回退仍通过检查的问题。
 调度 12854 以修正前的程序再次启动，32 帧均已发布。
 资源输出未通过 UTF-8 解码，日志出现 20 条相同的回退诊断。
 离线复核按预期拒绝了该候选包。
@@ -329,7 +329,7 @@ MSVC 全量构建使用已有的 `msvc-release` 和 `msvc-debug`。
 
 ## 候选打包
 
-[打包测试](../../../tools/test_workbench_package.py)使用本机临时工程模拟已有交付目录。
+[打包测试](../../../tests/python/test_workbench_package.py)使用本机临时工程模拟已有交付目录。
 首次调用因缺少候选打包参数而失败。
 加入 `--stage-only` 后，九项离线检查均通过。
 候选包通过独立清单核对，已有工作台的全部文件仍与原清单匹配。
@@ -364,11 +364,11 @@ Debug 的调度 13074 达到单次时限，由调度 13091 接续完成。
 ## 串行光照与描边检查
 
 调度 13054 在光照采集中达到时限。
-[光照检查](../../../tools/test_npr_illumination_gpu.py)通过[采集队列](../../../tools/gpu_capture_batch.py)提交工作。
+[光照检查](../../../tests/python/test_npr_illumination_gpu.py)通过[采集队列](../../../tools/gpu_capture_batch.py)提交工作。
 调度器设置 `AZURE_DISPATCH_SERIAL=1` 时，每次只运行一个 Player。
 独立执行最多使用四个工作线程。结果依照用例顺序核对。
 
-[五项调度测试](../../../tools/test_gpu_capture_batch.py)覆盖串行、顺序、上限和失败停止。
+[五项调度测试](../../../tests/python/test_gpu_capture_batch.py)覆盖串行、顺序、上限和失败停止。
 [分组记录](grouped-captures.json)使用 Release Player 和完整的 1,060 个本机着色程序。
 各组通过 `--case` 选取用例，关联对照留在同一组。
 此次采集关闭验证层，逐项复核画面摘要和资源释放。

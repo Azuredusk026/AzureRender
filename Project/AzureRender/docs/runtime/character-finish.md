@@ -36,7 +36,7 @@ python tools/freeze_qa_runtime.py `
 `test_character_finish.py` 捕获七视角与三种光照。每个组合包含 Beauty、眉毛遮罩、关闭 Overlay、CPU 蒙皮及三帧静止序列。它检查标注区域至少 90% 的可见覆盖与效果贡献，并记录 CPU 和 Compute 的图像差异。
 
 ```powershell
-python tools/test_character_finish.py `
+python tests/python/test_character_finish.py `
   --executable build/qa/runtime/AzureRender.exe --asset "<派生 GLB>" `
   --output build/qa/finish --annotations "<标注 JSON>" --light-scans
 ```

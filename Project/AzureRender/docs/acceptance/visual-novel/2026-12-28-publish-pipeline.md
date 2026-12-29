@@ -59,11 +59,11 @@ ZIP 含清单在内共 1,454 项，文件大小 155,557,967 字节。
 `AzureEngine.GamePackageRules` 运行 42 项，`AzureTools.ManagedWorkflowCleanup` 运行 6 项。
 调度 15162 另行通过工作台打包规则与分发声明检查。
 
-[规则测试](../../../tools/test_game_package_rules.py)覆盖同长篡改、目录变化和 ZIP 校验。
+[规则测试](../../../tests/python/test_game_package_rules.py)覆盖同长篡改、目录变化和 ZIP 校验。
 取消请求在提交前的各阶段生效。
 模拟第二次候选重命名失败，核对旧目录与旧 ZIP 均恢复。
 覆盖目标需要项目身份一致，空目录可以直接选择。
 
-[游戏包回归](../../../tools/test_game_package.py)和[托管脚本回归](../../../tools/test_managed_workflows.py)复用同一验收目录时检查上次 Player 日志。
+[游戏包回归](../../../tests/python/test_game_package.py)和[托管脚本回归](../../../tests/python/test_managed_workflows.py)复用同一验收目录时检查上次 Player 日志。
 项目名和标识都匹配时，测试工程才沿用旧身份。
 构建工具仍核对旧发行清单和文件。

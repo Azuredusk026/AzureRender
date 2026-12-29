@@ -89,7 +89,7 @@ UNORM 输出由着色器完成最终编码。
 
 ## 验证入口
 
-`tools/test_spatial_antialiasing_gpu.py` 验证公共夹具。
+`tests/python/test_spatial_antialiasing_gpu.py` 验证公共夹具。
 它独立渲染横纵四倍尺寸的参考图。
 边缘误差、运动差分和积分亮度单独统计。
 八个相机位置覆盖一个像素内的连续移动。

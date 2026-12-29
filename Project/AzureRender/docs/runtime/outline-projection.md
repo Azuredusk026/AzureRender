@@ -142,7 +142,7 @@
 十八项方向解码检查正负半球及八面体接缝。
 其绝对误差预算为 `1e-6`。
 
-公共图像夹具位于 `tools/test_outline_projection_gpu.py`。
+公共图像夹具位于 `tests/python/test_outline_projection_gpu.py`。
 真实角色对照见[材质与深度壳验证](../acceptance/nr/outline-material-integration.md)。
 
 来源及生产待项见[描边深度来源](../acceptance/nr/outline-depth-source.md)。

@@ -103,7 +103,7 @@ if(WIN32)
         -OutputDirectory "${GATE_DIR}/player-runtime")
     find_program(AZURE_GATE_PYTHON NAMES python python3 REQUIRED)
     run_gate_stage(player-script-runtime
-        "${AZURE_GATE_PYTHON}" "${SOURCE_DIR}/tools/test_script_player.py"
+        "${AZURE_GATE_PYTHON}" "${SOURCE_DIR}/tests/python/test_script_player.py"
         "${MOVED_DIR}/bin/AzurePlayer.exe"
         "${MOVED_DIR}/share/AzureRender/assets_public/gameplay")
 endif()

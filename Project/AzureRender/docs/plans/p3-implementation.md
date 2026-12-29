@@ -36,7 +36,7 @@
 
 清单为 `docs/plans/engine-evolution-manifest.json`。
 工具为 `tools/verify_evolution_coverage.py`。
-行为测试为 `tools/test_evolution_coverage.py`。
+行为测试为 `tests/python/test_evolution_coverage.py`。
 输出为 `coverage.json` 与各阶段的完整提交。
 
 `verify(source, manifest, discovery)` 检查覆盖。
@@ -57,7 +57,7 @@
 ## 步骤二：接口快照与双工作流交付
 
 工具为 `tools/write_engine_contracts.py`。
-测试为 `tools/test_engine_contracts.py`。
+测试为 `tests/python/test_engine_contracts.py`。
 构建目标为 `AzureEngineContracts`。
 安装路径为 `share/AzureRender/contracts/`。
 

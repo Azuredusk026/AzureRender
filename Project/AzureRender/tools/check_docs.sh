@@ -18,8 +18,8 @@ test -f mkdocs.yml
 test -f requirements-docs.txt
 test -f tools/check_doc_style.py
 python tools/check_stage_status.py
-python tools/test_stage_status.py
-python -B tools/test_docs_source_links.py
+python tests/python/test_stage_status.py
+python -B tests/python/test_docs_source_links.py
 
 rg -q 'SceneRendererRegistry' docs/architecture.md
 rg -q 'vkAcquireNextImageKHR' docs/architecture.md

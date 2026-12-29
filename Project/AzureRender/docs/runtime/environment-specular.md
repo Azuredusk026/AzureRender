@@ -49,7 +49,7 @@ GLSL 入口钳制粗糙度与视角余弦。
 模型编号通过现有相机统一缓冲区传递。
 该能力沿用环境与探针资源的生命周期。
 材质预览及场景关卡共同验证公共接口。
-GPU 入口为 `tools/test_environment_specular_gpu.py`。
+GPU 入口为 `tests/python/test_environment_specular_gpu.py`。
 
 静态数学参考由源指令的独立解释器生成。
 运行中的全局倍率、湿度和 GI 补偿单独核验。

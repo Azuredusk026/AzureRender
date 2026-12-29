@@ -1,7 +1,7 @@
 add_subdirectory(examples/render-only)
 include(tests/cmake/RenderEssentials.cmake)
 add_test(NAME AzureEngine.SourceReview COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_package_source_review.py")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_package_source_review.py")
 
 include(tests/cmake/Rendering.cmake)
 include(tests/cmake/AssetsAndRuntime.cmake)
@@ -26,7 +26,7 @@ target_link_libraries(AzureEditorProjectFlowTests PRIVATE AzureEditor)
 add_test(NAME AzureEditor.ProjectFlow COMMAND AzureEditorProjectFlowTests)
 
 if(Python3_Interpreter_FOUND)
-    add_test(NAME AzureEditor.ProductizationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_productization.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/productization")
+    add_test(NAME AzureEditor.ProductizationGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_productization.py" --executable $<TARGET_FILE:AzureRender> --output "${CMAKE_CURRENT_BINARY_DIR}/productization")
     set_tests_properties(AzureEditor.ProductizationGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
@@ -38,7 +38,7 @@ target_link_libraries(AzureReferencePickerTests PRIVATE AzureEditor)
 add_test(NAME AzureEditor.ReferencePicker COMMAND AzureReferencePickerTests)
 
 if(TARGET AzureRender)
-    add_test(NAME AzureEditor.PropertiesGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_properties.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/property-ui-${CMAKE_BUILD_TYPE}")
+    add_test(NAME AzureEditor.PropertiesGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_properties.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/property-ui-${CMAKE_BUILD_TYPE}")
     set_tests_properties(AzureEditor.PropertiesGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
 endif()
 
@@ -48,7 +48,7 @@ include(cmake/AzureAssetFormatTests.cmake)
 add_executable(AzureAudioCodecTests tests/AudioCodecTests.cpp)
 add_executable(AzureCompressedAudioFormatsTests tests/CompressedAudioFormatsTests.cpp)
 target_link_libraries(AzureCompressedAudioFormatsTests PRIVATE AzureEditor)
-add_test(NAME AzureEditor.CompressedAudioGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_compressed_audio_workflows.py" --executable "$<TARGET_FILE:AzureRender>")
+add_test(NAME AzureEditor.CompressedAudioGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_compressed_audio_workflows.py" --executable "$<TARGET_FILE:AzureRender>")
 set_tests_properties(AzureEditor.CompressedAudioGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 420)
 add_test(NAME AzureAssets.CompressedAudioFormats COMMAND AzureCompressedAudioFormatsTests "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g23/evidence/2026-10-12/audio-fixtures" "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/test_model.gltf")
 target_link_libraries(AzureAudioCodecTests PRIVATE AzureRuntime FLAC::FLAC Vorbis::vorbisenc mp3lame::mp3lame)
@@ -73,16 +73,16 @@ add_test(NAME AzureEditor.AssetTransfer COMMAND AzureEditorAssetTransferTests
     "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/test_model.gltf"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g20/evidence/2026-10-12/audio-fixtures/tone.wav")
 add_test(NAME AzureEditor.AssetTransferGpu COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_asset_transfer_workflows.py" --executable "$<TARGET_FILE:AzureRender>")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_asset_transfer_workflows.py" --executable "$<TARGET_FILE:AzureRender>")
 set_tests_properties(AzureEditor.AssetTransferGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
 foreach(_host AzureRender AzurePlayer)
     add_test(NAME "AzureEngine.UnicodeOutputs${_host}" COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_unicode_outputs.py" --executable "$<TARGET_FILE:${_host}>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_unicode_outputs.py" --executable "$<TARGET_FILE:${_host}>"
         --source "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g21/evidence/2026-10-12/roundtrip-outputs/glb-output/test_model.glb")
     set_tests_properties("AzureEngine.UnicodeOutputs${_host}" PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
 endforeach()
 add_test(NAME AzureTools.AssetExchange COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_asset_exchange.py" "$<TARGET_FILE:AzureAssetExchange>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_asset_exchange.py" "$<TARGET_FILE:AzureAssetExchange>"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g19/evidence/2026-10-12/image-fixtures/alpha.png")
 target_link_libraries(AzureAssetRoundTripTests PRIVATE AzureAssetFormats assimp::assimp)
 add_test(NAME AzureAssets.RoundTrip COMMAND AzureAssetRoundTripTests
@@ -108,7 +108,7 @@ foreach(_ev_case IN ITEMS
     list(GET _ev_parts 0 _ev_name)
     list(GET _ev_parts 1 _ev_file)
     add_test(NAME "AzureTools.${_ev_name}" COMMAND "${Python3_EXECUTABLE}"
-        -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p "${_ev_file}")
+        -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tests/python" -p "${_ev_file}")
     set_tests_properties("AzureTools.${_ev_name}" PROPERTIES LABELS tools TIMEOUT 120)
 endforeach()
 
@@ -125,4 +125,16 @@ set_tests_properties(AzureTools.Archive PROPERTIES LABELS tools TIMEOUT 60)
 add_test(NAME AzureTools.Fixtures COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_tool_fixtures.py")
 set_tests_properties(AzureTools.Fixtures PROPERTIES LABELS tools TIMEOUT 60)
+add_test(NAME AzureTools.PythonLayout COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_python_layout.py")
+set_tests_properties(AzureTools.PythonLayout PROPERTIES LABELS tools TIMEOUT 60)
+add_test(NAME AzureTools.MaterialViewCoverage COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_view_coverage.py")
+set_tests_properties(AzureTools.MaterialViewCoverage PROPERTIES LABELS tools TIMEOUT 60
+    ENVIRONMENT "Vulkan_GLSLC_EXECUTABLE=$<TARGET_FILE:Vulkan::glslc>")
+if(WIN32)
+    add_test(NAME AzureTools.WindowsRuntimeCheck COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_windows_runtime_check.py")
+    set_tests_properties(AzureTools.WindowsRuntimeCheck PROPERTIES LABELS tools TIMEOUT 90)
+endif()
 include(tests/cmake/Narrative.cmake)

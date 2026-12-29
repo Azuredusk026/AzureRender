@@ -25,7 +25,7 @@
 
 ## 本地回放
 
-`tools/test_reversible_prop_layers_player.py` 从公开立方体生成原创角色、提示物件和窗扇。固定输入回放开、反向关闭、重开、重复开和最终关闭，检查提示时钟、窗扇角度和渲染器实际使用的关节旋转。姿态采集由 `AZURE_RENDER_POSE_TRACE` 指定请求文件。请求声明帧上限及节点和关节范围，输出写入请求所在目录的 `pose-frames.jsonl`。
+`tests/python/test_reversible_prop_layers_player.py` 从公开立方体生成原创角色、提示物件和窗扇。固定输入回放开、反向关闭、重开、重复开和最终关闭，检查提示时钟、窗扇角度和渲染器实际使用的关节旋转。姿态采集由 `AZURE_RENDER_POSE_TRACE` 指定请求文件。请求声明帧上限及节点和关节范围，输出写入请求所在目录的 `pose-frames.jsonl`。
 
 [主线三入口与公开庭院收据](../acceptance/nr/evidence/2026-11-27/reversible-prop-layers-mainline.json)
 

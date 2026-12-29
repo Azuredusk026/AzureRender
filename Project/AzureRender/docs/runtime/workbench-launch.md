@@ -196,7 +196,7 @@ python -B tools/package_render_workbench.py check-launch --package $package --ou
 
 ```powershell
 $candidate = Join-Path $run 'npr-workbench'
-python -B $queue run --owner $owner --task study-ui --run $name --kind gpu --estimate 135 --timeout 145 --command python -B tools/test_editor_workbench.py --mode study --exe "$candidate/bin/AzureRender.exe" --project "$candidate/project/project.azureproject" --output "$run/study-ui" --width 1600 --height 900 --dpi 1.5 --english --timeout 132
+python -B $queue run --owner $owner --task study-ui --run $name --kind gpu --estimate 135 --timeout 145 --command python -B tests/python/test_editor_workbench.py --mode study --exe "$candidate/bin/AzureRender.exe" --project "$candidate/project/project.azureproject" --output "$run/study-ui" --width 1600 --height 900 --dpi 1.5 --english --timeout 132
 ```
 
 `study-ui/run.json` 记录六个阶段的按钮颜色、拖动读数和变化像素数。
@@ -219,7 +219,7 @@ python -B $queue run --owner $owner --task study-ui --run $name --kind gpu --est
 
 ## 离线规则测试
 
-运行 `python -B tools/test_workbench_package.py` 可检查打包和启动核验规则。
-[规则测试](../../tools/test_workbench_package.py)使用临时样本，无需私有素材。
+运行 `python -B tests/python/test_workbench_package.py` 可检查打包和启动核验规则。
+[规则测试](../../tests/python/test_workbench_package.py)使用临时样本，无需私有素材。
 Windows 的 CTest 项为 `AzureEditor.WorkbenchPackageRules`。
 [独立包实机验收](../acceptance/workbench/render-workbench.md#新版独立包)使用完整研究工程。

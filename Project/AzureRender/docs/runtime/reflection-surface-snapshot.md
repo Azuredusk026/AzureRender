@@ -62,5 +62,5 @@ NPR 屏幕法线接收器显式要求 `RGBA32F`。
 
 `AzureRender.ReflectionSurfaceGpu` 核对法线编码。
 方向集合覆盖两个半球和零分量。
-`tools/test_reflection_surface_snapshot_gpu.py` 验证实际场景。
+`tests/python/test_reflection_surface_snapshot_gpu.py` 验证实际场景。
 该工具覆盖反射开关及单样点、四样点两种路径。

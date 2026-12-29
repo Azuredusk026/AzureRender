@@ -26,7 +26,7 @@ Recovery Windows 1.17.3 的 99 项装饰中有 78 项按点数购买。
 `$editor` 和 `$player` 分别指向 Release 编辑器及支持游戏界面点击的 Player。
 
 ```powershell
-python -B tools/test_editor_decoration_shop.py --editor $editor --player $player --wallet $wallet --output $output
+python -B tests/python/test_editor_decoration_shop.py --editor $editor --player $player --wallet $wallet --output $output
 ```
 
 ## 购买回放
@@ -53,7 +53,7 @@ python -B tools/test_editor_decoration_shop.py --editor $editor --player $player
 以购买回放生成的小剧场及 `exact-profile` 为输入，在新目录复验剧情装饰。
 
 ```powershell
-python -B tools/test_editor_story_cup.py --editor $editor --player $player --wallet $wallet --project $project --profile $profile --output $storyOutput
+python -B tests/python/test_editor_story_cup.py --editor $editor --player $player --wallet $wallet --project $project --profile $profile --output $storyOutput
 ```
 
 主线批次 2650 复用了批次 2641 的桌面工程和 3,000 点购买档。三个 Player 分别核对中途离开、完整读完和再次重开。剧情只登记一次，重开后可在两只已持有的杯子间切换，账本字节与购买时一致。详见[主线收据](main-story.json)与[十七张画面](main-story-captures.zip)。

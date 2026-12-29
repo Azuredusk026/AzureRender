@@ -9,10 +9,12 @@ on:
       - 'Project/AzureRender/tools/evidence_*.py'
       - 'Project/AzureRender/tools/audit_repository.py'
       - 'Project/AzureRender/tools/artifact_cleanup.py'
-      - 'Project/AzureRender/tools/test_code_*.py'
-      - 'Project/AzureRender/tools/test_evidence_archive.py'
-      - 'Project/AzureRender/tools/test_repository_audit.py'
-      - 'Project/AzureRender/tools/test_artifact_cleanup.py'
+      - 'Project/AzureRender/tools/fixtures/maintenance.py'
+      - 'Project/AzureRender/tests/python/engine_paths.py'
+      - 'Project/AzureRender/tests/python/test_code_*.py'
+      - 'Project/AzureRender/tests/python/test_evidence_archive.py'
+      - 'Project/AzureRender/tests/python/test_repository_audit.py'
+      - 'Project/AzureRender/tests/python/test_artifact_cleanup.py'
       - 'Project/AzureRender/tools/requirements-code-intelligence.txt'
       - '.github/workflows/code-intelligence.yml'
   pull_request:
@@ -22,10 +24,12 @@ on:
       - 'Project/AzureRender/tools/evidence_*.py'
       - 'Project/AzureRender/tools/audit_repository.py'
       - 'Project/AzureRender/tools/artifact_cleanup.py'
-      - 'Project/AzureRender/tools/test_code_*.py'
-      - 'Project/AzureRender/tools/test_evidence_archive.py'
-      - 'Project/AzureRender/tools/test_repository_audit.py'
-      - 'Project/AzureRender/tools/test_artifact_cleanup.py'
+      - 'Project/AzureRender/tools/fixtures/maintenance.py'
+      - 'Project/AzureRender/tests/python/engine_paths.py'
+      - 'Project/AzureRender/tests/python/test_code_*.py'
+      - 'Project/AzureRender/tests/python/test_evidence_archive.py'
+      - 'Project/AzureRender/tests/python/test_repository_audit.py'
+      - 'Project/AzureRender/tests/python/test_artifact_cleanup.py'
       - 'Project/AzureRender/tools/requirements-code-intelligence.txt'
       - '.github/workflows/code-intelligence.yml'
   workflow_dispatch:
@@ -51,8 +55,8 @@ jobs:
           python -m pip install --only-binary=:all: --target build/qa-python/code-intelligence -r tools/requirements-code-intelligence.txt
       - name: Run tool contract suites
         run: |
-          python tools/test_code_query.py
-          python tools/test_code_symbols.py
-          python tools/test_repository_audit.py
-          python tools/test_evidence_archive.py
-          python tools/test_artifact_cleanup.py
+          python tests/python/test_code_query.py
+          python tests/python/test_code_symbols.py
+          python tests/python/test_repository_audit.py
+          python tests/python/test_evidence_archive.py
+          python tests/python/test_artifact_cleanup.py

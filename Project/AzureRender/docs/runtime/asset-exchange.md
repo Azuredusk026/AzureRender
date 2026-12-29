@@ -123,7 +123,7 @@ Alpha、法线及 ORM 保持线性数据语义。
 PNG 使用直通透明度，HDR 发光峰值由强度持有。
 
 公开夹具先通过 Blender 导出 GLB。
-`tools/test_blender_bake_exchange.py` 验证内嵌 PNG。
+`tests/python/test_blender_bake_exchange.py` 验证内嵌 PNG。
 测试按标准 glTF 规则恢复颜色和发光数值。
 验证范围包含半透明、混色、ORM 与 HDR 发光。
 

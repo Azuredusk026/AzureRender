@@ -21,7 +21,7 @@
 在工程目录顺序执行，输出目录须为空：
 
 ```powershell
-python tools/test_r4_acceptance.py
+python tests/python/test_r4_acceptance.py
 python tools/run_r4_acceptance.py --executable build/ninja-msvc-release/AzureRender.exe --output-dir build/r4-performance --mode performance
 python tools/run_r4_acceptance.py --executable build/ninja-msvc-debug/AzureRender.exe --output-dir build/r4-lifecycle --mode lifecycle
 ctest --test-dir build/ninja-msvc-debug --output-on-failure

@@ -105,7 +105,7 @@ python tools/run_playable_performance.py `
 源码、内容和产物指纹在测量前后核对。
 
 ```powershell
-python tools/test_level_cycles.py `
+python tests/python/test_level_cycles.py `
   --player build/ninja-msvc-release/AzurePlayer.exe `
   --output build/performance/cycles
 ```
@@ -227,7 +227,7 @@ python tools/cpu_work_stages.py timing.json --warmup 300
 工具按总工作时间排序，选取向上取整的第 95 百分位样本。
 尾部均值使用所有工作时间达到该值的帧，含并列帧。
 输出帧号从 1 开始，并计入已经移出的帧数。
-[单元测试](../../tools/test_cpu_work_stages.py)涵盖排序、窗口偏移、单帧与异常记录。
+[单元测试](../../tests/python/test_cpu_work_stages.py)涵盖排序、窗口偏移、单帧与异常记录。
 
 ### 分段复验记录
 

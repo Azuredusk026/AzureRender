@@ -8,6 +8,7 @@ import subprocess
 
 INPUT_DIRS = (
     "src", "shaders", "tools", "schemas", "assets_public", "cmake", "managed",
+    "tests/python", "tests/cmake",
     "archive/npr_room", "archive/endfield_native", "archive/blender",
     "examples/exploration", "examples/render-graph", "examples/render-only",
     "third_party/dotnet", "third_party/imgui", "third_party/ImGuizmo",

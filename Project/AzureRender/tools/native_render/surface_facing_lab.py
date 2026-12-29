@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys,json,subprocess,re,argparse,tempfile,numpy as np
 from PIL import Image
-E=next(p for p in Path(__file__).resolve().parents if (p/'tools/fixtures/cube_probe.py').exists());sys.path.insert(0,str(E/'tools'))
+TOOLS = str(Path(__file__).resolve().parents[1])
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
 from fixtures.cube_probe import BUDGET, fixture, observation_errors
 R=Path(__file__).resolve().parent
 

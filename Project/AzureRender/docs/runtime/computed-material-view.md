@@ -48,7 +48,7 @@
 普通主颜色视图在精确资格域内消费固定逻辑分支。
 颜色与资源释放按所属设备和实际输出验收。
 
-运行 `python tools/test_material_view_coverage.py` 检查两种裁剪策略。
+运行 `python tests/python/test_material_view_coverage.py` 检查两种裁剪策略。
 该测试使用 Vulkan SDK 的 `glslc` 预处理主颜色片元程序。
 
 ## 构建与诊断

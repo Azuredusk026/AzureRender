@@ -32,7 +32,7 @@
 从引擎目录运行以下命令。`$install` 为 Release 安装目录，`$output` 为受管任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_motion_cue.py --install $install --output $output
+python -B tests/python/test_editor_motion_cue.py --install $install --output $output
 ```
 
 ## 剪辑选择与事件绑定
@@ -52,5 +52,5 @@ Player 两次进场均播放剪辑 1。首次进入时，第 11、12、13 帧的
 以移动发声帧后的小剧场为输入，在独立目录复验剪辑选择。
 
 ```powershell
-python -B tools/test_editor_motion_clip.py --install $install --project $project --output $clipOutput
+python -B tests/python/test_editor_motion_clip.py --install $install --project $project --output $clipOutput
 ```

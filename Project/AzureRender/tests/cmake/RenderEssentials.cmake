@@ -79,7 +79,7 @@ target_link_libraries(AzureHudGeometryTests PRIVATE AzureHostView)
 add_test(NAME AzureHost.HudGeometry COMMAND AzureHudGeometryTests)
 
 add_test(NAME AzureEngine.RenderReviewDemo COMMAND "${Python3_EXECUTABLE}" -B
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_review_demo.py" --player $<TARGET_FILE:AzurePlayer>)
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_render_review_demo.py" --player $<TARGET_FILE:AzurePlayer>)
 
 add_executable(AzureHotReloadTests tests/HotReloadTests.cpp)
 target_link_libraries(AzureHotReloadTests PRIVATE AzureDevtools)

@@ -48,9 +48,9 @@
 `$install` 指向候选安装树，`$output` 为任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_story_choice.py --install $install --output $output
+python -B tests/python/test_editor_story_choice.py --install $install --output $output
 $project = Join-Path $output '小剧场/project.azureproject'
-python -B tools/test_editor_story_prop.py --install $install --project $project --output "$output-prop"
+python -B tests/python/test_editor_story_prop.py --install $install --project $project --output "$output-prop"
 ```
 
 [主线批次 2558](main-verification.json)在 Release 安装树核对脚本刷新前后的资源指纹、重开后的脚本引用和三次 Player 启动。修改前进入草稿，修改后可选择再次回顾或进入结局。

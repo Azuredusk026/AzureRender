@@ -107,8 +107,8 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 ```
 
 [脚本契约](../../tests/ScriptBackendContractTests.cpp)核对跨世纪闰年、无效输入和会话隔离。
-[独立 Player](../../tools/test_script_player.py)在跨月时按脚本读取的日期触发跳跃。
-[实时连接](../../tools/test_live_game_state.py)核对改写请求被拒绝后的查询、移动和换关。
+[独立 Player](../../tests/python/test_script_player.py)在跨月时按脚本读取的日期触发跳跃。
+[实时连接](../../tests/python/test_live_game_state.py)核对改写请求被拒绝后的查询、移动和换关。
 
 Windows 验收使用会话独立的测试档。Release 任务 11845 通过七项回归。
 任务 11848 的 CoreCLR 使用本机默认 9.0.21，与项目指定的 9.0.22 不符。
@@ -299,7 +299,7 @@ Lua 后端校验已有文件、扩展名、数据版本、数值和容量。
 
 [脚本运行时测试](../../tests/ScriptRuntimeTests.cpp)用商店和预览两个实体读取同一目录。
 检查项包括中文、数值边界、重名、依赖索引和候选初始化失败。
-[独立 Player 回放](../../tools/test_script_player.py)使用双关卡的导航配置。
+[独立 Player 回放](../../tests/python/test_script_player.py)使用双关卡的导航配置。
 第一关修改导航选项后，第二关从原始数据读取起始值。
 另一个脚本触发错误时，导航脚本继续运行。
 

@@ -75,7 +75,7 @@
 [局部读取依赖](../../src/rhi/LocalReadDependency.hpp)是 `AzureRhiContracts` 的值类型契约。
 `AzureGraph` 与 `AzureRhi` 共享附件位置、输入编号和同步参数。
 设备对象、渲染范围和查询池由后端持有。
-[模块测试](../../tools/test_module_boundaries.py)同时检查直接包含和间接包含。
+[模块测试](../../tests/python/test_module_boundaries.py)同时检查直接包含和间接包含。
 
 一个组至少含两个图形队列成员。每个后继从相邻前驱读取颜色输出。
 `LocalReadInput` 的声明顺序是输入附件编号。颜色输出顺序决定位置。

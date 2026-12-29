@@ -149,7 +149,7 @@
 
 Player 回放通过 `AZURE_RENDER_POSE_TRACE` 采集眼骨矩阵和局部旋转。
 `--runtime-report` 记录同帧相机位置及朝向。
-[回放脚本](../../tools/test_eye_gaze_player.py)用这两份数据核验双眼对准与限角。
+[回放脚本](../../tests/python/test_eye_gaze_player.py)用这两份数据核验双眼对准与限角。
 原有预设按版本一、二、三依次回放。
 
 ## 命名片段层
@@ -245,7 +245,7 @@ Player 和编辑器骨架预览使用这一采样顺序。
 相邻帧按角色与眼点的相对位移做连续检查。
 每段取眼点到胶囊轴段的最短距离，再减去半径。
 净距允许 0.1 毫米的浮点误差。
-[离线测试](../../tools/test_grounding_camera.py)覆盖帧间穿入、形状参数、遮挡和恢复。
+[离线测试](../../tests/python/test_grounding_camera.py)覆盖帧间穿入、形状参数、遮挡和恢复。
 
 ## 操作与验收入口
 
@@ -267,8 +267,8 @@ WASD 移动，左右 Shift 冲刺，Space 跳跃。鼠标旋转相机，滚轮�
 
 ```powershell
 python -B tools/create_third_person_project.py --output "D:/Games/My Courtyard"
-python tools/test_independent_animation_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe
-python tools/test_third_person_player.py --executable build/ninja-msvc-release/AzurePlayer.exe
+python tests/python/test_independent_animation_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe
+python tests/python/test_third_person_player.py --executable build/ninja-msvc-release/AzurePlayer.exe
 ctest --test-dir build/ninja-msvc-debug -R "ThirdPerson|AnimationPose|AnimationRetarget|SourceSkinRestore" --output-on-failure
 ```
 

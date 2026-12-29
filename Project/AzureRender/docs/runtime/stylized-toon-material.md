@@ -89,11 +89,11 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 使用同一份 Release Player，按验证范围在调度器中执行单帧采样。`$run` 指向当前任务的产物目录，每个用例使用独立的空输出路径。
 
 ```powershell
-python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case front --output "$run/front"
-python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case back-fixed --output "$run/back"
-python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case baked --output "$run/baked"
-python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case chroma --output "$run/chroma"
-python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case probes --output "$run/probes"
+python -B tests/python/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case front --output "$run/front"
+python -B tests/python/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case back-fixed --output "$run/back"
+python -B tests/python/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case baked --output "$run/baked"
+python -B tests/python/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case chroma --output "$run/chroma"
+python -B tests/python/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case probes --output "$run/probes"
 ```
 
 正光用例检查三阶颜色、硬切与软边宽度、光照限幅、MatCap、反射及边缘光。

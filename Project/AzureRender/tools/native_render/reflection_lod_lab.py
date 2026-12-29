@@ -13,7 +13,9 @@ import tempfile
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+TOOLS = str(Path(__file__).resolve().parents[1])
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
 from fixtures.cube_probe import BUDGET, fixture, observation_errors
 
 COLORS=np.asarray([[.8,.1,.1],[.1,.8,.1],[.1,.1,.8],[.8,.8,.1],

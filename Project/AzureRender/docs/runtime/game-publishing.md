@@ -258,7 +258,7 @@ Python 路径和凭据由部署环境提供。
 长跑使用包内 Player 与真实时钟。工具正常关闭自有进程窗口，并检查完整运行时间。运行期间只执行一个 GPU 验收任务，源码保持固定。
 
 ```powershell
-python tools/test_playable_package.py `
+python tests/python/test_playable_package.py `
   --build-dir build/ninja-msvc-release `
   --editor build/ninja-msvc-release/AzureRender.exe `
   --output "build/delivery/Azure Exploration" `

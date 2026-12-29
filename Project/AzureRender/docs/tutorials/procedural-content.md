@@ -63,7 +63,7 @@
 输出保留两个工作流的日志与图像。
 
 ```powershell
-python tools/test_procedural_host.py --executable build/ninja-msvc-debug/AzureRender.exe --output build/evolution/g10/tutorial-check
+python tests/python/test_procedural_host.py --executable build/ninja-msvc-debug/AzureRender.exe --output build/evolution/g10/tutorial-check
 ctest --test-dir build/ninja-msvc-debug -R '^AzureAssets.(ProceduralGeometry|RigText|ProceduralProcess)$' --output-on-failure
 ```
 

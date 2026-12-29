@@ -22,7 +22,7 @@
 `$output` 指向受管任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_reply_locales.py --editor $editor --player $player --output $output
+python -B tests/python/test_editor_reply_locales.py --editor $editor --player $player --output $output
 ```
 
 ## 七语点击结果
@@ -49,7 +49,7 @@ python -B tools/test_editor_reply_locales.py --editor $editor --player $player -
 以字幕回放生成的项目为输入，`$recovery` 指向受管任务内的新目录。
 
 ```powershell
-python -B tools/test_editor_reply_voice_recovery.py --editor $editor --player $player --project $project --output $recovery
+python -B tests/python/test_editor_reply_voice_recovery.py --editor $editor --player $player --project $project --output $recovery
 ```
 
 ## 普通回应的语音与表情改绑
@@ -66,7 +66,7 @@ python -B tools/test_editor_reply_voice_recovery.py --editor $editor --player $p
 点击使用该提交的普通回应轮换与音频播放逻辑。面部脚本采样同版曲线并写入两个原生形变字段。回放按实际播放状态、动画轨道权重和截图核对开口与收口。
 
 ```powershell
-python -B tools/test_editor_reply_face.py --install $install --output $faceOutput
+python -B tests/python/test_editor_reply_face.py --install $install --output $faceOutput
 ```
 
 重录文件含 43753 个采样帧，采样率为 22050 Hz。生成脚本直接保存这两个整数的商。Player 据此识别播放终点并进入保留期。曲线写入前检查容差，再将浮点舍入误差收回到形变字段允许的范围。
@@ -83,7 +83,7 @@ python -B tools/test_editor_reply_face.py --install $install --output $faceOutpu
 原版 `clickheroine_normal_002` 的表情编号为 −1。该行保留当前表情，使用说话口型。独立项目先保存两项回应，再在编辑器的剧情脚本中加入第三项。作者保存并重开后发布，新增项与原有两项共用普通回应轮换。
 
 ```powershell
-python -B tools/test_editor_neutral_reply.py --install $install --output $rotationOutput
+python -B tests/python/test_editor_neutral_reply.py --install $install --output $rotationOutput
 ```
 
 批次 `2716` 的两轮顺序均为纸张、中性、墨水。每轮三项各出现一次，跨轮次的相邻项不同。六次播放中各追加一次点击，实际语音启动数仍为六。新增项两次都播放指定的录音。从起声到释放，眉部权重保持为零，鸟喙正常开合。

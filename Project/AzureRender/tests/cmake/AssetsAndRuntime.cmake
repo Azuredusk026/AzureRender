@@ -19,19 +19,19 @@ if(WIN32)
     target_link_libraries(AzurePathSelectionTests PRIVATE AzurePlatform)
     add_test(NAME AzurePlatform.PathSelection COMMAND AzurePathSelectionTests "${CMAKE_CURRENT_BINARY_DIR}/path-selection-tests")
     set_tests_properties(AzurePlatform.PathSelection PROPERTIES LABELS "gpu;native-ui" RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME AzureRender.PreviewHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_preview_host.py" --executable "$<TARGET_FILE:AzureRender>")
+    add_test(NAME AzureRender.PreviewHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_render_preview_host.py" --executable "$<TARGET_FILE:AzureRender>")
     set_tests_properties(AzureRender.PreviewHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
-    add_test(NAME AzureEditor.SelectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_selection.py"
+    add_test(NAME AzureEditor.SelectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_selection.py"
         --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/u6-selection")
     set_tests_properties(AzureEditor.SelectionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
-    add_test(NAME AzureEditor.GizmoGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_gizmo.py"
+    add_test(NAME AzureEditor.GizmoGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_editor_gizmo.py"
         --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/u6-gizmo")
     set_tests_properties(AzureEditor.GizmoGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
-    add_test(NAME AzureEditor.DevtoolsHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_devtools_host.py"
+    add_test(NAME AzureEditor.DevtoolsHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_devtools_host.py"
         --executable "$<TARGET_FILE:AzureRender>" --shader-config "${CMAKE_BINARY_DIR}/shader-reload.json")
     set_tests_properties(AzureEditor.DevtoolsHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
     add_test(NAME AzureEditor.ShaderReloadHost COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_reload_host.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_reload_host.py"
         --executable "$<TARGET_FILE:AzureRender>"
         --config "${CMAKE_BINARY_DIR}/shader-reload.json")
     set_tests_properties(AzureEditor.ShaderReloadHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
@@ -40,9 +40,9 @@ add_executable(AzureModelProtocolTests tests/ModelProtocolTests.cpp)
 target_link_libraries(AzureModelProtocolTests PRIVATE AzureAI)
 add_test(NAME AzureAI.ModelProtocol COMMAND AzureModelProtocolTests
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ai/protocol.json" "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/ai_bridge.py")
-add_test(NAME AzureAI.Bridge COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_ai_bridge.py")
+add_test(NAME AzureAI.Bridge COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_ai_bridge.py")
 if(WIN32)
-    add_test(NAME AzureEditor.ProposalHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_proposal_host.py" --executable "$<TARGET_FILE:AzureRender>")
+    add_test(NAME AzureEditor.ProposalHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_proposal_host.py" --executable "$<TARGET_FILE:AzureRender>")
     set_tests_properties(AzureEditor.ProposalHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 420)
 endif()
 add_executable(AzureProposalControllerTests tests/ProposalControllerTests.cpp)
@@ -55,21 +55,21 @@ add_test(NAME AzureEditor.ProposalAdapter COMMAND AzureProposalAdapterTests
 add_executable(AzureEditorObservationTests tests/EditorObservationTests.cpp)
 target_link_libraries(AzureEditorObservationTests PRIVATE AzureEditor)
 add_test(NAME AzureEditor.Observation COMMAND AzureEditorObservationTests)
-add_test(NAME AzureTools.Cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_azure_cli.py")
+add_test(NAME AzureTools.Cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_azure_cli.py")
 if(WIN32)
-    add_test(NAME AzureAssets.ProceduralHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_procedural_host.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/procedural-host")
+    add_test(NAME AzureAssets.ProceduralHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_procedural_host.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/procedural-host")
     set_tests_properties(AzureAssets.ProceduralHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-    add_test(NAME AzureEditor.SettingsHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_settings_host.py" --executable "$<TARGET_FILE:AzureRender>")
+    add_test(NAME AzureEditor.SettingsHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_settings_host.py" --executable "$<TARGET_FILE:AzureRender>")
     set_tests_properties(AzureEditor.SettingsHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
 endif()
-add_test(NAME AzureEditor.ObservationHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_observation_host.py" --executable "$<TARGET_FILE:AzureRender>")
+add_test(NAME AzureEditor.ObservationHost COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_observation_host.py" --executable "$<TARGET_FILE:AzureRender>")
 set_tests_properties(AzureEditor.ObservationHost PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
 add_executable(AzureGenerationManifestTests tests/GenerationManifestTests.cpp)
 target_link_libraries(AzureGenerationManifestTests PRIVATE AzureRuntime)
 add_test(NAME AzureAssets.GenerationManifest COMMAND AzureGenerationManifestTests)
 add_executable(AzureValidationProbe tests/ValidationProbe.cpp)
 target_link_libraries(AzureValidationProbe PRIVATE AzureHostValidation)
-add_test(NAME AzureTools.ValidationProtocol COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_validation_protocol.py" --probe "$<TARGET_FILE:AzureValidationProbe>")
+add_test(NAME AzureTools.ValidationProtocol COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_validation_protocol.py" --probe "$<TARGET_FILE:AzureValidationProbe>")
 
 add_executable(AzureGltfMaterialsTests tests/GltfMaterialsTests.cpp)
 target_link_libraries(AzureGltfMaterialsTests PRIVATE AzureRenderCore)

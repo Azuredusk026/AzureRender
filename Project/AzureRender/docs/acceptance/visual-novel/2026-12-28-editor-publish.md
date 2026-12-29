@@ -9,7 +9,7 @@ Windows x64，Release 安装树，独立的项目、编辑器设置与试玩存�
 
 ## 操作路径
 
-[回执检查](../../../tools/test_editor_publish_receipt.py)向实际控件发送输入。
+[回执检查](../../../tests/python/test_editor_publish_receipt.py)向实际控件发送输入。
 选择发布选项后，依次记录设置、执行阶段和结果画面。
 截图取自编辑器交换链。启动自检图取自候选游戏。
 输入来自程序回放，未使用实体键鼠。
@@ -21,7 +21,7 @@ Windows x64，Release 安装树，独立的项目、编辑器设置与试玩存�
 | 拒绝与恢复 | 场景检查器，改动临时成品中的脚本后还原 | 拦截异常、复核恢复、启动并关闭试玩窗口 |
 | 失败与取消 | 探索关和场景检查器 | 日志归属、任务清理与继续编辑 |
 
-[恢复检查](../../../tools/test_editor_publish_failure.py)使用独立的临时工程。
+[恢复检查](../../../tests/python/test_editor_publish_failure.py)使用独立的临时工程。
 每个工程分别遇到一次 Python 缺失和一次构建工具缺失。
 取消场景在安装版构建工具执行期间触发。
 检查文档内容与历史记录后，新建空物体并撤销。
@@ -139,6 +139,6 @@ python -B tools/test_editor_publish_failure.py `
 | 15375 | 场景检查器 | 等长修改 `start-game.cmd` 后拒绝试玩。还原文件并重新复核，独立试玩运行 62 帧 |
 
 [测试宿主](../../../tools/editor_test_host.py)的启动等待默认 45 秒。
-[发布失败回归](../../../tools/test_editor_publish_failure.py)允许 75 秒等待 3D 管线首次编译。
+[发布失败回归](../../../tests/python/test_editor_publish_failure.py)允许 75 秒等待 3D 管线首次编译。
 两种工程的回归均使用临时项目副本。管线缓存仅进入该副本的编辑器缓存目录。
 完整回执与原图摘要见[发布证据](2026-12-28-publish-proof.json)。

@@ -30,8 +30,8 @@ ctest --test-dir build/ninja-msvc-debug -C Debug -R '^AzureRender.Shader(Module|
 ```powershell
 python tools/generate_shader_types.py --description shaders/modules/shared-layout.json --cpp src/render/ShaderSharedTypes.hpp --slang shaders/modules/SharedTypes.slang
 python tools/generate_shader_types.py --description shaders/modules/shared-layout.json --cpp src/render/ShaderSharedTypes.hpp --slang shaders/modules/SharedTypes.slang --check
-python tools/test_shader_module.py
-python tools/test_shader_composition.py
+python tests/python/test_shader_module.py
+python tests/python/test_shader_composition.py
 ```
 
 反射偏移或数组跨度不一致会导致编译失败。

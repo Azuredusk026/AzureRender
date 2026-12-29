@@ -194,9 +194,9 @@ python tools/build_game.py --project "D:/Games/My Exploration/project.azureproje
 完整探索关卡的生产命令验收从本教程的空项目开始。它配置所有公开节点，覆盖撤销、保存、脚本恢复和构建。UI 验收独立注入 ImGui 鼠标与键盘事件。
 
 ```powershell
-python tools/test_editor_playable.py --executable build/ninja-msvc-release/AzureRender.exe `
+python tests/python/test_editor_playable.py --executable build/ninja-msvc-release/AzureRender.exe `
   --output build/u2/authoring --install build/ninja-msvc-release/release-gate/install-moved
-python tools/test_editor_workspace.py --executable build/ninja-msvc-release/AzureRender.exe --output build/u2/workspace
+python tests/python/test_editor_workspace.py --executable build/ninja-msvc-release/AzureRender.exe --output build/u2/workspace
 ```
 
 验收报告记录实际耗时、构建结果与截图。人工实体键鼠复核需要可交互的前台窗口。公开资源遵守工程许可，私有素材按本机授权范围使用。

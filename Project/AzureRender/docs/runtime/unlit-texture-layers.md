@@ -88,7 +88,7 @@ Unity 窗景规则 `uiPresentation.scenery.surfaces.band.heightSpace` 默认为 
 片元在位移后的世界坐标上计算两个频段的三层噪声。
 密度随高度从下沿升至峰值，再向上沿衰减。
 产生的直通 RGBA 依次参与图层、顶点色及透明合成。
-数值复核见[独立像素测试](../../tools/test_unlit_texture_layers_gpu.py)。
+数值复核见[独立像素测试](../../tests/python/test_unlit_texture_layers_gpu.py)。
 
 ## 覆盖层深度
 

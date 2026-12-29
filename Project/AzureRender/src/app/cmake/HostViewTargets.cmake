@@ -44,7 +44,7 @@ if(BUILD_TESTING)
     set_tests_properties(AzureHost.GraphResources PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
 
     add_test(NAME AzurePlayer.HeadlessReplay
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_headless_player.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_headless_player.py"
             $<TARGET_FILE:AzurePlayer> "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay"
             "${CMAKE_CURRENT_BINARY_DIR}/runs/headless-replay")
     set_tests_properties(AzurePlayer.HeadlessReplay PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)

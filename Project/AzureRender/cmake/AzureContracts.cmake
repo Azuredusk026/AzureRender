@@ -7,9 +7,9 @@ add_custom_target(AzureEngineContracts ALL
     VERBATIM)
 if(BUILD_TESTING)
     add_test(NAME AzureTools.EvolutionCoverage COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_evolution_coverage.py")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_evolution_coverage.py")
     add_test(NAME AzureTools.EngineContracts COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_engine_contracts.py")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_engine_contracts.py")
     add_test(NAME AzureEngine.ContractsSnapshot COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/write_engine_contracts.py"
         --verify --output "${CMAKE_CURRENT_BINARY_DIR}/contracts")

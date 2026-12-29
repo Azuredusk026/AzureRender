@@ -151,7 +151,7 @@ python archive/run.py endfield_native/color_grading.py `
 ```powershell
 ctest --test-dir build/ninja-msvc-debug `
   -R "AzureRender.ColorGradingLut" --output-on-failure
-python tools/test_endfield_native_color_grading.py
+python tests/python/test_endfield_native_color_grading.py
 ```
 
 ## 三色轮生成

@@ -42,7 +42,7 @@
 
 ## 验证
 
-运行 `python -m unittest discover -s tools -p 'test_endfield_native*.py'`。
+运行 `python -m unittest discover -s tests/python -p 'test_endfield_native*.py'`。
 专项用例覆盖多发射器身份、独立周期和重复身份拒绝。
 死亡、重生、单精度边界及透明度切线均有数值检查。
 未实现模式及关键帧预算通过失败输入检查。

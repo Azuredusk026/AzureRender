@@ -208,7 +208,7 @@ if(BUILD_TESTING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
         set(azure_notice_ports --ports "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share")
     endif()
     add_test(NAME AzureEngine.DistributionNotices
-        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_distribution_notices.py"
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_distribution_notices.py"
             --cmake "${CMAKE_COMMAND}" --build "${CMAKE_CURRENT_BINARY_DIR}"
             --config "$<CONFIG>" --data-dir "${CMAKE_INSTALL_DATADIR}" ${azure_notice_ports})
 endif()

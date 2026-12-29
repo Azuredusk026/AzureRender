@@ -33,19 +33,19 @@ add_test(NAME AzureRender.ProjectedReflectionScene COMMAND AzureProjectedReflect
 add_executable(AzureEnvironmentSpecularTests tests/EnvironmentSpecularTests.cpp)
 target_link_libraries(AzureEnvironmentSpecularTests PRIVATE AzureRuntime)
 add_test(NAME AzureRender.EnvironmentSpecular COMMAND AzureEnvironmentSpecularTests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/environment_specular/dfg_reference.json" "${CMAKE_CURRENT_BINARY_DIR}/runs/environment-specular-cpu")
-add_test(NAME AzureTools.ScriptBindings COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_script_bindings.py")
-add_test(NAME AzureTools.PerformanceBudget COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_performance_budget.py")
-add_test(NAME AzureTools.GpuEnvironment COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_gpu_environment.py")
-add_test(NAME AzureTools.PerformanceProvenance COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_performance_provenance.py")
-add_test(NAME AzureTools.PlatformerLongRunRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_platformer_long_run.py")
-add_test(NAME AzureTools.LongRunCleanup COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_long_run_cleanup.py")
+add_test(NAME AzureTools.ScriptBindings COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_script_bindings.py")
+add_test(NAME AzureTools.PerformanceBudget COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_performance_budget.py")
+add_test(NAME AzureTools.GpuEnvironment COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_gpu_environment.py")
+add_test(NAME AzureTools.PerformanceProvenance COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_performance_provenance.py")
+add_test(NAME AzureTools.PlatformerLongRunRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_platformer_long_run.py")
+add_test(NAME AzureTools.LongRunCleanup COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_long_run_cleanup.py")
 set_tests_properties(AzureTools.LongRunCleanup PROPERTIES TIMEOUT 30)
-add_test(NAME AzureTools.MemoryResidency COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_memory_residency.py")
-add_test(NAME AzureTools.VirtualAllocationTrace COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_virtual_allocation_trace.py")
+add_test(NAME AzureTools.MemoryResidency COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_memory_residency.py")
+add_test(NAME AzureTools.VirtualAllocationTrace COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_virtual_allocation_trace.py")
 add_executable(AzureVisibilityPrototypeTests tests/VisibilityPrototypeTests.cpp)
 target_link_libraries(AzureVisibilityPrototypeTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.VisibilityPrototype COMMAND AzureVisibilityPrototypeTests)
-add_test(NAME AzureTools.VisibilityBenchmark COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_visibility_benchmark.py")
+add_test(NAME AzureTools.VisibilityBenchmark COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_visibility_benchmark.py")
 add_executable(AzureVisibilityGpuTests tests/VisibilityGpuTests.cpp)
 add_executable(AzureConservativeCullingGpuTests tests/ConservativeCullingGpuTests.cpp)
 add_executable(AzureReferenceRasterFrustumGpuTests tests/ReferenceRasterFrustumGpuTests.cpp)
@@ -283,15 +283,15 @@ add_executable(AzureMaterialCoverageTests tests/MaterialCoverageTests.cpp)
 target_link_libraries(AzureMaterialCoverageTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.MaterialCoverage COMMAND AzureMaterialCoverageTests)
 add_test(NAME AzureRender.MaterialCoverageGpu
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_coverage_gpu.py"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_coverage_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureRender.MaterialCoverageGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 1200)
 add_test(NAME AzureRender.MaterialCoverageFailureGpu
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_coverage_failure_gpu.py"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_coverage_failure_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureRender.MaterialCoverageFailureGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 add_test(NAME AzureRender.MaterialCoverageMipsGpu
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_coverage_mips_gpu.py"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_coverage_mips_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureRender.MaterialCoverageMipsGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 foreach(component IN ITEMS SceneMaterialTable SceneMaterialSampling)
@@ -335,7 +335,7 @@ add_dependencies(AzureMaterialClassEarlyDepthTests AzureRenderShaders)
 add_test(NAME AzureRender.MaterialClassEarlyDepth COMMAND AzureMaterialClassEarlyDepthTests "${SHADER_BINARY_DIR}")
 foreach(AZURE_FEATURE_AA 0 3 4)
     add_test(NAME AzureRender.MaterialFeatureSpecializationGpu.aa${AZURE_FEATURE_AA}
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_feature_specialization_gpu.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_feature_specialization_gpu.py"
             --player "$<TARGET_FILE:AzurePlayer>" --aa "${AZURE_FEATURE_AA}")
     set_tests_properties(AzureRender.MaterialFeatureSpecializationGpu.aa${AZURE_FEATURE_AA}
         PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
@@ -535,9 +535,9 @@ if(AZURE_ENABLE_SHADER_MODULE_PROTOTYPE)
         "${SHADER_BINARY_DIR}/bloom_downsample.comp.spv" "${AZURE_MODULE_BINARY}/bloom-direct.spv"
         "${AZURE_MODULE_BINARY}/bloom-cached.spv" "${CMAKE_CURRENT_BINARY_DIR}/shader-composition.json")
     set_tests_properties(AzureRender.ShaderComposition PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
-    add_test(NAME AzureTools.ShaderModule COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_module.py")
-    add_test(NAME AzureTools.ShaderTypes COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_types.py")
-    add_test(NAME AzureTools.ShaderComposition COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_composition.py")
+    add_test(NAME AzureTools.ShaderModule COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_module.py")
+    add_test(NAME AzureTools.ShaderTypes COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_types.py")
+    add_test(NAME AzureTools.ShaderComposition COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_composition.py")
     set_tests_properties(AzureTools.ShaderModule AzureTools.ShaderComposition PROPERTIES ENVIRONMENT "AZURE_SLANG_COMPILER=${AZURE_SLANG_COMPILER}")
 endif()
 add_executable(AzureProceduralGeometryTests tests/ProceduralGeometryTests.cpp)
@@ -640,7 +640,7 @@ add_executable(AzureTextureFilteringTests tests/TextureFilteringTests.cpp)
 add_executable(AzureTextureMipCoverageTests tests/TextureMipCoverageTests.cpp)
 target_include_directories(AzureTextureMipCoverageTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.TextureMipCoverage COMMAND AzureTextureMipCoverageTests)
-add_test(NAME AzureRender.AlphaMipCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_alpha_mip_coverage_gpu.py"
+add_test(NAME AzureRender.AlphaMipCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_alpha_mip_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.AlphaMipCoverageGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 add_executable(AzureSampledTextureCacheTests tests/SampledTextureCacheTests.cpp)
@@ -659,81 +659,81 @@ add_dependencies(AzureMaterialTextureSharingTests AzureRenderShaders)
 add_test(NAME AzureRender.MaterialTextureSharing COMMAND AzureMaterialTextureSharingTests "${SHADER_BINARY_DIR}")
 target_include_directories(AzureTextureFilteringTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.TextureFiltering COMMAND AzureTextureFilteringTests)
-add_test(NAME AzureRender.SamplingGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_sampling.py"
+add_test(NAME AzureRender.SamplingGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_render_sampling.py"
     --executable "$<TARGET_FILE:AzureRender>" --asset "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/third_person/material_fixture.gltf"
     --output "${CMAKE_CURRENT_BINARY_DIR}/sampling-fixture")
 set_tests_properties(AzureRender.SamplingGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
-add_test(NAME AzureRender.ComponentExposureGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_component_exposure_gpu.py"
+add_test(NAME AzureRender.ComponentExposureGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_component_exposure_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.ComponentExposureGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
-add_test(NAME AzureRender.ProjectedHairIntegralGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_projected_hair_integral_gpu.py"
+add_test(NAME AzureRender.ProjectedHairIntegralGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_projected_hair_integral_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.ProjectedHairIntegralGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MaterialMotionResponseGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_temporal_coverage_gpu.py"
+add_test(NAME AzureRender.MaterialMotionResponseGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_temporal_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MaterialMotionResponseGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.BlendCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_alpha_coverage_gpu.py"
+add_test(NAME AzureRender.BlendCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_alpha_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --case blend --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.BlendCoverageGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.BlendFadeCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_alpha_coverage_gpu.py"
+add_test(NAME AzureRender.BlendFadeCoverageGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_alpha_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --case fading --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.BlendFadeCoverageGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.BlendFadeCycleGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_alpha_coverage_gpu.py"
+add_test(NAME AzureRender.BlendFadeCycleGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_alpha_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --case fade-cycle --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.BlendFadeCycleGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.CompositeCoverageCompatibilityGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_alpha_coverage_gpu.py"
+add_test(NAME AzureRender.CompositeCoverageCompatibilityGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_alpha_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --case composite --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.CompositeCoverageCompatibilityGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleMaterialMotionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_temporal_coverage_gpu.py"
+add_test(NAME AzureRender.MultisampleMaterialMotionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_temporal_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleMaterialMotionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleCameraMotionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_temporal_coverage_gpu.py"
+add_test(NAME AzureRender.MultisampleCameraMotionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_temporal_coverage_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --motion-driver camera --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleCameraMotionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 foreach(coverage_case mask cloth blend fading fade-cycle composite)
-    add_test(NAME AzureRender.MultisampleCoverage-${coverage_case}Gpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_alpha_coverage_gpu.py"
+    add_test(NAME AzureRender.MultisampleCoverage-${coverage_case}Gpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_alpha_coverage_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --case "${coverage_case}" --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.MultisampleCoverage-${coverage_case}Gpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
 endforeach()
-add_test(NAME AzureRender.MultisampleOutlineProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_outline_projection_gpu.py"
+add_test(NAME AzureRender.MultisampleOutlineProjectionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_outline_projection_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleOutlineProjectionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleScreenRimGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+add_test(NAME AzureRender.MultisampleScreenRimGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --case edge --case interior --case near-depth --case mid-depth --case far-depth --case fixed --case material-depth
     --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleScreenRimGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleScreenRimGpu.Modulation COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+add_test(NAME AzureRender.MultisampleScreenRimGpu.Modulation COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --case zero-offset --case zero-tint --case spot --case disabled --case effect-disabled --case no-receiver --case parallel --case blend --case rim-isolation --case smooth
     --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleScreenRimGpu.Modulation PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleScreenRimGpu.Physical COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+add_test(NAME AzureRender.MultisampleScreenRimGpu.Physical COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --case pbr --case pbr-control --case pbr-specular --case pbr-material --case pbr-material-control
     --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleScreenRimGpu.Physical PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleScreenRimGpu.Facing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_character_screen_rim_gpu.py"
+add_test(NAME AzureRender.MultisampleScreenRimGpu.Facing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_character_screen_rim_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --case material-facing --case material-facing-fixed --case material-facing-near-depth --case material-facing-far-depth --case material-facing-front --case material-facing-disabled --case material-facing-effect-disabled --case material-facing-no-receiver --case material-facing-generic
     --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleScreenRimGpu.Facing PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
-add_test(NAME AzureRender.MultisampleRefractionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_scene_refraction_gpu.py"
+add_test(NAME AzureRender.MultisampleRefractionGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_scene_refraction_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --quality multisample --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.MultisampleRefractionGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
-add_test(NAME AzureRender.CoverageDetailMetrics COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_temporal_coverage_metrics.py")
-add_test(NAME AzureRender.SpatialAntiAliasingGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_spatial_antialiasing_gpu.py"
+add_test(NAME AzureRender.CoverageDetailMetrics COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_temporal_coverage_metrics.py")
+add_test(NAME AzureRender.SpatialAntiAliasingGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_spatial_antialiasing_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>")
-add_test(NAME AzureRender.SpatialAntiAliasingAuxiliaryGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_spatial_antialiasing_gpu.py"
+add_test(NAME AzureRender.SpatialAntiAliasingAuxiliaryGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_spatial_antialiasing_gpu.py"
     --executable "$<TARGET_FILE:AzureRender>" --auxiliary)
 set_tests_properties(AzureRender.SpatialAntiAliasingGpu AzureRender.SpatialAntiAliasingAuxiliaryGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
-add_test(NAME AzureRender.SpatialAntiAliasingTransferGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_spatial_antialiasing_transfer_gpu.py"
+add_test(NAME AzureRender.SpatialAntiAliasingTransferGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_spatial_antialiasing_transfer_gpu.py"
     --executable "$<TARGET_FILE:AzureRender>")
 set_tests_properties(AzureRender.SpatialAntiAliasingTransferGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
-add_test(NAME AzureRender.ColorGradingLutProduction COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_color_grading_lut_gpu.py"
+add_test(NAME AzureRender.ColorGradingLutProduction COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_color_grading_lut_gpu.py"
     --executable "$<TARGET_FILE:AzurePlayer>" --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
 set_tests_properties(AzureRender.ColorGradingLutProduction PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
 if(WIN32)
-    add_test(NAME AzureRender.ColorGradingLutEditor COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_color_grading_lut_editor_gpu.py"
+    add_test(NAME AzureRender.ColorGradingLutEditor COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_color_grading_lut_editor_gpu.py"
         --executable "$<TARGET_FILE:AzureRender>" --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
     set_tests_properties(AzureRender.ColorGradingLutEditor PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
-    add_test(NAME AzureRender.SamplingHostGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_sampling_host.py"
+    add_test(NAME AzureRender.SamplingHostGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_render_sampling_host.py"
         --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/sampling-host")
     set_tests_properties(AzureRender.SamplingHostGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 240)
 endif()
@@ -835,17 +835,17 @@ add_test(NAME AzureEditor.Thumbnail COMMAND AzureThumbnailTests "${SHADER_BINARY
 add_executable(AzureShaderCompilerContractTests tests/ShaderCompilerContractTests.cpp)
 target_link_libraries(AzureShaderCompilerContractTests PRIVATE AzureDevtools nlohmann_json::nlohmann_json)
 add_test(NAME AzureRender.ShaderVariants COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_variants.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_variants.py"
     "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json" --probe-outputs ${test_shaders})
 if(WIN32 AND AZURE_DXC_EXECUTABLE)
     add_dependencies(AzureShaderCompilerContractTests AzureProjectedReflectionShaders)
     add_test(NAME AzureRender.ShaderCompilerContract COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_compiler_contract.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_compiler_contract.py"
         --executable "$<TARGET_FILE:AzureShaderCompilerContractTests>"
         --config "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json" --dxc "${AZURE_DXC_EXECUTABLE}")
     set_tests_properties(AzureRender.ShaderCompilerContract PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
     add_test(NAME AzureRender.ShaderCatalogCompilation COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_catalog.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_shader_catalog.py"
         --executable "$<TARGET_FILE:AzureShaderCompilerContractTests>"
         --config "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json")
     set_tests_properties(AzureRender.ShaderCatalogCompilation PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)

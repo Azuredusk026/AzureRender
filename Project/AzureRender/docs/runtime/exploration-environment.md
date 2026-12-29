@@ -57,7 +57,7 @@ build/ninja-msvc-release/AzurePlayer.exe --project build/my-exploration/project.
 ## 验证
 
 ```powershell
-python tools/test_exploration_completion.py --executable build/ninja-msvc-release/AzurePlayer.exe --project assets_public/exploration/project.azureproject --output build/exploration-qa --capture
+python tests/python/test_exploration_completion.py --executable build/ninja-msvc-release/AzurePlayer.exe --project assets_public/exploration/project.azureproject --output build/exploration-qa --capture
 ```
 
 验证使用键盘输入完成任务与两次重开。

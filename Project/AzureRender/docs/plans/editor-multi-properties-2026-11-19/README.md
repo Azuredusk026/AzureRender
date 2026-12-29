@@ -24,7 +24,7 @@
 
 批次 `2232` 完成首次回放。
 批次 `2233` 增加非选中节点的完整保存数据比对，两项目均通过。
-本单元覆盖的路径满足验收条件，交付物为可重复的生产界面回放和证据。 [回放工具](../../../tools/test_editor_multi_properties.py) · [运行回执](results.json) · [日志和截图](verification.zip)
+本单元覆盖的路径满足验收条件，交付物为可重复的生产界面回放和证据。 [回放工具](../../../tests/python/test_editor_multi_properties.py) · [运行回执](results.json) · [日志和截图](verification.zip)
 
 ## 证据与边界
 
