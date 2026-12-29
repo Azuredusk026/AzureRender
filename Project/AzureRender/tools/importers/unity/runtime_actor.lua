@@ -447,11 +447,13 @@ function Actor.open(spec,resolve,gear,audio,random)
         if eventName then event({eventName}) end
     end
     -- The story starts and ends in a held pose. Later cues still use the graph's transitions.
-    local function motion(fields,body,signal,immediate)
+    local function motion(fields,body,signal,immediate,fallback)
         local state
         if immediate then
             carry(body)
-            if objects.entryStates and actor.play_animation_state then state=objects.entryStates[tostring(body)] end
+            if objects.entryStates and actor.play_animation_state then
+                state=objects.entryStates[tostring(body)] or fallback
+            end
             objectPose(state)
         end
         fields[#fields+1]={spec.input,body}
@@ -462,7 +464,7 @@ function Actor.open(spec,resolve,gear,audio,random)
     end
     local function restore(row)
         local fields={}
-        local state=motion(fields,row.value,row.trigger,true)
+        local state=motion(fields,row.value,row.trigger,true,row.state)
         submit(fields,state)
     end
     function api.layout(key)

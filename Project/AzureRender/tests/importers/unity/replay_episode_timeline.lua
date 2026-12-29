@@ -14,6 +14,18 @@ for role,prop in pairs(view.equipment.props) do
     end
 end
 local focus,goal,entered,first,requested,observed
+local cycle,restoring,restored
+local exits={}
+if spec.cycle then
+    local open=Activities.open
+    function Activities.open(...)
+        cycle=open(...)
+        return cycle
+    end
+end
+local function current()
+    return cycle and assert(cycle.current("rest")).base or spec.phases.rest
+end
 local function stateLabel(value)
     assert(not value:find('[%c\\"]'))
     return '"'..value..'"'
@@ -58,6 +70,9 @@ end
 function Node:play_animation_state(state,fields)
     if self.id~=spec.node then self:set("azure.animator","state",state) return end
     detect(fields)
+    if restoring then
+        for _,pair in ipairs(fields) do if pair[1]==spec.input then restored=pair[2] end end
+    end
     body.state=machine.play(fields,state)
     sample()
 end
@@ -114,7 +129,10 @@ local release=Account.actor.release
 function Account.actor.release()
     settle()
     focus=nil
-    return release()
+    restoring,restored=true,nil
+    release()
+    restoring=false
+    assert(restored and restored==current().value and body.state==current().state,"Invalid immediate restoration")
 end
 local records={}
 local function run(item)
@@ -126,6 +144,8 @@ local function run(item)
     function Node:local_datetime() return item.stamp end
     assert(Account.profile.complete(book.id))
     local before,trace,previous=frames,1,nil
+    local start=current().value
+    restored=nil
     assert(Dialogue.play(book,nil,true,true),book.id)
     local prefix=view.novel.stage.id.."-"
     for i=1,54000 do
@@ -134,7 +154,8 @@ local function run(item)
             assert(trace==#item.trace+1 and not focus and not Dialogue.active() and not pending)
             assert(not visible[view.novel.stage.id] and not Account.profile.story("route/"..book.id))
             for _,id in ipairs(spec.hidden or {}) do assert(not data[id]["azure.renderable"].visible) end
-            assert(body.state==spec.phases.rest.state,book.id.." exit "..body.state)
+            assert(restored,book.id.." missing restore input")
+            exits[#exits+1]=string.format("[%d,%d,%s]",start,restored,stateLabel(body.state))
             records[#records+1]=string.format('[%s,%d,%d,%d]',stateLabel(book.id),before,frames,trace-1)
             return
         end
@@ -183,6 +204,7 @@ for _,row in ipairs(program) do
 end
 assert(utterances==played+silent)
 return string.format('{"paths":%d,"frames":%d,"lines":%d,"voices":%d,"choices":%d,"moves":%d,'
-    ..'"matched":%d,"events":%d,"shown":%d,"silent":%d,"swaps":%d,"missed":[%s],"payloads":[%s],"records":[%s]}',
+    ..'"matched":%d,"events":%d,"shown":%d,"silent":%d,"swaps":%d,"missed":[%s],"payloads":[%s],'
+    ..'"records":[%s],"exits":[%s]}',
     #scenarios,frames,lines,played,offers,moves,hits,beats,shown,silent,swaps,table.concat(errors,","),
-    table.concat(changes,","),table.concat(records,","))
+    table.concat(changes,","),table.concat(records,","),table.concat(exits,","))

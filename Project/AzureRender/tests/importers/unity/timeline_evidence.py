@@ -73,6 +73,30 @@ def scenarios(master, novel):
     return {k: len(v) for k, v in groups.items()}, programs
 
 
+def restorations(actor, count, rows):
+    """The same activity may reselect one of its alternatives, but never a different activity."""
+    cycle = actor.get("cycle")
+    choices = {}
+    groups = {}
+    for key in cycle["rest"] if cycle else ("rest",):
+        item = cycle["rows"][key] if cycle else {"base": actor["phases"]["rest"]}
+        for row in (item["base"], item.get("alternative")):
+            if not row:
+                continue
+            ident = row["value"]
+            if ident in choices:
+                raise ValueError("Ambiguous activity")
+            choices[ident], groups[ident] = row["state"], key
+    result = Counter()
+    if count != len(rows):
+        raise ValueError("Incomplete story exits")
+    for before, actual, state in rows:
+        if before not in groups or groups[before] != groups.get(actual) or choices[actual] != state:
+            raise ValueError(f"Incorrect activity after story {before} -> {actual} {state}")
+        result[groups[actual]] += 1
+    return dict(result)
+
+
 def audit(graph, actor, master, programs, result):
     expected = [(master["chapters"][q["index"]-1]["id"], len(q["trace"])) for q in programs]
     records = result["records"]
@@ -93,7 +117,8 @@ def audit(graph, actor, master, programs, result):
             raise ValueError("Motion outside recorded route")
         reasons.append(transitions.reason(want, have, value, trace, age))
     clips = [[transitions.clips[row[2]], transitions.clips.get(row[3])] for row in result["missed"]]
-    return dict(reasons=reasons, counts=dict(Counter(reasons)), clipPairs=clips)
+    restored = restorations(actor, len(programs), result["exits"])
+    return dict(reasons=reasons, counts=dict(Counter(reasons)), clipPairs=clips, restored=restored)
 
 
 def verify(data, level, tables, library, setup, executable):

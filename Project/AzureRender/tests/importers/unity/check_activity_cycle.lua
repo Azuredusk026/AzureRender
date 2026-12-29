@@ -91,3 +91,26 @@ cycle.move("rest","left",12)
 cycle.enter("rest")
 tick("nap",13)
 assert(tick("asleep",14)=="rotate")
+
+-- The graph can have a nameless cyclic idle that is not used as an immediate story cue.
+dofile("tools/importers/unity/runtime_actor.lua")
+local body={state="initial"}
+function body:get() return self.state end
+function body:set_animation_parameters(fields)
+    for _,v in ipairs(fields) do self[v[1]]=v[2] end
+end
+function body:play_animation_state(state,fields)
+    self.state=state
+    self:set_animation_parameters(fields)
+end
+local initial=plan.rows.nap.base
+plan.initial.rest="nap"
+local spec={node="root",input="motion",gestures={},events={},phases={rest=initial},cycle=plan,
+    stage={value=0,trigger="Story"},objects={initial="left",modes={},props={},entryStates={}},
+    look="look",talk="talk",face="face"}
+local agent=Actor.open(spec,function()return body end,{},audio)
+agent.activities(function()return false end)
+agent.enter()
+body.state="scene"
+agent.release()
+assert(body.state==initial.state and body.motion==initial.value and body.Story==false)

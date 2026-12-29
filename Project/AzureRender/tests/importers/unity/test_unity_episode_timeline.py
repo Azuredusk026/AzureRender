@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from timeline_evidence import TransitionAudit
+from timeline_evidence import TransitionAudit, restorations
 
 
 class TimelineTests(unittest.TestCase):
@@ -24,3 +24,15 @@ class TimelineTests(unittest.TestCase):
                      ("c","e",9,["e"],2.1), ("a","b",1,["c"],1.)):
             with self.assertRaises(ValueError):
                 kind(*args)
+
+    def test_restore_same_activity_and_verify_exact_parameter_and_native_state(self):
+        first = dict(state="listen", value=3)
+        second = dict(state="lean", value=4)
+        other = dict(state="drink", value=7)
+        actor = dict(phases=dict(rest=first), cycle=dict(rest=["sound", "tea"], rows={
+            "sound": dict(base=first, alternative=second), "tea": dict(base=other)}))
+        pairs = [[3, 4, "lean"], [7, 7, "drink"], [4, 4, "lean"]]
+        self.assertEqual(restorations(actor, 3, pairs), {"sound": 2, "tea": 1})
+        for pair in ([], [[7, 3, "listen"]], [[4, 4, "listen"]], [[9, 3, "listen"]]):
+            with self.subTest(pair=pair), self.assertRaises(ValueError):
+                restorations(actor, 1, pair)
