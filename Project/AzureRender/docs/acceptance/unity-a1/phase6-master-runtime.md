@@ -9,6 +9,7 @@
 本机固定包为 `build/runs/20261227-225503-a1-uv-hull-project-6ef6bb`。
 文中的实拍与报告相对 `tmp/runtime-contract-evidence/day4/`。
 [当前包复核](#活动轮换与剧情还原复核)对应调度 15698 的装配。
+[五阶段原生交互复核](#五阶段原生交互复核)对应同一清单上的调度 15714。
 [五阶段实拍](#五阶段入口与首次教学实拍)对应调度 15482，两份清单分别保存。
 源工程、台词、音频、生成资产和个人存档只在本机使用。
 调度 15150 将阶段五的可变输入和清单保存到 `tmp/core-phase5.zip`，共 761 项。
@@ -1138,3 +1139,36 @@ CPU 任务 `#15583` 使用编译中的脚本和原生角色动画图，记录在
 音频时钟使用原始音源时长。未新增 GPU 实拍或声卡录音。
 27 个设置字段中 25 个有操作入口。`EnablePictureInPicture` 依赖画中画窗口接口，
 `SaveDataSyncInterval` 依赖平台存档服务。热饮抽签采用原脚本中查询不到平台成就时的分支。
+
+## 五阶段原生交互复核
+
+调度 15709 编译 [Release 测试程序](../../../tests/importers/unity/CanvasReplayProbe.cpp)。
+启动前复核发现 `AzureRuntime.lib` 已更新。调度 15713 使用同一目标文件重新链接，前后 54 项输入摘要相同。
+调度 15714 从 `project/entry.azureproject` 执行一次完整回放，耗时 39.32 秒。
+[入口检查](../../../tests/importers/unity/entry_ui_evidence.py)从发布清单提取关卡顺序、交互目标、教学语音和返回状态。
+`core-entry-ui-pack9.json` 登记 42 项资源摘要，正文只保留散列值。
+
+| 核验对象 | 原生回放结果 |
+| --- | --- |
+| 关卡与画布 | `LevelSession` 依次激活 Boot、AssetLoad、Entry、Transition、RoomScene，修订号从 1 到 5。前四段分别经过 59、54、54、2,274 次更新才提交已预载的后继关卡 |
+| 教学与返回 | 1280 × 720 的 RmlUi 画布共核验 51 步。指针点击自动、下一句、返回、收起和恢复，收到 5 条对应事件。核对两句文本、对白卡片和加载遮罩 |
+| 主界面 | 收起和恢复时各检查 12 组常驻控件，返回后 16 个二级菜单均隐藏。窗景索引从 12 回到 11，动作片段依次为 0、3、167、167 |
+| 声音 | 离线混音中两份不同的教学语音各播放到 0.16 秒，返回后停止。同一首背景音乐的播放位置依次为 1.14、5.86、6.90、6.99 秒 |
+| 存档 | 内存存档修订号为 4，未读完的教学保留到第 25 条指令。8 份磁盘存档前后摘要一致 |
+
+关卡更新次数用于确认预载顺序。图形和听感另行核验。日间画面对照仍采用调度 15482 的归档，
+窗外明亮、人物与桌面无遮挡。与原图相比，桌面偏亮，面部和发丝明暗有差异。
+该实拍的清单与 `pack9` 分别登记。
+
+[入口回归](../../../tests/importers/unity/test_unity_entry_ui.py)新增 3 项，覆盖错误预载、语音串句、恢复异常与多余输入。
+与调度 15701、15702 的 487 个用例合计 490 个不同用例，均通过。
+调度 15482 至 15714 的 55 条 A1 记录按提交和结束时间核对，无在途重叠，只有 15482 使用 GPU。
+固定包记录 `A1-ROOMSCENE-PACKAGE.json` 共登记 342 项摘要，补充前的记录保存在 `tmp/core-before-entry-ui-pack9.json`。
+
+以下命令在引擎根目录只读核对报告、程序与挂载资源，复核时无需加载关卡。
+
+```powershell
+$run = 'build/runs/20261227-225503-a1-uv-hull-project-6ef6bb'
+$trace = "$run/tmp/runtime-contract-evidence/day4/core-entry-ui-pack9.json"
+python -B tests/importers/unity/entry_ui_evidence.py "$run/project" "$run/tmp/core-entry-ui-host.exe" --report "$trace"
+```
