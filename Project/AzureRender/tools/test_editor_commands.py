@@ -2,13 +2,15 @@
 import argparse
 import json
 from pathlib import Path
+import time
 import uuid
 
 from PIL import Image
 from editor_test_host import EditorHost
+from narrative_playback import EditorPlayback
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, fill, screenshot
-from test_story_source_reload import wait_source
+from test_story_source_reload import changed_pixels, wait_source
 
 
 def lower_ports(file, bounds, color):
@@ -80,7 +82,7 @@ def replay(host, project, receipt):
     declaration = json.loads(schema.read_bytes())
     commands = declaration["value"]["commands"]
     extra = dict(next(row for row in commands if row["id"] == "GiveItem"))
-    extra.update(id="TestOnly", title="Dynamic", handler="project.extra", category="Custom", color="#cb87ff")
+    extra.update(id="TestOnly", title="Dynamic", category="Custom", color="#cb87ff")
     commands.append(extra)
     replace(declaration)
     mounted = wait_source(host, lambda row: row["generation"] > start["generation"])
@@ -193,13 +195,110 @@ def replay(host, project, receipt):
     assert graph.read_bytes() == before
     history("Redo")
     assert graph.read_bytes() == moved
+    click("story.mode.writing")
     click("story.workspace.expand")
     assert host.workspace()["panels"]["story-writing"]["docked"]
     report = host.edit("story.check")
     assert not report["errors"] and report["reachable"] == len(read()["nodes"]), report
     receipt.update(item=item, activity=mini, time=at, digest=digest(graph), nodes=report["reachable"],
                    catalog=digest(schema), rejected=rejected["diagnostic"])
+    # Play exactly the graph saved via the inspector. GiveItem applies once,
+    # the timed stat cue is drained once, and retry enters a fresh suspension.
+    player = EditorPlayback(host, "assets:/stage.azurelevel", receipt)
+    player.expect("start", False, at_seconds=at, key=0, score=1.5, points=0)
+    player.expect(mini, True, "vn-next", key=1, score=1.5, notice="")
+    player.expect(mini, True, "board-hit", key=1, points=0)
+    player.expect(mini, True, "board-leave", key=1, points=0)
+    before = shot("retry")
+    player.expect(mini, True, "board-hit", key=1, points=0)
+    player.expect("end", False, "board-hit", key=1, score=1.5, points=2)
+    after = shot("win")
+    steps = receipt["play"]
+    rect = steps[-1]["image"]
+    assert steps[-3]["image"] == rect and all(s["pointer"] for s in steps if s["action"]), steps
+    x, y, w, h = map(round, rect)
+    area = x + 5, y + 5, x + w - 5, y + h - 5
+    with Image.open(before) as retry, Image.open(after) as won:
+        changed = changed_pixels(retry.crop(area).convert("RGB"), won.crop(area).convert("RGB"))
+    assert changed > 1024, ("Retry and win look identical inside the viewport", area, changed)
+    receipt.update(gameView={"bounds": area, "changed": changed})
+    player.stop()
+    assert graph.read_bytes() == moved
     return read()
+
+
+def legacy(host, file, receipt):
+    # Mount the unmodified Story v2 director in the same process after a
+    # neutral graph. Its local state and legacy projection must stay separate.
+    host.edit("project.open", path=str(file))
+    host.frames(12)
+    host.click("tab.story-writing")
+    report = host.edit("story.check")
+    assert report["errors"] == 0 and report["reachable"] == 2, report
+    assert not host.edit("story.command.list")["commands"]
+    assert "story.mode.layout" in host.workspace()["widgets"]
+    graph = file.parent / "assets/legacy.azluadata"
+    before = graph.read_bytes()
+    host.click("story.workspace.expand")
+    fill(host, "story.graph.search", "start")
+    fill(host, "story.dialogue", "Hi")
+    assert json.loads(graph.read_bytes())["value"]["nodes"][0]["text"] == "Hi"
+    host.click("menu.Edit")
+    host.click("menu.Undo")
+    assert graph.read_bytes() == before
+    host.click("story.workspace.expand")
+    proof = receipt["legacy"] = {"graph": digest(graph)}
+    # A project may reopen with the viewport closed. Play must reveal
+    # the live image, then give back the author's hidden panel on Stop.
+    assert host.workspace()["panels"]["viewport"]["open"]
+    host.click("menu.View")
+    host.click("panel.viewport")
+    assert not host.workspace()["panels"]["viewport"]["open"]
+    player = EditorPlayback(host, "assets:/legacy.azurelevel", proof)
+    player.expect("start", False, frames=25, visits=0)
+    player.expect("start", False, "vn-save", visits=0)
+    player.expect("end", False, "vn-next", visits=1)
+    player.expect("start", False, "vn-load", visits=0)
+    file = screenshot(host, "legacy-" + uuid.uuid4().hex[:8] + "-restored")
+    proof.update(image=file.name, sha256=digest(file))
+    player.stop()
+    assert not host.workspace()["panels"]["viewport"]["open"]
+    proof["restoredHiddenViewport"] = True
+    assert graph.read_bytes() == before
+
+
+def create_from_template(host, output, source, receipt):
+    """Go from a project with no editor plugins to a fresh copy via Project Center."""
+    assert not host.workspace()["plugins"]
+    assert "narrative" in {row["id"] for row in host.edit("project.templates")}
+    host.click("menu.File")
+    host.click("menu.Projects")
+    if "project.name" not in host.workspace()["widgets"]:
+        host.click("tab.projects")
+    host.click("project.template.narrative")
+    fill(host, "project.name", "交互工程")
+    fill(host, "project.create.path", output)
+    shot = screenshot(host, "commands-" + uuid.uuid4().hex[:8] + "-template")
+    receipt["captures"]["template"] = {"image": shot.name, "sha256": digest(shot)}
+    host.click("project.create")
+    target = output / "交互工程/project.azureproject"
+    until = time.monotonic() + 30
+    while Path(host.workspace()["project"]["path"]) != target:
+        assert time.monotonic() < until, host.workspace()["feedback"]
+        host.frames(4)
+    host.frames(8)
+    assert host.workspace()["plugins"] == ["narrative"]
+    original = json.loads((source / "project.azureproject").read_bytes())
+    created = json.loads(target.read_bytes())
+    assert created["id"] != original["id"] and created["name"] == "交互工程"
+    for key in ("startupScene", "plugins", "runtime"):
+        assert created[key] == original[key]
+    assert not (target.parent / "shop.azureproject").exists()
+    assert digest(target.parent / "GAME-GUIDE.md") == digest(source / "GAME-GUIDE.md")
+    for path in ("assets/commands.azluadata", "assets/board.lua", "assets/graph.azluadata"):
+        assert digest(target.parent / path) == digest(source / path)
+    receipt["template"] = {"source": original["id"], "created": created["id"], "plugins": created["plugins"]}
+    return target
 
 
 def main():
@@ -208,20 +307,29 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1] / "examples/narrative")
     parser.add_argument("--pipeline-cache", type=Path)
+    parser.add_argument("--from-template", action="store_true", help="Create a new project in Project Center")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    file = copy_project(args.project.resolve(), out / "指令", ["narrative"], args.pipeline_cache)
+    selected = [] if args.from_template else ["narrative"]
+    file = copy_project(args.project.resolve(), out / "指令", selected, args.pipeline_cache)
+    other = copy_project(args.project.resolve(), out / "分层", ["narrative"], args.pipeline_cache)
+    manifest = json.loads(other.read_bytes())
+    manifest["startupScene"] = "assets:/legacy.azurelevel"
+    other.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     program = args.executable.resolve()
     receipt = {"clicks": [], "captures": {}, "binary": digest(program)}
     with EditorHost(program, file, out / "edit", startup_timeout=75) as host:
+        if args.from_template:
+            file = create_from_template(host, out, args.project.resolve(), receipt)
         book = replay(host, file.parent, receipt)
     with EditorHost(program, file, out / "reopen", startup_timeout=50) as host:
         assert host.edit("story.describe")["document"] == book
         assert host.edit("story.check")["errors"] == 0
+        legacy(host, other, receipt)
     assert digest(program) == receipt["binary"]
     (out / "commands.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("Verified schema replacement, graph, forms, cue drag, history and reopen", out)
+    print("Verified schema replacement, graph, forms, cue drag, history, live handlers, reopen and legacy rollback", out)
 
 
 if __name__ == "__main__":

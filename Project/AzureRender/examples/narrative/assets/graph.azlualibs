@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 2,
-  "libraries": ["engine:/assets_public/visual-novel/story.lua"],
-  "tables": [
+  "schemaVersion":2,"libraries":[],
+  "tables":[
     {"name":"story","asset":"assets:/graph.azluadata"},
-    {"name":"narrativeCommands","asset":"assets:/commands.azluadata"}
+    {"name":"narrativeCommands","asset":"assets:/commands.azluadata"},
+    {"name":"narrativeStage","asset":"assets:/board-stage.azluadata"},
+    {"name":"narrativeGameplay","asset":"assets:/board-gameplay.azluadata"}
   ]
 }

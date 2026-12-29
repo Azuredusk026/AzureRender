@@ -1,0 +1,5 @@
+{
+  "schemaVersion":2,
+  "libraries":["engine:/assets_public/visual-novel/story.lua"],
+  "tables":[{"name":"story","asset":"assets:/legacy.azluadata"}]
+}

@@ -37,6 +37,8 @@
       "vn-load": [
         76
       ],
+      "board-hit": [],
+      "board-leave": [],
       "trade-select": [],
       "trade-buy": [],
       "trade-leave": [],

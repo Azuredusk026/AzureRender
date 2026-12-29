@@ -14,6 +14,13 @@
       "description": "从港口电台短篇开始，制作带标题、分页存读、鉴赏室和设置页的视觉小说。",
       "labelEn": "South of Rain",
       "descriptionEn": "Build a visual novel with a title screen, illustrated saves, gallery and settings in a coastal radio station."
+    },
+    {
+      "id": "narrative",
+      "label": "互动叙事",
+      "description": "从两句台词插入项目指令，在矩形和方块场景间共用剧情，接入同场景玩法。",
+      "labelEn": "Interactive narrative",
+      "descriptionEn": "Add project commands to two lines of dialogue, stage a graph in 2D and 3D, and call gameplay inside the scene."
     }
   ]
 }

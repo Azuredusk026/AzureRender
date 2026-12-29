@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "value":{
+    "version":1,
+    "modules":[{
+      "id":"board","node":"board","handlers":["inventory.give","stat.add","board.play"],
+      "reads":["token","key","score","points","notice"],
+      "writes":["token","key","score","points","notice"],
+      "state":[{"id":"points","type":"integer","minimum":0,"maximum":12,"default":0}]
+    }]
+  }
+}

@@ -7,13 +7,16 @@
     "start": "start",
     "charactersPerSecond": 32,
     "chapters": [{"id":"one","title":"Board","scenes":[{"id":"play","title":"Stage","nodes":["start","end"]}]}],
-    "variables": {},
-    "skin": {"ui":"dialog.rml","root":"dialog","themes":["plain"],"theme":"plain","colors":{}},
-    "cast": {},
-    "presets": {"still":[["camera",0,0]]},
+    "variables":{"token":0,"key":0,"score":0,"points":0,"notice":""},
+    "variableTypes":{
+      "notice":{"type":"string","maxBytes":64},
+      "token":{"type":"integer","minimum":0},
+      "key":{"type":"integer","minimum":0},
+      "points":{"type":"integer","minimum":0,"maximum":12}
+    },
     "nodes": [
-      {"id":"start","speaker":"A","text":"Start","preset":"still","duration":1,"next":"end"},
-      {"id":"end","speaker":"B","text":"End","preset":"still","duration":1,"ending":true}
+      {"id":"start","speaker":"A","text":"Start","duration":1,"next":"end"},
+      {"id":"end","speaker":"B","text":"End","duration":1,"ending":true}
     ]
   }
 }

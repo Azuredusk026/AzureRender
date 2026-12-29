@@ -1,26 +1,54 @@
 # 叙事插件最小工程
 
-用编辑器打开 [工程文件](project.azureproject)。
-在 `Story Writing` 中选择 `start` 或 `end` 检查两张图卡。
-场景使用三块纯色矩形。所有文本都在[剧情表](assets/graph.azluadata)中。
+在项目中心选择「互动叙事」可创建带独立标识的工程副本。
+[操作说明](GAME-GUIDE.md)随新工程复制。默认场景使用两行台词和三块矩形。
+
+[指令编辑工程](project.azureproject)用于从两行台词开始搭图。
+[同场景商店](shop.azureproject)可以直接试玩挂起、回传、存读档和信号中断。
+两份清单共用资源目录，各有独立的工程标识。
+
+在指令编辑工程的 `Story Writing` 中选择 `start` 或 `end` 检查两张图卡。
+场景使用三块纯色矩形。台词来自[剧情表](assets/graph.azluadata)，控件来自[界面文件](assets/dialog.rml)。
 
 工程通过 `plugins` 选择 `narrative`。
 复制工程并将副本的清单设为 `[]`，可对照通用场景编辑器。
-两份工程使用相同的场景、界面与剧情数据。
+对照时保持原件与副本的场景、界面和剧情数据一致。
 [插件契约](../../docs/architecture/editor-plugins.md)说明注册和释放顺序。
+
+[首单优惠教程](../../docs/tutorials/narrative-project.md)演示从添加声明到同场景试玩的完整操作。
 
 ## 项目指令
 
 [声明表](assets/commands.azluadata)提供三种项目指令。
-在剧情图选中 `start`，点击 `+ Command`。
-选择 `GiveItem`，设置枚举和数量，再点击 `Apply`。
-点击 `PlayMinigame` 图卡可编辑两条分支的目标输入。
+初始剧情从 `start` 直接到 `end`。按以下步骤插入物品、小游戏与计时指令。
 
-时间轴在每页显示最多六条轨道。
-在台词上选择 `Stat change` 旁的加号。
-拖动菱形键调整时间，用 `Edit key` 编辑参数。
-编辑预览只采样画面。玩法回调由运行实例执行。
+1. 在 `Writing` 选中 `start`，点 `+ Command`，选择 `Give item / GiveItem`。
+   在 `Item` 选择 `key`，保持数量为 1，点 `Apply`。
+2. 选中新图卡，点 `+ Command`，选择 `Mini game / PlayMinigame`。
+   `win` 和 `leave` 最初都指向 `end`。
+   在 `Branches` 把 `leave` 改为该小游戏自己的 `retry` 输入。
+3. 搜索并选中 `start`，切到 `Story Timeline`。
+   点 `Stat change` 旁的加号，拖动菱形键到 0.4 秒附近。
+   用 `Edit key` 检查 `score` 的改变量为 1.5。每页最多显示六条轨道。
+4. 切回 `Writing`，点 `Play story`。首句的时间键到达时，`Score` 增加 1.5。
+   编辑预览只采样画面，玩法回调由运行实例执行。
+5. 点 `Next` 后 `Key` 变为 1。点一次 `Hit`，再点 `Leave`。
+   交互从 `retry` 入口重启，物品数量保持不变。
+6. 点两次 `Hit`，通过 `win` 出口前进到末句，`points` 变为 2。
+
+[玩法声明](assets/board-gameplay.azluadata)限定脚本能读写的字段。
+[玩法脚本](assets/board.lua)按处理器名注册三个回调。
+复制指令声明时，可以沿用同一处理器与参数约定。
+新处理器须在玩法声明和项目回调中注册。
 详见[指令契约](../../docs/architecture/narrative-commands.md)。
+
+## 原版分层剧本
+
+选择 `assets:/legacy.azurelevel` 运行两句台词的分层剧本。
+该场景使用原有的剧情库、预设和视觉小说导演。
+在首句点 `Save`，点 `Next` 后变量 `visits` 变为 1。
+点 `Load` 后回到首句，变量恢复为 0。
+可在编辑器中更改台词、检查旧版轨道和撤销修改。
 
 ## 同图双舞台
 
@@ -45,7 +73,12 @@
 
 ## 同场景商店
 
-把 `startupScene` 设为 `assets:/shop.azurelevel` 并启动。
+直接打开 [shop.azureproject](shop.azureproject)。也可以在引擎目录用 Release Player 启动。
+
+```powershell
+& ./build/ninja-msvc-release/AzurePlayer.exe --project ./examples/narrative/shop.azureproject
+```
+
 [指令表](assets/shop-commands.azluadata)声明准备、交易与收据三条指令。
 [玩法表](assets/shop-gameplay.azluadata)将它们绑定到商店与收据信号。
 [剧情表](assets/shop.azluadata)只包含分支、条件和短台词。
@@ -58,8 +91,11 @@
 6. 点 `Use` 消耗物品，点 `Next` 结束。点 `Signal` 可以再次触发剧情。
 
 游戏视口有键盘焦点时，按 S 存档，按 L 恢复。
-`merchant.lua` 用 `self:find("director")` 查找服务的接收者。
+`merchant.lua` 和 `board.lua` 使用同一套 `NarrativeModule.bind` 回调接口。
+[接入说明](../../docs/architecture/narrative-gameplay.md)列出更新顺序、权限和恢复要求。
 `managed/Merchant.cs` 与 `managed/Director.cs` 使用同一服务协议。
+C# 项目把 [GameplayModule.cs](../../managed/Narrative/GameplayModule.cs) 和
+[GameplayFrame.cs](../../managed/Narrative/GameplayFrame.cs) 与自身的脚本一起编译。
 [运行系统](../../docs/architecture/narrative-runtime.md)列出通道与参数。
 待办状态以 `progress` 存入导演，读档后由 `poll` 取回新票据。
 
@@ -70,3 +106,8 @@
 
 `--artifacts` 可指定与 Player 匹配的 CoreCLR 引擎绑定目录。
 `--dotnet` 可指定 SDK 可执行文件。每次回放使用独立存档根目录。
+也可用 `--resume-backend` 为最后一次启动选择另一套运行时。
+只要有一个阶段使用 `coreclr`，就需要 SDK 和引擎绑定。
+反向复测时，用 `--compare` 指向前一次回放的 `gameplay.json`。
+工具检查同一 Player、同一组数据表、档名、存档内容与画面摘要。
+仅运行中台词的时钟可以不同，挂起帧的时钟必须为零。

@@ -45,6 +45,22 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
                 copy->project().id != load(reader.directory / "project.azureproject").at("id"),
                 "A reader template must include its presentation assets and open for editing");
     }
+    {
+        const auto& sample = catalog.require("narrative");
+        const auto folder = root / "narrative";
+        const auto original = load(sample.directory / "project.azureproject");
+        const auto project = projects.create(sample.id, folder, "互动叙事");
+        const auto copy = load(project->project().file);
+        require(copy.at("id") != original.at("id") && copy.at("plugins") == original.at("plugins") &&
+                copy.at("runtime") == original.at("runtime") && guide(folder) == guide(sample.directory) &&
+                !fs::exists(folder / "shop.azureproject"), "Template lost its plugin or copied a second project");
+        EditorSession session(project, narrative::catalog());
+        const auto commands = session.edit("story.command.list");
+        const auto report = session.edit("story.check");
+        require(commands && commands.value == load(sample.directory / "assets/commands.azluadata").at("value") &&
+                report && report.value.at("errors") == 0 && report.value.at("reachable") == 2,
+                "Created story cannot resolve its stage, script callbacks or commands");
+    }
     const auto created = projects.create(entry.id, root / "first-story", "新故事");
     const auto second = projects.create(entry.id, root / "second-story", "Another story");
     require(created->project().id != second->project().id && created->project().id != origin.at("id") &&

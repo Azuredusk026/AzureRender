@@ -18,7 +18,7 @@
         "color": "#8bbdfb", "handler": "stat.add", "execution": "invoke", "timeline": true,
         "inputs": [{"id":"in"}], "outputs": [{"id":"done"}],
         "parameters": [
-          {"id":"stat","type":"string","label":"Stat","minBytes":1,"maxBytes":48,"default":"score"},
+          {"id":"stat","type":"string","label":"Stat","enum":["score"],"default":"score"},
           {"id":"delta","type":"number","label":"Change","minimum":-100,"maximum":100,"default":1.5}
         ]
       },

@@ -5,11 +5,15 @@
   "renderSettings": {"antiAliasing":0,"bloomEnabled":false},
   "resources": [],
   "nodes": [
-    {"id":"board","components":{
+    {"id":"director","components":{
       "azure.game-ui":{"type":"azure.game-ui","version":1,"data":{"asset":"assets:/board.azure2d"}},
       "azure.script":{"type":"azure.script","version":2,"data":{
-        "asset":"engine:/assets_public/visual-novel/director.lua","librarySet":"assets:/graph.azlualibs"
+        "asset":"engine:/assets_public/narrative/director.lua","librarySet":"assets:/graph.azlualibs"
       }}
+    }},
+    {"id":"board","components":{
+      "azure.script":{"type":"azure.script","version":2,"data":{
+        "asset":"assets:/board.lua","librarySet":"assets:/module.azlualibs"}}
     }}
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "value":{
+    "version":1,"adapter":"layered-2d","initialShot":"wide","shots":{"wide":{}},
+    "skin":{"type":"overlay","root":"dialog","speaker":"vn-speaker","text":"vn-text",
+            "advance":"vn-next","choices":"options","row":"option"}
+  }
+}
