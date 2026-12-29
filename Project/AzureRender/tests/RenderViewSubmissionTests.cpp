@@ -281,5 +281,35 @@ int main(int argc,char** argv)try{
     // Discarded graphs retain renderer leases until their callbacks are gone.
     failed=RenderGraph{};discarded=RenderGraph{};
     service.release(b);service.complete(13);checkSubmission(rhi.allocator().statistics().liveImages==0,"Submission leases retire without resource leaks");
+    for (auto id : {"standard-3d", "layered-2d", "pathtracing", "depth-only"})
+        RendererProfile::named(id).validate();
+    bool invalid = false;
+    try { RendererProfile{"invalid", {"depth-only", "display"}}.validate(); }
+    catch (const std::invalid_argument&) { invalid = true; }
+    checkSubmission(invalid, "Depth profile rejects color composition");
+    RenderViewDescriptor depth;
+    depth.rendererId="submission-probe";
+    depth.profile=RendererProfile::named("depth-only");
+    const auto handle=service.create(depth);
+    checkSubmission(service.describe(handle).at("outputFormat")=="depth" &&
+                    rhi.allocator().statistics().liveImages==5,"Depth sample skips display resources");
+    service.request(handle);
+    RenderGraph depthGraph;
+    service.schedule(depthGraph,frame,base,14);
+    const auto sample=service.sampleForGraph(handle,depthGraph,14);
+    checkSubmission(sample && sample->layout==VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL &&
+                    depthGraph.resources().at(sample->resource).name=="view-0-1","Direct depth sample");
+    checkSubmission(depthGraph.compile(error), "Depth graph compiles");
+    depthGraph.execute(&commands);
+    checkSubmission(service.submitted(14),"Depth view submission");
+    service.complete(14);
+    RenderGraph later;
+    const auto cached=service.sampleForGraph(handle,later,15);
+    checkSubmission(cached && cached->view==sample->view && cached->layout==sample->layout &&
+                    later.resources().at(cached->resource).initial.newLayout==sample->layout,
+                    "Cached depth retains layout");
+    service.release(handle);
+    service.complete(15);
+    checkSubmission(!rhi.allocator().statistics().liveImages,"Depth view retires with its last reader");
     std::cout<<"Render view submission contract passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

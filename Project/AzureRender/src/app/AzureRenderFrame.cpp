@@ -466,8 +466,7 @@ void AzureRenderApp::recordCommandBuffer(
     sceneContext.localReadReport = &localReadReport_;
     azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer, false, rhi_->dynamicRenderingCommands());
     sceneContext.commands = &commandRecorder;
-    sceneContext.sceneFramebuffer = sceneMultisampling_?sceneMultisampling_->framebuffer(sceneContext.currentFrame):swapchainFramebuffers_[imageIndex];
-    if (!sceneMultisampling_) sceneTargets_->at(imageIndex).bind(sceneContext);
+    sceneContext.sceneFramebuffer = swapchainFramebuffers_[imageIndex];
     if (timestampActive()) {
         sceneContext.timestampQueryPool =
             timestampQueryPools_[gpu_.sync().slot()];
@@ -486,14 +485,6 @@ void AzureRenderApp::recordCommandBuffer(
         state.aspectMask = aspect;
         return graph.importImage(name, state, view);
     };
-    azurerender::SceneGraphResources resources{
-        importAttachment("scene-color", sceneTargets_->at(imageIndex).color.image, VK_IMAGE_ASPECT_COLOR_BIT, sceneTargets_->at(imageIndex).colorView),
-        importAttachment("scene-depth", sceneTargets_->at(imageIndex).depth.image,
-            azurerender::depthBarrierAspects(depthFormat_),
-            sceneTargets_->at(imageIndex).depthView),
-        importAttachment("scene-normal", sceneTargets_->at(imageIndex).normal.image, VK_IMAGE_ASPECT_COLOR_BIT, sceneTargets_->at(imageIndex).normalView),
-        importAttachment("shadow-map", shadowImage_.image, azurerender::depthBarrierAspects(shadowFormat_))};
-    resources.displayMask=importAttachment("display-mask",sceneTargets_->at(imageIndex).mask.image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};
     outputState.image = gpu_.output().images[imageIndex];
     // Match the attachment's final layout before a capture transitions the output.
@@ -503,26 +494,24 @@ void AzureRenderApp::recordCommandBuffer(
     const auto output = graph.importImage("output", outputState);
     azurerender::rhi::VulkanCommandRecorder serialSceneRecorder(commandBuffer, true, rhi_->dynamicRenderingCommands());
     if (frameExecution_.serialRecording()) sceneContext.commands = &serialSceneRecorder;
-    bool temporalReady=false;std::array<azurerender::RenderGraph::ResourceId,2> temporalMotion{};
-    if(temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors){
-        temporalMotion=temporalReconstruction_->importMotion(graph,"main");resources.motion=temporalMotion[0];resources.motionSurfaceDepth=temporalMotion[1];
-        const auto* rendererState=sceneRenderer_->sceneState();
-        if(rendererState&&rendererState->temporalFrame){temporalReconstruction_->prepare(*rendererState->temporalFrame,sceneContext.currentFrame,imageIndex);temporalReady=true;}
-        else temporalReconstruction_->cancel();
-    }
-    auto sceneResources=resources;
-    graph.offerDepthHistory(resources.shadow, frameExecution_.submitted());
+    const auto layers = gameUi_ ? gameUi_->layers() : layeredPreview_;
+    const bool flat = layers && effectiveRenderSettings_.layered.view != 6;
+    const auto& profile = azurerender::RendererProfile::select(
+        sceneRenderer_ ? sceneRenderer_->name() : std::string_view{}, flat);
+    if (profile.id != renderPipeline_->profile().id) renderPipeline_->configure(profile);
+    const azurerender::ViewFrameInput frameInput{frame, sceneContext, *sceneTargets_, sceneRenderer_.get(),
+        sceneMultisampling_, temporalReconstruction_.get(), {}, frameExecution_.submitted()};
+    const auto viewResult = renderPipeline_->renderFrame(frameInput, graph);
+    const auto& resources = viewResult.resources;
+    const auto displayMaskForGrade = viewResult.displayMask;
+    const float displayMaskSelector = 1.F + static_cast<float>(viewResult.displayHistory);
+    const bool temporalReady = viewResult.temporal;
     const float seconds = static_cast<float>(frame.timeSeconds);
     const auto* runtime = activeRuntime();
     const auto* world = runtime && effectiveRenderSettings_.diagnosticView == 0 ? &runtime->world() : nullptr;
     const auto* assets = world ? activeAssets() : nullptr;
     const auto effects = screenEffects_.resolve(world, assets, seconds);
     std::optional<azurerender::RenderGraph::ResourceId> opaqueColor;
-    std::array<azurerender::RenderGraph::ResourceId,3> multisampleSources{};
-    if(sceneMultisampling_){multisampleSources=sceneMultisampling_->importSources(graph,sceneContext.currentFrame,"main-samples");
-        sceneResources.color=multisampleSources[0];sceneResources.depth=multisampleSources[1];sceneResources.normal=multisampleSources[2];
-        sceneResources.displayMask=sceneMultisampling_->importDisplayMaskSource(graph,sceneContext.currentFrame,"main-samples");}
-    if (sceneRenderer_ != nullptr) sceneRenderer_->registerPasses(graph, sceneResources, sceneContext);
     if (effects.blackout) {
         const auto& registered = graph.resources();
         const auto found = std::find_if(registered.begin(), registered.end(), [](const auto& resource) {
@@ -546,14 +535,6 @@ void AzureRenderApp::recordCommandBuffer(
         }
         screenBlackout_->bindOpaqueColor(sceneContext.currentFrame, graph.resources().at(*opaqueColor).initial.image,
             sceneContext.sceneColorFormat, screenAttachmentSampler_);
-    }
-    if(sceneMultisampling_)sceneMultisampling_->schedule(graph,sceneContext.currentFrame,imageIndex,multisampleSources,{resources.color,resources.depth,resources.normal},"main-multisample-resolve",
-        std::array<azurerender::RenderGraph::ResourceId,2>{sceneResources.displayMask,resources.displayMask});
-    auto displayMaskForGrade=resources.displayMask;
-    float displayMaskSelector=1;
-    if(temporalReady){
-        const auto resolvedMask=temporalReconstruction_->schedule(graph,resources.color,resources.depth,temporalMotion,"main",resources.displayMask);
-        if(resolvedMask){displayMaskForGrade=*resolvedMask;displayMaskSelector=2.F+temporalReconstruction_->preparedDisplayMaskIndex();}
     }
     applicationFrontend_->scheduleFrameViews(graph,frame,sceneContext);
     std::optional<azurerender::RenderViewSample> glitchInput;
@@ -614,8 +595,6 @@ void AzureRenderApp::recordCommandBuffer(
             screenSignal_ = std::move(effect);
         }
     }
-    const auto layers = gameUi_ ? gameUi_->layers() : layeredPreview_;
-    const bool flat = layers && effectiveRenderSettings_.layered.view != 6;
     const auto presentationTime = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
     const auto* layerState = gameUi_ ? &gameUi_->layeredState() : layeredPreviewSample_.get();
     const float clock = static_cast<float>(flat && !gameUi_

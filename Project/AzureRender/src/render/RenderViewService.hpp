@@ -1,6 +1,7 @@
 #pragma once
 #include "extensions/ISceneRenderer.hpp"
 #include "render/RenderSettings.hpp"
+#include "render/RendererProfile.hpp"
 #include <array>
 #include <functional>
 #include <memory>
@@ -24,10 +25,12 @@ struct RenderViewDescriptor {
     std::uint32_t msaaSamples=4;
     bool multisampleStencil=false;
     bool reuseMsaaAttachments = false;
+    std::optional<RendererProfile> profile;
 };
 struct RenderViewSample {
     VkImageView view;
     RenderGraph::ResourceId resource;
+    VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 };
 class RenderViewService final {
 public:

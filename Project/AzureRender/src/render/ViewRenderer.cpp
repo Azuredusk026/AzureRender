@@ -1,0 +1,83 @@
+#include "render/ViewRenderer.hpp"
+#include "render/DepthBarrierAspects.hpp"
+
+namespace azurerender {
+namespace {
+SceneGraphResources importTargets(RenderGraph& graph, const ViewFrameInput& input) {
+    const auto& context = input.context;
+    const auto& slot = input.targets.at(context.imageIndex);
+    const auto image = [&](unsigned index, const char* label, VkImage handle, VkImageView view,
+                           VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT) {
+        rhi::ImageBarrierDesc initial{};
+        initial.image = handle;
+        initial.aspectMask = aspect;
+        return graph.importImage(!input.cameraSlot ? std::string(label) : input.label() + "-" + std::to_string(index),
+                                 initial, view);
+    };
+    SceneGraphResources resources{
+        image(0, "scene-color", slot.color.image, slot.colorView),
+        image(1, "scene-depth", slot.depth.image, slot.depthView, depthBarrierAspects(context.depthFormat)),
+        image(2, "scene-normal", slot.normal.image, slot.normalView),
+        image(3, "shadow-map", context.shadowImage, context.shadowImageView, depthBarrierAspects(context.shadowFormat))};
+    resources.displayMask = image(4, "display-mask", slot.mask.image, slot.maskView);
+    return resources;
+}
+} // namespace
+
+ViewRenderer::ViewRenderer(RendererProfile profile) { configure(std::move(profile)); }
+
+void ViewRenderer::configure(RendererProfile profile) {
+    profile.validate();
+    profile_ = std::move(profile);
+}
+
+RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph& graph) {
+    auto& context = input.context;
+    const auto slot = context.currentFrame;
+    const auto index = context.imageIndex;
+    const std::string prefix = input.label();
+    if (input.multisampling) context.sceneFramebuffer = input.multisampling->framebuffer(slot);
+    else input.targets.at(index).bind(context);
+    RenderedView result{importTargets(graph, input)};
+    auto& resolved = result.resources;
+    if (input.shadowHistory) graph.offerDepthHistory(resolved.shadow, *input.shadowHistory);
+
+    auto* temporal = input.temporal;
+    std::array<RenderGraph::ResourceId, 2> motion{};
+    if (temporal && input.scene && input.scene->capabilities().supportsMotionVectors && !profile_.depthOnly()) {
+        motion = temporal->importMotion(graph, prefix);
+        resolved.motion = motion[0];
+        resolved.motionSurfaceDepth = motion[1];
+        const auto* state = input.scene->sceneState();
+        if (state && state->temporalFrame) {
+            temporal->prepare(*state->temporalFrame, slot, index);
+            result.temporal = true;
+        } else temporal->cancel();
+    }
+
+    auto source = resolved;
+    std::array<RenderGraph::ResourceId, 3> samples{};
+    if (auto* msaa = input.multisampling) {
+        const auto label = input.cameraSlot ? "view-samples-" + std::to_string(*input.cameraSlot) : "main-samples";
+        samples = msaa->importSources(graph, slot, label);
+        source.color = samples[0];
+        source.depth = samples[1];
+        source.normal = samples[2];
+        source.displayMask = msaa->importDisplayMaskSource(graph, slot, label);
+    }
+    if (input.scene) input.scene->registerPasses(graph, source, context);
+    if (auto* msaa = input.multisampling)
+        msaa->schedule(graph, slot, index, samples, {resolved.color, resolved.depth, resolved.normal},
+                       input.cameraSlot ? "view-multisample-" + std::to_string(*input.cameraSlot) : "main-multisample-resolve",
+                       std::array<RenderGraph::ResourceId, 2>{source.displayMask, resolved.displayMask});
+
+    result.displayMask = resolved.displayMask;
+    if (result.temporal) {
+        if (const auto history = temporal->schedule(graph, resolved.color, resolved.depth, motion, prefix, resolved.displayMask)) {
+            result.displayMask = *history;
+            result.displayHistory = 1U + temporal->preparedDisplayMaskIndex();
+        }
+    }
+    return result;
+}
+} // namespace azurerender

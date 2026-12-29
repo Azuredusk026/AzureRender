@@ -1,6 +1,6 @@
 #include "render/SceneRenderExtent.hpp"
 #include "RenderViewService.hpp"
-#include "RenderTargetPool.hpp"
+#include "ViewRenderer.hpp"
 #include "RenderViewOutput.hpp"
 #include "TemporalReconstruction.hpp"
 #include "SceneMultisampling.hpp"
@@ -28,6 +28,7 @@ void validateCamera(const std::array<float,3>& position,const std::array<float,3
 }
 struct View {
     RenderViewDescriptor descriptor;
+    ViewRenderer pipeline;
     RenderContext context;
     SceneFrameData frame;
     std::unique_ptr<ISceneRenderer> renderer;
@@ -46,6 +47,8 @@ struct View {
     RenderGraph::ResourceId outputResource=UINT32_MAX;
     bool requested=false,loaded=false;
     VkExtent2D pendingExtent{};
+    VkImage sampleImage() const { return output ? output->image().image : targets->at(0).depth.image; }
+    VkImageView sampleView() const { return output ? output->view() : targets->at(0).depthView; }
     ~View(){
         if(!context.rhi)return;
         if(renderer){try{renderer->onUnload(context);}catch(...){}}
@@ -86,6 +89,7 @@ struct RenderViewService::State {
         validateExtent(descriptor.extent);validateCamera(descriptor.cameraPosition,descriptor.cameraTarget);
         validateRenderSettings(descriptor.settings);
         auto view=std::make_shared<View>();view->descriptor=descriptor;view->context=base;
+        view->pipeline.configure(descriptor.profile.value_or(RendererProfile::select(descriptor.rendererId)));
         auto& context=view->context;context.scene=descriptor.scene;context.renderSettings=&view->descriptor.settings;context.motionOutput=nullptr;context.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;
         context.snapshotAttachments.reset();
         context.sceneWorldCoordinates=descriptor.sceneWorldCoordinates;
@@ -143,7 +147,7 @@ struct RenderViewService::State {
         }
         if(!view->renderer)throw std::invalid_argument("Render view factory returned no renderer");
         validateSceneRendererCapabilities(view->renderer->capabilities());
-        if(descriptor.settings.antiAliasing==3){
+        if(descriptor.settings.antiAliasing==3 && !view->pipeline.profile().depthOnly()){
             if(view->renderer->capabilities().supportsMotionVectors){
                 try{view->temporal=view->targets->temporal(context.shaderDirectory);
                     context.motionOutput=&view->temporal->motion();}
@@ -170,7 +174,9 @@ struct RenderViewService::State {
         }
         const std::array<VkImageView,2> displayHistory=view->temporal
             ?std::array<VkImageView,2>{view->temporal->displayMaskView(0),view->temporal->displayMaskView(1)}:std::array<VkImageView,2>{};
-        view->output=std::make_unique<RenderViewOutput>(context,slot.colorView,view->sampler,descriptor.transfer,slot.maskView,displayHistory);
+        if (!view->pipeline.profile().depthOnly())
+            view->output = std::make_unique<RenderViewOutput>(context, slot.colorView, view->sampler,
+                descriptor.transfer, slot.maskView, displayHistory);
         if(!deferLoad){view->renderer->onLoad(context);view->loaded=true;}
         return view;
     }
@@ -251,7 +257,6 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         // Recording contexts are view-owned: reference-capturing renderer callbacks remain valid.
         view->context.commandBuffer=recording.commandBuffer;view->context.commands=recording.commands;
         view->context.currentFrame=recording.currentFrame;view->context.imageIndex=0;
-        if(view->multisampling)view->context.sceneFramebuffer=view->multisampling->framebuffer(recording.currentFrame);
         view->frame=frame;view->frame.renderSettings=&view->descriptor.settings;
         view->frame.currentFrame=recording.currentFrame;
         view->frame.cameraOverride=true;
@@ -272,37 +277,18 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         view->frame.swapchainWidth=view->context.renderExtent.width;view->frame.swapchainHeight=view->context.renderExtent.height;
         view->frame.projectionExtent = view->descriptor.extent;
         view->renderer->updateFrame(view->frame);
-        const auto& target = view->targets->at(0);
-        auto import = [&](std::size_t i, VkImage image, VkImageView imageView, VkImageAspectFlags aspect) {
-            rhi::ImageBarrierDesc initial{};
-            initial.image = image;
-            initial.aspectMask = aspect;
-            return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,imageView);
-        };
-        SceneGraphResources resources{
-            import(0,target.color.image,target.colorView,VK_IMAGE_ASPECT_COLOR_BIT),
-            import(1,target.depth.image,target.depthView,depthBarrierAspects(view->context.depthFormat)),
-            import(2,target.normal.image,target.normalView,VK_IMAGE_ASPECT_COLOR_BIT),
-            import(3,view->shadow.image,view->context.shadowImageView,depthBarrierAspects(view->context.shadowFormat))};
-        resources.displayMask=import(4,target.mask.image,target.maskView,VK_IMAGE_ASPECT_COLOR_BIT);
-        bool temporalReady=false;std::array<RenderGraph::ResourceId,2> motion{};
-        if(view->temporal){motion=view->temporal->importMotion(graph,"view-"+std::to_string(index));resources.motion=motion[0];resources.motionSurfaceDepth=motion[1];
-            const auto* rendererState=view->renderer->sceneState();
-            if(rendererState&&rendererState->temporalFrame){view->temporal->prepare(*rendererState->temporalFrame,recording.currentFrame,0);temporalReady=true;}
-            else view->temporal->cancel();}
-        const auto firstPass=graph.passes().size();
-        auto sceneResources=resources;std::array<RenderGraph::ResourceId,3> samples{};
-        if(view->multisampling){samples=view->multisampling->importSources(graph,recording.currentFrame,"view-samples-"+std::to_string(index));
-            sceneResources.color=samples[0];sceneResources.depth=samples[1];sceneResources.normal=samples[2];
-            sceneResources.displayMask=view->multisampling->importDisplayMaskSource(graph,recording.currentFrame,"view-samples-"+std::to_string(index));}
-        view->renderer->registerPasses(graph,sceneResources,view->context);
-        if(view->multisampling)view->multisampling->schedule(graph,recording.currentFrame,0,samples,{resources.color,resources.depth,resources.normal},"view-multisample-"+std::to_string(index),
-            std::array<RenderGraph::ResourceId,2>{sceneResources.displayMask,resources.displayMask});
-        auto displayMaskForGrade=resources.displayMask;unsigned displayHistorySelector=0;
-        if(temporalReady){const auto resolved=view->temporal->schedule(graph,resources.color,resources.depth,motion,"view-"+std::to_string(index),resources.displayMask);
-            if(resolved){displayMaskForGrade=*resolved;displayHistorySelector=1+view->temporal->preparedDisplayMaskIndex();}}
-        view->outputResource=view->output->schedule(graph,resources.color,"view-"+std::to_string(index),
-            temporalReady,displayMaskForGrade,displayHistorySelector);
+        const auto firstPass = graph.passes().size();
+        const ViewFrameInput input{view->frame, view->context, *view->targets, view->renderer.get(),
+            view->multisampling.get(), view->temporal.get(), index, std::nullopt};
+        const auto result = view->pipeline.renderFrame(input, graph);
+        if (view->output) {
+            view->outputResource = view->output->schedule(graph, result.resources.color, input.label(),
+                result.temporal, result.displayMask, result.displayHistory);
+        } else {
+            view->outputResource = result.resources.depth;
+            const auto ready = graph.addPass(input.label() + "-depth-ready");
+            graph.use(ready, result.resources.depth, RenderGraphUsage::Sampled, false);
+        }
         view->outputSubmission=submission;
         // The one-shot graph retains the owner through recording and worker joins.
         const auto lease=std::make_shared<std::shared_ptr<View>>(view);
@@ -343,7 +329,7 @@ VkImageView RenderViewService::sample(RenderViewHandle handle,std::uint64_t subm
     auto& view=*state_->slot(handle).view;
     if(!view.renderCount || submission==0 || submission<=state_->completed)throw std::invalid_argument("Render view sampling requires a rendered output and pending submission");
     if(view.pendingExtent.width)return VK_NULL_HANDLE;
-    view.lastUse=std::max(view.lastUse,submission);return view.output->view();
+    view.lastUse=std::max(view.lastUse,submission);return view.sampleView();
 }
 std::optional<RenderViewSample> RenderViewService::sampleForGraph(
         RenderViewHandle handle,RenderGraph& graph,std::uint64_t submission){
@@ -351,18 +337,21 @@ std::optional<RenderViewSample> RenderViewService::sampleForGraph(
     if(!view.renderCount)return std::nullopt;
     const auto sampled=sample(handle,submission);
     if(!sampled)return std::nullopt;
-    const auto image=view.output->image().image;
+    const auto image=view.sampleImage();
+    const auto layout = view.output ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                    : VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
     if(view.outputSubmission==submission){
         if(graph.resources().at(view.outputResource).initial.image!=image)
             throw std::invalid_argument("Render view output belongs to a different graph");
-        return RenderViewSample{sampled,view.outputResource};
+        return RenderViewSample{sampled,view.outputResource,layout};
     }
     rhi::ImageBarrierDesc initial{};
-    initial.image=image;initial.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
-    initial.newLayout=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    initial.image=image;
+    initial.aspectMask=view.output ? VK_IMAGE_ASPECT_COLOR_BIT : depthBarrierAspects(view.context.depthFormat);
+    initial.newLayout=layout;
     initial.dstStageMask=VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
     initial.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;
-    return RenderViewSample{sampled,graph.importImage("view-cached-"+std::to_string(handle),initial)};
+    return RenderViewSample{sampled,graph.importImage("view-cached-"+std::to_string(handle),initial,sampled),layout};
 }
 void RenderViewService::release(RenderViewHandle handle){
     auto& slot=state_->slot(handle);if(slot.generation==std::numeric_limits<std::uint32_t>::max())throw std::overflow_error("Render view generation exhausted");
@@ -383,13 +372,14 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
         {"temporalDisplayMaskFormat",TemporalReconstruction::kDisplayMaskHistoryFormat},{"temporalDisplayMaskBytes",view.temporal?view.temporal->displayMaskByteSize():0},
         {"requestedRasterizationSamples",view.descriptor.settings.antiAliasing==4?view.descriptor.msaaSamples:1u},
         {"multisampleStencil",view.descriptor.multisampleStencil},
-        {"multisampleSpatialMode",view.descriptor.settings.antiAliasing==4?nlohmann::json(view.output->spatialMode(false)):nlohmann::json(nullptr)},
+        {"multisampleSpatialMode",view.output && view.descriptor.settings.antiAliasing==4?nlohmann::json(view.output->spatialMode(false)):nlohmann::json(nullptr)},
         {"rasterizationSamples",static_cast<unsigned>(view.context.rasterizationSamples)},{"multisampleSourceSlots",view.multisampling?view.context.maxFramesInFlight:0},
         {"multisampleBytes",view.multisampling?view.multisampling->byteSize():0},{"multisampleAllocatedBytes",view.multisampling?view.multisampling->allocatedByteSize():0},
         {"multisampleFallback",view.multisampleFallback},{"temporalAvailable",view.temporal!=nullptr},{"temporalHistorySubmission",view.temporal?view.temporal->historySubmission():0},
         {"temporalBytes",view.temporal?view.temporal->byteSize():0},{"temporalFallback",view.temporalFallback},
-        {"resolvedImage",reinterpret_cast<std::uintptr_t>(view.output->image().image)},
-        {"outputFormat",view.descriptor.transfer==ViewColorTransfer::Linear?"rgba8-linear":"rgba8-srgb-encoded"},
+        {"resolvedImage",reinterpret_cast<std::uintptr_t>(view.sampleImage())},
+        {"profile",view.pipeline.profile().id},{"viewFeatures",view.pipeline.profile().features},
+        {"outputFormat",!view.output ? "depth" : view.descriptor.transfer==ViewColorTransfer::Linear?"rgba8-linear":"rgba8-srgb-encoded"},
         {"lastUseSubmission",view.lastUse},{"completedSubmission",state_->completed},{"requested",view.requested},
         {"renderer",view.descriptor.rendererId},{"worldCoordinates",view.descriptor.sceneWorldCoordinates},
         {"capacity",state_->slots.size()},{"retired",state_->retired.size()}};
@@ -401,6 +391,7 @@ void RenderViewService::clear(){
 std::vector<unsigned char> RenderViewService::readPixels(RenderViewHandle handle){
     auto& view=*state_->slot(handle).view;
     if(!view.renderCount || view.lastUse>state_->completed)throw std::logic_error("View readback requires GPU completion");
+    if (!view.output) throw std::logic_error("Depth views expose a sampled depth texture, not RGBA readback");
     const auto& image=view.output->image();const auto bytes=static_cast<VkDeviceSize>(image.width)*image.height*4;
     auto buffer=view.context.allocator->createBuffer(bytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
     try{

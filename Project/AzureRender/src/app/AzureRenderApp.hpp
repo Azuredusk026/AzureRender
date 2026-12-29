@@ -27,7 +27,7 @@
 #include "assets/GltfLoader.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/BloomPyramid.hpp"
-#include "render/RenderTargetPool.hpp"
+#include "render/ViewRenderer.hpp"
 #include "render/ColorGradingLutGpu.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
 #include "render/FrameHold.hpp"
@@ -249,6 +249,7 @@ private:
     std::vector<azurerender::rhi::GpuImage> editorViewportImages_;
     std::vector<VkImageView> editorViewportImageViews_;
     VkSampler editorViewportSampler_ = VK_NULL_HANDLE;
+    std::unique_ptr<azurerender::ViewRenderer> renderPipeline_ = std::make_unique<azurerender::ViewRenderer>();
     std::unique_ptr<azurerender::RenderTargetPool> sceneTargets_;
     std::vector<VkFramebuffer> swapchainFramebuffers_;
     std::vector<VkFramebuffer> postProcessFramebuffers_;
