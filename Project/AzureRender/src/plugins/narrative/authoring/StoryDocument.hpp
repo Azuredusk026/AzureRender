@@ -1,6 +1,6 @@
 #pragma once
 
-#include "assets/Layered2DState.hpp"
+#include "StoryStage.hpp"
 #include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -22,7 +22,9 @@ public:
     };
 
     using Catalog = std::shared_ptr<const narrative::NarrativeCommandRegistry>;
-    StoryDocument(Json value, const Layered2DScene& scene, Catalog catalog = {});
+    explicit StoryDocument(Json value, StoryStage stage = programProjection, Catalog catalog = {});
+    const IStoryProjection& projection() const { return *projection_; }
+    double textEnd(const std::string& id) const { return textEnds_.at(index(id)); }
     const Catalog& catalog() const noexcept { return catalog_; }
     const Json& value() const noexcept { return value_; }
     const std::vector<Node>& nodes() const noexcept { return nodes_; }
@@ -41,9 +43,7 @@ private:
     std::vector<Node> nodes_;
     std::vector<double> textEnds_; // Source order, independent of outline order.
     std::map<std::string, std::size_t> index_;
-    std::vector<std::string> castLayers_;
-    void validateCast(const Layered2DScene& scene);
-    void validateNode(const Layered2DScene& scene, const Json& node) const;
+    std::shared_ptr<const IStoryProjection> projection_;
 };
 
 } // namespace azurerender::story

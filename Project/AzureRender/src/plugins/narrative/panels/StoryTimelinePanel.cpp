@@ -323,7 +323,7 @@ void NarrativeWorkspace::drawStoryTimeline(const Json& document, const Json& nod
                 auto& lines = candidate.at("nodes");
                 auto found = std::find_if(lines.begin(), lines.end(), [&](const auto& item) { return item.at("id") == id; });
                 if (found == lines.end()) throw std::invalid_argument("Story node changed during drag");
-                story::editTimeline(*found, trial);
+                story::editTimeline(*found, trial,sequence.graph()->projection().tracks());
                 sequence.reload(std::move(candidate));
                 state.preview = true;
                 state.draft = std::move(key);
@@ -354,7 +354,7 @@ void NarrativeWorkspace::drawStoryTimeline(const Json& document, const Json& nod
         draw->AddText({x+9*dpi_,cy-center}, IM_COL32(230, 232, 241, 255), lane.title.c_str());
         draw->PopClipRect();
         Json keys;
-        try { keys = story::laneKeys(node, name, actorFor(name)); }
+        try { keys = story::laneKeys(node, name, actorFor(name),sequence.graph()->projection().tracks()); }
         catch (const std::exception& error) { storyError_ = error.what(); continue; }
         const bool transition=lane.style==TrackStyle::Transition;
         const bool audio=lane.style==TrackStyle::Audio;
@@ -550,7 +550,7 @@ void NarrativeWorkspace::drawStoryTimeline(const Json& document, const Json& nod
             const auto& lines = sequence.value()->at("nodes");
             const auto next = std::find_if(lines.begin(), lines.end(), [&](const auto& n) { return n.at("id") == id; });
             if (next != lines.end()) {
-                const auto keys = story::laneKeys(*next, state.lane, actorFor(state.lane));
+                const auto keys = story::laneKeys(*next, state.lane, actorFor(state.lane),sequence.graph()->projection().tracks());
                 const auto& key = action.at("key");
                 if (state.lane == "audio") state.audio = key.at("entity").get<std::string>();
                 for (std::size_t k = 0; k < keys.size(); ++k)

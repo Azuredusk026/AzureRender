@@ -169,6 +169,9 @@ void verify() {
     auto loop = std::make_shared<const NarrativeProgram>(invalid,commands());
     reject([&]{NarrativeExecutor cycle(loop);},"Unbounded stage cycle");
     invalid = graph();
+    invalid["nodes"][1]["tracks"]=Json::array();
+    reject([&]{NarrativeProgram bad(invalid,commands());},"Silently ignored unbound legacy tracks");
+    invalid = graph();
     invalid["nodes"][1]["set"]["owned"] = 1;
     reject([&]{NarrativeProgram bad(invalid,commands());},"Ill-typed entry accepted");
 }

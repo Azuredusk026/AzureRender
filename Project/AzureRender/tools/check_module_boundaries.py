@@ -47,7 +47,7 @@ MODULES = {
     'AzureNarrative': ('AzureGameplayContracts',),
     'AzureNarrativeStages': ('AzureNarrative', 'AzureRuntime'),
     'AzureNarrativeRuntime': ('AzureNarrativeStages',),
-    'AzureNarrativeEditor': ('AzureEditor', 'AzureNarrative'),
+    'AzureNarrativeEditor': ('AzureEditor', 'AzureNarrativeStages'),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
     'AzureHostValidation': ('AzureValidation',),
@@ -333,9 +333,25 @@ def check(source, build):
         return edges
 
     editor_headers = set()
+    # These authoring contracts are compiled with the plugin, but a document
+    # or timeline cannot depend on any concrete 2D or 3D stage, even indirectly.
+    neutral = source / 'src/plugins/narrative/authoring'
+    document_units = {'StoryDocument','StorySampling','StoryStage','StoryRules','StoryTimeline'}
+    def document_source(path):
+        return path.parent == neutral and path.stem in document_units
+
+    def document_input(path):
+        if not path.is_relative_to(source / 'src'):
+            return True
+        if document_source(path) or owner(path) in {'AzureNarrative','AzureGameplayContracts'}:
+            return True
+        return path.relative_to(source / 'src').as_posix() in {'runtime/LuaDataset.hpp','runtime/UiCaption.hpp'}
+
+    stage_edges = set()
     include_count = 0
     for entry in sorted(files):
         users = source_targets.get(entry) or ({owner(entry)} if owner(entry) else set())
+        checked_document = document_source(entry)
         for user in users:
             seen = set()
             pending = [entry]
@@ -346,6 +362,10 @@ def check(source, build):
                 seen.add(current)
                 for include, target in local_edges(current, user):
                     include_count += 1
+                    if checked_document and not document_input(target):
+                        stage_edges.add((str(entry),str(target)))
+                        violations.append({'kind':'document-stage', 'entry':str(entry), 'file':str(current),
+                                           'include':include})
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
                     for dest in owners:
                         if dest in editor_plugins and user in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:
@@ -358,6 +378,7 @@ def check(source, build):
     return {'status':'failed' if unique else 'passed', 'targets':len([t for t in targets.values() if t['name'] in CHECKED_TARGETS]),
             'includes':include_count,
             'editorIsolation':{'pluginIncludes':len(editor_headers), 'pluginLinks':len(editor_links)},
+            'narrativeIsolation':{'documentStageIncludes':len(stage_edges)},
             'violations':list(unique.values())}
 
 def main():

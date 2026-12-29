@@ -1,6 +1,7 @@
 #include "editor/EditorSession.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/NarrativePlugin.hpp"
+#include "plugins/narrative/preview/SceneStagePreview.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include <algorithm>
@@ -19,6 +20,63 @@ void require(bool ok,const char* message) {
 std::string bytes(const fs::path& file) {
     std::ifstream in(file,std::ios::binary);
     return {std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};
+}
+
+class ProjectView final : public narrative::IStageView, public narrative::IStageAdapter {
+public:
+    const narrative::IStageAdapter& adapter() const override { return *this; }
+    void validate(const narrative::StageAction& action) const override {
+        if (action.handler=="stage.transform" && action.parameters.at("x")>2)
+            throw std::invalid_argument("Project travel limit exceeded");
+    }
+    void apply(const narrative::StageSample&) override {
+        throw std::logic_error("Editor must not play live events");
+    }
+    narrative::ViewFrame capture(const narrative::StageSample& sample) override {
+        require(!sample.activation,"Live activation in preview");
+        narrative::ViewFrame frame;
+        frame.camera="custom-"+std::to_string(sample.actions.size());
+        return frame;
+    }
+};
+
+void projectStage(const fs::path& root) {
+    const auto project=root/"project.azureproject";
+    const auto file=root/"assets"/"space.azluadata";
+    const auto story=root/"assets"/"shared.azluadata";
+    auto config=Json::parse(bytes(project));
+    config["startupScene"]="assets:/space.azurelevel";
+    std::ofstream(project)<<config;
+    auto stage=Json::parse(bytes(file));
+    stage["value"]["adapter"]="project";
+    std::ofstream(file)<<stage;
+    narrative::EditorStageBindings views;
+    views.add("project",[](const auto&,const auto&,const auto&) {return std::make_shared<ProjectView>();});
+    EditorPluginRegistry catalog;
+    narrative::registerPlugin(catalog,std::move(views));
+    EditorSession session(EditorContext::openProject(project),std::move(catalog));
+    auto& source=narrative::source(session);
+    const auto doc=source.document();
+    auto& preview=narrative::sequence(session);
+    preview.seek({"close",.75});
+    const auto check=[&](const std::string& id) {
+        auto result=session.edit(id,id=="story.check" ? Json::object() : Json{{"id","narrative"}});
+        if (!result) throw std::runtime_error(session.lastError());
+        return result.value;
+    };
+    const auto good=check("story.check");
+    require(good.at("errors")==0 && good==check("diagnostic.provider") &&
+            preview.describe().at("current").at("camera")=="custom-3","Custom stage not mounted");
+    auto invalid=Json::parse(bytes(story));
+    invalid["value"]["nodes"][1]["cues"][0]["params"]["x"]=3;
+    std::ofstream(story)<<invalid;
+    require(!session.edit("story.source.reload",Json::object()) && source.document()==doc &&
+            check("story.check").dump().find("Project travel limit exceeded")!=std::string::npos &&
+            preview.describe().at("current").at("camera")=="custom-3","Rejected stage replaced the good document");
+    stage["value"]["adapter"]="unregistered";
+    std::ofstream(file)<<stage;
+    require(check("diagnostic.provider").dump().find("Missing editor stage adapter")!=std::string::npos,
+            "Checker silently substituted a stage");
 }
 
 void exercise(const fs::path& root) {
@@ -133,6 +191,7 @@ int main(int argc,char** argv) try {
     const auto root=fs::temp_directory_path()/fs::u8path(std::string(u8"叙事指令-")+newDocumentIdentity());
     fs::copy(fs::u8path(argv[1]),root,fs::copy_options::recursive);
     exercise(root);
+    projectStage(root);
     fs::remove_all(root);
     std::cout<<"Schema editing, graph pins, cue history, hot reload and chapter reopen passed\n";
     return 0;

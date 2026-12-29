@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace azurerender {
-class LayeredSequencePreview;
+class StorySequencePreview;
 namespace story {
 enum class TrackStyle { Value, Actor, Transition, Audio, Event };
 
@@ -21,7 +21,7 @@ struct TimelineLane {
 };
 
 std::vector<TimelineLane> timelineLanes(const nlohmann::json& document, const nlohmann::json& line,
-    const LayeredSequencePreview& sequence, const std::string& actor,
+    const StorySequencePreview& sequence, const std::string& actor,
     const std::string& audio, const std::vector<std::string>& sounds);
 }
 }

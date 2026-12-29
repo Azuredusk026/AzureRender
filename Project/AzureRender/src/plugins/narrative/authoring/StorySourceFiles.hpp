@@ -23,11 +23,13 @@ struct Module {
 struct Binding {
     std::filesystem::path table, layers;
     std::string reference, layersReference;
-    Module manifest, commands;
+    Module manifest, commands, stage;
+    std::filesystem::path view;
     std::vector<Module> modules;
     bool sameRoot(const Binding& other) const noexcept {
         return table==other.table && layers==other.layers && reference==other.reference &&
-               layersReference==other.layersReference && manifest==other.manifest && commands==other.commands;
+               layersReference==other.layersReference && manifest==other.manifest && commands==other.commands &&
+               stage==other.stage && view==other.view;
     }
     bool operator==(const Binding& other) const noexcept {
         return sameRoot(other) && modules==other.modules;
@@ -40,7 +42,7 @@ inline constexpr std::size_t sceneByteLimit = 8 * 1024 * 1024;
 using Bytes = std::shared_ptr<const std::string>;
 struct Files {
     Binding binding;
-    Bytes table, layers, manifest, commands;
+    Bytes table, layers, manifest, commands, stage;
     std::vector<Bytes> modules;
     bool operator==(const Files&) const noexcept;
 };

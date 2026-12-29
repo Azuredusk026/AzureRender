@@ -24,7 +24,7 @@
 
 项目持有剧本、图层和界面资源。
 导演在脚本实例内保存节点时间、分支变量和逐字状态。
-编辑器持有独立的[预览样本](../../src/plugins/narrative/preview/LayeredSequencePreview.cpp)。
+编辑器持有独立的[预览样本](../../src/plugins/narrative/preview/StorySequencePreview.cpp)。
 定位失败时保留上一次成功发布的样本。
 
 ### Story Document v2
@@ -290,7 +290,7 @@ Android 的触控、打包与帧时未列入本次验收。
 `story.describe` 读取绑定状态。未配置剧本时返回 `bound = false`，面板显示空状态，写入操作保持禁用。
 已配置的表无法读取时，面板显示错误。修复文件后点击 `Refresh story` 重新读取。
 节点检查器编辑说话人、台词、表情差分、氛围预设和过渡时长。
-选择节点会调用 `LayeredSequencePreview`，视口立即采样该节点的时间零点。
+选择节点会调用 `StorySequencePreview`，视口立即采样该节点的时间零点。
 
 `Story Graph` 复用 `AzureUi::NodeGraphCanvas`。
 图卡显示节点关系，输出端口显示 `when` 条件和 `set` 赋值。

@@ -5,6 +5,10 @@
 
 #include <algorithm>
 #include <fstream>
+#ifdef _WIN32
+#include <chrono>
+#include <thread>
+#endif
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -36,10 +40,31 @@ void checkCurrent(const fs::path& path, const Bytes& data) {
     throw std::runtime_error("Story path occupied or changed: "+path.filename().u8string());
 }
 
+// A short-lived Windows reader can deny delete sharing during a rename.
+// Revalidate both names after every wait, including during recovery.
+void moveChecked(const fs::path& source, const fs::path& target, const Bytes& from, const Bytes& to) {
+#ifdef _WIN32
+    for (const int delay : {4,8,16,24}) {
+        std::error_code error;
+        fs::rename(source,target,error);
+        if (!error) return;
+        if (error!=std::errc::permission_denied && error!=std::errc::device_or_resource_busy)
+            throw fs::filesystem_error("Story rename",source,target,error);
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+        checkCurrent(source,from);
+        checkCurrent(target,to);
+    }
+#else
+    (void)from;
+    (void)to;
+#endif
+    fs::rename(source,target);
+}
+
 void publish(const Change& edit) {
     checkCurrent(edit.path,edit.before);
-    if (!edit.after) fs::rename(edit.path,edit.recovery);
-    else if (edit.before) fs::rename(edit.pending,edit.path);
+    if (!edit.after) moveChecked(edit.path,edit.recovery,edit.before,{});
+    else if (edit.before) moveChecked(edit.pending,edit.path,edit.after,edit.before);
     else {
         // A hard link publishes a complete new file without replacing an
         // existing name. Filesystems without links use exclusive copy.
@@ -63,6 +88,7 @@ void clean(const std::vector<Change>& edits) {
 void replace(const EditorContext& context, const Files& expected, const Files& next, bool removingLayers) {
     if (!expected.table || !next.table || !expected.binding.sameRoot(next.binding))
         throw std::invalid_argument("Story binding changed");
+    if (next.stage != expected.stage) throw std::invalid_argument("A story edit cannot replace stage bindings");
     if (next.commands != expected.commands)
         throw std::invalid_argument("A story edit cannot replace the command catalog");
     const auto& from=expected.binding;
@@ -87,7 +113,8 @@ void replace(const EditorContext& context, const Files& expected, const Files& n
     // Publish sprites before their first use. On undo, drop the references
     // first. Only the already bound project-owned scene can be written.
     const Module scene{from.layersReference,from.layers};
-    if (!expected.layers || !next.layers) throw std::invalid_argument("Missing layered scene");
+    if (static_cast<bool>(expected.layers) != static_cast<bool>(next.layers))
+        throw std::invalid_argument("The scene binding changed");
     if (!removingLayers) add(scene,expected.layers,next.layers);
     for (std::size_t i=0; i<to.modules.size(); ++i)
         add(to.modules[i],from.modules.empty()?nullptr:expected.modules.at(i),next.modules.at(i));
@@ -115,7 +142,7 @@ void replace(const EditorContext& context, const Files& expected, const Files& n
             const auto& edit=changes[--done];
             try {
                 checkCurrent(edit.path,edit.after);
-                if (edit.before) fs::rename(edit.recovery,edit.path);
+                if (edit.before) moveChecked(edit.recovery,edit.path,edit.before,edit.after);
                 else fs::remove(edit.path);
             } catch (const std::exception&) {
                 conflict+=" "+edit.path.u8string();

@@ -1,5 +1,5 @@
 #include "plugins/narrative/authoring/StoryLayoutPreview.hpp"
-#include "plugins/narrative/preview/LayeredSequencePreview.hpp"
+#include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "runtime/GameUi.hpp"
 #include "runtime/UiCaption.hpp"
 #include <algorithm>
@@ -16,12 +16,12 @@ bool hasChoices(const Json& node) {
 }
 }
 
-LayoutPreview::LayoutPreview(const LayeredSequencePreview& view)
+LayoutPreview::LayoutPreview(const StorySequencePreview& view)
     : layout_(view.graph()->value()),measured_(layout_.boxes) {
     sync(view);
 }
 
-void LayoutPreview::sync(const LayeredSequencePreview& view) {
+void LayoutPreview::sync(const StorySequencePreview& view) {
     const bool sourceChanged=document_!=view.graph();
     if (sourceChanged || node_!=view.cursor().id) {
         cancel();

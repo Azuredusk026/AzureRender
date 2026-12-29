@@ -183,6 +183,13 @@ void EditorFrontend::applyViewportDiagnostic() {
         // allocation boundary. Only publish a pipeline after its load succeeds.
         const auto& loaded = state_.editorRenderResources.pipeline();
         if (settings.pipeline != loaded) settings.pipeline = loaded;
+        if (const auto* source = session->plugins().service<ISceneViewSource>()) {
+            if (const auto camera = source->sceneSample().camera) {
+                settings.cameraView = *camera;
+                settings.cameraNear = camera->nearPlane;
+                settings.cameraFar = camera->farPlane;
+            }
+        }
         auto* provider = session->plugins().service<ILayeredViewSource>();
         const auto sample = provider && app_.layeredPreview_ ? provider->sample() : LayeredViewSample{};
         app_.layeredPreviewSample_ = sample.frame;

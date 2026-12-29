@@ -57,6 +57,21 @@ class BoundaryTests(unittest.TestCase):
             (reply/'codemodel-v2.json').write_text(json.dumps(model), encoding='utf-8')
             return subprocess.run([sys.executable,str(CHECKER),'--source',str(root),'--build-dir',str(root/'build')],capture_output=True,text=True)
 
+    def test_document_has_no_concrete_stage_dependencies(self):
+        base='plugins/narrative/authoring/'
+        for name,header in [('StoryDocument','assets/Layered2DState.hpp'),
+                            ('StorySampling','plugins/narrative/stages/Scene3DStageAdapter.hpp'),
+                            ('StoryTimeline','plugins/narrative/authoring/LayeredTimeline.hpp')]:
+            with self.subTest(unit=name):
+                source=base+name+'.cpp'
+                files={source:'#include "StoryRules.hpp"',base+'StoryRules.hpp':f'#include "{header}"',
+                       header:'#pragma once'}
+                result=self.run_case(extra_files=files,extra_targets=[('AzureNarrativeEditor',source,[])])
+                self.assertNotEqual(result.returncode,0,result.stdout)
+                report=json.loads(result.stdout)
+                self.assertGreater(report['narrativeIsolation']['documentStageIncludes'],0)
+                self.assertTrue(any(v['kind']=='document-stage' for v in report['violations']))
+
     def test_narrative_is_render_free_and_independent(self):
         source = 'narrative/Graph.cpp'
         targets = [('AzureNarrative', source, [])]

@@ -5,7 +5,7 @@ namespace azurerender::narrative {
 story::StorySourceSession& source(EditorSession& session) {
     return session.documentService<Document>().source;
 }
-LayeredSequencePreview& sequence(EditorSession& session) {
+StorySequencePreview& sequence(EditorSession& session) {
     return session.documentService<Document>().sequence;
 }
 bool playFrom(EditorSession& session, const std::string& node) {

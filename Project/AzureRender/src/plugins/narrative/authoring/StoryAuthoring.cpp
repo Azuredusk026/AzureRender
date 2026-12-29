@@ -74,8 +74,9 @@ void insertNode(Json& document, const Json& parameters) {
     const auto id = parameters.at("id").get<std::string>();
     const auto& source = document.at("nodes").front();
     Json node = { {"id", id}, {"text", parameters.value("text", std::string{})},
-                  {"duration", parameters.value("duration", 0.0)},
-                  {"preset", parameters.value("preset", source.value("preset", std::string{}))} };
+                  {"duration", parameters.value("duration", 0.0)} };
+    if (document.contains("presets") || parameters.contains("preset"))
+        node["preset"] = parameters.value("preset",source.value("preset",std::string{}));
     if (parameters.contains("speakerActor")) node["speakerActor"] = parameters.at("speakerActor");
     else node["speaker"] = parameters.value("speaker", source.value("speaker", std::string("Narrator")));
     if (parameters.contains("theme")) node["theme"] = parameters.at("theme");
@@ -305,6 +306,12 @@ void patch(Json& document, const Json& parameters) {
     auto& node = *found;
     const auto field = parameters.at("field").get<std::string>();
     const auto& value = parameters.at("value");
+    if (field == "duration") {
+        if (!value.is_number() || !std::isfinite(value.get<double>()) || value < 0 || value > 86400)
+            throw std::invalid_argument("Expected a nonnegative duration");
+        node["duration"] = value;
+        return;
+    }
     if (field == "ending") {
         if (!value.is_boolean()) throw std::invalid_argument("Expected an ending flag");
         if (value.get<bool>()) node["ending"] = true;
@@ -426,8 +433,9 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
         {"reorder",simple(reorderNode)}, {"style",simple(StoryLayout::style)}, {"layout",simple(StoryLayout::edit)},
         {"hotspot",simple(editHotspot)}, {"cast-add",simple(castAdd)}, {"cast-patch",simple(castPatch)},
         {"cast-delete",simple(castDelete)}, {"assign",simple(assignOnEntry)}, {"skin-patch",simple(skinPatch)},
-        {"timeline",[](EditorSession&,Json& doc,const Json& args) {
-            editTimeline(nodeById(doc,args.at("node")),args);
+        {"timeline",[](EditorSession& host,Json& doc,const Json& args) {
+            const auto& view = narrative::sequence(host);
+            editTimeline(nodeById(doc,args.at("node")),args,view.graph()->projection().tracks());
         }},
         {"choice",[](EditorSession&,Json& doc,const Json& args) {
             editChoice(doc,nodeById(doc,args.at("node")),args);

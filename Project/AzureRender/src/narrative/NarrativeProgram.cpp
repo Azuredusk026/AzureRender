@@ -14,6 +14,13 @@ void require(bool ok, const std::string& message) {
     if (!ok) throw std::invalid_argument(message);
 }
 
+void allowedFields(const Json& row, std::initializer_list<const char*> allowed) {
+    require(row.is_object(),"Expected a narrative record");
+    for (const auto& field : row.items())
+        if (std::find(allowed.begin(),allowed.end(),field.key())==allowed.end())
+            throw std::invalid_argument("Unexpected narrative field " + field.key());
+}
+
 std::string label(std::string text, std::size_t max = 256, bool empty = false) {
     require((empty || !text.empty()) && text.size() <= max && text.find('\0') == text.npos,
             "Invalid narrative label");
@@ -50,6 +57,8 @@ Destination destination(const Json& row, const NarrativeProgram& program) {
 }
 
 void compileLine(Instruction& line, const Json& source, const Json& story, const NarrativeProgram& program) {
+    allowedFields(source,{"id","speaker","speakerActor","text","duration","next","input","choices","set","ending","cues"});
+    require(!source.contains("speaker") || !source.contains("speakerActor"),"Ambiguous speaker on " + line.id);
     const auto& fields = *program.fields();
     line.changes = assignments(source,fields);
     line.ending = source.value("ending",false);
@@ -62,13 +71,13 @@ void compileLine(Instruction& line, const Json& source, const Json& story, const
     line.duration = source.at("duration").get<double>();
     require(source.at("duration").is_number() && std::isfinite(line.duration) &&
             line.duration >= 0 && line.duration <= 86400,"Invalid duration on " + line.id);
-    require(!source.contains("link"), "Use an explicit gameplay handler for external activities");
     if (source.contains("next")) line.next = destination(source,program);
     if (source.contains("choices")) {
         const auto& rows = source.at("choices");
         require(rows.is_array() && rows.size() <= 512, "Invalid narrative choice list");
         std::set<std::string> ids;
         for (const auto& row : rows) {
+            allowedFields(row,{"id","text","when","set","next","input"});
             auto id = row.value("id",std::to_string(ids.size()+1));
             require(gameplay::identifier(id) && ids.insert(id).second, "Invalid or repeated choice id");
             line.choices.push_back({std::move(id),label(row.at("text").get<std::string>(),4096),
@@ -91,6 +100,8 @@ NarrativeProgram::NarrativeProgram(const Json& graph, Catalog catalog, Mode mode
       playable_(mode == Mode::Playback), fields_(variableSchema(graph)) {
     require(catalog_ && graph.at("storyVersion").is_number_integer() && graph.at("storyVersion") == 2,
             "Expected a version 2 graph and a command catalog");
+    allowedFields(graph,{"storyVersion","id","revision","start","nodes","variables","variableTypes","chapters",
+                         "cast","charactersPerSecond","choiceSlots","preview"});
     const auto& revision = graph.at("revision");
     require(revision.is_number_integer() && revision > 0 && revision <= 2147483647, "Invalid revision");
     revision_ = revision.get<std::uint32_t>();

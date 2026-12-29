@@ -2,8 +2,10 @@
 #include "assets/Layered2DProjection.hpp"
 #include "assets/Layered2DBindings.hpp"
 #include "plugins/narrative/authoring/StoryDocument.hpp"
+#include "plugins/narrative/authoring/LayeredStory.hpp"
+#include "plugins/narrative/authoring/LayeredTimeline.hpp"
 #include "plugins/narrative/authoring/StoryTimeline.hpp"
-#include "plugins/narrative/preview/LayeredSequencePreview.hpp"
+#include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
 
@@ -51,7 +53,7 @@ void inspect(const std::filesystem::path& root) {
     incompatible([](auto& s) { s.ui = "other.rml"; });
     std::ifstream stream(root / "story.azluadata");
     const auto data = Json::parse(stream).at("value");
-    story::StoryDocument doc(data, *scene);
+    story::StoryDocument doc(data, story::layeredStory(scene));
     require(doc.nodes().size() == 3 && doc.nodes()[1].id == "signal" &&
             doc.nodes()[1].chapter == "station" && doc.nodes()[1].fragment == "platform" &&
             doc.speaker(doc.node("signal")) == "Nia", "Outline order or speaker was lost");
@@ -79,13 +81,13 @@ void inspect(const std::filesystem::path& root) {
     book["nodes"][0]["text"]="[ruby=clue]线索[/ruby][pause=0.25]{clues}";
     book["localization"]={{"source","zh-CN"},{"languages",Json::array({
         Json{{"id","zh-CN"},{"name","简体中文"}}, Json{{"id","en"},{"name","English"},{"table","en"}}})}};
-    story::StoryDocument multi(book, *scene);
+    story::StoryDocument multi(book, story::layeredStory(scene));
     remaining = lua_data::dataValues;
     require(lua_data::parseDataset(multi.encode(), remaining) == book, "Player data or long choices changed");
     const auto invalidBook = [&](auto edit) {
         auto draft = book;
         edit(draft);
-        reject([&]{ story::StoryDocument invalid(draft, *scene); }, "Invalid player document was accepted");
+        reject([&]{ story::StoryDocument invalid(draft, story::layeredStory(scene)); }, "Invalid player document was accepted");
     };
     invalidBook([](auto& d) { d["player"]["pageSize"] = 0; });
     invalidBook([](auto& d) { d["nodes"][0]["text"] = "[b]open"; });
@@ -103,7 +105,7 @@ void inspect(const std::filesystem::path& root) {
     invalidBook([](auto& d) { d["player"]["blip"]["interval"] = 0; });
     invalidBook([](auto& d) { d["nodes"][0]["audio"][0]["duration"] = -1; });
 
-    LayeredSequencePreview preview;
+    StorySequencePreview preview;
     preview.load(scene, reopened);
     require(preview.nodes().at(1).id == "signal", "Workbench did not use chapter order");
     preview.seek({"pan", .25});
@@ -242,15 +244,15 @@ void inspect(const std::filesystem::path& root) {
 
     auto converted = data;
     auto& pan = converted.at("nodes").at(0);
-    const auto camera = story::laneKeys(pan, "camera", "");
+    const auto camera = story::laneKeys(pan, "camera", "",&story::layeredTracks());
     require(camera.size() == 2 && camera[1]["ease"] == "smooth", "Authored camera segments not editable");
-    story::editTimeline(pan, {{"lane","camera"},{"action","set"},{"index",1},{"key",camera[1]}});
+    story::editTimeline(pan, {{"lane","camera"},{"action","set"},{"index",1},{"key",camera[1]}},&story::layeredTracks());
     require(pan.at("tracks").size() == 1 && pan.at("tracks")[0]["from"][0] == "light", "Lost unrelated track");
-    story::StoryDocument migrated(converted, *scene);
+    story::StoryDocument migrated(converted, story::layeredStory(scene));
     for (double t : {0., .1, .25, .5, .8, 1.}) require(migrated.sample("pan", t) == doc.sample("pan", t),
         "Camera conversion changed interpolation");
-    story::editTimeline(pan, {{"lane","camera"},{"action","add"},{"key",{{"time",2.},{"offset",{90,2}}}}});
-    story::StoryDocument extended(converted, *scene);
+    story::editTimeline(pan, {{"lane","camera"},{"action","add"},{"key",{{"time",2.},{"offset",{90,2}}}}},&story::layeredTracks());
+    story::StoryDocument extended(converted, story::layeredStory(scene));
     require(extended.nodes().front().duration == 2., "Last key missing from ruler extent");
     auto extra = data;
     extra["nodes"][0]["duration"] = .1;

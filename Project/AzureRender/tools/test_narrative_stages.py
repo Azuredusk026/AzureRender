@@ -1,13 +1,15 @@
-"""Replay one graph with both runtime adapters through the actual Player."""
+"""Replay one graph with both adapters in the editor and Player."""
 import argparse
 import json
 from pathlib import Path
 import time
+import uuid
 
 from PIL import Image
 from npr_room.test_notes_player import playing
 from test_editor_plugins import copy_project
-from test_editor_publish_receipt import digest
+from editor_test_host import EditorHost
+from test_editor_publish_receipt import digest, screenshot
 from test_story_source_reload import changed_pixels
 
 
@@ -32,6 +34,66 @@ def overlay(wide, detail):
     checks = {"lines": lines, "buttons": buttons, "updated": difference}
     assert min(lines) > 100 and min(buttons) > 100 and difference > 100, checks
     return checks
+
+
+def camera(mode, current, close):
+    if mode == "space":
+        assert current["camera"] == ("camera-b" if close else "camera-a"), current
+    keys = [key["handler"] for key in current["actions"]]
+    expected = ["stage.transform", "stage.camera", "stage.play"] if close else ["stage.camera"]
+    assert keys == expected, current
+
+
+def edit(binary, project, mode, out, receipt):
+    source = project.parent / "assets/shared.azluadata"
+    original = source.read_bytes()
+    level = project.parent / "assets" / (mode + ".azurelevel")
+    authored = digest(level)
+    label = "stage-" + uuid.uuid4().hex[:10]
+    with EditorHost(binary, project, out / "editor", startup_timeout=73) as host:
+        host.click("tab.story-writing")
+        status = host.edit("story.source.status")
+        assert status["bound"] and not status["diagnostic"], status
+        report = host.edit("story.check")
+        assert not report["errors"] and report["reachable"] == 3, report
+
+        def seek(node, seconds):
+            host.edit("workbench.sequence.seek", node=node, seconds=seconds)
+            host.frames()
+            state = host.edit("workbench.sequence")
+            assert state["node"] == node and state["seconds"] == seconds and not state["error"], state
+            return state["current"]
+
+        def snap(which):
+            workspace = host.workspace()
+            assert not workspace["uiErrors"], workspace
+            rect = workspace["image"]
+            x, y, w, h = (round(rect[k]) for k in ("x", "y", "width", "height"))
+            box = x + 10, y + 55, x + w - 10, y + h - 10
+            name = screenshot(host, label + "-" + which)
+            receipt.setdefault("captures", {})[which] = {"file": name.name, "sha256": digest(name), "bounds": box}
+            return pixels(name, box)
+
+        first = seek("wide", 0)
+        camera(mode, first, False)
+        wide = snap("wide")
+        last = seek("close", .75)
+        camera(mode, last, True)
+        detail = snap("detail")
+        assert seek("wide", 0) == first
+        assert seek("close", .75) == last
+        assert source.read_bytes() == original and digest(level) == authored
+        command = json.loads(original)["value"]["nodes"][1]["cues"][2]
+        host.edit("story.timeline.key", node="close", lane="cue:Play", action="move", index=0,
+                  time=.9, expected=command)
+        assert json.loads(source.read_bytes())["value"]["nodes"][1]["cues"][2]["time"] == .9
+        assert len(host.edit("workbench.sequence")["current"]["actions"]) == 2
+        host.click("menu.Edit")
+        host.click("menu.Undo")
+        assert source.read_bytes() == original and digest(level) == authored
+        assert host.edit("workbench.sequence")["current"] == last
+        receipt.update(first=first, last=last, level=authored, changed=changed_pixels(wide, detail))
+        assert receipt["changed"] > 100, receipt
 
 
 def play(binary, project, mode, out, receipt):
@@ -93,7 +155,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1] / "examples/narrative")
     parser.add_argument("--binary", type=Path, required=True)
-    parser.add_argument("--host", choices=("player",), default="player")
+    parser.add_argument("--host", choices=("editor", "player"), required=True)
     parser.add_argument("--mode", choices=("flat", "space"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -107,7 +169,7 @@ def main():
     receipt = {"host": args.host, "mode": args.mode, "binary": digest(binary),
                "graph": digest(project.parent / "assets/shared.azluadata"),
                "commands": digest(project.parent / "assets/actions.azluadata")}
-    play(binary, project, args.mode, out, receipt)
+    {"editor": edit, "player": play}[args.host](binary, project, args.mode, out, receipt)
     assert digest(binary) == receipt["binary"]
     (out / "stages.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print(args.host, args.mode, "checked", receipt["changed"], "scene pixels")

@@ -7,13 +7,14 @@
 
 namespace azurerender {
 class EditorContext;
+namespace narrative { class EditorStageBindings; }
 namespace lua_data { struct ModuleBudget; }
 namespace story {
 namespace source { struct Files; }
 
 // A check examines a separate source snapshot. It never publishes an
 // invalid candidate, executes project Lua or mutates the editing history.
-nlohmann::json checkSources(const EditorContext& context);
+nlohmann::json checkSources(const EditorContext& context, const narrative::EditorStageBindings& views);
 
 // Return a bounded page of source and locale references, using the same
 // syntax and module ownership as the static checker. No Lua is evaluated.

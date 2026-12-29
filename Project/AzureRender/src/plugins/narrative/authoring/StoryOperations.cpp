@@ -26,9 +26,6 @@ Json text(std::size_t maxLength = 65536) {
 }
 
 void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
-    registry.add({"story.check", 1, object(), false, false, false},
-        [](EditorContext& context, const Json&) { return story::checkSources(context); });
-
     registry.add({"story.variable.references",1,object({
             {"id",text(64)},{"offset",{{"type","integer"},{"minimum",0},{"maximum",4294967295u}}}}),
             false,false,false},

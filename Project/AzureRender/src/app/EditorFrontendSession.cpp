@@ -1,3 +1,5 @@
+#include "editor/plugins/EditorPreview.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "app/EditorFrontend.hpp"
 #include "app/AzureRenderApp.hpp"
 #include "editor/EditorSession.hpp"
@@ -116,9 +118,12 @@ void EditorFrontend::prepareSceneSnapshot(
             frame.sceneSnapshot = state_.editorDisplayedScene;
         else {
             auto& session = *app_.runOptions_.editorSession;
+            const auto* provider = session.playing() ? nullptr : session.plugins().service<ISceneViewSource>();
+            const auto sample = provider ? provider->sceneSample() : SceneViewSample{};
+            const auto& sceneData = session.playing() ? session.viewScene()
+                                    : sample.scene ? *sample.scene : session.context().scene();
             frame.sceneSnapshot = std::make_shared<const scene::SceneDescription>(
-                session.playing() ? app_.resolveRenderDescription(session.viewScene())
-                                  : app_.resolveRenderDescription(session.context().scene()));
+                app_.resolveRenderDescription(sceneData));
             state_.editorDisplayedScene = frame.sceneSnapshot;
         }
     }
@@ -127,9 +132,12 @@ void EditorFrontend::applyViewportCamera() {
     if (app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()) {
         auto &session = *app_.runOptions_.editorSession;
         session.synchronizeViewportCamera(app_.cameraPosition_, app_.cameraTarget_);
-        app_.effectiveRenderSettings_.cameraView = session.viewportView();
-        app_.effectiveRenderSettings_.cameraNear = session.viewportView().nearPlane;
-        app_.effectiveRenderSettings_.cameraFar = session.viewportView().farPlane;
+        const auto* provider = session.plugins().service<ISceneViewSource>();
+        const auto sample = provider ? provider->sceneSample() : SceneViewSample{};
+        const auto& camera = sample.camera ? *sample.camera : session.viewportView();
+        app_.effectiveRenderSettings_.cameraView = camera;
+        app_.effectiveRenderSettings_.cameraNear = camera.nearPlane;
+        app_.effectiveRenderSettings_.cameraFar = camera.farPlane;
     }
 }
 void EditorFrontend::applyGizmoTransform(SceneFrameData &frame) {

@@ -5,6 +5,7 @@
 #include "editor/EditorSession.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include "plugins/narrative/authoring/StoryDocument.hpp"
+#include "plugins/narrative/authoring/LayeredStory.hpp"
 #include "assets/Scene2D.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include <cmath>
@@ -59,7 +60,8 @@ inline void contract(const std::filesystem::path& project) {
     if (!edit("actors",empty,actors)) throw std::runtime_error("Cannot reframe the cast");
     const auto layout=bytes();
     const auto check=[&](const Json& book) {
-        story::StoryDocument reference(original,*scene), adjusted(book,*scene);
+        const auto stage=story::layeredStory(scene);
+        story::StoryDocument reference(original,stage), adjusted(book,stage);
         const Json fx={{"kind","dissolve"},{"duration",1.}};
         auto sample=[&](const story::StoryDocument& doc,double time) {
             Layered2DState result;

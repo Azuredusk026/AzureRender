@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <future>
+#include <chrono>
+#include <thread>
 #include <iterator>
 #include <stdexcept>
 
@@ -74,8 +77,24 @@ inline void contracts(const std::filesystem::path& project) {
         const auto& before=original.at("nodes").at(2);
         const Json replace={{"node","signal"},{"action","replace"},{"id","other"},{"from","guide"},
                             {"expected",before.at("actors")}};
+#ifdef _WIN32
+        // An open CRT reader admits shared reads but not atomic replacement.
+        // A persistent reader must leave the revision and bytes unchanged.
+        const auto locked=read(root);
+        std::ifstream reader(root,std::ios::binary);
+        check(reader.is_open(),"Open sharing fixture");
+        check(!session.edit("story.cast.stage",replace) && source.document()==copied && read(root)==locked,
+              "A blocked publication changed the document");
+        auto release=std::async(std::launch::async,[hold=std::move(reader)]() mutable {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            hold.close();
+        });
+#endif
         check(session.edit("story.cast.stage",replace) && !session.edit("story.cast.stage",replace),
               "Replacement failed or repeated a stale command");
+#ifdef _WIN32
+        release.get();
+#endif
         const auto staged=source.document();
         const auto& after=staged.at("nodes").at(2);
         auto poses=before.at("actors"); poses[0]["actor"]="other";

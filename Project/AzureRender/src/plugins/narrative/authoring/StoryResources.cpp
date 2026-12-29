@@ -149,15 +149,21 @@ void resources(Report& report, const EditorContext& context, const source::Files
         for (const auto& [id,link] : story.at("links").items())
             for (const auto* key : {"level","returnLevel"}) asset(link.at(key).get<std::string>(),"","links."+id+"."+key);
 
-    const auto scene=Scene2D::parse(Json::parse(*files.layers));
-    const auto parent=files.binding.layers.parent_path();
-    for (const auto& name : scene.dependencies()) {
+    if (files.layers) {
+        const auto scene=Scene2D::parse(Json::parse(*files.layers));
+        const auto parent=files.binding.layers.parent_path();
+        for (const auto& name : scene.dependencies()) {
+            std::error_code error;
+            if (!fs::is_regular_file(nativeFilePath(parent/fs::u8path(name)),error))
+                report.add("error","missing-asset","","scene","Missing 2D resource '"+name+"'.",files.binding.layers.filename().u8string());
+        }
+        if (scene.layers() && !scene.layers()->ui.empty() && story.contains("skin"))
+            skin(report,context,files,story,scene.layers()->ui);
+    } else if (!files.binding.view.empty()) {
         std::error_code error;
-        if (!fs::is_regular_file(nativeFilePath(parent/fs::u8path(name)),error))
-            report.add("error","missing-asset","","scene","Missing 2D resource '"+name+"'.",files.binding.layers.filename().u8string());
+        if (!fs::is_regular_file(nativeFilePath(files.binding.view),error))
+            report.add("error","missing-asset","","ui","Missing overlay document.");
     }
-    if (scene.layers() && !scene.layers()->ui.empty() && story.contains("skin"))
-        skin(report,context,files,story,scene.layers()->ui);
     const auto manifest=parseLuaLibrarySet(Json::parse(*files.manifest));
     for (const auto& library : manifest.libraries) asset(library,"","libraries");
     tables(report,context,files,manifest,story,budget);

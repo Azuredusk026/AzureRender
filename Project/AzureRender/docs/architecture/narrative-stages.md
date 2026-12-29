@@ -46,3 +46,20 @@
 界面实现 `IPresentationSkin`，单独处理台词与选项。
 编辑预览使用激活标识 0，适配器只投影给定时刻。
 `AzureNarrative.Stages` 检查双舞台的时间定位与实体隔离。
+
+## 编辑器接入
+
+编辑器插件通过 `EditorStageBindings` 按名称注册 `IStageView` 工厂。
+将注册表传入 `registerPlugin`，诊断与预览使用相同的工厂集合。
+每个视图给出验证用的适配器，再按绝对时间返回一帧数据。
+三维视图持有独立的场景副本，只安装变换和相机。
+
+`StoryDocument` 持有不可变数据和 `IStoryProjection`。
+通用投影编译叙事图，时间轴按指令表投影 `cues`。
+分层项目使用 `LayeredProjection` 实现原有轨道读写和采样。
+舞台表与指令表任一发生变化，编辑器按同一批数据验证候选版本。
+
+在[最小工程](../../examples/narrative/README.md)选择二维或三维启动场景。
+通过 `Story Writing` 定位 `close`，将时间指针移到 0.75 秒。
+把动作时间键拖到 0.9 秒，画面应回到动作开始前。
+撤销会恢复轨道和当前时刻的采样。

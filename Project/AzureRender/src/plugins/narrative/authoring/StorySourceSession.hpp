@@ -9,10 +9,10 @@
 #include <string>
 
 namespace azurerender {
-namespace narrative { class NarrativeCommandRegistry; }
+namespace narrative { class NarrativeCommandRegistry; class EditorStageBindings; }
 class EditorContext;
 class EditService;
-class LayeredSequencePreview;
+class StorySequencePreview;
 struct Layered2DScene;
 struct ScriptDatasetSnapshot;
 
@@ -21,10 +21,11 @@ namespace story {
 inline constexpr char historyScope[] = "story.source";
 
 // One owner per open document. The UI, operations, playback and workbench
-// preview always observe the same last validated dataset and layered scene.
+// preview always observe the same last validated dataset and stage bindings.
 class StorySourceSession final {
 public:
-    StorySourceSession(EditorContext&, EditService&, LayeredSequencePreview&);
+    StorySourceSession(EditorContext&, EditService&, StorySequencePreview&,
+                       std::shared_ptr<const narrative::EditorStageBindings> views = {});
     ~StorySourceSession();
     StorySourceSession(const StorySourceSession&) = delete;
     StorySourceSession& operator=(const StorySourceSession&) = delete;

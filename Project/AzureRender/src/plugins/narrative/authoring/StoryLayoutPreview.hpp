@@ -5,7 +5,7 @@
 #include <optional>
 
 namespace azurerender {
-class LayeredSequencePreview;
+class StorySequencePreview;
 namespace story {
 class StoryDocument;
 
@@ -28,8 +28,8 @@ public:
         std::string field;
         double original, draft;
     };
-    explicit LayoutPreview(const LayeredSequencePreview& view);
-    void sync(const LayeredSequencePreview& view);
+    explicit LayoutPreview(const StorySequencePreview& view);
+    void sync(const StorySequencePreview& view);
     void begin(int handle,Point pointer);
     void adjust(Rect next);
     void cancel();

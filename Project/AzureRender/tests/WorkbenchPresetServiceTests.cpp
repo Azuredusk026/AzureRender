@@ -1,5 +1,6 @@
 #include "plugins/narrative/NarrativePlugin.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
+#include "assets/Layered2DState.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/workbench/WorkbenchPresetFiles.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"

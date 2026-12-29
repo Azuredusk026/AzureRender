@@ -1,12 +1,13 @@
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 
 #include "assets/Layered2DBindings.hpp"
+#include "plugins/narrative/preview/SceneStagePreview.hpp"
 #include "assets/Scene2D.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/commands/EditService.hpp"
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 #include "plugins/narrative/authoring/StoryCast.hpp"
-#include "plugins/narrative/preview/LayeredSequencePreview.hpp"
+#include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "runtime/IScriptRuntime.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include <future>
@@ -24,7 +25,7 @@ using namespace std::chrono_literals;
 struct Candidate {
     Snapshot files;
     Scene layers;
-    LayeredSequencePreview preview;
+    StorySequencePreview preview;
     bool pending = false, rebind = false;
     std::string error;
 };
@@ -63,14 +64,15 @@ Candidate probe(const source::Binding& binding, const Snapshot& previous, const 
                     throw std::invalid_argument("2D resource bindings changed. Reopen the project to rebuild them.");
             }
         }
-        if (files->table) result.preview.load(result.layers, source::assemble(*files), source::commandCatalog(*files));
+        if (files->stage) result.preview.loadProgram(result.layers,source::assemble(*files),source::commandCatalog(*files));
+        else if (files->table) result.preview.load(result.layers,source::assemble(*files),source::commandCatalog(*files));
     } catch (const std::exception& error) {
         result.error = error.what();
     }
     return result;
 }
 
-void sampleStart(LayeredSequencePreview& preview) {
+void sampleStart(StorySequencePreview& preview) {
     const auto* value = preview.value();
     if (value && value->value("storyVersion", 1) == 2 && preview.cursor().id.empty())
         preview.seek({value->at("start").get<std::string>(), 0.});
@@ -78,9 +80,10 @@ void sampleStart(LayeredSequencePreview& preview) {
 } // namespace
 
 struct StorySourceSession::Impl {
+    std::shared_ptr<const narrative::EditorStageBindings> views;
     EditorContext& context;
     EditService& edits;
-    LayeredSequencePreview& preview;
+    StorySequencePreview& preview;
     Snapshot accepted, observed, rejectedFiles;
     // A timeline gesture can temporarily sample a draft in preview. Keep the
     // authoritative graph separate until a command commits it.
@@ -93,8 +96,11 @@ struct StorySourceSession::Impl {
     Clock::time_point due{};
     std::future<Candidate> worker;
 
-    Impl(EditorContext& context, EditService& edits, LayeredSequencePreview& preview)
-        : context(context), edits(edits), preview(preview) {}
+    Impl(EditorContext& context, EditService& edits, StorySequencePreview& preview,
+         std::shared_ptr<const narrative::EditorStageBindings> stages)
+        : views(stages ? std::move(stages)
+                       : std::make_shared<const narrative::EditorStageBindings>(narrative::standardStageViews())),
+          context(context), edits(edits), preview(preview) {}
 
     void setError(std::string message) {
         if (!message.empty() && message != diagnostic) ++rejected;
@@ -109,7 +115,7 @@ struct StorySourceSession::Impl {
         due = {};
     }
 
-    void publish(Snapshot files, LayeredSequencePreview next, Scene scene) {
+    void publish(Snapshot files, StorySequencePreview next, Scene scene) {
         invalidateProbe();
         if (!accepted && files && files->commands) watch = true;
         accepted = std::move(files);
@@ -119,6 +125,11 @@ struct StorySourceSession::Impl {
         diagnostic.clear();
         assetRevision = context.assetRevision();
         ++generation;
+    }
+
+    void mount(const source::Files& files,StorySequencePreview& target) {
+        if (files.stage)
+            target.bind(views->create(context,source::parse(*files.stage),target.scene()));
     }
 
     void accept(Candidate result, bool notify) {
@@ -133,6 +144,7 @@ struct StorySourceSession::Impl {
             assetRevision = context.assetRevision();
             return;
         }
+        if (result.files) mount(*result.files,result.preview);
         const auto& cursor = preview.cursor();
         result.preview.resample(cursor);
         // Preserve an intentional reset. Select the entry for a newly bound
@@ -162,32 +174,40 @@ struct StorySourceSession::Impl {
         if (!accepted || !accepted->table) refresh(false);
     }
 
-    void replace(Snapshot files, LayeredSequencePreview next) {
+    void replace(Snapshot files, StorySequencePreview next) {
         auto destination = next.scene();
-        if (!layers || !destination) throw std::invalid_argument("No layered scene is bound");
+        if (!next.graph() || static_cast<bool>(layers) != static_cast<bool>(destination))
+            throw std::invalid_argument("Story source changed while editing");
         if (*files == *accepted) source::verify(context, *accepted);
         else {
-            source::replace(context, *accepted, *files, destination->items.size() < layers->items.size());
+            source::replace(context, *accepted, *files, destination && destination->items.size() < layers->items.size());
             context.notifyAuthoredAssetChanged();
         }
         publish(std::move(files), std::move(next), std::move(destination));
     }
 };
 
-StorySourceSession::StorySourceSession(EditorContext& context, EditService& edits, LayeredSequencePreview& preview)
-    : impl_(std::make_unique<Impl>(context, edits, preview)) {}
+StorySourceSession::StorySourceSession(EditorContext& context, EditService& edits, StorySequencePreview& preview,
+                                       std::shared_ptr<const narrative::EditorStageBindings> views)
+    : impl_(std::make_unique<Impl>(context, edits, preview, std::move(views))) {}
 StorySourceSession::~StorySourceSession() = default;
 
 Scene StorySourceSession::bindView(const std::filesystem::path& scene) {
     auto& s = *impl_;
-    if (s.accepted && s.accepted->binding.layers != scene) {
+    if (s.accepted && s.accepted->binding.view != scene) {
         s.retired += s.edits.discardSessionHistory(historyScope);
         s.publish({}, {}, {});
         s.viewBound = false;
     }
-    if (scene.extension() != ".azure2d") return {};
     try {
+        const auto generation = s.generation;
         if (!s.accepted || s.assetRevision != s.context.assetRevision()) s.refresh(false);
+        if (generation == s.generation && s.accepted && s.accepted->stage) {
+            auto updated = s.preview;
+            s.mount(*s.accepted,updated);
+            updated.resample(s.preview.cursor());
+            s.preview = std::move(updated);
+        }
         if (!s.viewBound) sampleStart(s.preview);
         s.viewBound = true;
     } catch (const std::exception& error) { s.setError(error.what()); }
@@ -230,7 +250,7 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     // External hot reload retains the original sameLayeredBindings guard.
     auto candidate = document();
     auto& s = *impl_;
-    if (!s.accepted->layers) throw std::invalid_argument("No layered scene is bound");
+    if (!s.accepted->layers || s.accepted->stage) throw std::invalid_argument("No layered scene is bound");
     auto scene = Json::parse(*s.accepted->layers);
     auto args = request;
     args["mapping"] = appendCastSprites(candidate, scene, request);
@@ -245,7 +265,7 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     candidate["revision"] = revision;
     auto files = std::make_shared<source::Files>(source::distribute(*s.accepted, std::move(candidate)));
     files->layers = std::move(bytes);
-    LayeredSequencePreview next;
+    StorySequencePreview next;
     next.load(std::move(layers), source::assemble(*files), s.authored->catalog());
     next.resample(s.preview.cursor());
     s.replace(std::move(files), std::move(next));
@@ -271,8 +291,11 @@ std::function<void()> StorySourceSession::checkpoint() {
         if (!s.accepted || !s.accepted->binding.sameRoot(target->binding) || s.reloads != reload)
             throw std::invalid_argument("Story asset binding changed");
         if (s.accepted == target) return; // A rejected operation never published its candidate.
-        LayeredSequencePreview restored;
-        restored.load(scene, source::assemble(*target), s.authored->catalog());
+        StorySequencePreview restored;
+        if (target->stage) {
+            restored.loadProgram(scene,source::assemble(*target),s.authored->catalog());
+            s.mount(*target,restored);
+        } else restored.load(scene, source::assemble(*target), s.authored->catalog());
         restored.seek(cursor);
         s.replace(target, std::move(restored));
     };

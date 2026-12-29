@@ -5,9 +5,15 @@ add_library(AzureNarrativeEditor STATIC
     src/plugins/narrative/panels/NarrativeCanvas.cpp
     src/plugins/narrative/preview/SequenceOperations.cpp
     src/plugins/narrative/preview/SequenceWorkbench.cpp
+    src/plugins/narrative/preview/StorySequencePreview.cpp
     src/plugins/narrative/preview/LayeredSequencePreview.cpp
+    src/plugins/narrative/preview/SceneStagePreview.cpp
     src/plugins/narrative/authoring/StoryDocument.cpp
     src/plugins/narrative/authoring/StorySampling.cpp
+    src/plugins/narrative/authoring/LayeredStory.cpp
+    src/plugins/narrative/authoring/LayeredStoryRules.cpp
+    src/plugins/narrative/authoring/LayeredSampling.cpp
+    src/plugins/narrative/authoring/LayeredTimeline.cpp
     src/plugins/narrative/authoring/StoryLayout.cpp
     src/plugins/narrative/authoring/StoryLayoutPreview.cpp
     src/plugins/narrative/authoring/StoryTimeline.cpp
@@ -40,5 +46,5 @@ add_library(AzureNarrativeEditor STATIC
     src/plugins/narrative/panels/StoryLayoutPanel.cpp
     src/plugins/narrative/panels/StoryLayoutOverlay.cpp
 )
-target_link_libraries(AzureNarrativeEditor PUBLIC AzureEditor AzureNarrative)
+target_link_libraries(AzureNarrativeEditor PUBLIC AzureEditor AzureNarrativeStages)
 target_compile_definitions(AzureNarrativeEditor PRIVATE AZURERENDER_HAS_IMGUI=1)

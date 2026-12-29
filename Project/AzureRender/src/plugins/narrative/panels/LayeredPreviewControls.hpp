@@ -1,6 +1,7 @@
 #pragma once
 
 #include "plugins/narrative/NarrativeDocument.hpp"
+#include "assets/Layered2DState.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "ui/Widgets.hpp"
@@ -13,7 +14,7 @@ template<class Observe>
 void drawLayeredPreviewControls(EditorSession& session, const Observe& observe) {
     const auto& sequence = narrative::sequence(session);
     const auto cursor = sequence.cursor();
-    if (cursor.id.empty() || !sequence.scene()) return;
+    if (cursor.id.empty() || !sequence.scene() || !sequence.graph()->projection().tracks()) return;
     const auto change = [&](nlohmann::json values) {
         values["node"] = cursor.id;
         if (!values.contains("seconds")) values["seconds"] = cursor.seconds;

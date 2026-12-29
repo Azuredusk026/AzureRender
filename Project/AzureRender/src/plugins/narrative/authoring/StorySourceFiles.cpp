@@ -44,7 +44,7 @@ bool same(const Bytes& a, const Bytes& b) noexcept {
 
 bool Files::operator==(const Files& other) const noexcept {
     return binding==other.binding && same(table,other.table) && same(layers,other.layers) &&
-           same(manifest,other.manifest) && same(commands,other.commands) &&
+           same(manifest,other.manifest) && same(commands,other.commands) && same(stage,other.stage) &&
            modules.size()==other.modules.size() &&
            std::equal(modules.begin(),modules.end(),other.modules.begin(),same);
 }
@@ -53,11 +53,12 @@ Binding resolve(const EditorContext& context) {
     Binding result;
     if (!context.isProject()) return result;
     for (const auto& node : context.scene().nodes) {
-        if (result.layers.empty()) {
+        if (result.view.empty()) {
             const auto ui = context.componentData(node.id, "azure.game-ui");
             if (ui.is_object() && ui.value("enabled", true) && !ui.value("asset", "").empty()) {
                 const auto reference = ui.at("asset").get<std::string>();
                 const auto path = mounted(context, reference);
+                result.view = path;
                 if (path.extension() == ".azure2d") {
                     result.layers = path;
                     result.layersReference = reference;
@@ -76,12 +77,13 @@ Binding resolve(const EditorContext& context) {
             if (table.name != "story") continue;
             result.manifest = {manifest,path};
             for (const auto& catalog : set.tables) {
-                if (catalog.name != "narrativeCommands") continue;
+                if (catalog.name != "narrativeCommands" && catalog.name != "narrativeStage") continue;
                 if (!catalog.modules.empty() || catalog.asset == table.asset)
-                    throw std::invalid_argument("Expected a separate command table without chapters");
-                result.commands = {catalog.asset,mounted(context,catalog.asset)};
-                if (result.commands.path.extension() != kLuaDataExtension)
-                    throw std::invalid_argument("Invalid command table extension");
+                    throw std::invalid_argument("Expected a separate binding table without chapters");
+                auto& target = catalog.name=="narrativeStage" ? result.stage : result.commands;
+                target = {catalog.asset,mounted(context,catalog.asset)};
+                if (target.path.extension() != kLuaDataExtension)
+                    throw std::invalid_argument("Invalid binding table extension");
             }
             result.reference = table.asset;
             for (const auto& file : table.modules)
@@ -91,8 +93,8 @@ Binding resolve(const EditorContext& context) {
             break;
         }
     }
-    if (!result.table.empty() && result.layers.empty())
-        throw std::invalid_argument("Story editing requires a layered 2D scene");
+    if (!result.table.empty() && result.layers.empty() && result.stage.path.empty())
+        throw std::invalid_argument("Bind a stage or a layered scene to this story");
     return result;
 }
 
@@ -102,6 +104,8 @@ Files read(Binding binding, const Files* previous) {
     if (!result.binding.table.empty()) {
         result.manifest = readBytes(result.binding.manifest.path,1024*1024,previous ? previous->manifest : nullptr);
         result.table = readBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
+        if (!result.binding.stage.path.empty())
+            result.stage = readBytes(result.binding.stage.path,1024*1024,previous ? previous->stage : nullptr);
         if (!result.binding.commands.path.empty())
             result.commands = readBytes(result.binding.commands.path,1024*1024,previous ? previous->commands : nullptr);
         std::size_t remaining = lua_data::moduleBudget;

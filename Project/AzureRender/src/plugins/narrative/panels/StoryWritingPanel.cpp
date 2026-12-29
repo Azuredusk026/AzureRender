@@ -94,7 +94,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     const auto& nodes = document.at("nodes");
     if (nodes.empty()) return;
     const auto seek = [&](const std::string& id, double seconds = 0) {
-        if (!narrative::sequence(*session_).scene()) return;
+        if (!narrative::sequence(*session_).graph()) return;
         const auto result = session_->edit("workbench.sequence.seek", {{"node", id}, {"seconds", seconds}});
         if (!result) storyError_ = session_->lastError();
         else { storyError_.clear(); storyDraftNode_ = id; }
@@ -122,7 +122,10 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     };
     const auto& sequence = narrative::sequence(*session_);
     const auto& cursorNode = sequence.cursor().id;
-    const bool editing = !session_->playing() && !session_->building() && sequence.scene();
+    const bool editing = !session_->playing() && !session_->building() && sequence.graph();
+    const bool legacy = sequence.graph() && sequence.graph()->projection().tracks();
+    if (!legacy && (storyMode_ == StoryMode::Explore || storyMode_ == StoryMode::Layout))
+        storyMode_ = StoryMode::Writing;
     // A workbench seek already sampled this node. Adopt its selection without
     // jumping to zero, replacing the chosen branch or generating another edit.
     if (editing && !cursorNode.empty() && cursorNode != storyDraftNode_)
@@ -152,7 +155,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         storyDraftSpeaker_ = story::graphSpeaker(document, *current);
         storyDraftText_ = current->value("text", std::string{});
         storyDraftPreset_ = current->value("preset", std::string{});
-        storyDraftTheme_ = current->value("theme", document.at("skin").value("theme", std::string{}));
+        storyDraftTheme_ = legacy ? current->value("theme", document.at("skin").value("theme", std::string{})) : "";
         storyDraftTransition_ = static_cast<float>(current->value("transition", 0.0));
         if (current->contains("actors") && !current->at("actors").empty()) {
             const auto& actors = current->at("actors");
@@ -197,11 +200,13 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     mode(StoryMode::Writing, "Writing", "story.mode.writing");
     ImGui::SameLine();
     mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
-    ImGui::SameLine();
-    mode(StoryMode::Explore, "Explore", "story.mode.explore");
-    const auto* layoutLabel=ui::language()==ui::Language::Chinese ? "界面布局" : "UI layout";
-    ui::nextToolbarItem(ui::buttonWidth(layoutLabel));
-    mode(StoryMode::Layout,layoutLabel,"story.mode.layout");
+    if (legacy) {
+        ImGui::SameLine();
+        mode(StoryMode::Explore, "Explore", "story.mode.explore");
+        const auto* layoutLabel=ui::language()==ui::Language::Chinese ? "界面布局" : "UI layout";
+        ui::nextToolbarItem(ui::buttonWidth(layoutLabel));
+        mode(StoryMode::Layout,layoutLabel,"story.mode.layout");
+    }
     ui::nextToolbarItem(ui::buttonWidth("Refresh story"));
     if (reload()) return;
     ui::nextToolbarItem(ImGui::GetFrameHeightWithSpacing() + ImGui::CalcTextSize("Auto reload").x);
@@ -239,7 +244,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             ImGui::EndDisabled();
             return;
         }
-        drawStoryCast(document,*current,idle);
+        if (legacy) drawStoryCast(document,*current,idle);
         const bool chinese = ui::language()==ui::Language::Chinese;
         const auto exportText = [&](bool chapters, const std::string& target) {
             const auto result = session_->edit("story.locale.export", {{"byChapter",chapters},{"locale",target}});
@@ -322,9 +327,9 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         }
         observeWidget("story.node");
         if (current->at("id") != storyDraftNode_) return;
-        if (session_->playing() || session_->building() || !narrative::sequence(*session_).scene()) {
+        if (session_->playing() || session_->building() || !narrative::sequence(*session_).graph()) {
             storyLayout_.reset();
-            ImGui::TextDisabled("Return to Edit with a layered 2D scene to edit the story.");
+            ImGui::TextDisabled("Return to Edit with a bound story.");
             return;
         }
         if (current->contains("command")) {
@@ -373,9 +378,9 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         if (ui::button("New node", {ui::ButtonVariant::Default})) {
             std::string id = "node-" + std::to_string(nodes.size() + 1);
             while (std::any_of(nodes.begin(), nodes.end(), [&](const auto& item) { return item.at("id") == id; })) id += "-x";
-            Json request = {{"id", id}, {"after", storyDraftNode_}, {"text", "New line"},
-                            {"preset", current->value("preset",document.at("presets").empty() ?
-                                std::string{} : document.at("presets").begin().key())}, {"duration", 1.0}};
+            Json request = {{"id", id}, {"after", storyDraftNode_}, {"text", "New line"}, {"duration", 1.0}};
+            if (legacy) request["preset"] = current->value("preset",document.at("presets").empty() ?
+                                                           std::string{} : document.at("presets").begin().key());
             if (current->contains("speakerActor")) request["speakerActor"] = current->at("speakerActor");
             else request["speaker"] = current->value("speaker", std::string("Narrator"));
             mutate("insert", std::move(request));
@@ -477,6 +482,15 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
                 }
                 ImGui::EndCombo();
             }
+        }
+        if (!legacy) {
+            float duration = current->at("duration").get<float>();
+            if (ImGui::DragFloat("Duration",&duration,.05F,0.F,86400.F,"%.2f s"))
+                patch("duration",duration,"story.duration");
+            if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
+            ImGui::EndChild();
+            ImGui::EndTable();
+            return;
         }
         if (ImGui::BeginCombo("Atmosphere preset", storyDraftPreset_.c_str())) {
             for (const auto& preset : document.at("presets").items())

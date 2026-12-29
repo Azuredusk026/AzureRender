@@ -1,6 +1,7 @@
 #include "StoryTimelineLanes.hpp"
+#include "assets/Layered2DState.hpp"
 #include "plugins/narrative/authoring/StoryTimeline.hpp"
-#include "plugins/narrative/preview/LayeredSequencePreview.hpp"
+#include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "ui/Widgets.hpp"
 #include <algorithm>
@@ -103,9 +104,13 @@ void addProjectLanes(std::vector<TimelineLane>& lanes,const Json& line,
 } // namespace
 
 std::vector<TimelineLane> timelineLanes(const Json& doc,const Json& line,
-        const LayeredSequencePreview& sequence,const std::string& actor,
+        const StorySequencePreview& sequence,const std::string& actor,
         const std::string& audio,const std::vector<std::string>& sounds) {
     std::vector<TimelineLane> lanes;
+    if (!sequence.graph()->projection().tracks()) {
+        addProjectLanes(lanes,line,*sequence.graph()->catalog());
+        return lanes;
+    }
     // Sample authored data. An incoming crossfade must not feed the outgoing
     // offset back into new keys. This query dispatches no game commands.
     const auto sample=[&sequence,&line](double time) {
@@ -138,11 +143,11 @@ std::vector<TimelineLane> timelineLanes(const Json& doc,const Json& line,
             return true;
         }});
     lanes.push_back({"expression","Expression",IM_COL32(246,143,199,255),TrackStyle::Actor,
-        [&actor,&line](double t) {
+        [&actor,&line,&sequence](double t) {
             Json result{{"time",t},{"actor",actor}};
             for (const auto& place : line.at("actors"))
                 if (place.at("actor")==actor) result["expression"]=place.at("expression");
-            for (const auto& held : laneKeys(line,"expression",actor))
+            for (const auto& held : laneKeys(line,"expression",actor,sequence.graph()->projection().tracks()))
                 if (held.at("time")<=t) result["expression"]=held.at("expression");
             return result;
         },[](const Json& key){return key.at("expression").get<std::string>();},

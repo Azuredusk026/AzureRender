@@ -1,5 +1,6 @@
 #include "NarrativePlugin.hpp"
 #include "NarrativeDocument.hpp"
+#include "preview/SceneStagePreview.hpp"
 #include "authoring/StoryDiagnostics.hpp"
 #include "authoring/StoryOperations.hpp"
 #include "panels/LayeredPreviewControls.hpp"
@@ -10,7 +11,7 @@
 
 namespace azurerender::narrative {
 namespace {
-class ViewSource final : public ILayeredViewSource {
+class ViewSource final : public ILayeredViewSource, public ISceneViewSource {
 public:
     explicit ViewSource(EditorSession& session) : session_(session) {}
     std::shared_ptr<const Layered2DScene> bind(const std::filesystem::path& path) override {
@@ -20,6 +21,7 @@ public:
         const auto& preview = sequence(session_);
         return {preview.frame(), preview.cursor().seconds};
     }
+    SceneViewSample sceneSample() const override { return sequence(session_).sceneFrame(); }
     void reused() noexcept override { source(session_).noteBindingReuse(); }
 private:
     EditorSession& session_;
@@ -27,16 +29,26 @@ private:
 
 class NarrativePlugin final : public IEditorPlugin {
 public:
+    explicit NarrativePlugin(std::shared_ptr<const EditorStageBindings> views) : views_(std::move(views)) {}
     void install(EditorPluginContext& ctx) override {
         if (!ctx.config.empty()) throw std::invalid_argument("Unknown narrative plugin configuration");
-        ctx.documents.add<Document>([](EditorContext& context, EditService& edits) {
-            return std::make_shared<Document>(context, edits);
+        ctx.documents.add<Document>([views=views_](EditorContext& context, EditService& edits) {
+            return std::make_shared<Document>(context, edits, views);
         });
-        ctx.diagnostics.add("narrative", story::checkSources);
+        ctx.diagnostics.add("narrative", [views=views_](const EditorContext& context) {
+            return story::checkSources(context,*views);
+        });
+        using Json = nlohmann::json;
+        ctx.commands.add({"story.check", 1, {{"type","object"},{"properties",Json::object()},
+                                              {"required",Json::array()}}, false, false, false},
+            [check=ctx.diagnostics.at("narrative")](EditorContext& context, const Json&) {
+                return check(context);
+            });
         registerStoryOperations(ctx.commands, ctx.session);
         registerSequenceOperations(ctx.commands, ctx.session);
         source_ = std::make_unique<ViewSource>(ctx.session);
         ctx.services.provide<ILayeredViewSource>(*source_);
+        ctx.services.provide<ISceneViewSource>(*source_);
         ctx.views.workbench.add("narrative", [&session=ctx.session](const EditorPanelUi& ui) {
             drawSequence(session, ui);
         });
@@ -58,13 +70,19 @@ public:
         source_.reset();
     }
 private:
+    std::shared_ptr<const EditorStageBindings> views_;
     NarrativeWorkspace* panel_ = nullptr;
     std::unique_ptr<ViewSource> source_;
 };
 }
 
 void registerPlugin(EditorPluginRegistry& registry) {
+    registerPlugin(registry,standardStageViews());
+}
+
+void registerPlugin(EditorPluginRegistry& registry, EditorStageBindings bindings) {
+    auto views = std::make_shared<const EditorStageBindings>(std::move(bindings));
     registry.registerFactory({"narrative", 1, {"editor.panel", "editor.document", "editor.diagnostic"}, {}},
-        [] { return std::make_unique<NarrativePlugin>(); });
+        [views] { return std::make_unique<NarrativePlugin>(views); });
 }
 } // namespace azurerender::narrative

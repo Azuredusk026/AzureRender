@@ -20,7 +20,7 @@
 
 [Story v2](visual-novel.md#story-document-v2) 按章节和片段排列节点。
 定位时从预设重算轨道与角色差分，时长覆盖最后一个关键帧。
-[Story Timeline](visual-novel.md#story-timeline) 与工作台共用游标和 `LayeredSequencePreview`。
+[Story Timeline](visual-novel.md#story-timeline) 与工作台共用游标和 `StorySequencePreview`。
 在剧本面板编辑后，工作台按同一节点与时间更新视口。
 鼠标按下期间只在内存构造文档并重新取样，释放后执行 `story.timeline.key`。
 播放时由脚本处理选项和过渡。
