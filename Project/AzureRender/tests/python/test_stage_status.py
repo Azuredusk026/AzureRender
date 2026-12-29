@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-TOOL = engine_paths.TOOLS / 'check_stage_status.py'
+TOOL = engine_paths.TOOLS / 'cli/maintenance/check_stage_status.py'
 
 
 class StageStatusTests(unittest.TestCase):

@@ -10,7 +10,7 @@ import unittest
 
 from fixtures.maintenance import temporary_git_checkout
 
-TOOL = engine_paths.TOOLS / 'code_query.py'
+TOOL = engine_paths.TOOLS / 'cli/maintenance/code_query.py'
 
 
 class SymbolTests(unittest.TestCase):

@@ -10,7 +10,7 @@ import zipfile
 
 from fixtures.maintenance import temporary_git_checkout
 
-TOOL = engine_paths.TOOLS / 'evidence_archive.py'
+TOOL = engine_paths.TOOLS / 'cli/maintenance/evidence_archive.py'
 
 
 class ArchiveTests(unittest.TestCase):

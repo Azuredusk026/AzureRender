@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 
-from code_query import ENGINE, QueryError, base_payload, safe_path, scope_paths, source_files
+from .code_query import ENGINE, QueryError, base_payload, safe_path, scope_paths, source_files
 
 PACKAGES = {'cpp': 'tree_sitter_cpp', 'python': 'tree_sitter_python', 'csharp': 'tree_sitter_c_sharp'}
 EXTENSIONS = {'.cpp':'cpp','.hpp':'cpp','.h':'cpp','.c':'cpp','.cc':'cpp','.inc':'cpp',

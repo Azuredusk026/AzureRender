@@ -47,6 +47,7 @@ tests/HotReloadTests.cpp tests/ProcessRunnerTests.cpp
 tools/MaterialValidator.cpp tools/metagen/main.cpp tools/procedural/main.cpp
 tools/asset-exchange/main.cpp tools/animation/AzureOzzBake.cpp tools/cloth/PanelTool.cpp
 tools/msvc_env.bat tools/generate_script_bindings.py tools/fix_msvc_deps_prefix.py
+tools/cli/maintenance/__init__.py tools/cli/maintenance/fix_msvc_deps_prefix.py
 managed/EngineBindings/AzureObject.g.cs managed/EngineBindings/BindingContract.g.cs
 schemas/script_bindings.json
 assets_public/test_model.gltf assets_public/showcase_looks.json assets_public/toon_ramp_atlas.ppm

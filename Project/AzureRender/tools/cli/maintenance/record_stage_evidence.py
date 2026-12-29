@@ -1,7 +1,7 @@
 """Archive stage verification without rerunning completed tests."""
 import datetime,argparse,hashlib,json,pathlib,re,shutil,subprocess
 p=argparse.ArgumentParser();p.add_argument('--phase',required=True);p.add_argument('--date',default=datetime.date.today().isoformat());args=p.parse_args()
-root=pathlib.Path(__file__).resolve().parents[1];phase=args.phase;build=root/'build'/phase;e=root/'docs/acceptance'/phase/'evidence'/args.date;e.mkdir(parents=True,exist_ok=True)
+root=pathlib.Path(__file__).resolve().parents[3];phase=args.phase;build=root/'build'/phase;e=root/'docs/acceptance'/phase/'evidence'/args.date;e.mkdir(parents=True,exist_ok=True)
 (e/'.gitattributes').write_bytes(b'* -text whitespace=trailing-space,space-before-tab,cr-at-eol\n')
 checks={}
 for config in ['debug','release']:

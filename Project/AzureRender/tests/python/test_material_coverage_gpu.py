@@ -172,7 +172,7 @@ if __name__=='__main__':
     if args.stage_count and (not args.output or args.case):parser.error('--stage-count needs an output directory and the full suite')
     if args.case and os.getenv('AZURE_CAPTURE_PREFIX'):parser.error('A staged capture needs the full suite')
     root=engine_paths.ROOT;task=None
-    if args.output is None:task=Path(subprocess.check_output([sys.executable,str(root/'tools/artifact_cleanup.py'),'--new-run','material-coverage', '--planned-bytes', '67108864'],cwd=root,text=True).strip());args.output=task/'captures'
+    if args.output is None:task=Path(subprocess.check_output([sys.executable,str(root/'tools/cli/maintenance/artifact_cleanup.py'),'--new-run','material-coverage', '--planned-bytes', '67108864'],cwd=root,text=True).strip());args.output=task/'captures'
     try:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case,args.stage_count)
     finally:
-        if task:subprocess.run([sys.executable,str(root/'tools/artifact_cleanup.py'),'--finish',str(task)],cwd=root,check=True)
+        if task:subprocess.run([sys.executable,str(root/'tools/cli/maintenance/artifact_cleanup.py'),'--finish',str(task)],cwd=root,check=True)

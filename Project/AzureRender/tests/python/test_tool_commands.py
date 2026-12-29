@@ -98,5 +98,62 @@ class ToolCommandTests(unittest.TestCase):
         self.assertEqual(assets.SOURCE, ROOT / "assets_public")
 
 
+    def test_maintenance_command(self):
+        for command in ("artifact_cleanup", "code_query"):
+            with self.subTest(command=command):
+                self.check_command("maintenance", command)
+        import artifact_cleanup
+        import artifact_maintenance
+        import shared_resources
+        from cli.maintenance import artifact_cleanup as cleanup
+        from cli.maintenance import artifact_maintenance as lifecycle
+        from cli.maintenance import code_query
+        from cli.maintenance import shared_resources as resources
+        import fix_msvc_deps_prefix
+        from cli.maintenance import fix_msvc_deps_prefix as repair
+        self.assertIs(repair, fix_msvc_deps_prefix)
+        self.assertIs(cleanup, artifact_cleanup)
+        self.assertIs(lifecycle, artifact_maintenance)
+        self.assertIs(resources, shared_resources)
+        self.assertIs(lifecycle.TrackedPaths, cleanup.TrackedPaths)
+        self.assertEqual(cleanup.ENGINE, ROOT)
+        self.assertEqual(code_query.ENGINE, ROOT)
+        self.assertTrue(code_query.CONFIG.is_file())
+        self.assertEqual(code_query.scope_paths(ROOT, "archive"), [ROOT / "archive"])
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows directory junction")
+    def test_public_and_canonical_guards_follow_indexed_directory_links(self):
+        import _winapi
+        import artifact_maintenance
+        from cli.maintenance import artifact_maintenance as lifecycle
+        from fixtures.maintenance import temporary_git_checkout
+
+        with temporary_git_checkout() as root:
+            def git(*args, data=None):
+                return subprocess.check_output(["git", "-C", str(root), *args], input=data).decode("utf8").strip()
+
+            self.assertEqual(Path(git("rev-parse", "--show-toplevel")).resolve(), root.resolve())
+            self.assertEqual(Path(git("rev-parse", "--absolute-git-dir")).resolve(), root.parent / "history")
+            source = root / "original"
+            source.mkdir()
+            asset = source / "asset.bin"
+            asset.write_bytes(b"kept")
+            link = root / "indexed"
+            _winapi.CreateJunction(str(source), str(link))
+            self.assertEqual(link.resolve(strict=True), source)
+            # A Git index records link targets as blobs. A junction permits a
+            # real redirected directory lookup without a file-symlink grant.
+            oid = git("hash-object", "-w", "--stdin", data=b"original")
+            git("update-index", "--add", "--cacheinfo", f"120000,{oid},indexed")
+            self.assertTrue(git("ls-files", "--stage", "indexed").startswith("120000 "))
+            for api in (artifact_maintenance, lifecycle):
+                protected = api.tracked_paths(root)
+                self.assertIn(link, protected)
+                self.assertIn(source, protected)
+                self.assertTrue(protected.protects(asset))
+                self.assertFalse(protected.protects(root / "untracked"))
+            self.assertEqual(asset.read_bytes(), b"kept")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ import re
 import subprocess
 from urllib.parse import unquote, urlsplit
 
-from code_query import safe_path
+from .code_query import safe_path
 
 TEXT = {'.md', '.py', '.json', '.yml', '.yaml', '.cmake', '.txt', '.sh', '.ps1', '.bat'}
 

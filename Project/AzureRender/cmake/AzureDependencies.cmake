@@ -52,7 +52,7 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
             WARNING
             "Ninja header-dependency tracking is broken in this build tree: "
             "the recorded /showIncludes prefix does not match the compiler's "
-            "output. Run 'python tools/fix_msvc_deps_prefix.py "
+            "output. Run 'python tools/cli/maintenance/fix_msvc_deps_prefix.py "
             "${CMAKE_BINARY_DIR}' and configure again, or expect stale "
             "objects after header edits.")
     endif()

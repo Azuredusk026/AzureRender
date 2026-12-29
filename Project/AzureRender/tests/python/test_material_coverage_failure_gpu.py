@@ -120,9 +120,9 @@ if __name__=='__main__':
     if args.output is None:
         shaders=args.executable.resolve().parent/'shaders'
         planned_bytes=sum(p.stat().st_size for p in shaders.glob('*.spv'))+64*1024*1024
-        task=Path(subprocess.check_output([sys.executable,str(root/'tools/artifact_cleanup.py'),
+        task=Path(subprocess.check_output([sys.executable,str(root/'tools/cli/maintenance/artifact_cleanup.py'),
             '--new-run','material-coverage-failure','--planned-bytes',str(planned_bytes)],cwd=root,text=True).strip())
         args.output=task/'captures'
     try:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case)
     finally:
-        if task:subprocess.run([sys.executable,str(root/'tools/artifact_cleanup.py'),'--finish',str(task)],cwd=root,check=True)
+        if task:subprocess.run([sys.executable,str(root/'tools/cli/maintenance/artifact_cleanup.py'),'--finish',str(task)],cwd=root,check=True)

@@ -5,7 +5,8 @@ on:
     branches: [main, engine-dev]
     paths:
       - 'Project/AzureRender/tools/code_*.py'
-      - 'Project/AzureRender/tools/code_query_scopes.json'
+      - 'Project/AzureRender/tools/cli/__init__.py'
+      - 'Project/AzureRender/tools/cli/maintenance/**'
       - 'Project/AzureRender/tools/evidence_*.py'
       - 'Project/AzureRender/tools/audit_repository.py'
       - 'Project/AzureRender/tools/artifact_cleanup.py'
@@ -20,7 +21,8 @@ on:
   pull_request:
     paths:
       - 'Project/AzureRender/tools/code_*.py'
-      - 'Project/AzureRender/tools/code_query_scopes.json'
+      - 'Project/AzureRender/tools/cli/__init__.py'
+      - 'Project/AzureRender/tools/cli/maintenance/**'
       - 'Project/AzureRender/tools/evidence_*.py'
       - 'Project/AzureRender/tools/audit_repository.py'
       - 'Project/AzureRender/tools/artifact_cleanup.py'

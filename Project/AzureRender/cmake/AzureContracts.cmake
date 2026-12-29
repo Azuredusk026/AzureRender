@@ -24,7 +24,7 @@ if(BUILD_TESTING)
         set(azure_coverage_build "${AZURE_EVOLUTION_COVERAGE_BUILD_DIR}")
     endif()
     add_test(NAME AzureEngine.EvolutionCoverage COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_evolution_coverage.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/maintenance/verify_evolution_coverage.py"
         --manifest "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/engine-evolution-manifest.json"
         --evidence "${CMAKE_CURRENT_BINARY_DIR}/evolution-coverage"
         --build-dir "${azure_coverage_build}" --configuration "$<CONFIG>"

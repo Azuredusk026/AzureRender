@@ -16,8 +16,8 @@ done
 
 test -f mkdocs.yml
 test -f requirements-docs.txt
-test -f tools/check_doc_style.py
-python tools/check_stage_status.py
+test -f tools/cli/maintenance/check_doc_style.py
+python tools/cli/maintenance/check_stage_status.py
 python tests/python/test_stage_status.py
 python -B tests/python/test_docs_source_links.py
 
@@ -58,7 +58,7 @@ if rg -n '；|—|–' "${style_documents[@]}"; then
     exit 1
 fi
 
-python tools/check_doc_style.py "${style_documents[@]}"
+python tools/cli/maintenance/check_doc_style.py "${style_documents[@]}"
 
 if rg -n \
     'ARCHITECTURE_CN|USER_GUIDE_CN|DEVELOPMENT_ROADMAP_CN|ACTIVE_DEVELOPMENT_PLAN_CN|PROJECT_OVERVIEW_CN' \
@@ -75,4 +75,4 @@ fi
 
 git diff --check
 
-python tools/audit_repository.py --source ../.. --output build/repository-audit.json
+python tools/cli/maintenance/audit_repository.py --source ../.. --output build/repository-audit.json

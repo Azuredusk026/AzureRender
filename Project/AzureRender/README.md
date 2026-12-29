@@ -49,6 +49,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 准备验证输入 | [工具夹具](tools/fixtures/README.md)、[数据协议](tools/project_data.py) |
 | 运行 Python 测试 | [用例与发现规则](tests/python/README.md)、[CTest 登记](tests/cmake/Workspace.cmake) |
 | 制作项目与资产 | [生产命令](tools/cli/README.md)、[资产制作](tools/cli/assets/) |
+| 检查仓库和管理产物 | [维护命令](tools/cli/maintenance/)、[协作流程](docs/development-workflow.md) |
 | 管理会话服务 | [挂载顺序与生命周期](docs/architecture/runtime-services.md)、[固定步调度](src/runtime/GameRuntime.cpp) |
 | 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp) |
 | 引擎与项目 | [构建目标](docs/architecture/build-targets.md)、[系统装配](docs/runtime/system-composition.md)、[源码导航](docs/development/source-navigation.md) |
