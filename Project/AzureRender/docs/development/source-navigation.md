@@ -50,6 +50,7 @@
 | 世界、场景文档与材质文档 | `src/runtime/`、`src/ecs/` | `AzureRuntime` |
 | 共享机制与项目规则 | [装配入口](../../src/gameplay/ProjectModule.hpp)、[探索示例](../../examples/exploration/README.md)、[纯渲染示例](../../examples/render-only/RenderOnlyModule.cpp) | `AzureGameplay`、`AzureExploration`、`AzureRenderOnly` |
 | 选择项目系统、模板与脚本 | [应用装配](../../src/app/ProjectRuntimeAssembly.cpp) | `AzureProjectRuntime` |
+| 固定步与可选服务 | [调度](../../src/runtime/GameRuntime.cpp)、[服务注册表](../../src/runtime/RuntimeServiceRegistry.hpp)、[生命周期](../architecture/runtime-services.md) | `AzureRuntime` |
 | 类型注册 | `src/reflection/` | `AzureReflection` |
 | 组件注册与校验 | [注册表](../../src/runtime/ComponentRegistry.cpp)、[运行时装配](../../src/runtime/RuntimeComponentRegistry.cpp)、[渲染组件](../../src/runtime/RenderComponentRegistration.cpp) | `AzureRuntime` |
 | 项目组件与存档 | [生成器](../../tools/metagen/main.cpp)、[安装协议](../runtime/reflection.md)、[探索组件](../../examples/exploration/ExplorationComponents.hpp) | `AzureMetaGen`、`AzureExploration` |

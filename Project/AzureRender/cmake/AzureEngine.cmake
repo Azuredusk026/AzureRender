@@ -118,6 +118,13 @@ add_library(AzureRuntime STATIC
     src/runtime/camera/CameraRegistry.cpp
     src/runtime/camera/ViewportCameraSource.cpp
     src/runtime/GameRuntime.cpp
+    src/runtime/GameRuntimeInterpolation.cpp
+    src/runtime/GameRuntimeServices.cpp
+    src/runtime/InteractionRuntime.cpp
+    src/runtime/RuntimeServiceRegistry.cpp
+    src/runtime/SessionCalendar.cpp
+    src/runtime/physics/PhysicsService.cpp
+    src/runtime/camera/CameraService.cpp
     src/runtime/PreviousTransformSnapshot.cpp
     src/runtime/GameUi.cpp
     src/runtime/UiCaption.cpp

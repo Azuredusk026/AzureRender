@@ -1,15 +1,17 @@
 #pragma once
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/InputActions.hpp"
-#include "runtime/PhysicsWorld.hpp"
+#include "runtime/RuntimeServiceRegistry.hpp"
+#include "runtime/physics/PhysicsAccess.hpp"
 namespace azurerender {
 class GameRuntime;
 struct RuntimeSystemContext {
     RuntimeLifecycle& runtime;
     InputActions& input;
-    PhysicsWorld& physics;
+    PhysicsAccess physics;
     GameRuntime& game;
     double fixedStep;
+    RuntimeServiceRegistry& services() const noexcept;
 };
 class IRuntimeSystem {
 public:

@@ -53,6 +53,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 制作多章节互动短篇 | [雨线以南](../examples/after-rain/README.md)、[章节文件](runtime/story-chapters.md)、[剧本检查](runtime/story-checks.md)、[视口排版](runtime/story-layout.md)、[玩家界面](runtime/visual-novel-player.md)、[字幕与视频](runtime/game-ui-media.md)、[实机验收](acceptance/visual-novel/README.md) |
 | 发布独立游戏 | [构建与试玩](runtime/game-publishing.md#构建游戏)、[发行事务](runtime/game-publishing.md#发行事务)与[发布操作](runtime/edit-operations.md) |
 | 理解装配、编辑与预览 | [系统装配](runtime/system-composition.md)、[编辑操作](runtime/edit-operations.md)、[草稿预设](runtime/workbench-presets.md) |
+| 接入可选运行服务 | [会话服务](architecture/runtime-services.md)、[场景服务](architecture/scene-services.md) |
 | 理解动画预览与资产交换 | [逐帧预览](runtime/animation-workbench.md)、[资产与编辑器](assets-and-editor.md)、[资产交换](runtime/asset-exchange.md) |
 
 ![编辑器中选中的 Manny 和蓝色向导](media/editor-workspace.webp)

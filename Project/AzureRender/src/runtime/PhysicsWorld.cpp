@@ -184,7 +184,16 @@ public:
     }
 };
 }
+struct PhysicsWorld::ValidatedShapes {
+    CollisionShapeCache cache;
+};
+
 struct PhysicsWorld::Impl {
+    const RuntimeLifecycle* owner;
+    std::uint64_t revision;
+    bool matches(const RuntimeLifecycle& runtime) const noexcept {
+        return owner == &runtime && revision == runtime.sceneRevision();
+    }
     JPH::BroadPhaseLayerInterfaceTable broad{2, 2};
     JPH::ObjectLayerPairFilterTable pairs{2};
     std::unique_ptr<JPH::ObjectVsBroadPhaseLayerFilterTable> filter;
@@ -215,10 +224,9 @@ struct PhysicsWorld::Impl {
     std::map<ecs::Entity,HingeState> hinges;
     std::set<std::pair<ecs::Entity, ecs::Entity>> contacts;
     MeshHierarchy hierarchy;
-    CollisionShapeCache meshShapes;
     float cachedSphereRadius = -1.0F;
     JPH::RefConst<JPH::Shape> cachedSphereShape;
-    Impl() {
+    explicit Impl(const RuntimeLifecycle& runtime) : owner(&runtime), revision(runtime.sceneRevision()) {
         broad.MapObjectToBroadPhaseLayer(0, JPH::BroadPhaseLayer(0)); broad.MapObjectToBroadPhaseLayer(1, JPH::BroadPhaseLayer(1));
         pairs.EnableCollision(0, 1); pairs.EnableCollision(1, 1);
         filter = std::make_unique<JPH::ObjectVsBroadPhaseLayerFilterTable>(broad, 2, pairs, 2);
@@ -230,14 +238,27 @@ struct PhysicsWorld::Impl {
     }
     ~Impl() { characters.clear(); while (!bodies.empty()) removeBody(bodies.begin()->first); }
 };
-PhysicsWorld::PhysicsWorld() { initializeJolt(); impl_ = std::make_unique<Impl>(); }
+PhysicsWorld::PhysicsWorld() = default;
 PhysicsWorld::~PhysicsWorld() = default;
-std::size_t PhysicsWorld::constraintCount() const{return impl_->hinges.size();}
+std::size_t PhysicsWorld::constraintCount() const { return impl_ ? impl_->hinges.size() : 0; }
 std::optional<float> PhysicsWorld::hingeAngle(ecs::Entity entity) const{
+    if (!impl_) return {};
     const auto found=impl_->hinges.find(entity);if(found==impl_->hinges.end())return {};
     return JPH::RadiansToDegrees(static_cast<const JPH::HingeConstraint*>(found->second.value.GetPtr())->GetCurrentAngle());
 }
 namespace {
+template<class T>
+bool hasComponents(const ecs::World& world) noexcept {
+    const auto* array = world.findComponentArray<T>();
+    return array && array->size() != 0;
+}
+
+bool needsPhysics(const RuntimeLifecycle& runtime) noexcept {
+    const auto& world = runtime.world();
+    return hasComponents<game::RigidBody>(world) || hasComponents<game::Character>(world) ||
+           hasComponents<game::Hinge>(world);
+}
+
 using ValidatedMeshShapes = std::map<ecs::Entity, JPH::RefConst<JPH::Shape>>;
 
 void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver& resolver,
@@ -272,33 +293,54 @@ std::pair<std::size_t,std::size_t> inspectCollisionShapes(RuntimeLifecycle& runt
     for (const auto& entry:meshes) unique.insert(entry.second.GetPtr());
     return {meshes.size(),unique.size()};
 }
-void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
-    CollisionShapeCache next;
+void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const {
+    if (!needsPhysics(runtime)) {
+        shapes_.reset();
+        return;
+    }
+    initializeJolt();
+    auto next = std::make_unique<ValidatedShapes>();
     MeshHierarchy hierarchy;
-    validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy, nullptr, impl_->meshShapes, next);
-    impl_->meshShapes = std::move(next);
+    const CollisionShapeCache empty;
+    validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy, nullptr,
+                        shapes_ ? shapes_->cache : empty, next->cache);
+    shapes_ = std::move(next);
 }
+
+void PhysicsWorld::discardPreviousScene(const RuntimeLifecycle& runtime) noexcept {
+    if (impl_ && !impl_->matches(runtime)) impl_.reset();
+    if (!needsPhysics(runtime)) shapes_.reset();
+}
+
 void PhysicsWorld::prepareSceneQueries(RuntimeLifecycle& runtime) {
-    if (synchronizedRevision_ != runtime.sceneRevision()) synchronizeBodies(runtime,0);
+    if (!impl_ || !impl_->matches(runtime)) synchronizeBodies(runtime, 0);
 }
 
 void PhysicsWorld::synchronizeBodies(RuntimeLifecycle& runtime, float dt) {
     std::optional<ValidatedMeshShapes> validatedMeshes;
-    const bool rebuilt = synchronizedRevision_ != runtime.sceneRevision();
+    const bool rebuilt = !impl_ || !impl_->matches(runtime);
     if (rebuilt) {
+        // An empty level can still gain bodies without changing its revision.
+        // Recheck the component arrays until a simulation actually exists.
+        if (!needsPhysics(runtime)) {
+            impl_.reset();
+            shapes_.reset();
+            return;
+        }
+        initializeJolt();
         const auto* reuse = std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
-        // Bind this revision's validated shapes to its freshly created bodies.
         if (!reuse || std::string_view(reuse) != "0") validatedMeshes.emplace();
-        CollisionShapeCache shapes;
+        auto shapes = std::make_unique<ValidatedShapes>();
         MeshHierarchy hierarchy;
-        validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
-        auto next = std::make_unique<Impl>();
+        const CollisionShapeCache empty;
+        validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy,
+                            validatedMeshes ? &*validatedMeshes : nullptr,
+                            shapes_ ? shapes_->cache : empty, shapes->cache);
+        auto next = std::make_unique<Impl>(runtime);
         next->hierarchy = std::move(hierarchy);
-        next->meshShapes = std::move(shapes);
+        shapes_ = std::move(shapes);
         impl_ = std::move(next);
-        synchronizedRevision_ = runtime.sceneRevision();
     }
-    if (dt > 0) sceneRevision_ = runtime.sceneRevision();
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for (auto it = p.characters.begin(); it != p.characters.end();) {
         const auto* actor=world.tryGet<game::Character>(it->first);
@@ -356,6 +398,7 @@ void PhysicsWorld::synchronizeBodies(RuntimeLifecycle& runtime, float dt) {
 std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
     if (!std::isfinite(dt) || dt <= 0) throw std::invalid_argument("Physics dt must be finite and positive");
     synchronizeBodies(runtime,dt);
+    if (!impl_) return {};
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for(auto it=p.hinges.begin();it!=p.hinges.end();)if(!world.has<game::Hinge>(it->first)||!p.bodies.count(it->second.a)||!p.bodies.count(it->second.b)){
         p.system.RemoveConstraint(it->second.value);it=p.hinges.erase(it);
@@ -490,17 +533,20 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
     for (const auto& contact : p.contacts) if (!contacts.count(contact)) events.push_back({contact.first, contact.second, false});
     p.contacts.swap(contacts); return events;
 }
-bool PhysicsWorld::contains(ecs::Entity entity) const { return impl_->bodies.count(entity) || impl_->characters.count(entity); }
+bool PhysicsWorld::contains(ecs::Entity entity) const { return impl_ && (impl_->bodies.count(entity) || impl_->characters.count(entity)); }
 std::optional<MovementSample> PhysicsWorld::movement(ecs::Entity entity) const {
+    if (!impl_) return {};
     const auto found=impl_->characters.find(entity);
     if (found == impl_->characters.end() || !found->second.settings.inertialMovement || !found->second.history.tick) return {};
     return found->second.history;
 }
 bool PhysicsWorld::grounded(ecs::Entity entity) const {
+    if (!impl_) return false;
     const auto found = impl_->characters.find(entity);
     return found != impl_->characters.end() && found->second.value->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
 }
 std::optional<RayHit> PhysicsWorld::raycast(const std::array<float, 3>& origin, const std::array<float, 3>& displacement) const {
+    if (!impl_) return {};
     JPH::RayCastResult result;
     if (!impl_->system.GetNarrowPhaseQuery().CastRay(JPH::RRayCast(JPH::RVec3(vec(origin)), vec(displacement)), result)) return {};
     return RayHit{static_cast<ecs::Entity>(impl_->system.GetBodyInterface().GetUserData(result.mBodyID)), result.mFraction};
@@ -508,6 +554,7 @@ std::optional<RayHit> PhysicsWorld::raycast(const std::array<float, 3>& origin, 
 std::optional<StaticSurfaceHit> PhysicsWorld::staticSurfaceCrossing(
     const std::array<float,3>& origin, const std::array<float,3>& displacement,
     float minimumNormalY, float maximumNormalY, SweepTriangleFaces triangleFaces) const {
+    if (!impl_) return {};
     const struct StaticObjects final : JPH::BodyFilter {
         bool ShouldCollideLocked(const JPH::Body& body) const override {
             return !body.IsSensor() && body.GetMotionType()==JPH::EMotionType::Static;
@@ -539,6 +586,7 @@ std::optional<StaticSurfaceHit> PhysicsWorld::staticSurfaceCrossingEdges(
     const std::vector<std::array<std::size_t,2>>& edges,
     float minY, float maxY, float minimumNormalY, float maximumNormalY,
     SweepTriangleFaces triangleFaces) const {
+    if (!impl_) return {};
     if (vertices.empty() || edges.empty()) return {};
     JPH::AABox queryBounds;
     bool hasEdge = false;
@@ -615,20 +663,24 @@ std::optional<float> PhysicsWorld::staticFloorHeight(
     return {};
 }
 std::array<float,3> PhysicsWorld::velocity(ecs::Entity entity) const {
+    if (!impl_) return {};
     const auto found=impl_->characters.find(entity);
     return found==impl_->characters.end()?std::array<float,3>{}:array(found->second.value->GetLinearVelocity());
 }
 std::array<float,3> PhysicsWorld::actualVelocity(ecs::Entity entity) const {
+    if (!impl_) return {};
     const auto found=impl_->characters.find(entity);
     return found==impl_->characters.end()?std::array<float,3>{}:found->second.actualVelocity;
 }
 std::array<float,3> PhysicsWorld::groundVelocity(ecs::Entity entity) const {
+    if (!impl_) return {};
     const auto found=impl_->characters.find(entity);
     return found==impl_->characters.end()||!grounded(entity)?std::array<float,3>{}:array(found->second.value->GetGroundVelocity());
 }
 std::optional<RayHit> PhysicsWorld::sphereSweep(const std::array<float,3>& origin,
     const std::array<float,3>& displacement, float radius, ecs::Entity ignore, SweepTriangleFaces triangleFaces) const {
     if (!std::isfinite(radius)||radius<=0) throw std::invalid_argument("Sphere radius must be positive");
+    if (!impl_) return {};
     struct Filter final : JPH::BodyFilter {
         ecs::Entity ignored;
         explicit Filter(ecs::Entity value):ignored(value){}

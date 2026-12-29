@@ -27,6 +27,10 @@ int main() try {
     game.advance(1.0 / 60.0);
     if (game.steps() != 1 || game.hasCamera() || !game.input().keys().empty())
         throw std::runtime_error("Unexpected input or camera after the first step");
+    if (game.services().size() != 0)
+        throw std::runtime_error("An empty render session installed optional services");
+    if (game.renderCamera().view || game.services().size() != 0)
+        throw std::runtime_error("Camera selection installed a controller on an empty scene");
     const nlohmann::json initial = {{"frame", 1}};
     auto report = initial;
     application::appendProjectObservations(runtime, report);

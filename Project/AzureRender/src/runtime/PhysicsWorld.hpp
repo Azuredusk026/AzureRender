@@ -49,7 +49,10 @@ public:
         meshResolver_=std::move(resolver);
         meshFingerprintResolver_=std::move(fingerprintResolver);
     }
+    // Validation can cache immutable mesh shapes without allocating a simulation.
+    bool backendActive() const noexcept { return static_cast<bool>(impl_); }
     void validateScene(RuntimeLifecycle&) const;
+    void discardPreviousScene(const RuntimeLifecycle&) noexcept;
     void prepareSceneQueries(RuntimeLifecycle&);
     std::size_t constraintCount() const;
     std::optional<float> hingeAngle(ecs::Entity) const;
@@ -58,8 +61,8 @@ private:
     CollisionMeshResolver meshResolver_;
     CollisionMeshFingerprintResolver meshFingerprintResolver_;
     struct Impl;
-    std::uint64_t sceneRevision_ = 0;
-    std::uint64_t synchronizedRevision_ = 0;
+    struct ValidatedShapes;
+    mutable std::unique_ptr<ValidatedShapes> shapes_;
     std::unique_ptr<Impl> impl_;
 };
 }
