@@ -241,6 +241,7 @@ void AzureRenderApp::pollDevtools(){
         releasePreparedRenderer();
         clearCameraTargets();
         RenderContext previous;buildRenderContext(previous);sceneRenderer_->onUnload(previous);sceneRenderer_=std::move(replacement);
+        playback_.resetForLoad();
         editorState_->activeShaderDirectory.swap(nextDirectory);
         editorState_->thumbnails.reset();editorState_->renderViews.swap(nextViews);editorState_->thumbnails.swap(nextThumbnails);
         editorState_->shaderReloader->finishCandidate(true,{});++editorState_->shaderReplacements;

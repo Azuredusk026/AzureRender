@@ -26,6 +26,15 @@
 
 `depth-only` 直接暴露场景深度，跳过时序、调色和 RGBA 输出分配。调用方通过 `sampleForGraph` 同时取得纹理视图、图资源和采样布局。跨帧复用保持深度只读布局。深度输出不提供 RGBA 读回。
 
+## 视图黑板
+
+每次调用 `renderFrame` 创建一个独立黑板，按本视图的投影、渲染尺寸、特性设置与光源发布 `UniversalFrameData`。
+`kRendererProfile` 提供当前配置。使用多重采样时，`universal::resources` 指向多样本绘制附件，`universal::resolved` 指向解析后的单采样附件。
+场景可发布 `universal::opaqueColor`，供遮屏特性读取本视图的不透明快照。显示特性在声明结束前复制所需数据。
+
+API 18 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘制的扩展仍可实现 `registerPasses`。
+迁移旧渲染器时，将播放输入移至运行时，按 `SceneFrameData::playback` 读取时间和片段，使用当前接口重新编译并注册。
+
 ## 目标纹理相机
 
 `CameraTargetViews` 接受运行时生成的 `CameraTextureRequest`。每个请求有稳定的相机标识和独立输出尺寸。提供相机姿态时，通过 `CameraRegistry` 登记 `TargetTexture`，由注册表检查投影、重复写入、缺失依赖和依赖环。

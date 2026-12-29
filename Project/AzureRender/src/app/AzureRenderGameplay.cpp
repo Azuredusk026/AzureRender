@@ -96,6 +96,7 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     const bool wantsSamples = targetSettings.antiAliasing == 4;
     if(wantsSamples == sampling_.multisampleRequested() && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
         publishTargets();
+        playback_.resetForReuse();
         renderSettings_=level.scene.renderSettings;return;
     }
     if((preparedRenderSettings_.antiAliasing == 4) != wantsSamples || preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
@@ -119,6 +120,8 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     prepareSceneSamples(context, *preparedRenderer_);
     static_cast<void>(preparedRenderer_->reuseScene(context));
     sceneRenderer_.swap(preparedRenderer_);
+    std::swap(playback_, preparedPlayback_);
+    playback_.resetForReuse();
     publishSceneSamples(context);
     preparedResourceKey_=rendererResourceKey_;rendererResourceKey_=level.resourceKey;
     preparedRenderSettings_=renderSettings_;
@@ -138,6 +141,7 @@ void AzureRenderApp::releasePreparedRenderer(){
         azurerender::RenderContext context;buildRenderContext(context);
         preparedRenderer_->onUnload(context);preparedRenderer_.reset();
     }
+    preparedPlayback_.resetForLoad();
     preparedResourceKey_.clear();preparedRendererReady_=false;preparedRendererLastSubmission_=0;
     preparedSceneViews_.reset();
 }

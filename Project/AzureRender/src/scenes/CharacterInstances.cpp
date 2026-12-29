@@ -172,10 +172,10 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
             writablePose =
                 samplePresentedAnimationPose(mesh, *animationPtr, &loadedAnimations_.at(instance.meshKey));
             morph = animationPtr->morph;
-            playback_.presented(instance.meshKey, animationPtr->clip);
         } else if (!mesh.animations.empty()) {
-            writablePose = sampleAnimationPose(mesh, playback_.clipForMesh(instance.meshKey), playback_.time(),
-                                               true, &loadedAnimations_.at(instance.meshKey));
+            const auto clip = frame.playback.clipForMesh(instance.meshKey, mesh.animations.size());
+            writablePose = sampleAnimationPose(mesh, clip, frame.playback.seconds, true,
+                                               &loadedAnimations_.at(instance.meshKey));
         } else {
             if (mesh.morphRanges.empty() || (morph[0] == 0.F && morph[1] == 0.F)) {
                 preparedPose = loadedBindPoses_.at(instance.meshKey);

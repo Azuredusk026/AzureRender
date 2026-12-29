@@ -151,7 +151,6 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     cachedMeshFrameInfo_.clear();
     cachedNodeLayoutValid_ = false;
     transparentMeshCacheValid_ = false;
-    playback_.resetForReuse();
     ++temporalSceneGeneration_;
     invalidateTemporalHistory();
     return true;
@@ -240,19 +239,11 @@ void CharacterSceneRenderer::onUnload(const RenderContext& context) {
 
 void CharacterSceneRenderer::appendHudText(std::ostringstream& text) const {
     SceneDiagnostics::appendHudText(
-        text, {sceneMeshes_.front(), playback_.clip(), playback_.time(), playback_.playing()});
+        text, {sceneMeshes_.front(), displayedPlayback_.clipForMesh(0, sceneMeshes_.front().animations.size()), displayedPlayback_.seconds, displayedPlayback_.playing});
 }
 
 const RendererSceneState* CharacterSceneRenderer::sceneState() const noexcept {
     return &state_;
-}
-
-void CharacterSceneRenderer::restartPlayback() {
-    playback_.restart();
-}
-
-void CharacterSceneRenderer::setPlaybackPlaying(bool playing) {
-    playback_.setPlaying(playing);
 }
 
 void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) const {
@@ -359,11 +350,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
     json << "  \"staticOpaqueHits\": " << staticDraws_.opaqueHits() << ",\n"
          << "  \"staticShadowHits\": " << staticDraws_.shadowHits() << ",\n";
     Report::appendCaptureManifestFields(json, geometry, lighting, stats, frame, reflection, raster, materials,
-                                        playback_.clip());
-}
-
-void CharacterSceneRenderer::onAnimationKey(int key, int action) {
-    playback_.onKey(key, action, sceneMeshes_.front().animations);
+                                        displayedPlayback_.clipForMesh(0, sceneMeshes_.front().animations.size()));
 }
 
 } // namespace azurerender

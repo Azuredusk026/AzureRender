@@ -50,7 +50,7 @@ public:
                        RenderGraphBlackboard& board) override {
         if (!enabled) return;
         const auto& bloom = scope.settings().bloom;
-        const auto inputs = pyramid->schedule(graph, context.imageIndex, board.require(universal::resources).color,
+        const auto inputs = pyramid->schedule(graph, context.imageIndex, board.require(universal::resolved).color,
                                               bloom.threshold, bloom.softKnee);
         scope.status.appliedLevels = inputs.count;
         board.publish(bloomInputs, inputs);
@@ -105,7 +105,7 @@ public:
     }
     void declarePasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext& context,
                        RenderGraphBlackboard& board) override {
-        const auto& scene = board.require(universal::resources);
+        const auto& scene = board.require(universal::resolved);
         const auto& resolved = board.require(resolvedDisplay);
         const auto& input = scope.input();
         const auto& settings = scope.settings();

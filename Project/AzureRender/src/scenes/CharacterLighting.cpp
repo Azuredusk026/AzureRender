@@ -68,7 +68,6 @@ const CharacterSceneRenderer::GridVariant* CharacterSceneRenderer::updateIrradia
 
 void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     animationFrames_ = frame.animations;
-    playback_.advance(frame.deltaSeconds);
 
     const Vector3 center = {
         footPivot_[0],

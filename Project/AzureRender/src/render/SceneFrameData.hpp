@@ -3,6 +3,7 @@
 #include "animation/AnimationClipSample.hpp"
 #include "animation/MaskedAnimation.hpp"
 #include "render/RenderCamera.hpp"
+#include "render/ScenePlaybackSnapshot.hpp"
 #include "scene/SceneDescription.hpp"
 
 #include <vulkan/vulkan.h>
@@ -52,6 +53,7 @@ struct SceneFrameData {
     const RenderSettings* renderSettings = nullptr;
     std::shared_ptr<const scene::SceneDescription> sceneSnapshot;
     std::vector<NodeAnimationFrame> animations;
+    ScenePlaybackSnapshot playback;
 
     float cameraPosition[3]{0.0F, 0.0F, 0.0F};
     float cameraTarget[3]{0.0F, 0.0F, 0.0F};

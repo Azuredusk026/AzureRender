@@ -108,6 +108,13 @@ public:
         declareSceneAttachments(graph, pass, resources);
     }
 
+    // One board per view, shared by scene, registered extensions and display.
+    // Simple renderers only need registerPasses().
+    virtual void registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources,
+                                    const RenderContext& context, RenderGraphBlackboard&) {
+        registerPasses(graph, resources, context);
+    }
+
     // A stage-aware renderer publishes geometry and shadow inputs before later features declare their passes.
     virtual void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
                                      const RenderContext& context,RenderGraphBlackboard&) {
@@ -126,21 +133,6 @@ public:
     [[nodiscard]] virtual const RendererSceneState* sceneState()
         const noexcept {
         return nullptr;
-    }
-
-    // Optional hook: forwards host-level animation keys (F4/F11/7/8/9) to the
-    // renderer when it owns animation state.
-    virtual void onAnimationKey(const int key, const int action) {
-        (void)key;
-        (void)action;
-    }
-
-    // Optional hook: restarts scene playback (used by the portfolio orbit).
-    virtual void restartPlayback() {}
-
-    // Optional hook: forces playback paused/playing (used by the QA harness).
-    virtual void setPlaybackPlaying(const bool playing) {
-        (void)playing;
     }
 
     // Optional hook: appends scene-specific JSON fields (e.g. animation

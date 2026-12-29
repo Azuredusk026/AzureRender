@@ -231,7 +231,7 @@ void CharacterSceneRenderer::preparePreview(LoadedAsset& primary, const std::str
     azurerender::RuntimeDiagnostics::instance().print(
         "asset", "[primary] Morph weights: " + std::to_string(renderSettings_->morphWeights[0]) + ", " +
                      std::to_string(renderSettings_->morphWeights[1]));
-    playback_.resetForLoad();
+    displayedPlayback_ = {};
 }
 
 } // namespace azurerender

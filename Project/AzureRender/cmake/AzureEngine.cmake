@@ -105,6 +105,7 @@ add_library(AzureRuntime STATIC
     src/runtime/AssetDatabase.cpp
     src/runtime/ScreenEffects.cpp
     src/runtime/CameraTargetViews.cpp
+    src/runtime/ScenePlaybackBridge.cpp
     src/runtime/AssetSourceCache.cpp
     src/runtime/AssetGeneration.cpp
     src/runtime/Level.cpp

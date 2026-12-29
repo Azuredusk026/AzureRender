@@ -1,4 +1,5 @@
 #include "runtime/ScreenCameraSource.hpp"
+#include "render/UniversalFrameData.hpp"
 #include "runtime/Level.hpp"
 #include "rhi/NullRhi.hpp"
 #include "../support/Check.hpp"
@@ -18,6 +19,15 @@ public:
     void onSwapchainRecreate(const RenderContext&) override {}
     void updateFrame(const SceneFrameData& frame) override { fovs.push_back(frame.camera.view.fov); }
     void recordScene(const RenderContext&) override {}
+    void registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources,
+                            const RenderContext& context, RenderGraphBlackboard& board) override {
+        AZURE_TEST_CHECK(board.require(kRendererProfile).id == "standard-3d");
+        AZURE_TEST_CHECK(board.require(universal::resources).depth == resources.depth);
+        AZURE_TEST_CHECK(board.require(universal::camera).camera.view.fov == fovs.back());
+        AZURE_TEST_CHECK(!board.find(universal::opaqueColor) && !board.find(universal::resolved));
+        board.publish(universal::opaqueColor, resources.color);
+        registerPasses(graph, resources, context);
+    }
     std::vector<float>& fovs;
 };
 

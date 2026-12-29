@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/UniversalFrameData.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/DepthBarrierAspects.hpp"
 #include "render/OutlineMaskLayout.hpp"
@@ -55,6 +56,11 @@ void CharacterGeometryBindings::use(RenderGraph& graph, RenderGraph::PassId pass
 void CharacterSceneRenderer::registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                                             const RenderContext& context) {
     RenderGraphBlackboard board;
+    registerViewPasses(graph, resources, context, board);
+}
+
+void CharacterSceneRenderer::registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources,
+                                                const RenderContext& context, RenderGraphBlackboard& board) {
     for (auto stage :
          {RenderFeatureStage::ComputePrepass, RenderFeatureStage::Shadow, RenderFeatureStage::OpaqueScene})
         registerStagePasses(stage, graph, resources, context, board);
@@ -631,6 +637,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     preserve(snapshotState);
     const auto snapshotColor = graph.importImage(kCameraOpaqueColorResource, snapshotState,
                                                  opaqueSceneColor_[context.currentFrame].view);
+    board.publish(universal::opaqueColor, snapshotColor);
     rhi::ImageBarrierDesc depthState{};
     depthState.image = overlayDepthAttachments_[context.currentFrame].image;
     depthState.aspectMask = depthBarrierAspects(context.depthFormat);

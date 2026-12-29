@@ -29,6 +29,7 @@
 #include "render/ResourceAccessProfile.hpp"
 #include "runtime/ScreenEffects.hpp"
 #include "runtime/CameraTargetViews.hpp"
+#include "runtime/ScenePlaybackBridge.hpp"
 #include "render/SpatialAntiAliasing.hpp"
 #include "render/ViewSampling.hpp"
 #include "render/SceneMultisampling.hpp"
@@ -293,6 +294,7 @@ private:
     bool autoRotate_ = true;
     azurerender::rhi::LocalReadReport localReadReport_;
     azurerender::RenderSettings renderSettings_;
+    azurerender::ScenePlaybackBridge playback_, preparedPlayback_;
     std::unique_ptr<azurerender::ISceneRenderer> sceneRenderer_;
     std::unique_ptr<azurerender::ISceneRenderer> preparedRenderer_;
     std::string rendererResourceKey_, preparedResourceKey_;

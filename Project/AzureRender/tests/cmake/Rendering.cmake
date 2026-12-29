@@ -362,7 +362,7 @@ add_dependencies(AzureSceneDiagnosticsTests AzureRenderShaders)
 add_test(NAME AzureRender.SceneDiagnostics COMMAND AzureSceneDiagnosticsTests "${SHADER_BINARY_DIR}")
 
 add_executable(AzureScenePlaybackBridgeTests tests/scene_passes/ScenePlaybackBridgeTests.cpp)
-target_link_libraries(AzureScenePlaybackBridgeTests PRIVATE AzureSceneRenderers)
+target_link_libraries(AzureScenePlaybackBridgeTests PRIVATE AzureSceneRenderers AzureRuntime)
 target_compile_definitions(AzureScenePlaybackBridgeTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_dependencies(AzureScenePlaybackBridgeTests AzureRenderShaders)
 add_test(NAME AzureRender.ScenePlaybackBridge COMMAND AzureScenePlaybackBridgeTests "${SHADER_BINARY_DIR}")

@@ -307,7 +307,7 @@ capabilities -> onLoad -> (updateFrame -> recordScene)*
 
 `RenderContext` 提供 Device、Physical Device、Graphics Queue/Family 和 Command Pool。它也提供当前 Command Buffer、格式、Extent、公共 Render Pass 和 Framebuffer。其他字段包括 Shadow Map、环境、Shader 目录、Ramp 和 Timing Query。Renderer 只借用这些对象，不能销毁它们。
 
-场景渲染器按 API 17 注册。该版本的图形管线描述支持固定模板状态，渲染通道附件描述支持显式清除模板。
+场景渲染器按 API 18 注册。`ISceneRenderer::registerViewPasses` 使用本视图的黑板。渲染器从 `SceneFrameData::playback` 读取运行时冻结的播放状态。图形管线描述支持固定模板状态，渲染通道附件描述支持显式清除模板。
 
 | 内置渲染器 | 能力 |
 | --- | --- |
@@ -333,7 +333,7 @@ prefabSource, instanceOf
 | 契约 | 版本 |
 | --- | ---: |
 | 应用 | 0.1.0-rc1 |
-| 场景渲染器注册 API | 17 |
+| 场景渲染器注册 API | 18 |
 | `azure.camera` / `CameraViewDescriptor` | 2 |
 | RenderSettings | 8 |
 | `.azscene` | 2 |

@@ -132,9 +132,11 @@ void AzureRenderApp::drawFrame() {
     if (gameUi_ && gameUi_->layers()) azurerender::applyLayered2DPost(gameUi_->layeredState(), effectiveRenderSettings_);
     applicationFrontend_->applyViewportDiagnostic();
     const auto localBeforeRecording=localReadReport_.recorded;
+    if (sceneRenderer_) frameData.playback = playback_.prepare(frameData, sceneRenderer_->sceneState());
     const azurerender::RenderFrameSnapshot frameSnapshot(frameData);
     if (sceneRenderer_ != nullptr) {
         sceneRenderer_->updateFrame(frameSnapshot.frame());
+        playback_.publish(frameSnapshot.frame().playback);
     }
     const auto rendererEnd = sampleTime();
     applicationFrontend_->updateGizmoScreenData();

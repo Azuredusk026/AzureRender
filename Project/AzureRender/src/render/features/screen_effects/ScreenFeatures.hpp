@@ -17,6 +17,7 @@ class Layered2D;
 struct Layered2DScene;
 struct Layered2DState;
 struct RenderContext;
+class RenderGraphBlackboard;
 struct RenderedView;
 struct RendererProfile;
 class RenderTargetPool;
@@ -89,7 +90,7 @@ public:
     ScreenFeatures& operator=(const ScreenFeatures&) = delete;
     const ScreenStatus& status() const noexcept;
     void prepare(const RendererProfile&, const ViewFrameInput&);
-    std::size_t declare(RenderGraph&, const ViewFrameInput&, const RenderedView&);
+    std::size_t declare(RenderGraph&, const ViewFrameInput&, const RenderedView&, RenderGraphBlackboard&);
     void submitted(std::uint64_t) noexcept;
     void abandoned() noexcept;
 private:

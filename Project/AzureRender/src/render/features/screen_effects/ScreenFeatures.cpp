@@ -11,7 +11,6 @@ struct ScreenFeatures::Impl {
     std::vector<std::unique_ptr<IExecutableRenderFeature>> attached;
     std::vector<IExecutableRenderFeature*> active;
     std::vector<std::string> selected;
-    UniversalFrameData universalData;
 
     Impl(const RenderContext& context, const RenderTargetPool& targets, ScreenConfiguration config)
         : scope{targets, config} {
@@ -78,7 +77,6 @@ void ScreenFeatures::prepare(const RendererProfile& profile, const ViewFrameInpu
     s.view = &view;
     s.status.appliedLevels = 0;
     try {
-        impl_->universalData.update(view.frame);
         for (auto* feature : impl_->active) feature->prepare(view.frame);
     } catch (...) {
         abandoned();
@@ -86,19 +84,13 @@ void ScreenFeatures::prepare(const RendererProfile& profile, const ViewFrameInpu
     }
 }
 
-std::size_t ScreenFeatures::declare(RenderGraph& graph, const ViewFrameInput& view, const RenderedView& result) {
+std::size_t ScreenFeatures::declare(RenderGraph& graph, const ViewFrameInput& view, const RenderedView& result,
+                                    RenderGraphBlackboard& board) {
     auto& s = impl_->scope;
     if (s.view != &view) throw std::logic_error("Screen declaration requires this frame's preparation");
-    RenderGraphBlackboard board;
-    impl_->universalData.publish(view.context.viewContext(), view.context.frameContext(board), result.resources);
-    // Only the primary scene may provide this snapshot. Later cameras have
-    // independent attachment indices, even if their debug names are identical.
-    const auto& resources = graph.resources();
-    for (std::uint32_t i = 0; i < resources.size(); ++i) {
-        if (resources[i].name == kCameraOpaqueColorResource && resources[i].view) {
-            board.publish(screen::opaqueColor, ScreenSample{resources[i].view, i});
-            break;
-        }
+    if (const auto* opaque = board.find(universal::opaqueColor)) {
+        const auto texture = graph.resources().at(*opaque).view;
+        if (texture) board.publish(screen::opaqueColor, ScreenSample{texture, *opaque});
     }
     board.publish(screen::resolvedDisplay, screen::ResolvedDisplay{result.displayMask, result.displayHistory,
                   result.temporal, view.multisampling != nullptr});

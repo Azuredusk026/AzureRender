@@ -93,6 +93,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         clearCameraTargets();
         if (sceneRenderer_)sceneRenderer_->onUnload(pending.context);
         sceneRenderer_=std::move(pending.renderer);
+        playback_.resetForLoad();
         editorState_->editorRenderResources=std::move(pending.resources);
         editorState_->rejectedEditorResources={};
         editorState_->editorSceneReload.reset();
@@ -159,6 +160,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         sceneResourcePaths_.reset();
         buildRenderContext(next,&settings);
         if(sceneRenderer_->reuseScene(next)) {
+            playback_.resetForReuse();
             editorState_->editorDisplayedScene.reset();
             editorState_->preservingEditorScene=false;
             invalidatePreviews();

@@ -151,6 +151,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
                                    qaIsolationMode_, qaEffectMode_);
     }
     buildSceneState();
+    displayedPlayback_ = frame.playback;
     publishInstanceSnapshot(frame, occlusion);
     if (planar_ || indirectLight_) prepareLocalTransport(frame);
     prepareMotion();

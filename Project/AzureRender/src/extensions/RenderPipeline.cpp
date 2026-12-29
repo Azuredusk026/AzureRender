@@ -76,14 +76,19 @@ public:
 
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override {
+        RenderGraphBlackboard board;
+        if (!features_.empty()) frameData_.publish(context.viewContext(), context.frameContext(board), resources);
+        registerViewPasses(graph, resources, context, board);
+    }
+
+    void registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context,
+                            RenderGraphBlackboard& board) override {
         requireFeatureReadiness();
         if (features_.empty()) {
-            renderer_->registerPasses(graph, resources, context);
+            renderer_->registerViewPasses(graph, resources, context, board);
             return;
         }
-        RenderGraphBlackboard viewResources;
-        frameData_.publish(context.viewContext(), context.frameContext(viewResources), resources);
-        declare(graph, resources, context, viewResources, std::nullopt);
+        declare(graph, resources, context, board, std::nullopt);
     }
 
     void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
@@ -114,9 +119,6 @@ public:
 
     void appendHudText(std::ostringstream& text) const override { renderer_->appendHudText(text); }
     const RendererSceneState* sceneState() const noexcept override { return renderer_->sceneState(); }
-    void onAnimationKey(int key, int action) override { renderer_->onAnimationKey(key, action); }
-    void restartPlayback() override { renderer_->restartPlayback(); }
-    void setPlaybackPlaying(bool playing) override { renderer_->setPlaybackPlaying(playing); }
     void appendCaptureManifestFields(std::ostream& output) const override {
         renderer_->appendCaptureManifestFields(output);
     }

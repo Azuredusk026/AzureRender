@@ -77,7 +77,6 @@ add_library(AzureRenderCore STATIC
     src/render/scene_passes/SceneOcclusionPass.cpp
     src/render/scene_passes/SceneMotionPass.cpp
     src/render/scene_passes/SceneDiagnostics.cpp
-    src/render/scene_passes/ScenePlaybackBridge.cpp
     src/render/scene_passes/SceneRadianceSelection.cpp
     src/render/scene_passes/SceneMaterialTable.cpp
     src/render/scene_passes/SceneMeshStore.cpp

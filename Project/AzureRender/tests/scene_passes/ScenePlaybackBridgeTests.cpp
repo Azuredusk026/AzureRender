@@ -1,4 +1,5 @@
-#include "render/scene_passes/ScenePlaybackBridge.hpp"
+#include "app/ScenePlaybackInput.hpp"
+#include "render/RenderFrameSnapshot.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "rhi/NullRhi.hpp"
@@ -22,21 +23,27 @@ void verifyBridge() {
     clips[1].name = "middle";
     clips[2].name = "end";
     Bridge playback;
+    const auto advance = [&](float delta) {
+        SceneFrameData input;
+        input.deltaSeconds = delta;
+        playback.publish(playback.prepare(input, nullptr));
+    };
     auto check = [&](std::size_t clip, float time, bool playing) {
-        require(playback.clip() == clip && playback.time() == time && playback.playing() == playing,
+        const auto& state = playback.current();
+        require(state.clip == clip && state.seconds == time && state.playing == playing,
                 "playback state");
-        require(playback.clipForMesh(0) == clip && playback.clipForMesh(1) == 0 &&
-                    playback.clipForMesh(2) == 0,
+        require(state.clipForMesh(0, 3) == clip && state.clipForMesh(1, 3) == 0 &&
+                    state.clipForMesh(2, 3) == 0 && state.clipForMesh(0, 1) == 0,
                 "per mesh default");
     };
     check(0, 0, true);
     float elapsed = 0;
     for (int i = 0; i < 60; ++i) {
-        playback.advance(1.F / 60);
+        advance(1.F / 60);
         elapsed += 1.F / 60;
         check(0, elapsed, true);
     }
-    auto key = [&](int code) { playback.onKey(code, GLFW_PRESS, clips); };
+    auto key = [&](int code) { dispatchPlaybackKey(playback, code, GLFW_PRESS, clips); };
     auto count = [] {
         std::size_t size = 0;
         RuntimeDiagnostics::instance().visitMessages([&](const auto& log) { size = log.size(); });
@@ -44,15 +51,15 @@ void verifyBridge() {
     };
     const auto before = count();
     for (int code : {GLFW_KEY_F4, GLFW_KEY_F11, GLFW_KEY_7, GLFW_KEY_8, GLFW_KEY_9}) {
-        playback.onKey(code, GLFW_RELEASE, clips);
-        playback.onKey(code, GLFW_REPEAT, clips);
+        dispatchPlaybackKey(playback, code, GLFW_RELEASE, clips);
+        dispatchPlaybackKey(playback, code, GLFW_REPEAT, clips);
         check(0, elapsed, true);
     }
     key(GLFW_KEY_SPACE);
     check(0, elapsed, true);
     require(count() == before, "unexpected diagnostic");
     key(GLFW_KEY_F4);
-    playback.advance(3);
+    advance(3);
     check(0, elapsed, false);
     key(GLFW_KEY_7);
     check(2, 0, false);
@@ -62,7 +69,7 @@ void verifyBridge() {
     check(1, 0, false);
     key(GLFW_KEY_F11);
     check(1, 0, true);
-    playback.advance(.25F);
+    advance(.25F);
     playback.setPlaying(false);
     key(GLFW_KEY_9);
     check(1, .25F, false);
@@ -72,13 +79,27 @@ void verifyBridge() {
     });
     playback.setPlaying(true);
     check(1, 0, true);
-    playback.advance(.5F);
+    advance(.5F);
     playback.setPlaying(true);
     check(1, 0, true);
-    playback.advance(1);
-    playback.presented(0, 2);
+    advance(1);
+    LoadedAsset primary, secondary;
+    primary.animations = clips;
+    secondary.animations = clips;
+    RendererSceneState scene;
+    scene.asset = &primary;
+    scene.pickables = {{"a", &primary}, {"b", &secondary}};
+    SceneFrameData authored;
+    authored.animations = {{"a", 2}, {"b", 1}};
+    const auto candidate = playback.prepare(authored, &scene);
+    check(1, 1, true);
+    playback.publish(candidate);
     check(2, 1, true);
-    playback.presented(1, 1);
+    authored.animations = {{"b", 1}};
+    playback.publish(playback.prepare(authored, &scene));
+    check(2, 1, true);
+    authored.animations = {{"a", 99}};
+    playback.publish(playback.prepare(authored, &scene));
     check(2, 1, true);
     playback.restart();
     check(2, 0, true);
@@ -88,7 +109,7 @@ void verifyBridge() {
     playback.resetForLoad();
     check(0, 0, true);
     clips.clear();
-    playback.advance(.5F);
+    advance(.5F);
     key(GLFW_KEY_7);
     key(GLFW_KEY_8);
     key(GLFW_KEY_9);
@@ -102,7 +123,7 @@ void verifyBridge() {
     playback.apply(Bridge::Command::Restart, clips);
     check(0, 0, true);
     clips.resize(1);
-    playback.advance(1);
+    advance(1);
     key(GLFW_KEY_7);
     check(0, 0, true);
 }
@@ -187,9 +208,20 @@ void verifyRenderer(const char* shaders, bool indexed, bool compute, bool outlin
         input.swapchainWidth = 64;
         input.swapchainHeight = 48;
         ISceneRenderer& host = renderer;
+        Bridge playback;
+        const auto key = [&](int code, int action) {
+            dispatchPlaybackKey(playback, code, action, host.sceneState()->asset->animations);
+        };
         input.deltaSeconds = .25F;
         const auto frame = [&](std::size_t clip, const char* expected) {
-            host.updateFrame(input);
+            input.playback = playback.prepare(input, host.sceneState());
+            const RenderFrameSnapshot frozen(input);
+            input.playback = {};
+            host.updateFrame(frozen.frame());
+            playback.publish(frozen.frame().playback);
+            host.onFrameAbandoned();
+            // A new view or a re-declaration of this frame cannot advance time.
+            host.updateFrame(frozen.frame());
             std::ostringstream hud, manifest;
             host.appendHudText(hud);
             host.appendCaptureManifestFields(manifest);
@@ -199,22 +231,22 @@ void verifyRenderer(const char* shaders, bool indexed, bool compute, bool outlin
                         state.at("animation") == mesh.animations.at(clip).name,
                     "published clip");
             require(state.at("uniqueMeshes") == 2, "additional mesh fixture");
-            host.onAnimationKey(GLFW_KEY_9, GLFW_PRESS);
+            key(GLFW_KEY_9, GLFW_PRESS);
             host.onFrameAbandoned();
         };
         frame(0, "ANIM : idle  0.25/2.00 S  PLAYING\n");
-        host.onAnimationKey(GLFW_KEY_F4, GLFW_PRESS);
+        key(GLFW_KEY_F4, GLFW_PRESS);
         frame(0, "ANIM : idle  0.25/2.00 S  PAUSED\n");
-        host.onAnimationKey(GLFW_KEY_7, GLFW_PRESS);
+        key(GLFW_KEY_7, GLFW_PRESS);
         frame(1, "ANIM : turn  0.00/2.00 S  PAUSED\n");
-        host.onAnimationKey(GLFW_KEY_8, GLFW_RELEASE);
-        host.onAnimationKey(GLFW_KEY_8, GLFW_REPEAT);
+        key(GLFW_KEY_8, GLFW_RELEASE);
+        key(GLFW_KEY_8, GLFW_REPEAT);
         frame(1, "ANIM : turn  0.00/2.00 S  PAUSED\n");
-        host.onAnimationKey(GLFW_KEY_F11, GLFW_PRESS);
+        key(GLFW_KEY_F11, GLFW_PRESS);
         frame(1, "ANIM : turn  0.25/2.00 S  PLAYING\n");
-        host.setPlaybackPlaying(true);
+        playback.setPlaying(true);
         frame(1, "ANIM : turn  0.25/2.00 S  PLAYING\n");
-        host.onAnimationKey(GLFW_KEY_8, GLFW_PRESS);
+        key(GLFW_KEY_8, GLFW_PRESS);
         frame(0, "ANIM : idle  0.25/2.00 S  PLAYING\n");
         input.animations.resize(2);
         input.animations[0].node = "object-0";
@@ -224,13 +256,14 @@ void verifyRenderer(const char* shaders, bool indexed, bool compute, bool outlin
         frame(1, "ANIM : turn  0.50/2.00 S  PLAYING\n");
         input.animations.clear();
         frame(1, "ANIM : turn  0.75/2.00 S  PLAYING\n");
-        host.setPlaybackPlaying(false);
+        playback.setPlaying(false);
         require(host.reuseScene(context), "reuse playback");
+        playback.resetForReuse();
         frame(0, "ANIM : idle  0.00/2.00 S  PAUSED\n");
-        host.restartPlayback();
+        playback.restart();
         frame(0, "ANIM : idle  0.25/2.00 S  PLAYING\n");
-        host.onAnimationKey(GLFW_KEY_F4, GLFW_PRESS);
-        host.onAnimationKey(GLFW_KEY_F4, GLFW_PRESS);
+        key(GLFW_KEY_F4, GLFW_PRESS);
+        key(GLFW_KEY_F4, GLFW_PRESS);
         frame(0, "ANIM : idle  0.50/2.00 S  PLAYING\n");
         renderer.onUnload(context);
     }

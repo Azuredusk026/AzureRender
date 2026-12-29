@@ -46,6 +46,10 @@ struct UniversalShadowData {
 namespace universal {
 inline constexpr RenderGraphKey<UniversalCameraData> camera{"azure.frame.camera"};
 inline constexpr RenderGraphKey<UniversalResourceData> resources{"azure.frame.resources"};
+// Resolved attachments and the optional opaque snapshot have independent
+// lifetimes. Neither aliases the multisampled source IDs on the board.
+inline constexpr RenderGraphKey<UniversalResourceData> resolved{"azure.frame.resolved"};
+inline constexpr RenderGraphKey<std::uint32_t> opaqueColor{"azure.frame.opaque-color"};
 inline constexpr RenderGraphKey<UniversalLightData> lighting{"azure.frame.lighting"};
 inline constexpr RenderGraphKey<UniversalShadowData> shadows{"azure.frame.shadows"};
 } // namespace universal

@@ -1,6 +1,7 @@
 #include "render/ViewRenderer.hpp"
 #include "render/DepthBarrierAspects.hpp"
 #include "render/RenderViewOutput.hpp"
+#include "render/UniversalFrameData.hpp"
 #include "render/features/screen_effects/ScreenFeatures.hpp"
 
 namespace azurerender {
@@ -98,7 +99,12 @@ RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph&
         source.normal = samples[2];
         source.displayMask = msaa->importDisplayMaskSource(graph, slot, label);
     }
-    if (input.scene) input.scene->registerPasses(graph, source, context);
+    RenderGraphBlackboard board;
+    board.publish(kRendererProfile, profile_);
+    UniversalFrameData data;
+    data.update(input.frame);
+    data.publish(context.viewContext(), context.frameContext(board), source);
+    if (input.scene) input.scene->registerViewPasses(graph, source, context, board);
     if (auto* msaa = input.multisampling)
         msaa->schedule(graph, slot, index, samples, {resolved.color, resolved.depth, resolved.normal},
                        input.cameraSlot ? "view-multisample-" + std::to_string(*input.cameraSlot) : "main-multisample-resolve",
@@ -112,7 +118,8 @@ RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph&
         }
     }
     if (input.screen && !screen_) throw std::logic_error("Screen target closed before declaration");
-    result.scenePassCount = input.screen ? screen_->declare(graph, input, result) : graph.passes().size();
+    board.publish(universal::resolved, resolved);
+    result.scenePassCount = input.screen ? screen_->declare(graph, input, result, board) : graph.passes().size();
     if (profile_.depthOnly()) {
         result.output = resolved.depth;
         const auto ready = graph.addPass(prefix + "-depth-ready");

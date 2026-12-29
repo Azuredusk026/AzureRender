@@ -2,6 +2,7 @@
 #include "render/features/screen_effects/ScreenComposition.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/ViewRenderer.hpp"
+#include "render/UniversalFrameData.hpp"
 #include "render/features/screen_effects/ScreenFeatures.hpp"
 #include "render/RenderTargetPool.hpp"
 #include "rhi/NullRhi.hpp"
@@ -132,8 +133,10 @@ public:
     void onSwapchainRecreate(const RenderContext&) override {}
     void updateFrame(const SceneFrameData&) override {}
     void recordScene(const RenderContext&) override {}
-    void registerPasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext&) override {
-        sampleImage(graph, kCameraOpaqueColorResource, target_);
+    void registerViewPasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext&,
+                            RenderGraphBlackboard& board) override {
+        require(board.require(kRendererProfile).enables("screen-blackout"), "Missing active screen profile");
+        board.publish(universal::opaqueColor, sampleImage(graph, "snapshot-for-this-view", target_).resource);
     }
 private:
     const SceneTarget& target_;

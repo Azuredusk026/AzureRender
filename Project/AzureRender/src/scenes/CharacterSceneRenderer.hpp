@@ -48,7 +48,7 @@
 #include "render/scene_passes/SceneMotionPass.hpp"
 #include "render/scene_passes/SceneOcclusionPass.hpp"
 #include "render/scene_passes/ScenePipelineResources.hpp"
-#include "render/scene_passes/ScenePlaybackBridge.hpp"
+#include "render/ScenePlaybackSnapshot.hpp"
 #include "render/scene_passes/SceneRadianceSelection.hpp"
 #include "render/scene_passes/SceneReferenceDepthPass.hpp"
 #include "render/scene_passes/SceneSurfaceOverlays.hpp"
@@ -107,6 +107,8 @@ public:
     void recordScene(const RenderContext& context) override;
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override;
+    void registerViewPasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                            RenderGraphBlackboard&) override;
     void registerStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void onUnload(const RenderContext& context) override;
     void retireLocalRead(unsigned slot, rhi::LocalReadReport& report) override {
@@ -114,9 +116,6 @@ public:
     }
     void appendHudText(std::ostringstream& text) const override;
     [[nodiscard]] const RendererSceneState* sceneState() const noexcept override;
-    void onAnimationKey(int key, int action) override;
-    void restartPlayback() override;
-    void setPlaybackPlaying(bool playing) override;
     void appendCaptureManifestFields(std::ostream& json) const override;
 
 private:
@@ -599,7 +598,7 @@ private:
 
     // Per-frame state.
     std::size_t currentFrame_ = 0;
-    ScenePlaybackBridge playback_;
+    ScenePlaybackSnapshot displayedPlayback_;
     std::array<float, 3> cameraPosition_{0.0F, 0.0F, 0.0F};
     std::array<float, 3> cameraTarget_{0.0F, 0.0F, 0.0F};
     float rotationAngle_ = 0.0F;

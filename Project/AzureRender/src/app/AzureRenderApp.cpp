@@ -1,4 +1,5 @@
 #include "app/SceneSamplingSettings.hpp"
+#include "app/ScenePlaybackInput.hpp"
 #include "app/SceneUpscalingReport.hpp"
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
@@ -558,6 +559,7 @@ void AzureRenderApp::createSceneRenderer() {
         rendererId=azurerender::BuiltinRendererCatalog::documentRendererId(
             renderSettings_.sceneType,!context.scene.resources.empty());
     sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(*context.renderSettings, rendererId);
+    playback_.resetForLoad();
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
     prepareViewSampling(context);
@@ -906,7 +908,7 @@ void AzureRenderApp::activatePortfolioOrbit() {
     azurerender::applyShowcasePresetLook(renderSettings_, 1);
     autoRotate_ = true;
     if (sceneRenderer_ != nullptr) {
-        sceneRenderer_->restartPlayback();
+        playback_.restart();
     }
     azurerender::RuntimeDiagnostics::instance().print(
         "input", "View preset: 6 (portfolio orbit, Endfield Industrial)");
@@ -955,7 +957,7 @@ void AzureRenderApp::configureQaHarness() {
         if (camera.framing == QaFraming::Subject) frameQaSubject();
     }
     if (sceneRenderer_ && camera.framing != QaFraming::Sweep && !runOptions_.qaAnimation)
-        sceneRenderer_->setPlaybackPlaying(false);
+        playback_.setPlaying(false);
 
     std::ostringstream summary;
     summary << "CQ-0 QA: camera=" << camera.name << ", light=" << qa_.light.name
@@ -1137,11 +1139,11 @@ void AzureRenderApp::keyCallback(
                 "input", "View preset: 5 (face close-up)");
         } else if (key == GLFW_KEY_6) {
             application->activatePortfolioOrbit();
-        } else if (key == GLFW_KEY_7 || key == GLFW_KEY_8
-                   || key == GLFW_KEY_9) {
-            if (application->sceneRenderer_ != nullptr) {
-                application->sceneRenderer_->onAnimationKey(key, action);
-            }
+        } else if (key == GLFW_KEY_7 || key == GLFW_KEY_8 || key == GLFW_KEY_9 ||
+                   key == GLFW_KEY_F4 || key == GLFW_KEY_F11) {
+            const auto* state = application->sceneRenderer_ ? application->sceneRenderer_->sceneState() : nullptr;
+            if (state && state->asset)
+                azurerender::dispatchPlaybackKey(application->playback_, key, action, state->asset->animations);
         } else if (key == GLFW_KEY_0) {
             application->renderSettings_.diagnosticView =
                 (application->renderSettings_.diagnosticView + 1) % 5;
@@ -1183,10 +1185,6 @@ void AzureRenderApp::keyCallback(
                     + std::string(azurerender::showcasePresetName(
                         application->renderSettings_.showcasePreset))
                     + ")");
-        } else if (key == GLFW_KEY_F4 || key == GLFW_KEY_F11) {
-            if (application->sceneRenderer_ != nullptr) {
-                application->sceneRenderer_->onAnimationKey(key, action);
-            }
         } else if (key == GLFW_KEY_F10) {
             application->renderSettings_.innerOutlineEnabled =
                 !application->renderSettings_.innerOutlineEnabled;
