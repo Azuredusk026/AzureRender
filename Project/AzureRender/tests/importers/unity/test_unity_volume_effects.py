@@ -156,6 +156,24 @@ class VolumeEffects(unittest.TestCase):
         self.assertAlmostEqual(self.compile(self.volume(self.beautify(saturate=prop(-2)), weight=.5))["vibrance"], -1)
         self.assertFalse(self.warnings)
 
+    def test_active_bloom_uses_component_defaults_before_blending_overrides(self):
+        base = self.beautify(bloomIntensity=prop(.8), bloomSpread=prop(.91, False),
+                             bloomThreshold=prop(2, False))
+        settings = self.compile(self.volume(base))
+        self.assertAlmostEqual(settings["bloomScatter"], .5)
+        self.assertAlmostEqual(settings["bloomThreshold"], .75)
+        folder = self.root / "ProjectSettings"
+        folder.mkdir()
+        (folder / "ProjectSettings.asset").write_text("--- !u!129 &1\nPlayerSettings:\n  m_ActiveColorSpace: 1\n")
+        settings = self.compile(self.volume(base))
+        self.assertAlmostEqual(settings["bloomThreshold"], .75 ** 2)
+        weighted = self.compile(self.volume(self.beautify(bloomIntensity=prop(.8), bloomThreshold=prop(1.25)),
+                                            weight=.5))
+        self.assertAlmostEqual(weighted["bloomThreshold"], 1)
+        inactive = self.compile(self.volume(self.beautify(bloomIntensity=prop(0))))
+        self.assertNotIn("bloomScatter", inactive)
+        self.assertNotIn("bloomThreshold", inactive)
+
     def test_urp_trackball_and_beautify_use_the_same_volume_priority_stack(self):
         base = self.volume(self.beautify(brightness=prop(.5), contrast=prop(.5), bloomIntensity=prop(.8)),
                            {"m_EditorClassIdentifier":

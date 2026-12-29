@@ -23,7 +23,7 @@
 
 | Unity 输入 | 原生控制 |
 | --- | --- |
-| `bloomIntensity`、`bloomThreshold`、`bloomSpread` | 线性工程对阈值取平方，快速模式按源效果加倍强度。散射由源范围映射至 0.05 至 0.95 |
+| `bloomIntensity`、`bloomThreshold`、`bloomSpread` | 启用 Bloom 后，未覆盖的阈值和散射率取组件默认值 0.75 和 0.5。线性工程对阈值取平方，快速模式按源效果加倍强度。散射由源范围映射至 0.05 至 0.95 |
 | `vignettingOuterRing`、`vignettingInnerRing`、`vignettingColor` | 居中、等比、黑色的暗角按源平方距离换算为双倍 UV 半径，透明度取混合后的 Alpha。原生平滑过渡曲线近似源线性遮罩。异形、偏心、彩色、贴图、眨眼、淡出或多重遮罩保留源记录并告警 |
 | `brightness`、`contrast`、`saturate` | 亮度倍率按以 2 为底的对数换算为曝光 EV。线性工程的对比度增量除以 2.2。`saturate` 对应零值中性的 `vibrance`，URP 的 `saturation` 独立生效 |
 | `tonemap` | Linear 关闭曲线，ACES 启用曲线并应用前置曝光 |

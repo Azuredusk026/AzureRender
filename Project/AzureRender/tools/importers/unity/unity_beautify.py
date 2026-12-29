@@ -9,7 +9,7 @@ from unity_source import local
 # slider on an inactive effect is retained by the source record, never applied.
 _SLIDERS = {
     "bloomIntensity": ("bloomStrength", 0, 2),
-    "bloomThreshold": ("bloomThreshold", 1, 8),
+    "bloomThreshold": ("bloomThreshold", .75, 8),
     "bloomSpread": ("bloomScatter", .5, 1),
     "saturate": ("vibrance", 0, 3),
     "contrast": ("contrast", 1, 2),
@@ -112,10 +112,13 @@ class BeautifyStack:
             return
         self._vignette(compiler, settings)
         linear = linear_project(compiler.project)
-        for key, (target, _, maximum) in _SLIDERS.items():
-            if key not in values:
+        for key, (target, default, maximum) in _SLIDERS.items():
+            # An enabled bloom pass also samples the component defaults for
+            # controls with no active override in the entire Volume stack.
+            required = values.get("bloomIntensity", 0) > 0 and key in ("bloomThreshold", "bloomSpread")
+            if key not in values and not required:
                 continue
-            value = values[key]
+            value = values.get(key, default)
             if key == "contrast" and linear:
                 value = 1 + (value - 1) / 2.2
             elif key == "bloomThreshold" and linear:
