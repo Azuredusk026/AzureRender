@@ -45,6 +45,17 @@ class AuthoredLighting(unittest.TestCase):
                 self.assertTrue(any(lamp["enabled"] and lamp["intensity"] > 0
                                     for lamp in preset["interiorLights"]))
 
+    def test_post_curve_and_bloom_are_preserved_per_scenario(self):
+        controls = {"toneMapping": True, "bloomThreshold": 1.1, "bloomScatter": .357}
+        source = SimpleNamespace(runtime_config={"lightingScenarios": {"sky": {"renderSettings": controls}}})
+        for curve in ("aces", "neutral"):
+            controls["toneCurve"] = curve
+            self.assertEqual(scenario_lighting(source, "sky")["renderSettings"], controls)
+        for invalid in (None, 0, "warm", ["neutral"]):
+            controls["toneCurve"] = invalid
+            with self.assertRaisesRegex(ValueError, "toneCurve"):
+                scenario_lighting(source, "sky")
+
     def test_interior_light_distance_response(self):
         lamp = {"id": "desk", "enabled": True, "colorTemperature": 3300, "radius": .9,
                 "falloff": "range-power", "falloffExponent": 2.8, "specularScale": .25}

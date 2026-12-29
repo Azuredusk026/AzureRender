@@ -122,6 +122,8 @@
   `specularScale` 独立调节镜面反射。省略的字段取自关卡灯具。
   缺少目标时记录诊断。重复标识会阻止加载。
 - `renderSettings` 复用关卡的曝光、阴影距离、滤波半径和后期控制。
+  `toneMapping` 控制映射开关，`toneCurve` 可选 `aces` 或 `neutral`。中性曲线保留中间调，平滑压缩亮部。
+  时段可分别设置 `bloomThreshold`、`bloomStrength` 与 `bloomScatter`。场景使用线性输出时保留曲线选择，启用映射后生效。
   支持 `faceSoftness` 和版本 1 的 `nprLighting`。
   相机、管线和资产引用由关卡负责。
 

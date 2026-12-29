@@ -119,6 +119,10 @@ def scenario_lighting(compiler, name):
                 controls[key] = triple(key, raw, *rgb[key])
             elif key in ("bloomEnabled", "toneMapping"):
                 controls[key] = flag(key, raw)
+            elif key == "toneCurve":
+                if raw not in ("aces", "neutral"):
+                    raise ValueError(f"{prefix}.toneCurve requires aces or neutral")
+                controls[key] = raw
             elif key == "whiteBalance":
                 if not isinstance(raw, list) or len(raw) != 2:
                     raise ValueError(f"{prefix}.whiteBalance requires temperature and tint")
