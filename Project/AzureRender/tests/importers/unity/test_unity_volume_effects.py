@@ -50,6 +50,73 @@ class VolumeEffects(unittest.TestCase):
         return {"m_EditorClassIdentifier": "Unity.RenderPipelines.Universal.Runtime::Beautify.Universal.Beautify",
                 "m_Name": "Renamed", "active": 1, **fields}
 
+    def test_vignette_uses_squared_source_distances_and_honours_weight(self):
+        rings = self.beautify(vignettingOuterRing=prop(.64), vignettingInnerRing=prop(.91),
+                              vignettingAspectRatio=prop(1), vignettingColor=prop(dict(r=1, g=1, b=1, a=1), False))
+        settings = self.compile(self.volume(rings))
+        self.assertAlmostEqual(settings["vignetteOuter"], 1.2)
+        self.assertAlmostEqual(settings["vignetteInner"], .6)
+        self.assertEqual(settings["vignetteStrength"], 1)
+        weighted = self.compile(self.volume(rings, weight=.5))
+        self.assertAlmostEqual((weighted["vignetteInner"] / 2) ** 2, 1 - .91 * .5)
+        self.assertAlmostEqual((weighted["vignetteOuter"] / 2) ** 2, 1 - .64 * .5)
+        self.assertFalse(self.warnings)
+
+    def test_vignette_preserves_masked_or_coloured_source_without_enabling_a_black_mask(self):
+        for key, value in (("vignettingMask", {"fileID": 112}), ("vignettingAspectRatio", .6),
+                           ("vignettingBlink", .2), ("vignettingFade", .4), ("vignettingCircularShape", 1),
+                           ("vignettingCenter", {"x": .2, "y": .5}),
+                           ("vignettingColor", {"r": .2, "g": .3, "b": .4, "a": 1})):
+            with self.subTest(key=key):
+                effect = self.beautify(vignettingOuterRing=prop(.3), vignettingInnerRing=prop(.8),
+                                       **{key: prop(value)})
+                settings = self.compile(self.volume(effect))
+                self.assertNotIn("vignetteStrength", settings)
+                self.assertIn(key, self.records[0]["effects"][0]["overrides"])
+                self.assertTrue(self.warnings)
+        disabled = self.beautify(disabled=prop(1), vignettingOuterRing=prop(.3), vignettingInnerRing=prop(.8))
+        self.assertNotIn("vignetteStrength", self.compile(self.volume(disabled)))
+
+    def test_vignette_preserves_black_opacity_and_validates_limits(self):
+        black = self.beautify(vignettingOuterRing=prop(.6), vignettingInnerRing=prop(.8),
+                              vignettingColor=prop(dict(r=0, g=0, b=0, a=.3)))
+        self.assertAlmostEqual(self.compile(self.volume(black))["vignetteStrength"], .3)
+        for key, value in (("vignettingInnerRing", -.2), ("vignettingOuterRing", 1.3)):
+            with self.assertRaisesRegex(ValueError, key):
+                self.compile(self.volume(self.beautify(**{key: prop(value)})))
+
+    def test_vignette_respects_stack_priority_and_preserves_active_urp_effect(self):
+        source = self.beautify(vignettingOuterRing=prop(.5), vignettingInnerRing=prop(.82),
+                               vignettingMask=prop({"fileID": 0}))
+        override = self.beautify(vignettingOuterRing=prop(.3))
+        fields = self.compile(self.volume(source, override))
+        self.assertAlmostEqual(fields["vignetteOuter"], 2 * math.sqrt(.7))
+        self.assertAlmostEqual(fields["vignetteInner"], 2 * math.sqrt(.18))
+        urp = {"m_EditorClassIdentifier":
+               "Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.Vignette",
+               "active": 1, "intensity": prop(.4)}
+        fields = self.compile(self.volume(urp, source))
+        self.assertEqual(fields["vignetteStrength"], .4)
+        self.assertNotIn("vignetteOuter", fields)
+        self.assertTrue(self.warnings)
+
+    def test_early_contrast_precedes_brightness_and_urp_trackballs(self):
+        track = {"m_EditorClassIdentifier":
+                 "Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.LiftGammaGain",
+                 "active": 1, "gamma": prop(dict(x=1, y=1, z=1, w=0))}
+        for scale in (.61, 1.19):
+            volume = self.volume(self.beautify(contrast=prop(1.14), brightness=prop(scale)), track)
+            context = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+            camera = {"beautifyEvent": 500}
+            compile_volumes(context, [volume], camera=camera)
+            self.assertTrue(camera["contrastBeforeGrade"])
+            grade = context.settings
+            for value in (.14, .25, .65):
+                expected = ((value - .5) * 1.14 + .5) * scale
+                for lift, tint in zip(grade["gradeLift"], grade["tint"]):
+                    actual = value * (2 ** grade["exposure"]) * tint * (1 - lift) + lift
+                    self.assertAlmostEqual(actual, expected)
+
     def test_active_linear_effect_preserves_disabled_options_but_ignores_inactive_warm_tint(self):
         values = self.beautify(tonemap=prop(0), tonemapExposurePre=prop(5), brightness=prop(1.25),
                                contrast=prop(.85), saturate=prop(0), bloomIntensity=prop(.4),

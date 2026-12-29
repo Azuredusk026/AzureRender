@@ -2,6 +2,7 @@
 import math
 
 from unity_project_settings import linear_project
+from unity_source import local
 
 
 # Scalar domains come from the target post-processing controls. A serialized
@@ -13,6 +14,10 @@ _SLIDERS = {
     "saturate": ("vibrance", 0, 3),
     "contrast": ("contrast", 1, 2),
 }
+# Serialized Beautify component defaults. Missing overrides inherit the stack.
+_RINGS = {"vignettingOuterRing": 0, "vignettingInnerRing": 0, "vignettingFade": 0,
+          "vignettingBlink": 0, "vignettingAspectRatio": 1}
+_VECTORS = {"vignettingCenter": {"x": .5, "y": .5}, "vignettingColor": {"r": 0, "g": 0, "b": 0, "a": 1}}
 _OPERATORS = ("Linear", "ACESFitted", "ACES", "AGX")
 
 
@@ -34,7 +39,8 @@ class BeautifyStack:
         self.owners = {}
 
     def push(self, effect, values, weight):
-        for key in ("disabled", "turboMode"):
+        self._push_vignette(effect, values, weight)
+        for key in ("disabled", "turboMode", "vignettingCircularShape"):
             if key in values:
                 if str(values[key]) not in ("0", "1"):
                     raise ValueError(f"Invalid Beautify {key} override")
@@ -59,10 +65,52 @@ class BeautifyStack:
         previous = self.values.get(key, default)
         self.values[key] = value if weight == 1 else previous + (value - previous) * weight
 
+    def _push_vignette(self, effect, values, weight):
+        for key, default in _RINGS.items():
+            if key in values:
+                low = -2 if key == "vignettingOuterRing" else 0
+                self._blend(key, _number(key, values[key], 1, low), default, weight)
+                self.owners[key] = effect
+        for key, channels in _VECTORS.items():
+            if key not in values:
+                continue
+            vector = values[key]
+            if not isinstance(vector, dict):
+                raise ValueError(f"Invalid Beautify {key}")
+            for channel, default in channels.items():
+                if channel in vector:
+                    value = _number(key, vector[channel], 1) if channel == "a" else float(vector[channel])
+                    if not math.isfinite(value):
+                        raise ValueError(f"Invalid Beautify {key}")
+                    self._blend(key + "." + channel, value, default, weight)
+        if "vignettingMask" in values:
+            self.values["vignettingMask"] = local(values["vignettingMask"]) != "0"
+
+    def _vignette(self, compiler, settings):
+        v = self.values
+        active = next((k for k in _RINGS if k != "vignettingAspectRatio" and v.get(k, 0) > 0), None)
+        if not active:
+            return
+        # Beautify stores squared distances in UV space. The native falloff
+        # uses a smoothstep in twice the radial distance, with the same endpoints.
+        outer = 1 - v.get("vignettingOuterRing", 0)
+        inner = max(0, min(1 - v.get("vignettingInnerRing", 0), outer - .0001))
+        incompatible = (v.get("vignettingAspectRatio", 1) != 1 or v.get("vignettingCircularShape")
+                        or v.get("vignettingMask") or v.get("vignettingBlink") or v.get("vignettingFade")
+                        or any(v.get("vignettingCenter." + axis, .5) != .5 for axis in "xy")
+                        or any(v.get("vignettingColor." + channel, 0) != 0 for channel in "rgb")
+                        or settings.get("vignetteStrength", 0) > 0 or not .05 <= 2 * math.sqrt(outer) <= 3)
+        if incompatible:
+            compiler.project.warning(self.owners[active], active, "unsupported-vignette-shape-or-stack")
+            return
+        settings.update(vignetteInner=2 * math.sqrt(inner), vignetteOuter=2 * math.sqrt(outer),
+                        vignetteStrength=v.get("vignettingColor.a", 1))
+
     def apply(self, compiler, settings):
         values = self.values
         if not values or values.get("disabled"):
             return
+        self._vignette(compiler, settings)
         linear = linear_project(compiler.project)
         for key, (target, _, maximum) in _SLIDERS.items():
             if key not in values:

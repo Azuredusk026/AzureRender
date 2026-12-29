@@ -70,8 +70,10 @@ def compose_early_contrast(grade, camera):
     contrast = grade["contrast"]
     lift = grade.get("gradeLift", [0.] * 3)
     gain = [v * (1 - b) for v, b in zip(grade.get("tint", [1.] * 3), lift)]
-    # C(x) = k*x + (1-k)/2, then LGG(x) = pow(gain*C(x) + lift, 1/gamma).
-    bias = [b + .5 * (1 - contrast) * v for b, v in zip(lift, gain)]
+    # Beautify applies contrast before brightness. The native EV already
+    # scales the input, so the constant term must receive the same scale.
+    pivot = .5 * 2 ** grade.get("exposure", 0)
+    bias = [b + pivot * (1 - contrast) * v for b, v in zip(lift, gain)]
     if not all(-1 <= b < 1 for b in bias):
         return False
     tint = [v * contrast / (1 - b) for v, b in zip(gain, bias)]

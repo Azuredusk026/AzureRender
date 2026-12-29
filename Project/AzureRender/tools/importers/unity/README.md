@@ -24,6 +24,7 @@
 | Unity 输入 | 原生控制 |
 | --- | --- |
 | `bloomIntensity`、`bloomThreshold`、`bloomSpread` | 线性工程对阈值取平方，快速模式按源效果加倍强度。散射由源范围映射至 0.05 至 0.95 |
+| `vignettingOuterRing`、`vignettingInnerRing`、`vignettingColor` | 居中、等比、黑色的暗角按源平方距离换算为双倍 UV 半径，透明度取混合后的 Alpha。原生平滑过渡曲线近似源线性遮罩。异形、偏心、彩色、贴图、眨眼、淡出或多重遮罩保留源记录并告警 |
 | `brightness`、`contrast`、`saturate` | 亮度倍率按以 2 为底的对数换算为曝光 EV。线性工程的对比度增量除以 2.2。`saturate` 对应零值中性的 `vibrance`，URP 的 `saturation` 独立生效 |
 | `tonemap` | Linear 关闭曲线，ACES 启用曲线并应用前置曝光 |
 | URP `LiftGammaGain` | 分通道提升、伽马和增益，增益计入原生色调乘数 |
@@ -66,7 +67,7 @@
 - `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时逐项核对烘焙布局，按源探针拓扑和各时段的球谐系数重新生成辐照度网格。装配时按场景资源路径与文件标识关联环境记录、关卡中的烘焙目录与导入清单，三处共用同一组网格和采样参数。混用多套拓扑、探针数量不一致或旧网格失去来源时停止装配。渲染器与贴图的绑定布局发生变化后需要重新导入几何。
 - `unity_source_atmosphere` 依据天气键解析大气配置与天气效果。配置可用时，`unity_atmosphere_profile` 用原始时刻或太阳高度修正时刻采样常量、渐变和曲线。缺少可用时刻或属性时沿用场景快照。审计字段 `sampleTime` 和 `sampled` 记录采样依据。环境光和云色分别应用一次天气滤色。
 - 积云覆盖率与边云高度、变化和不透明度独立编译。云层高光沿太阳轨迹计算，室内主光来自场景灯。天空背景与环境光分别应用亮度。原始星光超过原生范围时只限制送入天空通道的强度。
-- 各时段的主相机提供抗锯齿模式。导入器根据活动渲染器的 `renderPassEvent` 判定 Beautify 在 URP 调色前后的执行顺序。对调色前生效的线性对比度，满足合成条件时把斜率和偏置合入 `LiftGammaGain`，并在时段的 `camera.contrastBeforeGrade` 记录结果。
+- 各时段的主相机提供抗锯齿模式。导入器根据活动渲染器的 `renderPassEvent` 判定 Beautify 在 URP 调色前后的执行顺序。对调色前生效的线性对比度，满足合成条件时按照对比度、亮度、调色的源顺序，把斜率和曝光缩放后的偏置合入 `LiftGammaGain`，并在时段的 `camera.contrastBeforeGrade` 记录结果。
 - 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
 
 独立窗景与时段组同时包含同名静态贴片时，编译器核对原始网格、材质槽顺序及世界矩阵。仅在存在唯一匹配的独立窗景时，由该窗景控制重合贴片。`runtimeAdapters.scenery.imageOwners` 记录时段、窗景和两个源渲染器。不同位置、不同材质及蒙皮物件分别保留。
