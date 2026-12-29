@@ -44,7 +44,14 @@ local function soundSchedule(plan,active,play)
         for _,key in ipairs(rule.sounds) do if active(key) then return true end end
         return false
     end
-    return start,advance,waiting
+    local function cancel(name)
+        local job=jobs[name]
+        jobs[name]=nil
+        if job and job.source then return {job.source} end
+        local rule=plan.events[name]
+        return rule and rule.keys
+    end
+    return start,advance,waiting,cancel
 end
 
 local function beverage(drink)
@@ -80,7 +87,11 @@ end
 local function motionAudio(plan,active,play,stop)
     local pending,bags={},{}
     local stepDrink,change,refill,iced=beverage(plan.drink)
-    local sequence,stepSequence,waiting=soundSchedule(plan,active,play)
+    local sequence,stepSequence,waiting,cancel=soundSchedule(plan,active,play)
+    local function interrupt(name)
+        local keys=cancel(name)
+        if keys then stop(keys) end
+    end
     local function advance(dt)
         stepDrink(dt)
         stepSequence(dt)
@@ -133,7 +144,7 @@ local function motionAudio(plan,active,play,stop)
         if rule.overlay then run(rule.overlay,arg,gear) end
         return ok
     end
-    return run,advance,waiting,refill
+    return run,advance,waiting,refill,interrupt
 end
 
 function Mixer.open(graph, catalog, profile, find, setting)
@@ -232,7 +243,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return play("interaction",clip.asset,gain)
     end
     if catalog.motionAudio then
-        api.motion,stepMotion,api.waiting,api.refill=motionAudio(catalog.motionAudio,
+        api.motion,stepMotion,api.waiting,api.refill,api.cancelMotion=motionAudio(catalog.motionAudio,
             function(key)return find(graph.effectNodes[key]):audio_playing() end,
             api.effect,function(keys)
                 for _,key in ipairs(keys) do

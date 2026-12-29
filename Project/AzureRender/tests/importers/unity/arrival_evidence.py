@@ -324,6 +324,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
     companions = {"runtime_mixer": ("runtime_score",),
                   "runtime_novel": ("runtime_episodes", "runtime_special", "runtime_conversation",
                                     "runtime_direction", "runtime_scenario_effects")}
+    canvas_uri, = [q["asset"] for q in libs["tables"] if q["name"] == "canvas"]
+    if data.load(canvas_uri)["value"]["actor"].get("departures"):
+        companions["runtime_actor"] = ("runtime_departures",)
     allowed = {"assets:/" + k.replace("_", "-") + ".lua": (k, *companions.get(k, ())) for k in sources}
     if mount["asset"] != "assets:/unity-controls.lua":
         raise ValueError("Unexpected controller entry")
@@ -383,6 +386,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
     if activity:
         from speech_evidence import activity_replay
         report["activity"] = activity_replay(data, level, tables, library, code + before + script, activity)
+        if tables["canvas"]["actor"].get("departures"):
+            from speech_evidence import departures
+            report["departures"] = departures(data, level, tables, library, code + before + script, activity)
     if animator:
         from speech_evidence import poses, timed
         report["animator"] = timed(data, level, tables, library, code + before + script, animator)

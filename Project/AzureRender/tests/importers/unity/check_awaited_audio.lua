@@ -67,4 +67,12 @@ mixer.advance(8)
 assert(not mixer.refill())
 for _=1,3 do mixer.motion("consume") end
 assert(mixer.refill()=="hot")
+assert(mixer.motion("series") and mixer.motion("other"))
+mixer.cancelMotion("series")
+assert(not nodes.a.active and not nodes.d.active and mixer.waiting("busy"))
+mixer.advance(2)
+assert(nodes.d.active and not nodes.b.active)
+mixer.cancelMotion("other")
+mixer.advance(2)
+assert(not mixer.waiting("busy") and not nodes.b.active)
 math.random=random

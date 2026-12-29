@@ -317,6 +317,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     if config.get("eventSurfaces"):
         from unity_event_surfaces import bind_surfaces
         spec["objectPoses"] = bind_surfaces(assembly, rig, props, config, events, actions, axes, _parts)
+    if master.get("departures"):
+        from unity_departure_motion import bind
+        spec["departures"] = bind(compiler, ai, config, table, axes, master["departures"])
     spec.update(node=host, events=actions, trigger=target, areas=areas)
     return spec, axes
 

@@ -214,6 +214,7 @@ def departure_plan(index, catalog):
     timeout = re.findall(r"WaitWithTimeout\(\(\)=>[^,]*,([\d.]+)f,", actor.split(
         "VoidPlayLeaveChairVoiceThenGo(", 1)[-1].split("voidResetLeaveChairState(", 1)[0])
     _need(len(timeout) == 3 and len(set(timeout)) == 1 and 0 < float(timeout[0]) <= 300)
+    result["rarity"] = {key: _percent(value) for key, value in fields.items() if key.endswith("RareProbability")}
     result.update(voices=voices, timeout=float(timeout[0]), choices=choices, hours=hours,
                   far=residence(far, fields), sofa=residence(sofa, fields), audio=sounds(far, catalog["motionAudio"]))
     return result

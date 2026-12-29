@@ -209,6 +209,9 @@ def compile_menus(canvas, output, stem):
             if name == "runtime_mixer" and view["mixer"].get("score"):
                 companion = source.with_name("runtime_score.lua")
                 (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
+            elif name == "runtime_actor" and options.get("master", {}).get("departures"):
+                companion = source.with_name("runtime_departures.lua")
+                (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
             elif name == "runtime_novel":
                 # Keep the optional services in the same library slot as the reader.
                 files = [source]

@@ -216,7 +216,7 @@ local function speak()
         if row.text and (row.op=="Text" or row.op=="VoiceText" or row.op=="PomodoroVoiceText") then
             spoken.index,spoken.elapsed=n,0
             local timing=Account.actor.timing
-            if timing and timing.applies(row) then
+            if timing and timing.applies(row) and not (Account.actor.away and Account.actor.away()) then
                 if timing.after(row) then
                     spoken.after=row
                     deliver(row)
@@ -243,6 +243,7 @@ function Dialogue.signal(name,requested)
     return speak()
 end
 function Dialogue.active() return session~=nil end
+function Dialogue.voicing() return session or spoken.book or arrival or preparing or Dialogue.disconnected() end
 local function interlude(timing)
     if not scheduler or timing=="GameStart" and calendar and calendar.active() then return false end
     context.timing=timing

@@ -49,6 +49,46 @@ def cases(actor, equipment, graph, model):
     return mappings, tests, sorted(members)
 
 
+def visual_styles(data, equipment, mappings, model, slots):
+    """Verify the exported leaf geometry, slot, resolved material and shared animated parent per piece."""
+    parents = {child: i for i, node in enumerate(model["nodes"]) for child in node.get("children", [])}
+    pieces, assets, styles = set(), set(), 0
+    for role, control in mappings.items():
+        if len(control["variants"]) < 2:
+            continue
+        group = equipment["props"][role]["variants"]
+        unique, baseline = set(), None
+        for style in group["styles"]:
+            start = style["offset"] + 1
+            cells = control["choices"][start:start+group["stride"]]
+            shape = [sorted(parents[i] for i in cell) for cell in cells]
+            if baseline is None:
+                baseline = shape
+            if shape != baseline:
+                raise ValueError("Variant moved an animated prop to another parent")
+            signatures = []
+            for i in sorted(set().union(*cells)):
+                mesh = model["meshes"][model["nodes"][i]["mesh"]]
+                primitive, = mesh["primitives"]
+                if "mesh" in model["nodes"][parents[i]] or "TEXCOORD_0" not in primitive["attributes"]:
+                    raise ValueError("Overlapping or untextured prop replacement")
+                material = model["materials"][primitive["material"]]
+                key = slots[material["extras"]["azureSlotId"]]
+                path = "assets:/material-" + key + ".azurematerial"
+                if key not in assets:
+                    doc = data.load(path)
+                    if not doc["surface"]["materials"] or not doc["textures"]:
+                        raise ValueError("Missing prop material " + key)
+                    assets.add(key)
+                signatures.append((parents[i], mesh["name"], key))
+                pieces.add(i)
+            unique.add(tuple(sorted(signatures)))
+            styles += 1
+        if len(unique) != len(group["styles"]):
+            raise ValueError("Distinct source variants collapsed in the exported rig")
+    return dict(replacements=len(pieces), materials=len(assets), styles=styles)
+
+
 def verify(data, level, tables, library, setup, executable):
     canvas = tables["canvas"]
     actor = canvas["actor"]
@@ -63,4 +103,5 @@ def verify(data, level, tables, library, setup, executable):
     if (result["cells"] != cells or not tests or result["poses"] != len(tests) or result["exits"] != len(tests)
             or result["events"] != sum(len(t["events"]) for t in tests)):
         raise ValueError("Incomplete object event replay")
-    return dict(members=members, selectors=len(mappings), **result)
+    styles = visual_styles(data, canvas["equipment"], mappings, model, node["materialSlots"])
+    return dict(members=members, selectors=len(mappings), **styles, **result)

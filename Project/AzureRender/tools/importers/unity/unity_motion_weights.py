@@ -108,7 +108,7 @@ def _motion(table, name, parameter, base, *, allow_finite=False):
     return item
 
 
-def motion_weights(script, source, table, parameter, base_motion):
+def motion_weights(script, source, table, parameter, base_motion, *, base_state=None):
     code = _code(script)
     selector = _one(r"float(\w+)=(\w+(?:\+\w+)+);float(\w+)=Random\.Range\(0f?,\1\);", code)
     base, *ordered = selector[2].split("+")
@@ -133,7 +133,7 @@ def motion_weights(script, source, table, parameter, base_motion):
         counters[account] = timer, key
     _require(set(counters) == set(ordered))
     rows, callbacks = {}, {}
-    base_state = table.motion(base_motion)["state"]
+    base_state = base_state or table.motion(base_motion)["state"]
     for fn, _, motion, body in routines:
         if motion != base_motion:
             key, row = _payment(code, body, base, clock, counters, source)

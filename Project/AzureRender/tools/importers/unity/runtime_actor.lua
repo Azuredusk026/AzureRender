@@ -217,7 +217,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         end
         if action.interaction then audio.motion(action.interaction,row[7],gear)
         elseif action.effect then audio.effect(action.effect) end
-        if action.voice and not story and api.voiceCue then api.voiceCue(action.voice) end
+        if action.voice and not story and api.voiceCue and not api.away() then api.voiceCue(action.voice) end
     end
     local function dispatchGesture(dt)
         local list=spec.gestures[phase]
@@ -237,6 +237,20 @@ function Actor.open(spec,resolve,gear,audio,random)
         gesture={time=0,entered=false}
         trigger(row)
     end
+    local trips,interaction
+    function api.departures(plan,props,profile,mode,blocked,speak,hour,randomSource)
+        local rng=randomSource or random or math.random
+        interaction=mode
+        trips=Departures.open(plan,spec.departures,{
+            props=props,seen=profile.seen,random=rng,audio=audio,variant=gear.variant,
+            hour=hour,blocked=blocked,speak=speak,trigger=trigger,
+            clear=function() objectPose(nil) end,seat=function() selectPhase(layout) end,
+            face=function() api.express(0,0,false) end,
+            selector=function(now)
+                return selector(spec.departures.weights,spec.departures.sofa,rng,{},now,{})
+            end})
+    end
+    function api.away() return trips~=nil and trips.active() end
     function api.step(dt,target,clicked,offer)
         mouth()
         clock=clock+dt
@@ -251,6 +265,13 @@ function Actor.open(spec,resolve,gear,audio,random)
         objectPose(state)
         for _,row in ipairs(actor:take_animation_events()) do event(row) end
         if story then return false end
+        if trips then
+            local mode,available=interaction()
+            local ready=available and not pending and not gesture and not clicked and not requestedClick
+                    and phase=="rest" and target==layout and state==spec.phases.rest.state
+                    and not (weights and weights.busy()) and not (api.timing and api.timing.active())
+            if trips.step(dt,state,clock,mode,ready,offer) then return false end
+        end
         if api.timing and api.timing.active() then
             if pending and pending.kind=="greeting" and state==pending.row.state then pending=nil end
             if not pending then
@@ -320,6 +341,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         end
     end
     function api.finish()
+        if trips then trips.cancel() end
         if not pending or pending.kind~="farewell" then
             story,requestedClick=false,false
             start("farewell",spec.farewell)
@@ -391,6 +413,7 @@ function Actor.open(spec,resolve,gear,audio,random)
     end
     function api.enter()
         if not spec.stage then return end
+        if trips then trips.cancel() end
         lookAt("exit")
         story,pending,gesture,requestedClick=true,nil,nil,false
         previous,prepareProps=desk,objects~=nil
@@ -426,7 +449,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         if api.timing and api.timing.cancel() and not story then selectPhase(layout) end
     end
     function api.busy()
-        return pending~=nil or gesture~=nil or story or (api.timing~=nil and api.timing.active())
+        return pending~=nil or gesture~=nil or story or api.away() or (api.timing~=nil and api.timing.active())
                 or (weights~=nil and weights.busy())
     end
     function api.inviting()

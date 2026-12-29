@@ -163,3 +163,22 @@ def activity_replay(data, level, tables, library, setup, executable):
             or not result["trace"] or any(index not in clips for _, index in result["trace"])):
         raise ValueError("Incomplete activity or timer playback")
     return result
+
+
+def departures(data, level, tables, library, setup, executable):
+    """Follow every food variant, return voice pool and sofa gesture on the imported graph."""
+    canvas, plan = tables["canvas"], tables["master"]["departures"]
+    actor = canvas["actor"]
+    node, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(node["components"]["azure.animator"]["data"]["asset"])
+    script = (HERE/"replay_departures.lua").read_text("utf8")
+    result = native_replay(executable, library, graph, setup + script)
+    bindings = actor["departures"]
+    count = sum(len(canvas["equipment"]["props"][group["role"]]["variants"]["styles"])
+                for group in bindings["groups"].values())
+    phrases = set(plan["voices"]).union(*(row["voices"] for row in plan["choices"]))
+    if (result["trips"] != result["restored"] or result["styles"] != count or not count
+            or result["gestures"] != len(bindings["weights"]["choices"]) or result["phrases"] != len(phrases)
+            or result["voices"] < result["trips"] + count or not result["sounds"] or not result["events"]):
+        raise ValueError("Incomplete departure routes")
+    return result

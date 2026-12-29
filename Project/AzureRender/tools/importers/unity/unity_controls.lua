@@ -202,6 +202,12 @@ function update(dt)
             Account.actor=Actor.open(view.actor,function(id) return self:find(id) end,Account.gear,Account.audio)
         end
         if view.novel then Dialogue.init(showMenu) end
+        if view.actor and view.actor.departures then
+            Account.actor.departures(datasets.master.departures,view.equipment.props,Account.profile,
+                function() return timerInteraction(),not open and not arrival end,
+                Dialogue.voicing,function(id) return Dialogue.signal("departure",id) end,
+                function() return tonumber(self:local_datetime():sub(9,10)) end)
+        end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -252,13 +258,14 @@ function update(dt)
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
     if view.actor then
-        local tap=not open and clicked(view.actor.trigger)
+        local away=Account.actor.away and Account.actor.away()
+        local tap=not open and not away and clicked(view.actor.trigger)
         if tap and view.novel then
             local reaction=timerInteraction()
             if Dialogue.interact(reaction) then return end
             if Dialogue.disconnected() then tap=false end
         end
-        local invite=view.novel and not tap and Dialogue.invitation(timerInteraction())
+        local invite=view.novel and not tap and not away and Dialogue.invitation(timerInteraction())
         if Account.actor.step(dt,timerPhase(),tap,invite) then
             if curtain then curtain.leave() else self:request_player_exit() end
             return
