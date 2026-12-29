@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29 颗粒地表与风痕沙海
+
+- [风痕沙海](projects/dune-sea/README.md)接入本机 UE5 Manny、沙丘和雪原。
+  支持交替脚印、下坡滑行、落地压痕和蓄力沙浪。
+- [地表运动](docs/runtime/system-composition.md#地表运动)向姿态求解和渲染提供接触快照。
+  跟随相机可选下坡俯角补偿。
+- [颗粒地表](docs/runtime/granular-surface.md)在每个视图维护独立的高度与压实度。
+  窗口整格迁移，接触区域加密网格。脚印和滑沟逐步回填。
+
 ## 2026-12-29 渲染与运行时分层
 
 - [渲染管线](docs/architecture/render-pipeline.md#视图生命周期)按事件稳定声明通道。

@@ -14,6 +14,7 @@ public:
         validate(settings); target_ = actorAnchor_ = target; target_[1] += settings.targetHeight;
         yaw_ = 0; pitch_ = std::clamp(initialPitch,settings.minimumPitch,settings.maximumPitch);
         sampledOrbit_ = {yaw_,pitch_};
+        slopeOffset_=0;
         sweptPose_ = false;
         shoulder_=settings.shoulder;
         fovIncrease_=0;
@@ -26,6 +27,16 @@ public:
     }
     void zoom(float amount, const game::ThirdPersonCamera& settings) {
         validate(settings); distance_ = std::clamp(distance_-amount*.5F,settings.minimumDistance,settings.maximumDistance);
+    }
+    // Keep a downhill view clear without feeding the terrain correction back
+    // into the player's orbit. A cross slope has no effect on the boom.
+    void followSlope(const Vector& normal, float limit, float dt) {
+        const float angle=yaw_*radians;
+        const float rise=normal[0]*std::sin(angle)-normal[2]*std::cos(angle);
+        const float grade=std::max(0.F,std::atan2(rise,std::max(.1F,normal[1]))/radians);
+        const float goal=std::clamp(grade+5.F-pitch_,0.F,std::min(limit,grade));
+        const float gain=1.F-std::exp(-(goal>slopeOffset_ ? 10.F : 3.5F)*dt);
+        slopeOffset_+=std::clamp((goal-slopeOffset_)*gain,-60.F*dt,60.F*dt);
     }
     void update(Vector target, const game::ThirdPersonCamera& settings, float dt, const Sweep& sweep,
                 const game::Character* followActor = nullptr, float sprintFraction = 0) {
@@ -49,7 +60,8 @@ public:
                         *damp(settings.fovResponse);
         const float response=damp(settings.response); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
-        const auto offset=direction(yaw_,pitch_);
+        const float viewPitch=std::min(settings.maximumPitch,pitch_+slopeOffset_);
+        const auto offset=direction(yaw_,viewPitch);
         // Spring-arm length is the safe portion of the requested sweep.
         const auto clearBoom = [&](const Vector& origin,const Vector& ray) {
             const float fraction=std::clamp(sweep(origin,ray,settings.collisionRadius),0.F,1.F);
@@ -57,8 +69,8 @@ public:
         };
         float allowed=clearBoom(target_,offset);
         const auto targetStep=subtract(target_,previousTarget);
-        const float yawStep=std::remainder(yaw_-sampledOrbit_[0],360.F), pitchStep=pitch_-sampledOrbit_[1];
-        sampledOrbit_={yaw_,pitch_};
+        const float yawStep=std::remainder(yaw_-sampledOrbit_[0],360.F), pitchStep=viewPitch-sampledOrbit_[1];
+        sampledOrbit_={yaw_,viewPitch};
         // Reserve travel for retracting before a corner. Translation and orbit share
         // a single swept arm; stop when even a zero-length future arm cannot constrain it.
         const float lensStep=vectorLength(targetStep)+std::hypot(yawStep,pitchStep)*radians*vectorLength(offset);
@@ -67,7 +79,7 @@ public:
             const float retract=budget*.7F;
             for (float step=1; step<=16 && step*retract<allowed; ++step) {
                 const auto origin=addVectors(target_,scaleVector(targetStep,step));
-                const auto pitch=std::clamp(pitch_+pitchStep*step,settings.minimumPitch,settings.maximumPitch);
+                const auto pitch=std::clamp(viewPitch+pitchStep*step,settings.minimumPitch,settings.maximumPitch);
                 allowed=std::min(allowed,clearBoom(origin,direction(yaw_+yawStep*step,pitch))+step*retract);
             }
         }
@@ -143,7 +155,7 @@ public:
                 } else {
                     // Only search when neither the requested ray nor a retreat is safe.
                     const auto candidate = [&](float delta) {
-                        const auto ray=direction(yaw_+delta,pitch_);
+                        const auto ray=direction(yaw_+delta,viewPitch);
                         const auto end=addVectors(target_,scaleVector(ray,clearBoom(target_,ray)/distance_));
                         return firstPose ? end : boundedTravel(end,contactSpeed);
                     };
@@ -190,7 +202,7 @@ private:
     Vector position_{},target_{},actorAnchor_{};
     std::array<float,2> sampledOrbit_{};
     float yaw_=0,pitch_=initialPitch,distance_=4,actual_=4; bool ready_=false;
-    float shoulder_=0,fovIncrease_=0;
+    float shoulder_=0,fovIncrease_=0,slopeOffset_=0;
     bool sweptPose_=false;
 };
 }

@@ -13,6 +13,7 @@
 | `environment.fft-ocean` | `azure.ocean-surface` | 使用默认海面 |
 | `environment.volumetric-clouds` | `azure.volumetric-cloud` | 使用默认云层 |
 | `environment.water-medium` | `azure.water-medium` | 介质停用 |
+| `environment.granular-surface` | `azure.granular-surface` | [颗粒地表](granular-surface.md)停用 |
 
 大气组件的 `enabled` 默认为 `false`。
 关卡需挂载该组件并将 `data.enabled` 设为 `true`。

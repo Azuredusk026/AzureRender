@@ -15,6 +15,7 @@ add_library(AzureRenderFeatures OBJECT
 target_include_directories(AzureRenderFeatures PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
 target_link_libraries(AzureRenderFeatures PRIVATE AzureFoundation Vulkan::Vulkan nlohmann_json::nlohmann_json)
 target_sources(AzureRenderCore PRIVATE $<TARGET_OBJECTS:AzureRenderFeatures>)
+add_subdirectory(src/render/features/granular)
 
 if(BUILD_TESTING)
     add_executable(AzureBuoyMaterialTests tests/ocean/BuoyMaterialTests.cpp)

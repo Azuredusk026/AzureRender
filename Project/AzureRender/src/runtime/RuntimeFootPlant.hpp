@@ -61,7 +61,12 @@ struct FootPlantFrame {
     double delta;
 
     struct Contact { float lift, height; Vector3 normal; std::optional<float> primaryLift; };
-    struct LegInput { Vector3 ankle, sole; std::optional<Contact> contact; float confidence, upcoming; };
+    struct LegInput {
+        Vector3 ankle, sole;
+        std::optional<Contact> contact;
+        float confidence, upcoming;
+        std::optional<Vector3> restingAnchor;
+    };
     std::optional<Contact> query(const RuntimeFootPlant::Leg&, float ceiling, float normalY,
                                  Vector3 offset = {}) const;
     bool solve(RuntimeFootPlant::Leg&, const FootPlantTarget&, bool trackingAnchor);

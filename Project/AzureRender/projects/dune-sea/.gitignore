@@ -1,0 +1,6 @@
+/assets/*.glb
+/assets/*.glb.azmeta
+/assets/manny.json
+/assets/manny.json.azmeta
+/.azure/
+/local-assets.json

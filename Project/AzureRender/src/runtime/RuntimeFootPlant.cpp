@@ -1,4 +1,5 @@
 #include "runtime/RuntimeFootPlant.hpp"
+#include "animation/FootPlantSurface.hpp"
 #include "scene/SurfaceContacts.hpp"
 #include "animation/OzzLegIK.hpp"
 #include <set>
@@ -144,6 +145,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
     const auto* transform=runtime.world().tryGet<ecs::TransformComponent>(entity);
     if (!actor || !transform) return;
     const bool supported=physics.grounded(entity);
+    const bool sliding=supported && contacts && contacts->motion.sliding;
     const auto platform=physics.groundVelocity(entity);
     const auto motion=physics.actualVelocity(entity);
     const Vector3 horizontal{motion[0],0,motion[2]};
@@ -184,14 +186,23 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
         }
         settings.overreachReleaseSeconds+=sample.weight*std::max(0.F,found->second.overreachReleaseSeconds-settings.releaseSeconds);
     }
+    // A wide idle stance on a slope can exceed the 7 cm gait probe gate.
+    // Give both solvers the same reachable target only after movement stops.
+    const bool resting=contacts && supported && !sliding && feet.alignSlope && speed<.15F &&
+                       inputs[0].confidence>=settings.acquire && inputs[1].confidence>=settings.acquire;
     for (unsigned i=0; i<2; ++i) {
         auto& leg=feet.legs[i];
         const auto ankle=multiply(model,pose.nodeWorldMatrices[leg.joints[2]]);
         auto& in=inputs[i];
         in.ankle=foot_plant::origin(ankle);
         in.sole=transformPosition(ankle,leg.markers[0]);
+        if (sliding) leg.state.planted=false;
         if (supported || nearLanding || takingOff)
-            in.contact=query(leg,ceiling,supported && in.confidence>=settings.acquire ? slope : minimumY);
+            in.contact=query(leg,ceiling,sliding || (supported && in.confidence>=settings.acquire) ? slope : minimumY);
+        if (resting && in.contact && in.contact->primaryLift &&
+            std::abs(in.contact->height-capsuleBase)<=settings.maximumCorrection &&
+            std::abs(in.contact->lift)<=settings.maximumCorrection)
+            in.restingAnchor=addVectors(in.ankle,{0,in.contact->lift,0});
         if (supported && leg.state.planted) leg.state.anchor=addVectors(leg.state.anchor,scaleVector(platform,static_cast<float>(delta)));
     }
     const auto drop=pelvisDrop(inputs);
@@ -212,6 +223,10 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
         auto target=in.contact && supported && std::abs(in.contact->height-capsuleBase)<.09F &&
             in.contact->primaryLift && footSupportTarget(in.ankle,*in.contact->primaryLift) ?
             footSupportTarget(in.ankle,in.contact->lift) : std::nullopt;
+        if (in.restingAnchor) target=in.restingAnchor;
+        if (sliding && in.contact)
+            target=addVectors(in.ankle,{0,std::clamp(in.contact->lift,-settings.maximumCorrection,
+                                                      settings.maximumCorrection),0});
         const auto ankleFrame=multiply(model,pose.nodeWorldMatrices[leg.joints[2]]);
         const auto current=foot_plant::origin(ankleFrame);
         const bool was=leg.state.planted;
@@ -235,7 +250,8 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                     reachable=false;
             }
         }
-        auto lock=advanceFootPlant(leg.state,current,target,in.confidence,supported,delta,settings,settled,reachable);
+        auto lock=sliding ? foot_plant::movingSupport(leg.state,target,in.confidence,delta,settings.releaseSeconds) :
+            advanceFootPlant(leg.state,current,target,in.confidence,supported,delta,settings,settled || resting,reachable);
         if (feet.bendLimits && lock && !leg.state.planted) {
             // Carry the last achieved correction across steps and turns. The old support may
             // already be below the new floor or behind the character.
@@ -301,7 +317,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                     const float correction=std::clamp(gap->lift+.0005F,-limit,limit);
                     const auto at=foot_plant::origin(multiply(model,pose.nodeWorldMatrices[leg.joints[2]]));
                     const auto adjusted=addVectors(at,{0,correction,0});
-                    if (solve(leg,{adjusted,1.F},false)) {
+                    if (solve(leg,{adjusted,sliding ? lock->weight : 1.F},false)) {
                         stanceLift=correction;
                         if (leg.state.planted) leg.state.anchor=adjusted;
                     }
@@ -377,7 +393,8 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             sole.heel = transformPosition(ankle, leg.markers[1]);
             sole.forefoot = transformPosition(ankle, leg.markers[0]);
             sole.down = supported && in.confidence >= settings.acquire &&
-                        (leg.state.planted || (in.contact && std::abs(in.contact->lift) < .095F));
+                        (!sliding || leg.state.weight >= settings.acquire) && in.contact && in.contact->primaryLift &&
+                        foot_plant::soleTouches(in.sole,*in.contact->primaryLift,in.contact->normal,sole.heel,sole.forefoot);
         }
         if (observe) feet.observation["feet"].push_back({{"confidence",in.confidence},{"planted",leg.state.planted},
             {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},

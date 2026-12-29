@@ -1,0 +1,103 @@
+#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(constant_id = 0) const uint kernel = 0;
+// packHalf2x16 gives two FP16 channels without optional storage image formats.
+layout(std430, binding = 0) readonly buffer Source { uint oldCells[]; };
+layout(std430, binding = 1) writeonly buffer Destination { uint newCells[]; };
+layout(push_constant) uniform Brush {
+    ivec4 shift;
+    vec4 origin;
+    vec4 first;
+    vec4 second;
+    vec4 track;
+    vec4 pulse;
+    vec4 depth;
+} brush;
+
+vec2 cell(ivec2 p) {
+    if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(brush.shift.w))))
+        return vec2(0.);
+    return unpackHalf2x16(oldCells[p.x + p.y * brush.shift.w]);
+}
+
+vec2 settle(ivec2 p) {
+    if ((brush.shift.z & 1) != 0 || any(lessThan(p, ivec2(0))) ||
+        any(greaterThanEqual(p, ivec2(brush.shift.w)))) return vec2(0.);
+    vec2 c = cell(p);
+    vec2 lap = cell(p + ivec2(1,0)) + cell(p - ivec2(1,0))
+             + cell(p + ivec2(0,1)) + cell(p - ivec2(0,1)) - 4. * c;
+    return (c + brush.origin.z * lap) * brush.origin.w;
+}
+
+// Preserve the deepest depression, and displace material outwards. A rim
+// crossing an existing track must not fill that track on the next stamp.
+void compress(inout vec2 c, float bottom, float rim) {
+    if (bottom > .001) {
+        c.x = min(c.x, -brush.depth.x * bottom);
+        c.y = max(c.y, min(1., 1.25 * bottom));
+    } else if (c.x >= 0.) {
+        c.x = max(c.x, brush.depth.x * rim);
+    }
+}
+
+void boot(inout vec2 c, vec2 p, vec4 sole) {
+    vec2 delta = p - sole.xy;
+    if (dot(delta, delta) > .085 || dot(sole.zw, sole.zw) < .5) return;
+    vec2 q = vec2(dot(delta, vec2(-sole.w, sole.z)), dot(delta, sole.zw));
+    // A tapered forefoot, narrow arch and independent heel.
+    float width = .079 + .013 * smoothstep(-.06, .05, q.y)
+                        - .012 * exp(-550. * (q.y + .026) * (q.y + .026));
+    vec2 d = abs(q) - vec2(width - .055, .115);
+    float edge = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .055;
+    float base = 1. - smoothstep(-.049, .017, edge);
+    float heel = .74 + .26 * smoothstep(.005, .037, abs(q.y + .05));
+    float tread = .9 + .1 * cos(123. * q.y + 32. * abs(q.x));
+    float bank = .36 * smoothstep(.012, .049, edge) * (1. - smoothstep(.05, .101, edge));
+    compress(c, base * heel * tread, bank);
+}
+
+void groove(inout vec2 c, vec2 p) {
+    vec2 a = brush.track.xy, b = brush.track.zw;
+    vec2 axis = b - a;
+    float len = length(axis);
+    if (len < .0001) return;
+    vec2 dir = axis / len;
+    float along = dot(p - a, dir);
+    if (along < -.18 || along > len + .145) return;
+    float across = abs(dot(p - a, vec2(-dir.y, dir.x)));
+    if (across > .47) return;
+    // Only lateral banks. Rounded caps on every segment produce transverse bumps.
+    float tip = 1. - smoothstep(.03, .14, max(-along, along - len));
+    float trough = 1. - smoothstep(.065, .249, across);
+    // Meet the trench at zero height. Overlap of consecutive segments must
+    // not switch a cell directly between the trench and a full-height bank.
+    float edge = smoothstep(.246, .318, across) * (1. - smoothstep(.321, .465, across));
+    compress(c, 1.36 * trough * tip, .77 * edge * tip);
+}
+
+void main() {
+    ivec2 index = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(index, ivec2(brush.shift.w))) || kernel != 0) return;
+    vec2 c = settle(index + brush.shift.xy);
+    vec2 p = brush.origin.xy + (vec2(index) + .5) * brush.depth.w;
+    if (brush.pulse.w > 0.) {
+        float d = length(p - brush.pulse.xy) - brush.pulse.z;
+        if (d > -brush.depth.z && d < .58) {
+            float crest = exp2(-22. * d * d);
+            float wake = exp2(-24. * (d + .31) * (d + .31));
+            c = mix(c, vec2((.155 * crest - .038 * wake) * brush.pulse.w, .28 * crest),
+                    1. - smoothstep(.28, .58, d));
+        }
+    }
+    if ((brush.shift.z & 2) != 0) groove(c, p);
+    if ((brush.shift.z & 4) != 0) {
+        float r = length(p - brush.track.xy);
+        compress(c, brush.depth.y * (1. - smoothstep(.12, .34, r)),
+                 .57 * brush.depth.y * (1. - smoothstep(.02, .135, abs(r - .41))));
+    }
+    boot(c, p, brush.first);
+    boot(c, p, brush.second);
+    if (abs(c.x) < .00001) c.x = 0.;
+    if (c.y < .00015) c.y = 0.;
+    newCells[index.x + index.y * brush.shift.w] = packHalf2x16(c);
+}

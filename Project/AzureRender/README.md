@@ -25,6 +25,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 设置三阶阴影、边缘光和逆光透射 | [风格化赛璐璐材质与贴图槽位](docs/runtime/stylized-toon-material.md) |
 | 验证真实场景、相机与灯光 | [星轨仪](examples/render-only/create_demo.py)用 Python 标准库生成五种材质和三盏灯 |
 | 复拍海天与浅水观测站 | [海洋浮标](projects/OceanCloudsMesh/README.md)、[分镜验片](tests/ocean/sky-edit.md#连续下潜)与[浅海复拍](docs/acceptance/ocean/2026-12-26-lagoon.md) |
+| 操作 Manny 在沙丘滑行 | [风痕沙海](projects/dune-sea/README.md)、[颗粒地表](docs/runtime/granular-surface.md)与[地表运动](docs/runtime/system-composition.md#地表运动) |
 | 只审阅渲染引擎 | [导出源码包](docs/development/build-scopes.md#导出渲染源码)，按[独立工程说明](examples/render-only/README.md)编译 |
 | 接入项目或制作游戏 | [项目入口](src/gameplay/ProjectModule.hpp)、[项目中心](docs/tutorials/project-center.md)、[首个游戏](docs/tutorials/editor-first-game.md) |
 

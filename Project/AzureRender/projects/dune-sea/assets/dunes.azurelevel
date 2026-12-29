@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "id": "dunes",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "environment.granular-surface"
+    ],
+    "platform": false,
+    "stylized": false,
+    "sceneLighting": true,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "skyColor": [
+      0.51,
+      0.397,
+      0.361
+    ],
+    "skyIntensity": 1.16,
+    "saturation": 0.968,
+    "exposure": 0.0,
+    "contrast": 1.01,
+    "shadowDistance": 23,
+    "bloomEnabled": true,
+    "bloomThreshold": 1.16,
+    "bloomStrength": 0.058
+  },
+  "resources": [
+    {
+      "id": "manny",
+      "asset": "assets:/manny.glb"
+    },
+    {
+      "id": "relief",
+      "asset": "assets:/bed.glb"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "manny",
+      "resourceId": "manny",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0.03,
+              9
+            ],
+            "rotation": [
+              0,
+              180,
+              0
+            ]
+          }
+        },
+        "azure.character": {
+          "type": "azure.character",
+          "version": 4,
+          "data": {
+            "speed": 2.25,
+            "sprintMultiplier": 2.2,
+            "jumpSpeed": 4.35,
+            "radius": 0.26,
+            "halfHeight": 0.55,
+            "centerOffset": 0.824,
+            "stepHeight": 0.23,
+            "maximumSlope": 42,
+            "turnSpeed": 580,
+            "acceleration": 22,
+            "braking": 29,
+            "forwardYaw": 0,
+            "inertialMovement": true,
+            "jumpBufferSeconds": 0.13,
+            "coyoteSeconds": 0.105,
+            "airControl": 0.34,
+            "airBraking": 0.07,
+            "reversalRatio": 1.5,
+            "mass": 66,
+            "pushForce": 150
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/manny.json",
+            "state": "gait",
+            "locomotion": true,
+            "referenceSpeed": 2.25,
+            "crossfade": 0.12
+          }
+        }
+      }
+    },
+    {
+      "id": "follow",
+      "components": {
+        "azure.third-person-camera": {
+          "type": "azure.third-person-camera",
+          "version": 1,
+          "data": {
+            "target": "manny",
+            "distance": 8.2,
+            "minimumDistance": 1.6,
+            "maximumDistance": 14,
+            "collisionRadius": 0.22,
+            "targetHeight": 1.04,
+            "shoulder": 0.06,
+            "response": 11,
+            "minimumPitch": -14,
+            "maximumPitch": 76,
+            "recoveryResponse": 5.5,
+            "shoulderResponse": 9,
+            "sprintFov": 4.5,
+            "fovResponse": 5,
+            "fadeNear": 0.62,
+            "fadeFar": 1.1
+          }
+        }
+      }
+    },
+    {
+      "id": "surface",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "mesh",
+            "mesh": "assets:/bed.glb",
+            "dynamic": false
+          }
+        },
+        "azure.granular-surface": {
+          "type": "azure.granular-surface",
+          "version": 1,
+          "data": {
+            "actor": "manny",
+            "heightResource": "relief",
+            "recoverySeconds": 7.5,
+            "smoothing": 0.0022,
+            "depth": 0.045,
+            "rippleScale": 0.86,
+            "rippleStrength": 0.9,
+            "sparkle": 0.96,
+            "hazeDistance": 89.0,
+            "lightColor": [
+              1.62,
+              0.433,
+              0.232
+            ],
+            "shadeColor": [
+              0.268,
+              0.125,
+              0.116
+            ],
+            "hazeColor": [
+              1.36,
+              0.45,
+              0.277
+            ],
+            "spray": 1.18
+          }
+        }
+      }
+    },
+    {
+      "id": "sky",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.sky-layer": {
+          "type": "azure.sky-layer",
+          "version": 1,
+          "data": {
+            "gradientMix": 1,
+            "zenithColor": [
+              0.128,
+              0.2,
+              0.359
+            ],
+            "horizonColor": [
+              1.36,
+              0.45,
+              0.277
+            ],
+            "horizon": 0.025,
+            "cloudCoverage": 0.089,
+            "cloudDepth": 0.27,
+            "cloudSoftness": 2.0,
+            "cloudLighting": 1.0,
+            "cloudColor": [
+              0.75,
+              0.44,
+              0.367
+            ],
+            "cloudHighlightColor": [
+              1.8,
+              0.77,
+              0.41
+            ],
+            "highAltitudeCloudColor": [
+              1.2,
+              0.84,
+              0.65
+            ],
+            "hazeColor": [
+              1.36,
+              0.45,
+              0.277
+            ],
+            "cloudLightDirection": [
+              0.43524947,
+              -0.40223054,
+              0.80546166
+            ],
+            "cloudSunHighlightFalloff": 14,
+            "backgroundScale": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "lights": [
+    {
+      "id": "sun",
+      "nodeId": "sky",
+      "color": [
+        1.0,
+        0.8,
+        0.59
+      ],
+      "intensity": 4.1,
+      "shape": {
+        "type": "directional",
+        "direction": [
+          0.43524947,
+          -0.40223054,
+          0.80546166
+        ]
+      }
+    }
+  ]
+}

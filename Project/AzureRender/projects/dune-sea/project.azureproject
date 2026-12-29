@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "af62b067-ff2a-4edf-bc1c-a172a129037a",
+  "name": "Dune Sea",
+  "startupScene": "assets:/dunes.azurelevel",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "move-left": [
+        65,
+        263
+      ],
+      "move-right": [
+        68,
+        262
+      ],
+      "move-forward": [
+        87,
+        265
+      ],
+      "move-back": [
+        83,
+        264
+      ],
+      "jump": [
+        69
+      ],
+      "sprint": [
+        340,
+        344
+      ],
+      "slide": [
+        67,
+        341,
+        345
+      ],
+      "pulse": [
+        32
+      ]
+    },
+    "systems": [
+      {
+        "id": "character-movement",
+        "config": {
+          "profiles": {
+            "default": {
+              "left": "move-left",
+              "right": "move-right",
+              "forward": "move-forward",
+              "back": "move-back",
+              "jump": "jump",
+              "sprint": "sprint"
+            }
+          }
+        }
+      },
+      {
+        "id": "surface-traversal",
+        "config": {
+          "schemaVersion": 1,
+          "actor": "manny",
+          "slide": "slide",
+          "pulse": "pulse",
+          "halfExtent": [
+            62,
+            62
+          ],
+          "startGrade": 0.22,
+          "stopGrade": 0.075,
+          "slideSpeed": 5.65
+        }
+      },
+      {
+        "id": "physics",
+        "config": {}
+      },
+      {
+        "id": "locomotion",
+        "config": {
+          "profiles": {
+            "default": {
+              "idle": "idle",
+              "moving": "walk",
+              "threshold": 0.09
+            }
+          }
+        }
+      },
+      {
+        "id": "camera",
+        "config": {
+          "mode": "follow",
+          "slopePitchLimit": 25.0
+        }
+      }
+    ]
+  }
+}

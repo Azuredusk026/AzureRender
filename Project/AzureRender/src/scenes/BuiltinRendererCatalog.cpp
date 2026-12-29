@@ -7,6 +7,7 @@
 #include "SampleRenderFeatures.hpp"
 #include "SampleSceneRenderer.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
+#include "render/features/granular/GranularSurfaceFeature.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "render/features/water/WaterMediumFeature.hpp"
@@ -35,6 +36,8 @@ std::unique_ptr<ISceneRenderer> BuiltinRendererCatalog::createDocumentPipeline(
 ExecutableRenderFeatureRegistry BuiltinRendererCatalog::createFeatureRegistry() {
     ExecutableRenderFeatureRegistry registry;
     registerSampleRenderFeatures(registry);
+    registry.registerFactory({"environment.granular-surface", 1, {"terrain.displacement"}, {}},
+                             [] { return std::make_unique<GranularSurfaceFeature>(); });
     registry.registerFactory({"environment.atmosphere",1,{"atmosphere.lighting"},{}}, [] { return std::make_unique<AtmosphereFeature>(); });
     registry.registerFactory({"environment.volumetric-clouds",1,{"clouds.ground-shadow"},{}}, [] { return std::make_unique<VolumetricCloudsFeature>(); });
     registry.registerFactory({"environment.fft-ocean",1,{"ocean.surface"},{}}, [] { return std::make_unique<FftOceanFeature>(); });

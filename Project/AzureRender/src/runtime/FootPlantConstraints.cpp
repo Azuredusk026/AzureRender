@@ -38,8 +38,8 @@ float FootPlantFrame::pelvisDrop(const std::array<LegInput,2>& inputs) {
         const auto& leg=feet.legs[i];
         const auto& in=inputs[i];
         if (in.confidence<(leg.state.planted ? feet.settings.release : feet.settings.acquire)) continue;
-        auto anchor=leg.state.planted ? std::optional{leg.state.anchor} :
-            in.contact ? footSupportTarget(in.ankle,in.contact->lift) : std::nullopt;
+        auto anchor=leg.state.planted ? std::optional{leg.state.anchor} : in.restingAnchor;
+        if (!anchor && in.contact) anchor=footSupportTarget(in.ankle,in.contact->lift);
         if (!anchor || vectorLength(subtract(*anchor,in.ankle))>feet.settings.maximumCorrection) continue;
         const auto joint=[&](unsigned slot) {
             return transformPosition(model,foot_plant::origin(pose.nodeWorldMatrices[leg.joints[slot]]));

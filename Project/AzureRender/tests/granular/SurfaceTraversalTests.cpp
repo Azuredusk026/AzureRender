@@ -1,3 +1,4 @@
+#include "animation/FootPlantSurface.hpp"
 #include "gameplay/SharedSystems.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "scene/SurfaceContacts.hpp"
@@ -29,6 +30,26 @@ void install(RuntimeLifecycle& runtime) {
     runtime.world().addComponent(runtime.entity("runner"), character);
 }
 
+void support() {
+    using namespace foot_plant;
+    for (int hz : {30, 60, 120}) {
+        FootPlantState leg;
+        for (int i = 1; i <= hz / 10; ++i) {
+            const Vector3 next{float(i) / hz, 1, 0};
+            const auto t = movingSupport(leg, next, 1.F, 1. / hz, .1F);
+            check(t && t->position == next && t->weight > 0, "Slide follows the current ankle");
+            if (i == 1) check(t->weight < .12F, "Inertial swing leg snapped down");
+        }
+        check(leg.weight > .999F, "Slide response depends on frame rate");
+        const auto low = movingSupport(leg, Vector3{}, .4F, 1. / hz, .1F);
+        check(low && low->weight < .17F, "Contact phase limit ignored");
+        check(!movingSupport(leg, {}, 1.F, 1. / hz, .1F) && leg.weight == 0, "Missed probe retains weight");
+    }
+    const Vector3 probe{0, .12F, 0}, n{0, .8F, .6F};
+    check(soleTouches(probe, -.12F, n, {0, .15F, -.2F}, {0, .08F, 0}), "Heel on slope was missed");
+    check(!soleTouches(probe, -.12F, n, {0, .23F, -.2F}, {0, .09F, 0}), "Airborne sole stamped");
+}
+
 void traversal() {
     SceneDocument doc;
     doc.nodes.push_back({"runner"});
@@ -38,6 +59,10 @@ void traversal() {
     runtime.start();
     SystemRegistry registry;
     gameplay::registerSharedSystems(registry);
+    registry.create("camera", Json{{"mode","follow"}, {"slopePitchLimit",25}});
+    rejects([&] { registry.create("camera", Json{{"mode","orbit"}, {"slopePitchLimit",15}}); });
+    for (const float invalid : {-1.F,46.F})
+        rejects([&] { registry.create("camera", Json{{"slopePitchLimit",invalid}}); });
     Json config{{"schemaVersion", 1}, {"input", {{"glide", {67}}, {"push", {32}}}},
                 {"systems", Json::array({{{"id", "surface-traversal"}, {"config", controls}}})}};
     rejects([&] { auto bad = config; bad["input"].erase("glide"); GameRuntime game(runtime, registry, bad); });
@@ -108,6 +133,7 @@ void traversal() {
 
 int main() {
     try {
+        support();
         traversal();
         std::cout << "Surface traversal and lifecycle passed\n";
         return 0;

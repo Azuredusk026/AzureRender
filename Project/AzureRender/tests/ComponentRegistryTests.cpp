@@ -31,7 +31,8 @@ int main() {
         ecs::World world;
         auto entity = world.createEntity();
         for (const auto* type : {"azure.atmosphere", "azure.ocean-surface", "azure.volumetric-cloud",
-                                 "azure.shoreline", "azure.shore-obstacle", "azure.water-medium"}) {
+                                 "azure.shoreline", "azure.shore-obstacle", "azure.water-medium",
+                                 "azure.granular-surface"}) {
             const auto defaults = registry.defaults(type);
             registry.install(type, world, entity, defaults);
             require(registry.encode(type, world, entity) == defaults, "Environment component round trip failed");
@@ -40,6 +41,21 @@ int main() {
         }
         rejects([&] { registry.validateWrite("azure.volumetric-cloud", "coverage", 1.1); });
         rejects([&] { registry.validateWrite("azure.ocean-surface", "cascadeCount", 2); });
+        constexpr auto surface = "azure.granular-surface";
+        rejects([&] { registry.validateWrite(surface, "recoverySeconds", 0); });
+        rejects([&] { registry.validateWrite(surface, "smoothing", .251); });
+        rejects([&] { registry.validateWrite(surface, "lightColor", {1., 2.}); });
+        rejects([&] { registry.validateWrite(surface, "depth", .25); });
+        rejects([&] {
+            auto doc = registry.defaults(surface);
+            doc["version"] = 2;
+            registry.install(surface, world, entity, doc);
+        });
+        rejects([&] {
+            auto doc = registry.defaults(surface);
+            doc["data"]["heightResource"] = std::string(257, 'a');
+            registry.install(surface, world, entity, doc);
+        });
         constexpr auto water = "azure.water-medium";
         rejects([&] { registry.validateWrite(water, "absorptionPerMeter", {-.1,0.,.2}); });
         rejects([&] { registry.validateWrite(water, "scatteringPerMeter", {1.,0.}); });

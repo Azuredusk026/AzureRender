@@ -24,6 +24,31 @@ void setup(RuntimeLifecycle& runtime) {
     runtime.world().addComponent(runtime.entity("hero"),game::Character{}); runtime.start();
 }
 
+void checkSlopeFollow() {
+    ThirdPersonCamera camera;
+    game::ThirdPersonCamera settings;
+    camera.reset({},settings);
+    const auto y0=camera.position()[1];
+    const float manual=camera.pitch();
+    const auto sample=[&](ThirdPersonCamera::Vector normal) {
+        camera.followSlope(normal,12.F,1.F/60.F);
+        camera.update({},settings,1.F/60.F,[](auto,auto,float){ return 1.F; });
+        return camera.position()[1];
+    };
+    check(sample({.6F,.8F,0})==y0,"A cross slope must not tilt a downhill camera");
+    const float first=sample({0,.8F,-.6F});
+    for (int i=0;i<90;++i) sample({0,.8F,-.6F});
+    const auto high=camera.position()[1];
+    const float limit=settings.targetHeight+settings.distance*std::sin((manual+12.F)*.01745329252F);
+    check(first>y0 && first<high && std::abs(high-limit)<.001F && camera.pitch()==manual,
+          "Downhill assist must ease into the limit without changing manual pitch");
+    for (int i=0;i<210;++i) sample({0,.8F,.6F});
+    check(std::abs(camera.position()[1]-y0)<.001F,"Uphill travel must restore manual orbit");
+    sample({0,.8F,-.6F});
+    camera.reset({},settings);
+    check(sample({0,1,0})==y0,"A scene reset clears the last slope");
+}
+
 void checkCameraSweepsAcrossFixedSteps() {
     RuntimeLifecycle runtime;
     SceneDocument scene;
@@ -510,6 +535,7 @@ int main(int argc, char** argv) { try {
         return 0;
     }
     checkModernMovement();
+    checkSlopeFollow();
     checkVisibleFollowStartup();
     checkOrbitBoundary();
     checkObstructedBoomOutsideFollowCapsule();

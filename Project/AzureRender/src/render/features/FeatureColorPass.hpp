@@ -12,7 +12,13 @@ public:
     FeatureColorPass(const RenderContext& context, const std::string& vertex, const std::string& fragment,
                      VkPipelineLayout layout, bool depth, rhi::PrimaryColorBlend blend = rhi::PrimaryColorBlend::Alpha,
                      VkFormat auxiliary = VK_FORMAT_UNDEFINED)
-        : backend_(*context.rhi), layout_(layout), depth_(depth), auxiliary_(auxiliary != VK_FORMAT_UNDEFINED) {
+        : FeatureColorPass(context.deviceContext(), context.viewContext(), vertex, fragment,
+                           layout, depth, blend, auxiliary) {}
+    FeatureColorPass(const RenderDeviceContext& device, const RenderViewContext& context,
+                     const std::string& vertex, const std::string& fragment, VkPipelineLayout layout, bool depth,
+                     rhi::PrimaryColorBlend blend = rhi::PrimaryColorBlend::Alpha,
+                     VkFormat auxiliary = VK_FORMAT_UNDEFINED)
+        : backend_(*device.rhi), layout_(layout), depth_(depth), auxiliary_(auxiliary != VK_FORMAT_UNDEFINED) {
         rhi::RenderPassDesc render;
         render.attachments.push_back({context.sceneColorFormat, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,false,true,false,true});

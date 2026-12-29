@@ -34,4 +34,9 @@ struct VolumeLighting {
 
 inline constexpr RenderGraphKey<bool> requestVolumeLighting{"volume.request-lights"};
 inline constexpr RenderGraphKey<VolumeLighting> volumeLighting{"volume.lights"};
+
+// Multiple receivers can share the same light snapshot in one view.
+inline void requireVolumeLighting(RenderGraphBlackboard& board) {
+    if (!board.find(requestVolumeLighting)) board.publish(requestVolumeLighting, true);
+}
 } // namespace azurerender

@@ -5,6 +5,7 @@
 #include "runtime/ScreenBlur.hpp"
 #include "runtime/ScreenSignal.hpp"
 #include "scene/MaterialEmission.hpp"
+#include "scene/GranularSurface.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
 #include "scene/ParticleEmitter.hpp"
@@ -460,6 +461,32 @@ void registerParticleEmitter(ComponentRegistry& registry) {
     });
 }
 
+void registerGranularSurface(ComponentRegistry& registry) {
+    using T = scene::GranularSurface;
+    registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+        T::kTypeId, T::kVersion,
+        {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+         field("heightResource", "高度网格资源", &T::heightResource, 0, 0),
+         field("actor", "交互节点", &T::actor, 0, 0),
+         field("recoverySeconds", "回填时间常数", &T::recoverySeconds, .25, 120, "s"),
+         field("smoothing", "单步扩散权重", &T::smoothing, 0, .2, "", 5),
+         field("depth", "压入深度", &T::depth, .002, .12, "m"),
+         field("rippleScale", "风纹频率倍率", &T::rippleScale, .25, 8),
+         field("rippleStrength", "风纹强度", &T::rippleStrength, 0, 3),
+         field("sparkle", "砂粒反光", &T::sparkle, 0, 4),
+         field("spray", "扬尘强度", &T::spray, 0, 3),
+         field("hazeDistance", "风尘能见距离", &T::hazeDistance, 5, 250, "m"),
+         field("lightColor", "受光面颜色", &T::lightColor, 0, 8),
+         field("shadeColor", "背光面颜色", &T::shadeColor, 0, 8),
+         field("hazeColor", "风尘颜色", &T::hazeColor, 0, 8)}));
+    registry.setPresentation(T::kTypeId, {"颗粒地表", "环境渲染"});
+    registry.addValidation(T::kTypeId, [](const Json& data) {
+        for (const auto* key : {"heightResource", "actor"})
+            if (data.at(key).get_ref<const std::string&>().size() > 256)
+                throw std::invalid_argument("Granular surface reference is too long");
+    });
+}
+
 void registerPlanarReflector(ComponentRegistry& registry) {
     using Plane = scene::PlanarReflector;
     registry.registerRenderComponent<Plane>(reflection::reflectedType<Plane>(
@@ -486,6 +513,7 @@ void registerPlanarReflector(ComponentRegistry& registry) {
 
 void registerRenderComponents(ComponentRegistry& registry) {
     registerEnvironmentComponents(registry);
+    registerGranularSurface(registry);
     registerIndirectLightComponents(registry);
     registerPlanarReflector(registry);
     registerParticleEmitter(registry);

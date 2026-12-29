@@ -1,0 +1,179 @@
+#include "assets/GltfLoader.hpp"
+#include "render/features/granular/ContactSpray.hpp"
+#include "render/features/granular/HeightGrid.hpp"
+#include "render/features/granular/SurfaceMesh.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using namespace azurerender;
+using namespace granular;
+using Index = std::uint32_t;
+
+void check(bool condition, const char* why) {
+    if (!condition) throw std::runtime_error(why);
+}
+
+template<class F> void reject(F action) {
+    try { action(); } catch (const std::invalid_argument&) { return; }
+    throw std::runtime_error("Invalid input accepted");
+}
+
+void heightMap() {
+    check(readHeightGrid(nullptr).samples.size() == 4, "Flat plane");
+    LoadedAsset mesh;
+    for (int z = 0; z != 3; ++z)
+        for (int x = 0; x != 3; ++x)
+            mesh.vertices.push_back({{x * .5F - 8, x * .25F + z * 1.F, z * .5F + 2}});
+    std::reverse(mesh.vertices.begin(), mesh.vertices.end());
+    const auto result = readHeightGrid(&mesh);
+    check(result.chart == Vec4{-8, 2, 2, 3}, "Height chart");
+    check(result.samples[4] == Vec4{1.25F, .5F, 2.F, 0}, "Height and gradients");
+    auto& middle = mesh.vertices[4].position;
+    middle[0] += .08F;
+    reject([&] { readHeightGrid(&mesh); });
+    middle = mesh.vertices[2].position;
+    reject([&] { readHeightGrid(&mesh); });
+    middle[1] = std::numeric_limits<float>::infinity();
+    reject([&] { readHeightGrid(&mesh); });
+    mesh.vertices.pop_back();
+    reject([&] { readHeightGrid(&mesh); });
+}
+
+void history() {
+    SurfaceInput input;
+    scene::GranularSurface settings;
+    input.contacts.grounded = true;
+    input.contacts.soles[1] = {{-.12F, 0, -.08F}, {-.12F, 0, .14F}, true};
+    auto initial = evolve({}, input, settings);
+    check(initial.passes == 1 && initial.push.shift[2] == Reset && initial.push.second[3] == 1,
+          "Initial contact and reset");
+    Activity activity;
+    auto before = activity.update(initial);
+    check(before.active(-1, 0) && before.active(0, -1), "Treatment crossing negative tile");
+    auto retained = evolve(initial.next, input, settings);
+    check(retained.passes == 0 && retained.next.buffer == initial.next.buffer &&
+          activity.update(retained).mask == before.mask, "Zero-delta redraw");
+    input.position = {-2.5F, 2.F};
+    input.seconds = .025;
+    auto advance = evolve(initial.next, input, settings);
+    check(advance.next.center == Tile{-3,0} && advance.passes == 3 && !advance.push.second[3],
+          "Whole-metre shift and held sole");
+    check(advance.substep(0).shift[0] == -120 && !advance.substep(1).shift[0], "Shift applied twice");
+    Activity abandoned = activity;
+    check(abandoned.update(advance).active(2, 0) && activity.update(retained).mask == before.mask,
+          "Discarded frame mutated the active tiles");
+    auto shift = retained;
+    shift.next.center = {10, -9};
+    Activity edge = activity;
+    auto border = edge.update(shift);
+    check(border.active(-10, 9) && !border.active(-11, 9), "Tile migration retained an evicted edge");
+    check(!edge.update(retained).active(-1, 0), "Returning restored discarded tiles");
+    auto expiry = retained;
+    expiry.next.tick += 36 * stepsPerSecond;
+    check(edge.update(expiry).active(0, 0), "Premature tile retirement");
+    ++expiry.next.tick;
+    check(edge.update(expiry).mask.none(), "Expired tiles were retained");
+    const auto retry = evolve(initial.next, input, settings);
+    check(advance.next.buffer == retry.next.buffer && advance.push.shift == retry.push.shift, "Retry parity");
+    input.seconds = .05;
+    input.contacts.landings = 1;
+    input.contacts.impactSpeed = 4.2F;
+    auto landing = evolve(advance.next, input, settings);
+    check(landing.substep(2).shift[2] == Landing && !landing.substep(0).shift[2], "Landing stamped twice");
+    input.contacts = {};
+    input.seconds = 0;
+    auto seek = evolve(landing.next, input, settings);
+    check(seek.push.shift[2] == Reset && activity.update(seek).mask.none(), "Seek retained an imprint");
+    input.seconds = 2;
+    check(evolve(seek.next, input, settings).passes == 1, "Time gap caused an unbounded step");
+    input.seconds = std::numeric_limits<double>::quiet_NaN();
+    reject([&] { evolve(seek.next, input, settings); });
+}
+
+void spray() {
+    ContactSpray dust;
+    SurfaceInput input;
+    scene::GranularSurface settings;
+    input.contacts.grounded = input.contacts.motion.sliding = true;
+    input.contacts.speed = 6;
+    auto history = evolve({}, input, settings).next;
+    for (int tick = 1; tick <= 120; ++tick) {
+        input.seconds = tick / 120.;
+        input.position = {0, -6.F * static_cast<float>(input.seconds)};
+        const auto step = evolve(history, input, settings);
+        dust.advance(step, input.contacts.speed);
+        history = step.next;
+    }
+    check(dust.count() == 24, "Spray event lifetime or cadence");
+    const auto& first = dust.events()[0];
+    const float age = first.origin[2];
+    check(first.origin[3] == 1 && first.motion[1] == -1, "Slide emission direction");
+    dust.advance(evolve(history, input, settings), 6);
+    check(first.origin[2] == age && dust.count() == 24, "Paused spray changed");
+    input.seconds = 0;
+    dust.advance(evolve(history, input, settings), 6);
+    check(!dust.count(), "Seek retained spray");
+}
+
+// Each internal edge has two opposite directed uses. Collinear but split
+// edges are intentionally different keys, so a T-junction fails this check.
+void geometry() {
+    Refinement tiles;
+    for (int z = -9; z <= 9; ++z)
+        for (int x = -9; x <= 9; ++x)
+            if ((x + z) % 3 == 0 && std::abs(z) < 3)
+                tiles.mask.set((z + localRadius) * localSide + x + localRadius);
+    std::vector<Index> indices(maxIndices + 1, ~Index{0});
+    writeOuterGrid(indices.data());
+    check(indices[coarseIndices - 1] != ~Index{0} && indices[coarseIndices] == ~Index{0}, "Outer grid size");
+    auto count = writeLocalGrid(indices.data() + coarseIndices, tiles) + coarseIndices;
+    check(count < maxIndices && indices[count] == ~Index{0} && count % 3 == 0, "Local grid overrun");
+    constexpr int extent = 2 * outerRadius * tileUnits;
+    std::vector<std::uint64_t> edges;
+    auto x = [](Index v) { return static_cast<int>(v & coordinateMask); };
+    auto z = [](Index v) { return static_cast<int>(v >> coordinateBits); };
+    std::int64_t area = 0;
+    unsigned boundary = 0;
+    const auto edge = [&](Index a, Index b) {
+        if ((x(a) == x(b) && (x(a) == 0 || x(a) == extent)) ||
+            (z(a) == z(b) && (z(a) == 0 || z(a) == extent))) ++boundary;
+        else if (std::abs(x(a) - extent/2) <= (localRadius + 1) * tileUnits &&
+                 std::abs(z(a) - extent/2) <= (localRadius + 1) * tileUnits &&
+                 std::abs(x(b) - extent/2) <= (localRadius + 1) * tileUnits &&
+                 std::abs(z(b) - extent/2) <= (localRadius + 1) * tileUnits)
+            edges.push_back((std::uint64_t(std::min(a, b)) << 32) | (std::uint64_t(std::max(a, b)) << 1) | (a < b));
+    };
+    for (std::size_t i = 0; i < count; i += 3) {
+        auto a = indices[i], b = indices[i+1], c = indices[i+2];
+        const int cross = (z(b) - z(a)) * (x(c) - x(a)) - (x(b) - x(a)) * (z(c) - z(a));
+        check(cross > 0, "Inverted triangle");
+        area += cross;
+        edge(a, b); edge(b, c); edge(c, a);
+    }
+    check(boundary == 16 * outerRadius && area == 2 * extent * extent, "Missing area or boundary");
+    std::sort(edges.begin(), edges.end());
+    check(edges.size() % 2 == 0, "Odd edge count");
+    for (std::size_t i = 0; i < edges.size(); i += 2)
+        check((edges[i] ^ edges[i + 1]) == 1 && (i == 0 || edges[i - 1] < edges[i]), "Unmatched edge");
+    std::cout << count / 3 << " triangles, " << edges.size()/2 << " local joins\n";
+}
+} // namespace
+
+int main() {
+    try {
+        history();
+        spray();
+        heightMap();
+        geometry();
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

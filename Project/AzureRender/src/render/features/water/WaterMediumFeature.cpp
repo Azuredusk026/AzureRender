@@ -45,7 +45,7 @@ void WaterMediumFeature::declareStagePasses(RenderFeatureStage phase, RenderGrap
         if (settings_.boundedByOcean) board.publish(requestCloudBackground, true);
         if (settings_.spotScatter>0.F || settings_.snowDensity>0.F ||
             ((settings_.sunScatter>0.F || settings_.causticStrength>0.F) && settings_.volumeShadows))
-            board.publish(requestVolumeLighting,true);
+            requireVolumeLighting(board);
     } else if (phase == RenderFeatureStage::OpaqueScene) {
         if (settings_.boundedByOcean) {
             if (!board.find(oceanWaves)) return missingOcean();
