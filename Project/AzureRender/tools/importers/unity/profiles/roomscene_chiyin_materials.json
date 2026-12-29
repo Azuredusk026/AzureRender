@@ -8,7 +8,8 @@
       "material": {
         "guid": "075876dbc91612e429a6767579be8cd1",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.586, "width": 0.349, "threshold": 0.078, "occlusion": 0.705, "color": [0.448, 0.55, 0.861]}
     },
     {
       "class": "skin",
@@ -17,7 +18,8 @@
       "material": {
         "guid": "d6756007633f2a449afaf7794fd8afa7",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.586, "width": 0.349, "threshold": 0.078, "occlusion": 0.705, "color": [0.448, 0.55, 0.861]}
     },
     {
       "class": "hair",
@@ -29,11 +31,12 @@
         "fileID": "2100000"
       },
       "hair": {
-        "power": 72,
-        "strength": 0.83,
+        "power": 112,
+        "strength": 0.27,
         "rampRow": 3,
         "strandShift": -0.045
-      }
+      },
+      "angelRing": {"strength": 0.183, "width": 0.147, "elevation": 0.488, "anisotropy": 0.731, "color": [0.31, 0.743, 2.254]}
     },
     {
       "class": "generic",
@@ -56,35 +59,40 @@
       "material": {
         "guid": "8ed2ac68d12ecf541b58be87f60c0de8",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.649, "width": 0.322, "threshold": 0.222, "occlusion": 0.752, "color": [0.861, 0.784, 0.371]}
     },
     {
       "class": "fabric",
       "material": {
         "guid": "a1e6ceafea163424b91eaa93301cae3d",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.649, "width": 0.322, "threshold": 0.222, "occlusion": 0.752, "color": [0.861, 0.784, 0.371]}
     },
     {
       "class": "fabric",
       "material": {
         "guid": "7a65293d02d8e8a4f8c38c4edf430da3",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.649, "width": 0.322, "threshold": 0.222, "occlusion": 0.752, "color": [0.861, 0.784, 0.371]}
     },
     {
       "class": "fabric",
       "material": {
         "guid": "9f707e5cae77d9146aaaebef69a3465f",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.649, "width": 0.322, "threshold": 0.222, "occlusion": 0.752, "color": [0.861, 0.784, 0.371]}
     },
     {
       "class": "fabric",
       "material": {
         "guid": "0f8753ff08717cd4aace234f56647740",
         "fileID": "2100000"
-      }
+      },
+      "softShadow": {"strength": 0.649, "width": 0.322, "threshold": 0.222, "occlusion": 0.752, "color": [0.861, 0.784, 0.371]}
     }
   ]
 }

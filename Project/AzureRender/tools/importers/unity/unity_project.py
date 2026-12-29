@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from unity_source import Project, local, write_json
@@ -17,6 +18,43 @@ from unity_mixer import mixer_options
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
 _AUDIO_EXTENSIONS = {".ogg", ".wav", ".mp3", ".aiff", ".flac", ".m4a"}
+
+
+def publish_settings(package, config, previous=None, *, validate_only=False):
+    """Write an opt-in ProjectSettings layer without claiming editor-owned files."""
+    if "projectSettings" not in config:
+        return None
+    values = config["projectSettings"]
+    if not isinstance(values, dict) or len(values) > 1024:
+        raise ValueError("Expected projectSettings to be a bounded object")
+    for key, value in values.items():
+        if (not re.fullmatch(r"(?:render|runtime|input)\.[A-Za-z0-9_.-]+", key)
+                or len(key) > 256 or type(value) not in (bool, int, float, str)
+                or (isinstance(value, str) and len(value.encode("utf-8")) > 65536)):
+            raise ValueError(f"Invalid project setting: {key!r}")
+    raw = (json.dumps({"schemaVersion": 1, "values": values}, ensure_ascii=False, indent=2,
+                      allow_nan=False) + "\n").encode("utf-8")
+    if len(raw) > 2 * 1024 * 1024:
+        raise ValueError("Project settings exceed the native size limit")
+    key = "config/engine-settings.json"
+    target = package / key
+    if target.is_symlink() or target.parent.is_symlink() or target.resolve().parent != package.resolve() / "config":
+        raise ValueError("Project settings must stay in the package")
+    if target.exists():
+        prior = (previous or {}).get("projectSettings", {})
+        if (prior.get("path") != key or not target.is_file() or target.stat().st_size > 2 * 1024 * 1024
+                or prior.get("sha256") != hashlib.sha256(target.read_bytes()).hexdigest()):
+            raise ValueError("Refusing to overwrite unmanaged or locally modified project settings")
+    if not validate_only:
+        target.parent.mkdir(exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
+            staging = Path(handle.name)
+        try:
+            staging.write_bytes(raw)
+            staging.replace(target)
+        finally:
+            staging.unlink(missing_ok=True)
+        return {"path": key, "sha256": hashlib.sha256(raw).hexdigest()}
 
 
 def _safe(value):

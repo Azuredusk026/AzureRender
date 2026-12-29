@@ -182,6 +182,15 @@ CanvasGroup 分别控制透明度、交互开关和射线命中。
 
 ### 固定包复核
 
+运行时配置的可选字段 `projectSettings` 使用设置名与标量值组成的对象。
+首次编译和固定包刷新均写入工程目录下的 `config/engine-settings.json`。
+两个入口由同一工程设置层加载。仅支持 `render.`、`runtime.` 和 `input.` 域，
+具体名称、类型与范围在加载时由引擎设置注册表校验。
+画质档位与单项参数并存时，以显式单项参数为准。
+省略该字段保留现状，空对象清空导入器管理的值。
+刷新前按 `unity-import.json` 中的 `projectSettings` 摘要核对归属，
+遇到自建文件或未同步的本地修改时中止刷新。
+
 配置 `materialProfiles` 并启用 `refreshBoundMaterials` 后，
 固定包更新从源材质重算已绑定的规则。移除规则后恢复原始属性。
 材质与着色器匹配共用首次导出的编译逻辑。

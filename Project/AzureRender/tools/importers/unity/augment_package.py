@@ -20,7 +20,7 @@ from unity_outfits import publish_outfits, published_rigs
 from unity_music import mount_music
 from unity_timers import mount_chimes
 from unity_mixer import mount_mixer
-from unity_project import export_project_data, presentation_options
+from unity_project import export_project_data, presentation_options, publish_settings
 from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
 from unity_ui import compile_canvases
@@ -132,6 +132,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report_path = package / "unity-import.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
     config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    publish_settings(package, config, report, validate_only=True)
     refresh = config.get("refreshBoundMaterials", False)
     if type(refresh) is not bool or (refresh and not isinstance(config.get("materialProfiles"), str)):
         raise ValueError("Refreshing bound surfaces requires a material profile path")
@@ -315,6 +316,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     if launch:
         runtime_adapters["sceneFlow"] = launch
     write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
+    settings = publish_settings(package, config, report)
+    if settings:
+        report["projectSettings"] = settings
     outputs = register_outputs(package, project_config["id"], 6)
     outputs.pop("unity-import.json", None)
     report["bindings"] = bindings

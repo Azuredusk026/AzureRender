@@ -25,7 +25,7 @@ from unity_outfits import publish_outfits
 from unity_music import mount_music
 from unity_timers import mount_chimes
 from unity_mixer import mount_mixer
-from unity_project import presentation_options
+from unity_project import presentation_options, publish_settings
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
                             apply_decoration_defaults, apply_decoration_state,
@@ -576,6 +576,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         if launch:
             runtime_adapters["sceneFlow"] = launch
         write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
+        settings = publish_settings(candidate, project.runtime_config)
         outputs = register_outputs(candidate, scene_id, clip_workers)
         report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,
@@ -592,6 +593,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "diagnostics": project.warnings, "outputs": outputs}
         if material_profiles is not None:
             report["materialProfiles"] = profile_descriptor
+        if settings:
+            report["projectSettings"] = settings
         if runtime_config is not None:
             report["runtimeConfig"] = {"sha256": runtime_hash}
         if strict and project.warnings:
