@@ -8,7 +8,8 @@
         "asset":"engine:/assets_public/narrative/director.lua","librarySet":"assets:/shop.azlualibs"}}
     }},
     {"id":"merchant","components":{
-      "azure.script":{"type":"azure.script","version":1,"data":{"asset":"assets:/merchant.lua"}}
+      "azure.script":{"type":"azure.script","version":2,"data":{
+        "asset":"assets:/merchant.lua","librarySet":"assets:/module.azlualibs"}}
     }}
   ]
 }

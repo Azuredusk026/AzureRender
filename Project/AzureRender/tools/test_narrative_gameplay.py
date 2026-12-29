@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
+from copy import deepcopy
 import json
 from pathlib import Path
 import shutil
@@ -29,6 +30,8 @@ def use_coreclr(project, descriptor, out, artifacts, dotnet):
         shutil.copy2(artifacts / name, compiled / name)
     csproj = out / "compile/Narrative.Sample.csproj"
     sources = sorted((project.parent / "managed").glob("*.cs"))
+    library = Path(__file__).resolve().parents[1] / "managed/Narrative"
+    sources += [library / "GameplayModule.cs", library / "GameplayFrame.cs"]
     managed_project(csproj, "Narrative.Sample", sources, reference=compiled / "Azure.Engine.dll")
     subprocess.run([dotnet, "build", str(csproj), "-c", "Release", "-o", str(compiled),
                     "--nologo", "-p:NuGetAudit=false", "-p:UseSharedCompilation=false"],
@@ -40,6 +43,11 @@ def use_coreclr(project, descriptor, out, artifacts, dotnet):
     for node in document["nodes"]:
         name = node["id"].capitalize()
         script = node["components"]["azure.script"]["data"]
+        # The director reads the same neutral data tables. The merchant uses
+        # the managed API directly, with no dependency on the Lua client.
+        if name == "Merchant":
+            script.pop("librarySet", None)
+            node["components"]["azure.script"]["version"] = 1
         script["asset"] = "assets:/" + name + ".azscript"
         encode(assets / (name + ".azscript"), dict(schemaVersion=1, type="Narrative.Sample." + name,
                                                  assembly="assets:/compiled/Narrative.Sample.dll"))
@@ -48,7 +56,7 @@ def use_coreclr(project, descriptor, out, artifacts, dotnet):
 
 
 @contextmanager
-def session(binary, project, out, evidence, name):
+def session(binary, resources, project, out, evidence, name):
     profile = out / "profile"
     trace = evidence["sessions"][name] = {"checks": 0}
     ready = []
@@ -59,7 +67,7 @@ def session(binary, project, out, evidence, name):
         assert not state["scriptErrors"] and not state["presentationErrors"] and not state["loadError"], state
         trace["checks"] += 1
 
-    with playing(binary, project, binary.parent, profile, out / name, level_reference=LEVEL,
+    with playing(binary, project, resources, profile, out / name, level_reference=LEVEL,
                  on_ready=lambda _, call: ready.append(call), on_state=observe,
                  expected_audio_starts=0, startup_timeout=52) as (click, press, _, screenshot):
         call = ready[0]
@@ -118,13 +126,14 @@ def verify_offer(slot):
     assert slot["story"]["board"]["prepared"] and slot["story"]["board"]["coins"] == 5, slot
 
 
-def replay(binary, project, out, evidence):
+def replay(binary, resources, project, out, evidence, activate):
     def check_changed(label, before, after, bounds, minimum=128):
         count = changed_pixels(pixels(before, bounds), pixels(after, bounds))
         evidence["pixels"][label] = count
         assert count >= minimum, (label, count)
 
-    with session(binary, project, out, evidence, "decline") as (click, snap, save, load):
+    activate(evidence["backend"])
+    with session(binary, resources, project, out, evidence, "decline") as (click, snap, save, load):
         intro = snap("intro")
         click("vn-next")
         click("trade-leave")
@@ -136,7 +145,7 @@ def replay(binary, project, out, evidence):
         assert status["resultType"] == "Trade" and status["result"] == {"paid": 0, "item": ""}, cancel
         check_changed("cancel", intro, left, (80, 443, 600, 535))
 
-    with session(binary, project, out, evidence, "suspend") as (click, snap, save, load):
+    with session(binary, resources, project, out, evidence, "suspend") as (click, snap, save, load):
         click("vn-next")
         offer = snap("offer")
         click("trade-select")
@@ -157,7 +166,8 @@ def replay(binary, project, out, evidence):
         check_changed("interrupt", selected, interrupted, (310, 179, 1140, 415), 10000)
 
     # A fresh process has no old script locals, transient entities, or request tickets.
-    with session(binary, project, out, evidence, "resume") as (click, snap, save, load):
+    activate(evidence["resumeBackend"])
+    with session(binary, resources, project, out, evidence, "resume") as (click, snap, save, load):
         load()
         again = snap("reopened")
         caption = (75, 446, 558, 538)
@@ -194,36 +204,87 @@ def replay(binary, project, out, evidence):
         assert final["story"]["board"]["events"] == 2 and not final["story"]["finished"], final
 
 
+def compare(other, current):
+    reference = json.loads(other.read_bytes())
+    assert reference["binary"] == current["binary"] and reference["shared"] == current["shared"]
+    assert reference["slot"] == current["slot"] and reference["backend"] != current["backend"]
+    if current["resumeBackend"] != current["backend"]:
+        assert (reference["backend"], reference["resumeBackend"]) == (current["resumeBackend"], current["backend"])
+    assert set(reference["images"]) == set(current["images"])
+
+    # Non-suspended dialogue runs at the Player's presentation rate. A
+    # suspended command must stay exactly at its initial time in both runs.
+    def checkpoints(run):
+        saved = deepcopy(run["saved"])
+        for data in saved.values():
+            held = {row["frame"] for row in data["work"]}
+            for i, frame in enumerate(data["story"]["frames"]):
+                if i in held:
+                    assert frame["time"] == 0, frame
+                else:
+                    del frame["time"]
+        return saved
+
+    assert checkpoints(reference) == checkpoints(current), "Cross-runtime save mismatch"
+    for key, image in reference["images"].items():
+        assert image["sha256"] == current["images"][key]["sha256"], ("Cross-runtime frame mismatch", key)
+    current["comparison"] = {"reference": digest(other), "frames": len(current["images"]),
+                             "saves": len(current["saved"])}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1] / "examples/narrative")
     parser.add_argument("--backend", choices=("lua", "coreclr"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--resume-backend", choices=("lua", "coreclr"),
+                        help="Change script runtime before reopening the suspended save")
     parser.add_argument("--dotnet", default="dotnet")
+    parser.add_argument("--resource-root", type=Path, help="Resource directory when testing a pinned Player")
     parser.add_argument("--artifacts", type=Path)
+    parser.add_argument("--compare", type=Path, help="Compare the other backend's gameplay.json")
     args = parser.parse_args()
     binary = args.binary.resolve()
+    resources = args.resource_root.resolve() if args.resource_root else binary.parent
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    project = copy_project(args.project.resolve(), out / "商店", ["narrative"])
+    project = copy_project(args.project.resolve(), out / "商店", entry="shop.azureproject")
     descriptor = json.loads(project.read_bytes())
-    descriptor["startupScene"] = LEVEL
+    assert descriptor["startupScene"] == LEVEL
     evidence = {"binary": digest(binary), "backend": args.backend, "sessions": {},
                 "images": {}, "pixels": {}, "saved": {}}
-    if args.backend == "coreclr":
-        artifacts = args.artifacts.resolve() if args.artifacts else binary.parent / "managed/coreclr"
-        evidence["assembly"] = use_coreclr(project, descriptor, out, artifacts, args.dotnet)
-    encode(project, descriptor)
+    evidence["resumeBackend"] = args.resume_backend or args.backend
     assets = project.parent / "assets"
+    level = assets / "shop.azurelevel"
+    modules = {"lua": (project.read_bytes(), level.read_bytes())}
+    if "coreclr" in (args.backend, evidence["resumeBackend"]):
+        artifacts = args.artifacts.resolve() if args.artifacts else resources / "managed/coreclr"
+        evidence["assembly"] = use_coreclr(project, descriptor, out, artifacts, args.dotnet)
+        modules["coreclr"] = (json.dumps(descriptor, indent=2).encode("utf-8"), level.read_bytes())
+
+    def activate(backend):
+        # Only between Player processes. The project ID, save, graph and shared
+        # tables remain unchanged. Only the script runtime and its entries vary.
+        manifest, script_entries = modules[backend]
+        project.write_bytes(manifest)
+        level.write_bytes(script_entries)
+        if backend == "lua":
+            assert digest(project) == digest(args.project / project.name)
+            assert digest(level) == digest(args.project / "assets" / level.name)
+        evidence.setdefault("launches", []).append(dict(backend=backend, scene=digest(level),
+                                                        manifest=digest(project)))
+
     inputs = sorted(assets.glob("shop*.azluadata")) + [assets / "shop.rml", assets / "shop.azure2d",
                                                        assets / "shop.azlualibs"]
     evidence["shared"] = {path.name: digest(path) for path in inputs}
-    replay(binary, project, out, evidence)
+    replay(binary, resources, project, out, evidence, activate)
     assert digest(binary) == evidence["binary"]
     assert evidence["shared"] == {path.name: digest(path) for path in inputs}
+    if args.compare:
+        compare(args.compare, evidence)
     encode(out / "gameplay.json", evidence)
-    print(args.backend, "verified", len(evidence["sessions"]), "Player sessions,",
+    print(args.backend, "->", evidence["resumeBackend"], "verified", len(evidence["sessions"]), "Player sessions,",
           len(evidence["saved"]), "save checkpoints and", len(evidence["images"]), "frames")
 
 

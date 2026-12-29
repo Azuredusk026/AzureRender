@@ -112,10 +112,7 @@ def main():
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    project = copy_project(args.project.resolve(), out / "玩法", ["narrative"])
-    data = json.loads(project.read_bytes())
-    data["startupScene"] = "assets:/shop.azurelevel"
-    replace(project, data)
+    project = copy_project(args.project.resolve(), out / "玩法", entry="shop.azureproject")
     assets = project.parent / "assets"
     graph = assets / "shop.azluadata"
     program = args.executable.resolve()

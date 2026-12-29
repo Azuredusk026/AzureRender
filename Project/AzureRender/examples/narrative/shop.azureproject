@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "6ae7097c-a795-4a74-b883-cf2c963dad81",
+  "name": "Narrative Shop",
+  "plugins": ["narrative"],
+  "mounts": [{"name":"assets","path":"assets"}],
+  "startupScene": "assets:/shop.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [{"id":"narrative","config":{"nodes":["director"]}}],
+    "input": {
+      "vn-next": [32], "vn-choose": [49], "vn-save": [83], "vn-load": [76],
+      "trade-select": [], "trade-buy": [], "trade-leave": [], "trade-signal": []
+    }
+  }
+}

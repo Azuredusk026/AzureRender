@@ -10,13 +10,14 @@ from editor_test_host import EditorHost
 from test_editor_publish_receipt import screenshot, seed_pipeline_cache
 
 
-def copy_project(source, directory, plugins, cache=None):
+def copy_project(source, directory, plugins=None, cache=None, *, entry="project.azureproject"):
     shutil.copytree(source, directory, ignore=shutil.ignore_patterns(".azure", "__pycache__"))
-    file = directory / "project.azureproject"
-    manifest = json.loads(file.read_bytes())
-    manifest["plugins"] = plugins
-    # Deliberately keep the same project id to catch caches keyed only by id.
-    file.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    file = directory / entry
+    if plugins is not None:
+        manifest = json.loads(file.read_bytes())
+        manifest["plugins"] = plugins
+        # Keep the project id to catch caches keyed only by id.
+        file.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     seed_pipeline_cache(directory, cache)
     return file
 
