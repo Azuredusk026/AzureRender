@@ -60,6 +60,7 @@ class SurfaceLibrary:
         self.compiler = compiler
         self.root = compiler.output
         self.materials, self.images, self.geometry = {}, {}, {}
+        self.casting = {}
 
     def image(self, ref):
         key = _ref(ref)
@@ -120,14 +121,31 @@ class SurfaceLibrary:
             self.geometry[identity] = model.finish()
         return self.geometry[identity]
 
-    def publish_static(self, reference):
-        key = "equipment-" + _id("mesh", _ref(reference))
+    def publish_static(self, reference, source):
+        # Mesh replacements inherit the renderer, not the donor geometry's default.
+        if source not in self.casting:
+            path = (self.root / source).resolve()
+            if path.parent != self.root.resolve() or path.suffix != ".gltf" or path.name != source:
+                raise ValueError("Expected a local equipment source mesh")
+            flags = {p.get("extras", {}).get("azureCastShadows", True)
+                     for m in read(path)["meshes"] for p in m["primitives"]}
+            if len(flags) != 1 or type(next(iter(flags))) is not bool:
+                raise ValueError("Ambiguous equipment shadow casting")
+            self.casting[source] = flags.pop()
+        cast = self.casting[source]
+        key = "equipment-" + _id("mesh", _ref(reference) + ("" if cast else ":no-shadow"))
         path = self.root / (key + ".gltf")
-        write_json(path, self.model(reference))
+        model = self.model(reference)
+        if not cast:
+            model = deepcopy(model)
+            for mesh in model["meshes"]:
+                for primitive in mesh["primitives"]:
+                    primitive.setdefault("extras", {})["azureCastShadows"] = False
+        write_json(path, model)
         return {"id": key, "asset": "assets:/" + path.name}
 
 
-def copy_shape(rig, model, material):
+def copy_shape(rig, model, material, cast=True):
     """Append a rigid Mesh once, reusing the rig's existing material slot."""
     data = deepcopy(model["meshes"][0])
     offsets = {name: len(rig[name]) for name in ("buffers", "bufferViews", "accessors")}
@@ -144,5 +162,7 @@ def copy_shape(rig, model, material):
             for name in attrs:
                 attrs[name] += offsets["accessors"]
         prim["material"] = material
+        if not cast:
+            prim.setdefault("extras", {})["azureCastShadows"] = False
     rig["meshes"].append(data)
     return len(rig["meshes"])-1

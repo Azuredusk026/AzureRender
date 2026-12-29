@@ -262,6 +262,43 @@ class EquipmentSurfaces(unittest.TestCase):
 
 
 class EquipmentAssembly(unittest.TestCase):
+    @staticmethod
+    def swap_mesh(cast=True):
+        primitive = {"indices": 0, "attributes": {"POSITION": 1}, "material": 0}
+        if not cast:
+            primitive["extras"] = {"azureCastShadows": False}
+        return {"meshes": [{"primitives": [primitive]}], "materials": [{"name": "Body"}],
+                "buffers": [], "bufferViews": [], "accessors": []}
+
+    def test_replacement_mesh_inherits_casting_per_animated_renderer(self):
+        model = self.swap_mesh(False)
+        model["meshes"] += self.swap_mesh()["meshes"]
+        model["nodes"] = [{"name": "Leaf", "mesh": i} for i in range(2)]
+        rig = EquipmentRig({"model": model, "slots": {}}, Struct(model=lambda _: self.swap_mesh()))
+        same = {"guid": "b" * 32, "fileID": 6}
+        a, b = (rig.place(i, same, "metal") for i in range(2))
+        def casts(node):
+            item = model["meshes"][model["nodes"][node]["mesh"]]["primitives"][0]
+            return item.get("extras", {}).get("azureCastShadows", True)
+        self.assertFalse(casts(a))
+        self.assertTrue(casts(b))
+
+    def test_static_swap_preserves_casting_without_mutating_the_same_source_mesh(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            lib = SurfaceLibrary(Struct(output=root))
+            base = self.swap_mesh()
+            lib.model = lambda _: base
+            same = {"guid": "c" * 32, "fileID": 5}
+            (root / "first.gltf").write_text(json.dumps(self.swap_mesh(False)))
+            (root / "second.gltf").write_text(json.dumps(base))
+            first = lib.publish_static(same, "first.gltf")
+            second = lib.publish_static(same, "second.gltf")
+            self.assertNotEqual(first["id"], second["id"])
+            self.assertEqual(read(root / second["asset"][8:]), base)
+            self.assertEqual(read(root / first["asset"][8:]), self.swap_mesh(False))
+            self.assertEqual(base, self.swap_mesh())
+
     def test_same_joint_keeps_pose_and_shares_original_skin_and_accessors(self):
         graph = {"parameters": []}
         mesh = {"nodes": [{"name": "Root", "children": [1]},

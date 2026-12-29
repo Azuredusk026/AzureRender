@@ -66,10 +66,12 @@ class EquipmentRig:
         if ref:
             if "skin" in source:
                 raise ValueError("A mesh swap needs the original skin palette")
-            if ref not in self.shapes:
-                original = _one(model["meshes"][base]["primitives"], "equipment primitive")
-                self.shapes[ref] = copy_shape(model, self.lib.model(reference), original["material"])
-            base = self.shapes[ref]
+            original = _one(model["meshes"][base]["primitives"], "equipment primitive")
+            cast = original.get("extras", {}).get("azureCastShadows", True)
+            variant = ref, original["material"], cast
+            if variant not in self.shapes:
+                self.shapes[variant] = copy_shape(model, self.lib.model(reference), original["material"], cast)
+            base = self.shapes[variant]
         shape = base
         if material:
             index = len(model["materials"])
@@ -223,7 +225,7 @@ class Assembly:
                 same = (self.compiler.project.relative(self.compiler.project.resolve(ref)) == row["source"]
                         and local(ref) == str(row["fileID"]) and "staticBatch" not in row
                         and len({r[original]["asset"] for r in self.resources}) == 1)
-                resource = None if same else self.lib.publish_static(ref)
+                resource = None if same else self.lib.publish_static(ref, row["mesh"])
                 for level, nodes, resources in zip(self.levels, self.nodes, self.resources):
                     if key in nodes or set(nodes[node]["materialSlots"]) != {"unity-slot-0"}:
                         raise ValueError("Invalid equipment renderer " + key)
