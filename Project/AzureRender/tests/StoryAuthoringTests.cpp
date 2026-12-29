@@ -4,6 +4,7 @@
 #include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
+#include "editor/story/StoryTimeline.hpp"
 #include "editor/story/StorySourceSession.hpp"
 #include <thread>
 #include "editor/EditorSession.hpp"
@@ -460,6 +461,22 @@ int main(int argc, char** argv) try {
                         *std::min_element(peaks.begin(), peaks.end()) < .01,
                         "Audio lane must reflect the actual source envelope");
             }
+            Json clips={{"audio",Json::array({
+                {{"entity","signal-relay"},{"volume",1.},{"start",.1},{"duration",.07},{"channel","voice"}},
+                {{"entity","signal-relay"},{"volume",.5},{"start",.3},{"duration",.12},{"channel","voice"}},
+                {{"entity","signal-relay"},{"volume",1.},{"start",.34},{"duration",.02},{"channel","voice"}}})}};
+            require(story::activeCues(clips,.1).size()==1 && story::activeCues(clips,.17).empty() &&
+                    story::activeCues(clips,.38).empty(),"Expired clip resurrected after its end or a later cue");
+            story::TimelineAudition timed(*context,clips,false);
+            require(timed.present(.1)==1 && timed.present(.17)==0 && timed.energy()>.001,
+                    "Audition did not start the first clip");
+            const auto energy=timed.energy();
+            require(timed.present(.28)==0 && timed.energy()==energy,
+                    "The audio track leaked into a silent gap");
+            require(timed.present(.3)==1 && timed.present(.34)==1 && timed.present(.38)==0,
+                    "A repeated finite clip did not retrigger");
+            require(timed.present(.01)==0 && timed.present(.24)==0 && timed.present(.13)==1,
+                    "A seek into a gap replayed the preceding clip");
             story::TimelineAudition transport(*context, original.at("nodes").at(2), false);
             require(transport.present(.42) == 0 && transport.energy() == 0, "Audio started before the cue");
             require(transport.present(.43) == 1 && transport.present(.50) == 0 && transport.energy() > .001,

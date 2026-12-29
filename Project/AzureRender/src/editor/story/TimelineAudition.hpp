@@ -29,6 +29,7 @@ private:
         double offset, length;
         float gain;
         double cue = -1;
+        bool bounded = false;
     };
     AudioRuntime audio_;
     nlohmann::json cues_;

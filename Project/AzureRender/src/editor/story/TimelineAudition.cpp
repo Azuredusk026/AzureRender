@@ -73,16 +73,26 @@ unsigned TimelineAudition::present(double seconds) {
     last_ = seconds;
     unsigned starts = 0;
     const auto current = activeCues(cues_, seconds);
+    for (auto& [id,clip] : clips_) {
+        if (clip.cue>=0 && !current.contains(id)) {
+            audio_.stop(clip.handle);
+            clip.cue=-1;
+        }
+    }
     for (const auto& [id, cue] : current.items()) {
         auto& clip = clips_.at(id);
         const double at = cue.value("start", 0.);
         if (clip.cue == at) continue;
         const float volume = cue.at("volume").get<float>() * clip.gain;
-        const double lag = seconds - at;
+        const double lag = std::max(0.,seconds - at);
         const double fade = cue.value("fadeSeconds", 0.);
         const auto remaining = static_cast<std::uint32_t>(std::lround(std::max(0., fade-lag)*1000));
-        clip.cue = at;
-        if (!opening && audio_.playing(clip.handle)) {
+        const bool bounded=cue.contains("duration");
+        const bool restart=clip.cue>=0 && (clip.bounded || bounded || cue.value("channel","")=="voice");
+        if (restart) audio_.stop(clip.handle);
+        clip.cue=at;
+        clip.bounded=bounded;
+        if (!opening && !restart && audio_.playing(clip.handle)) {
             audio_.setVolume(clip.handle, volume, remaining);
             continue;
         }

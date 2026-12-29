@@ -395,22 +395,49 @@ local function stopAll()
     audioSources, nextCue = {}, nil
 end
 
+-- An audio key takes ownership until the next key for that entity or
+-- its explicit end. An expired replacement must not reveal an older key.
+local function cuesAt(cues,seconds)
+    local wanted, boundary = {}, nil
+    local t=seconds+1e-9
+    for _,cue in ipairs(cues or {}) do
+        local start=cue.start or 0
+        if start>t then boundary=start;break end
+        wanted[cue.entity]=cue
+    end
+    for id,cue in pairs(wanted) do
+        if cue.duration then
+            local finish=(cue.start or 0)+cue.duration
+            if t>=finish then wanted[id]=nil
+            elseif not boundary or finish<boundary then boundary=finish end
+        end
+    end
+    return wanted,boundary
+end
+
+local function playAt(source,seconds,absolute)
+    if not seconds or (seconds==0 and not absolute) then return source:try_audio_play() end
+    local base=source:get("azure.audio-source","startOffsetSeconds")
+    source:set("azure.audio-source","startOffsetSeconds",absolute and seconds or base+seconds)
+    local ok=source:try_audio_play()
+    source:set("azure.audio-source","startOffsetSeconds",base)
+    return ok
+end
+
 local function sound(node,at)
     local seconds=at or elapsed
-    local wanted = {}
-    nextCue = nil
-    for _, cue in ipairs(node.audio or {}) do
-        if (cue.start or 0) > seconds then
-            nextCue = cue.start
-            break
-        end
-        if not cue.duration or seconds < (cue.start or 0)+cue.duration then wanted[cue.entity] = cue end
-    end
+    local wanted
+    wanted,nextCue=cuesAt(node.audio,seconds)
     for id, record in pairs(audioSources) do
         if not wanted[id] and record.stop == nil then
-            record.handle:set("azure.audio-source", "gainFadeMs", math.floor(record.fade*1000+.5))
-            record.handle:set("azure.audio-source", "volume", 0)
-            record.stop = record.fade
+            if record.cue.duration and (record.node==node or record.cue.channel=="voice") then
+                record.handle:audio_stop()
+                audioSources[id]=nil
+            else
+                record.handle:set("azure.audio-source", "gainFadeMs", math.floor(record.fade*1000+.5))
+                record.handle:set("azure.audio-source", "volume", 0)
+                record.stop = record.fade
+            end
         end
     end
     for _, cue in pairs(wanted) do
@@ -419,14 +446,13 @@ local function sound(node,at)
             local source = record and record.handle or self:find(cue.entity)
             if source and source:has("azure.audio-source") then
                 local fade = cue.fadeSeconds or 0
-                if reader and record and cue.channel == "voice" then source:audio_stop() end
-                if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
-                local seek = cue.duration and cue.channel=="voice" and math.max(0,seconds-(cue.start or 0))
-                if seek then source:set("azure.audio-source","startOffsetSeconds",seek) end
-                if not source:audio_playing() and not source:try_audio_play() then
+                local retrigger=record and (cue.duration or record.cue.duration or cue.channel=="voice")
+                if retrigger then source:audio_stop() end
+                if (not record or retrigger) and fade>0 then source:set("azure.audio-source","volume",0) end
+                local seek=cue.duration and cue.channel=="voice" and math.max(0,seconds-(cue.start or 0))
+                if not source:audio_playing() and not playAt(source,seek) then
                     status = message("audioUnavailable","Audio unavailable")
                 end
-                if seek then source:set("azure.audio-source","startOffsetSeconds",0) end
                 source:set("azure.audio-source","gainFadeMs",math.floor(fade*1000+.5))
                 source:set("azure.audio-source","volume",gain(cue))
                 audioSources[cue.entity] = {handle=source, fade=fade, cue=cue, node=node}
@@ -527,6 +553,8 @@ bindReader = function()
     end
     return Reader.open(story,nodes,slot,journal,{
         slot=slotKey,
+        cuesAt=cuesAt,
+        playAt=playAt,
         save=persist,
         restore=restorePoint,
         redraw=display,
@@ -553,10 +581,8 @@ bindReader = function()
             for _,record in pairs(audioSources) do
                 if not paused and record.interrupted then
                     local h = record.handle
-                    h:set("azure.audio-source","startOffsetSeconds",record.interrupted)
                     h:set("azure.audio-source","volume",gain(record.cue))
-                    h:try_audio_play()
-                    h:set("azure.audio-source","startOffsetSeconds",0)
+                    playAt(h,record.interrupted,true)
                     record.paused,record.interrupted=false,nil
                 elseif record.handle:audio_playing() or record.paused then
                     record.handle:audio_pause(paused)
@@ -602,7 +628,7 @@ bindReader = function()
                 local line=typography and typography.transcript(node,nil,play.values[play.index]) or node.text
                 self:ui_text("vn-scene-line",speaker.."   "..line)
             end
-            if entering or (nextCue and t>=nextCue) then sound(node,t) end
+            if entering or (nextCue and t+1e-9>=nextCue) then sound(node,t) end
             releaseFades(dt)
             local rows=compose(node,t,true,play.prior,play.priorTime,true,false)
             self:ui_layers(rows)
@@ -778,7 +804,7 @@ local function validate()
                    and (cue.channel==nil or cue.channel=="voice" or cue.channel=="bgm" or cue.channel=="se")
                    and audio[cue.entity] ~= at and number(cue.volume,0,1)
                    and number(cue.fadeSeconds or 0,0,10),"Invalid audio cue")
-            assert(cue.duration==nil or number(cue.duration,.001,86400), "Invalid cue duration")
+            assert(cue.duration==nil or number(cue.duration,.001,86400-at), "Invalid cue duration")
             if cue.channel=="voice" then node.voiced=true end
             audio[cue.entity], last = at, at
         end
@@ -930,6 +956,9 @@ local function legacyInput()
 end
 
 local function waitingForVoice()
+    for _,cue in ipairs(current.audio or {}) do
+        if cue.channel=="voice" and (cue.start or 0)>elapsed+1e-9 then return true end
+    end
     for _,entry in pairs(audioSources) do
         if not entry.stop and entry.cue.channel=="voice" and entry.handle:audio_playing() then return true end
     end
@@ -986,7 +1015,7 @@ function update(dt)
         timeError = (total - elapsed) - step
         elapsed = math.min(86400, total)
     end
-    if nextCue and elapsed >= nextCue then sound(current) end
+    if nextCue and elapsed+1e-9 >= nextCue then sound(current) end
     releaseFades(dt)
     if self:pressed("vn-hide-ui") then
         hidden = not hidden

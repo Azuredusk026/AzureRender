@@ -341,10 +341,10 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
             std::set<std::string> sources;
             for (const auto& cue : cues) {
                 fields(cue, {"entity", "volume", "fadeSeconds", "start", "channel", "duration"});
-                if (cue.contains("duration")) require(number(cue.at("duration"), .001, 86400), "Invalid cue duration");
                 const auto channel = cue.value("channel", "se");
                 require(channel == "voice" || channel == "se" || channel == "bgm", "Unknown audio channel");
                 const double at = cue.value("start", 0.);
+                if (cue.contains("duration")) require(number(cue.at("duration"), .001, 86400-at), "Invalid cue duration");
                 if (at > last) sources.clear();
                 require(number(at, 0, 86400) && at >= last && label(cue.at("entity")) &&
                         sources.insert(cue.at("entity")).second && number(cue.at("volume"), 0, 1) &&

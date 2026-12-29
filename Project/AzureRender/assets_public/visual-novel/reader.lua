@@ -125,11 +125,15 @@ function Reader.open(story, nodes, slot, journal, hooks)
             tickSource:try_audio_play()
         end
     end
+    local take
     local function stopAudition()
         if audition then audition:audio_stop(); audition=nil end
+        if take then
+            for _,entry in pairs(take.playing) do entry.handle:audio_stop() end
+            take=nil
+        end
     end
-    local function listen(entity,channel,gain)
-        stopAudition()
+    local function listen(entity,channel,gain,offset)
         local source = entity and self:find(entity)
         if not source or not source:has("azure.audio-source") then
             text("notice",tr("missingAudio","找不到音频"));return
@@ -138,8 +142,32 @@ function Reader.open(story, nodes, slot, journal, hooks)
         source:audio_stop()
         source:set("azure.audio-source","gainFadeMs",0)
         source:set("azure.audio-source","volume",(gain or 1)*config[channel]/10)
-        if source:try_audio_play() then audition=source; text("notice",tr("playing","正在播放"))
-        else text("notice",tr("noAudio","无法播放音频")) end
+        if hooks.playAt(source,offset) then text("notice",tr("playing","正在播放"));return source end
+        text("notice",tr("noAudio","无法播放音频"))
+    end
+    -- Replay all voice events of one line, starting at its first voiced
+    -- instant. The paused story retains its own transport and gain.
+    local function hearLine(dt)
+        take.seconds=take.seconds+dt
+        if take.nextTime and take.seconds+1e-9>=take.nextTime then
+            local current
+            current,take.nextTime=hooks.cuesAt(take.cues,take.seconds)
+            for id,entry in pairs(take.playing) do
+                if entry.cue~=current[id] then entry.handle:audio_stop(); take.playing[id]=nil end
+            end
+            for id,cue in pairs(current) do
+                if cue.channel=="voice" and not take.playing[id] then
+                    local offset=cue.duration and math.max(0,take.seconds-(cue.start or 0))
+                    local source=listen(id,"voice",cue.volume,offset)
+                    if source then take.playing[id]={handle=source,cue=cue} end
+                end
+            end
+        end
+        if not take.nextTime then
+            for _,entry in pairs(take.playing) do if entry.handle:audio_playing() then return end end
+            take=nil
+            text("notice","")
+        end
     end
     local function switch(nextPage)
         if page ~= nextPage then stopAudition() end
@@ -210,7 +238,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
             for _,cue in ipairs(line.audio or {}) do
                 if cue.channel=="voice" then voice=cue;break end
             end
-            activeHistory[i]={index=index,voice=voice}
+            activeHistory[i]={index=index,voice=voice,cues=line.audio}
             text("who-"..i,lang and lang.speaker(line) or line.speaker)
             if lang then
                 text("listen-"..i,tr("listen","重听"))
@@ -466,7 +494,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
             if pressed("close-art") then close() end
         elseif pressed("page-next") or pressed("page-prev") then
             local delta=pressed("page-next") and 1 or -1
-            if page=="history" then historyPage=historyPage+delta;history()
+            if page=="history" then stopAudition();historyPage=historyPage+delta;history()
             elseif page=="slots" then slotPage=slotPage+delta;slots()
             else stopAudition();galleryPage=galleryPage+delta;gallery() end
         elseif page=="slots" and pressed("slot") then
@@ -480,11 +508,14 @@ function Reader.open(story, nodes, slot, journal, hooks)
             end
         elseif page=="history" then
             local row=activeHistory[selected("lines")]
-            if row and pressed("relisten") and row.voice then listen(row.voice.entity,"voice",row.voice.volume)
+            if row and pressed("relisten") and row.voice then
+                stopAudition()
+                take={cues=row.cues,seconds=row.voice.start or 0,nextTime=0,playing={}}
+                hearLine(0)
             elseif row and pressed("jump") then
                 local point,values=journal.rewind(row.index)
                 if point then stopAudition(); hooks.restore(point,values);resume() end
-            end
+            elseif take then hearLine(dt) end
         elseif page=="gallery" then
             for _,k in ipairs({"cg","bgm","scene"}) do
                 if pressed("tab-"..k) then stopAudition();category=k;galleryPage=1;gallery();return true end
@@ -493,7 +524,9 @@ function Reader.open(story, nodes, slot, journal, hooks)
             if pressed("entry") then
                 local entry=activeGallery[selected("shelf")]
                 if not entry then text("notice",tr("progress","在剧情中解锁后可浏览"))
-                elseif category=="bgm" then listen(entry.entity,"bgm",entry.volume or 1)
+                elseif category=="bgm" then
+                    stopAudition()
+                    audition=listen(entry.entity,"bgm",entry.volume or 1)
                 elseif category=="scene" then
                     switch("scene")
                     scene={order=entry.sequence or {entry.node},values={},multi=entry.sequence~=nil}

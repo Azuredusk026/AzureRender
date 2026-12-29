@@ -55,7 +55,12 @@ local function open(edit)
         function clip:set(_,k,v) self[k]=v end
         function clip:audio_playing() return self.playing end
         function clip:audio_pause(v) self.paused=v end
-        function clip:try_audio_play() self.playing=true; self.playCount=self.playCount+1;return true end
+        function clip:try_audio_play()
+            self.playing=true
+            self.lastOffset=self.startOffsetSeconds or 0
+            self.playCount=self.playCount+1
+            return true
+        end
         function clip:audio_stop() self.playing=false end
         function clip:audio_envelope() return self.level or 0 end
         function clip:audio_position() return self.position or 0 end
@@ -178,6 +183,43 @@ talk:tick("vn-hotspot-1");talk:tick(nil,.08);talk:tick(nil,.02);talk:tick(nil,.0
 assert(talk.channels.tick.playCount==2 and math.abs(talk.channels.tick.volume-.32)<.001)
 talk:tick("vn-next")
 assert(talk.channels.tick.playCount==2, "Manual reveal must not emit a blip")
+
+disk={}
+local function timed(book)
+    book.nodes[1].audio={
+        {entity="music",channel="bgm",volume=.5},
+        {entity="test-voice",channel="voice",start=.1,duration=.2,volume=.9,fadeSeconds=.08},
+        {entity="tail",channel="voice",start=.45,duration=.12,volume=.7},
+        {entity="test-voice",channel="voice",start=.6,duration=.3,volume=.6},
+        {entity="test-voice",channel="voice",start=.7,duration=.05,volume=.8},
+    }
+end
+local limited=open(timed)
+local track=limited:find("test-voice")
+track.startOffsetSeconds=.035
+limited:tick("vn-start")
+assert(not track.playing)
+limited:tick(nil,.1)
+assert(track.playing and limited.channels.music.playing)
+limited:tick(nil,.2)
+assert(not track.playing and limited.channels.music.playing,"A finite clip played past its end")
+limited:tick(nil,.15)
+assert(limited.channels.tail.playing)
+limited:tick(nil,.15)
+assert(track.playing and not limited.channels.tail.playing)
+limited:tick(nil,.1)
+assert(track.playCount==3)
+limited:tick(nil,.06)
+assert(not track.playing,"A previous voice resurrected")
+limited:tick("vn-history");limited.selected["vn-lines"]=1;limited:tick("vn-relisten")
+assert(track.playCount==4 and track.playing and track.lastOffset==.035)
+limited:tick(nil,.22)
+assert(not track.playing and not limited.channels.tail.playing,"History overran the first take")
+limited:tick(nil,.13)
+assert(limited.channels.tail.playing and limited.channels.tail.playCount==2,"History dropped the second take")
+limited:tick("vn-back")
+assert(not limited.channels.tail.playing and limited.channels.music.playCount==1)
+assert(not pcall(open,function(book) timed(book);book.nodes[1].audio[5].duration=86400 end))
 
 disk={}
 local function translated(book)

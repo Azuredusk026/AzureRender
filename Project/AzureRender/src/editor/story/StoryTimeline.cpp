@@ -180,7 +180,12 @@ Json activeCues(const Json& node, double seconds) {
     if (node.contains("audio")) {
         for (const auto& cue : node.at("audio")) {
             const auto id = cue.at("entity").get<std::string>();
-            if (cue.value("start", 0.) <= seconds) active[id] = cue;
+            const auto start=cue.value("start",0.);
+            if (start>seconds+1.e-9) break;
+            // Later keys replace this source, including after they expire.
+            if (cue.contains("duration") && seconds+1.e-9>=start+cue.at("duration").get<double>())
+                active.erase(id);
+            else active[id]=cue;
         }
     }
     return active;
