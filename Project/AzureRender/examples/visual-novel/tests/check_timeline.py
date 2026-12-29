@@ -112,6 +112,9 @@ def exercise(client, proof, source):
                 require(pose["offset"] == [38, -4] and abs(pose["scale"] - 1.03) < .00001, (actor_layer, pose))
         elif lane == "expression":
             require(state["poses"]["face"]["variant"] == 2, ("Pose lost the expression switch", state))
+        elif lane == "audio" and suffix:
+            current = client.edit("workbench.sequence")["current"]["audio"]
+            require(original[index]["entity"] not in current, ("Expired clip active during resize", current))
         elif lane == "audio":
             cue = client.edit("workbench.sequence")["current"]["audio"][original[index]["entity"]]
             require(abs(cue["start"] - state["seconds"]) < .00001, ("Stale preview cue", cue, state))
@@ -125,7 +128,7 @@ def exercise(client, proof, source):
         require(before != digest(source) and len(original) == len(moved), ("No key edit", widget, original, moved))
         event = moved[index]
         at = event.get("time", event.get("start", 0))
-        if suffix == "end":
+        if suffix and suffix.endswith("end"):
             at += event["duration"]
         require(abs(target-at) < .005, (widget, target, event))
         after = digest(source)
@@ -161,6 +164,28 @@ def exercise(client, proof, source):
     client.click(PREFIX+"source.last-train")
     drag("audio", 1, .72)
     client.capture("timeline-score")
+    drag("audio", 1, .92, "1.end")
+    clipped = digest(source)
+    client.click(PREFIX+"audio.1")
+    client.click(PREFIX+"edit")
+    client.click(PREFIX+"property.channel")
+    client.click(PREFIX+"property.channel.voice")
+    client.capture("timeline-audio-inspector")
+    require(clipped == digest(source), "Channel changed before Apply")
+    client.click(PREFIX+"apply")
+    cue = keys("audio")[1]
+    require(cue["channel"] == "voice" and .18 < cue["duration"] < .22, cue)
+    # Changing the channel preserves the clip end. The authored score is
+    # restored for the transport and reopen comparison.
+    scrub(client, .84)
+    require("last-train" in client.edit("workbench.sequence")["current"]["audio"], "Early clip end")
+    scrub(client, .95)
+    require("last-train" not in client.edit("workbench.sequence")["current"]["audio"], "Late clip end")
+    proof["audioWindow"] = cue
+    client.edit("history.undo")
+    client.frames()
+    require(digest(source) == clipped, "Channel undo damaged duration")
+    client.capture("timeline-audio-window")
     client.click(PREFIX+"source")
     client.click(PREFIX+"source.signal-relay")
     drag("transition", 0, .08)

@@ -90,6 +90,28 @@ class ReaderReplay(Replay):
                           "back", "next", 53, "option-6", 35, "next", 55, "next", 85,
                           "open-history", "@scroll-top", "listen-7", "@scroll-early",
                           "jump-7", "@jump-earliest")
+        elif route=="clips":
+            def monitor(gap, label):
+                self.cursor += gap
+                self.at(self.cursor, dict(op="query", name="game.audioMix"),
+                        dict(op="screenshot", label=label), dict(op="query", name="render.layered2d"))
+                self.cursor += 4
+            self.send("start")
+            monitor(0,"lead")
+            monitor(10,"take")
+            monitor(11,"gap")
+            monitor(6,"repeat")
+            monitor(8,"between")
+            monitor(11,"second")
+            monitor(15,"over")
+            self.send("open-history","listen-1")
+            monitor(0,"history-first")
+            monitor(14,"history-gap")
+            monitor(7,"history-repeat")
+            monitor(7,"history-between")
+            monitor(11,"history-second")
+            self.send("back")
+            monitor(0,"resumed")
         elif route == "display":
             self.send("title-settings", "@original", "resolution-more", 9, "@hd",
                       "resolution-more", 9, "@wide", "mode-more", 10, "@borderless",
@@ -202,7 +224,7 @@ def run(player, output, route, width, height, profile=None, package=None, layout
     assert layout is None or route=="layout"
     targets = {}
     if package:
-        assert route not in ("long","flat","silent","layout"), "Fixture mutations require a scratch project"
+        assert route not in ("long","flat","silent","layout","clips"), "Fixture mutations require a scratch project"
         manifest = read(package/"game-launch.json")
         resources = (package/manifest["resources"]).resolve()
         player = (package/manifest["player"]).resolve()
@@ -238,6 +260,18 @@ def run(player, output, route, width, height, profile=None, package=None, layout
             skin["root"] = renamed["dialog"]
             targets.update(dialog=renamed["vn-plate"],choices=renamed["choices"])
             write(table,draft)
+        if route=="clips":
+            # Short intervals use long recordings. Check actual mixer state
+            # inside every gap, independently of normal end-of-file handling.
+            chapter=output/"assets/chapters/night.azluadata"
+            book=read(chapter)
+            node=book["value"]["nodes"][0]
+            assert node["id"]=="call"
+            node["audio"]=[node["audio"][0],
+                dict(entity="vox-call", channel="voice", start=.4, duration=.6, volume=.92),
+                dict(entity="vox-call", channel="voice", start=1.3, duration=.42, volume=.54),
+                dict(entity="vox-code", channel="voice", start=2.1, duration=.75, volume=.81)]
+            write(chapter,book)
         if route=="long":
             assert profile==output/"profile"
             expand_chapters(output/"assets")
@@ -313,6 +347,27 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="clips":
+        def series(name):
+            return dict(zip(labels,(json.loads(value["value"])
+                for step,value in zip(replay.steps,receipt["steps"])
+                if step["op"]=="query" and step["name"]==name),strict=True))
+        sound,stage=series("game.audioMix"),series("render.layered2d")
+        write(output/"takes.json",dict(mix=sound,stage=stage))
+        for label,row in sound.items():
+            playing={key for key,value in row.items() if value["playing"]}
+            wanted=set() if label.startswith("history-") else {"bearing"}
+            if label in ("take","repeat","history-first","history-repeat"):
+                wanted.add("vox-call")
+                assert abs(row["vox-call"]["volume"] - (.54 if "repeat" in label else .92))<1.e-4
+            if label in ("second","history-second"):
+                wanted.add("vox-code")
+            assert playing==wanted, (label,playing,wanted)
+            if not label.startswith("history-") and wanted=={"bearing"}:
+                assert stage[label]["poses"]["lips"]["variant"]==0, label
+        assert stage["history-first"]["seconds"]==stage["history-second"]["seconds"]
+        assert stage["resumed"]["seconds"]>stage["history-second"]["seconds"]
+        assert slot("auto")[3]=="call"
     elif route=="layout":
         check_layout(output,replay,receipt,width,height)
         assert slot("auto")[3]=="answer" and dict(slot("auto")[7])["reply"]==0
@@ -388,7 +443,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

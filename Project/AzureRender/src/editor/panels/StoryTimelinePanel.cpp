@@ -36,7 +36,7 @@ std::string clockLabel(double time) {
 }
 
 std::string keyLabel(const std::string& lane, const Json& key) {
-    if (lane == "audio") return key.at("entity");
+    if (lane == "audio") return key.value("channel","se")+" / "+key.at("entity").get<std::string>();
     if (lane == "transition") return key.at("kind");
     if (lane == "expression") return key.at("expression");
     const auto& xy = key.at("offset");
@@ -118,7 +118,7 @@ void editValues(const std::string& lane, Json& draft, const Json& doc, const std
         observe(field);
     };
     const auto combo = [&](const char* field, const char* label, const std::vector<std::string>& choices) {
-        const auto value = draft.value(field, "");
+        const auto value = draft.value(field, std::string(field)=="channel" ? "se" : "");
         if (ImGui::BeginCombo(label, value.c_str())) {
             for (const auto& option : choices) {
                 if (ImGui::Selectable(option.c_str(), option == value)) draft[field] = option;
@@ -161,6 +161,14 @@ void editValues(const std::string& lane, Json& draft, const Json& doc, const std
         } else draft.erase("rule");
     } else {
         combo("entity", "Audio source", sounds);
+        combo("channel", "Mix channel", {"voice","se","bgm"});
+        bool timed=draft.contains("duration");
+        if (ImGui::Checkbox("Limit duration",&timed)) {
+            if (timed) draft["duration"]=1.;
+            else draft.erase("duration");
+        }
+        observe("limited");
+        if (timed) scalar("duration", "Duration (s)", 1, .001, 86400);
         scalar("volume", "Volume", 1, 0, 1);
         scalar("fadeSeconds", "Fade (s)", 0, 0, 10);
     }
@@ -459,6 +467,7 @@ void ImGuiEditorLayer::drawStoryTimeline(const Json& document, const Json& node)
             });
         }
         double clipStart = 0, clipStop = -1;
+        bool previousBounded=false;
         for (std::size_t v = 0; v < visible.size(); ++v) {
             const auto k = visible[v];
             const bool chosen = state.lane == name && state.selected == static_cast<int>(k);
@@ -467,26 +476,32 @@ void ImGuiEditorLayer::drawStoryTimeline(const Json& document, const Json& node)
             const float px = xx(at);
             double end = v + 1 < visible.size() ? keys[visible[v+1]].at("time").get<double>() : state.duration;
             if (name == "transition") end = at + key.at("duration").get<double>();
-            if (name == "audio" && clip) {
-                if (at >= clipStop || at < clipStart) {
-                    clipStart = at;
-                    clipStop = clip->at("loop").get<bool>() ? state.duration :
+            if (name == "audio") {
+                const bool bounded=key.contains("duration");
+                if (at>=clipStop || at<clipStart || bounded || previousBounded || key.value("channel","")=="voice") {
+                    clipStart=at;
+                    clipStop=(!clip || clip->at("loop").get<bool>()) ? state.duration :
                         at + clip->at("length").get<double>() - clip->at("offset").get<double>();
                 }
-                end = std::min(end, clipStop);
+                previousBounded=bounded;
+                end=std::min(end,bounded ? at+key.at("duration").get<double>() : clipStop);
             }
             const float tail = xx(std::min(end, state.duration));
             const float radius = std::min(6*dpi_, .29F*row);
             const auto target = tag + "." + std::to_string(k);
             observeWidget(target, {px-7*dpi_,cy-7*dpi_,14*dpi_,14*dpi_});
             const bool hot = hit(px,cy,7*dpi_,row*.42F);
-            const bool resize = name == "transition" && !hot && hit(tail,cy,7*dpi_,row*.42F);
+            // A neighbouring key owns its diamond. Never give the edge
+            // hit area priority over the next key's move gesture.
+            const bool audioEdge=name=="audio" && tail>px+14*dpi_ &&
+                (v+1==visible.size() || tail+14*dpi_<xx(keys[visible[v+1]].at("time").get<double>()));
+            const bool resize = (name == "transition" || audioEdge) && !hot && hit(tail,cy,7*dpi_,row*.42F);
             if (tail > px+2) {
                 const auto height = std::min(.36F * row, 12*dpi_);
                 draw->AddRectFilled({px,cy-height},{tail,cy+height}, (color & ~IM_COL32_A_MASK) |
                     (ImU32(chosen ? 108 : 65) << IM_COL32_A_SHIFT), 2);
-                if (name == "transition") {
-                    observeWidget(tag + ".end", {tail-6*dpi_,cy-7*dpi_,12*dpi_,14*dpi_});
+                if (name == "transition" || audioEdge) {
+                    observeWidget((audioEdge ? target : tag) + ".end", {tail-6*dpi_,cy-7*dpi_,12*dpi_,14*dpi_});
                     draw->AddRectFilled({tail-2*dpi_,cy-height},{tail+2*dpi_,cy+height}, resize ? IM_COL32_WHITE : color);
                 }
                 const auto title = keyLabel(name, key);
@@ -505,7 +520,8 @@ void ImGuiEditorLayer::drawStoryTimeline(const Json& document, const Json& node)
             if (chosen) selected = key;
             if ((hot || resize) && !state.drag) {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-                ImGui::SetTooltip("%s   %.3f s   %s", lane.title, at, keyLabel(name, key).c_str());
+                if (resize) ImGui::SetTooltip("End  %.3f s   /   Duration  %.3f s",end,end-at);
+                else ImGui::SetTooltip("%s   %.3f s   %s", lane.title, at, keyLabel(name, key).c_str());
                 if (down && !consumed) {
                     consumed = true;
                     state.running = false;
@@ -572,7 +588,7 @@ void ImGuiEditorLayer::drawStoryTimeline(const Json& document, const Json& node)
         controls();
         if (H > 138*dpi_) {
             const auto active = story::activeCues(node, state.time);
-            ImGui::TextDisabled("Audio  /  %zu triggered", active.size());
+            ImGui::TextDisabled("Audio  /  %zu active", active.size());
             if (clip && state.lane == "audio")
                 ImGui::TextDisabled("Clip  /  %.3f s", clip->at("length").get<double>());
         }
