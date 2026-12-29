@@ -195,13 +195,29 @@ function Actor.open(spec,resolve,gear,audio,random)
     local objects=spec.objects
     local desk=objects and objects.initial
     local previous,prepareProps
-    local function groupMotion(group,value)
+    local companionPoses={}
+    local function restoreCompanions()
+        for id,state in pairs(companionPoses) do
+            local target=resolve(id)
+            if target:get("azure.animator","state")~=state then
+                target:set("azure.animator","state",state)
+            end
+        end
+        companionPoses={}
+    end
+    local function groupMotion(group,value,remember)
         local head=resolve(group.nodes[1])
         local values=group.fields or {{group.parameter,value}}
         local state=group.payload and value or group.state
         if state then
             for _,id in ipairs(group.nodes) do
                 local target=resolve(id)
+                -- A story cut may skip the return clip. Keep the pre-story pose
+                -- of directly played companions once, even across several cuts.
+                if remember and not companionPoses[id] then
+                    local prior=target:get("azure.animator","state")
+                    if prior and prior~="" then companionPoses[id]=prior end
+                end
                 if #values>0 and target.play_animation_state then
                     target:play_animation_state(state,values)
                 else
@@ -239,7 +255,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
-        if action.animator then groupMotion(action.animator,row[7]) end
+        if action.animator then groupMotion(action.animator,row[7],story and not payload) end
         local group=action.group
         if group then
             groupMotion(group,group.value)
@@ -396,6 +412,7 @@ function Actor.open(spec,resolve,gear,audio,random)
     end
     function api.greet()
         if not pending or pending.kind~="farewell" then
+            if story then restoreCompanions() end
             story,requestedClick=false,false
             start("greeting",spec.greeting)
         end
@@ -403,6 +420,7 @@ function Actor.open(spec,resolve,gear,audio,random)
     function api.finish()
         if trips then trips.cancel() end
         if not pending or pending.kind~="farewell" then
+            if story then restoreCompanions() end
             story,requestedClick=false,false
             start("farewell",spec.farewell)
         end
@@ -502,6 +520,7 @@ function Actor.open(spec,resolve,gear,audio,random)
             clearProps()
             if previous~=desk then api.layout(previous) end
         end
+        restoreCompanions()
         local apply=previous and restore
         previous,prepareProps=nil,false
         story=false

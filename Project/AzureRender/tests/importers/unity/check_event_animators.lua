@@ -94,3 +94,52 @@ player.step(.01,"rest",false)
 assert(position==2)
 player.release()
 assert(position==0 and frame=="rest")
+
+-- A cut can skip the closing clip of a prop. Preserve each original pose once.
+local function companion(id,initial)
+    local n=node(id)
+    n.state,n.restored=initial,0
+    function n:get(component,key)
+        assert(component=="azure.animator" and key=="state")
+        return self.state
+    end
+    function n:play_animation_state(state,fields) self.state=state end
+    function n:set(component,key,state)
+        if component=="azure.animator" and key=="state" then
+            self.state,self.restored=state,self.restored+1
+        end
+    end
+    return n
+end
+local seat=companion("seat","ready")
+local other=companion("other","raised")
+local journal=companion("journal","intro")
+spec.events.stand.animator.nodes={"seat","other"}
+spec.events.turn={animator={nodes={"seat"},state="side",fields={{"Lean",false}}}}
+local sequence=Actor.open(spec,node,{}, {})
+sequence.enter()
+events={{"stand"},{"turn"},{"read",0,0,0,0,0,"turn"}}
+sequence.step(.01,"rest",false)
+assert(seat.state=="side" and other.state=="forward" and journal.state=="turn")
+sequence.release()
+assert(seat.state=="ready" and other.state=="raised" and journal.state=="turn")
+sequence.release()
+assert(seat.restored==1 and other.restored==1 and journal.restored==1)
+events={{"turn"}}
+sequence.step(.01,"rest",false)
+sequence.enter()
+events={{"stand"}}
+sequence.step(.01,"rest",false)
+other.state="raised"
+sequence.release()
+assert(seat.state=="side" and seat.restored==2 and other.restored==1)
+spec.greeting,spec.farewell={value=4},{value=5}
+for _,stop in ipairs({"greet","finish"}) do
+    local interrupted=Actor.open(spec,node,{}, {})
+    interrupted.enter()
+    events={{"stand"}}
+    interrupted.step(.01,"rest",false)
+    assert(seat.state=="forward")
+    interrupted[stop]()
+    assert(seat.state=="side" and other.state=="raised")
+end
