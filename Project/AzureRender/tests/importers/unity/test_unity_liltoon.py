@@ -86,6 +86,23 @@ class LilToonTests(unittest.TestCase):
         self.assertFalse(self.report["unsupported"])
         self.assertEqual(self.report["profile"]["matchedBy"], "lilToon")
 
+    def test_native_toon_preserves_imported_texture_color_spaces(self):
+        for i, flag in ((1, 1), (2, 0)):
+            meta = self.assets / f"{i}.png.meta"
+            meta.write_text(meta.read_text() + f"\nTextureImporter:\n  mipmaps:\n    sRGBTexture: {flag}\n")
+        src = self.compile({"m_Floats": [{"_UseShadow": 1}, {"_UseRim": 1}],
+                            "m_TexEnvs": [{"_ShadowBorderMask": self.slot()}, {"_RimColorTex": self.slot(2)}]})
+        self.assertEqual(src["textures"]["_ShadowBorderMask"]["colorSpace"], "srgb")
+        native = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertEqual(native["textureColorSpaces"], {"shadowBorderMask": "srgb", "rimColorTex": "linear"})
+        self.assertIn("Assets/1.png.meta", self.project.dependencies)
+
+    def test_ambiguous_texture_encoding_is_rejected(self):
+        meta = self.assets / "1.png.meta"
+        meta.write_text(meta.read_text() + "\nTextureImporter:\n  sRGBTexture: 0\n  mipmaps:\n    sRGBTexture: 1\n")
+        with self.assertRaisesRegex(ValueError, "texture encoding"):
+            self.compile({"m_TexEnvs": [{"_ShadowBorderMask": self.slot()}]})
+
     def test_all_bound_slots_have_original_uv_and_remapped_model_indices(self):
         mask = dict(self.slot(2), m_Scale={"x": -.5, "y": 2}, m_Offset={"x": .7, "y": -.2})
         saved = {"m_TexEnvs": [{"_BaseMap": self.slot(3)}, {"_MainTex": self.slot()},

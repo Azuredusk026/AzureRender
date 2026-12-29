@@ -102,9 +102,28 @@
         "backlightColorTex": {"$ref": "#/$defs/toonTexture"},
         "rimColorTex": {"$ref": "#/$defs/toonTexture"},
         "reflectionColorTex": {"$ref": "#/$defs/toonTexture"},
+        "textureColorSpaces": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": {"enum": ["shadowBorderMask", "outlineTex", "rimShadeMask", "matcapTex",
+                                      "backlightColorTex", "rimColorTex", "reflectionColorTex"]},
+          "additionalProperties": {"enum": ["linear", "srgb"]}
+        },
         "outlineWidth": {"type": "number", "minimum": 0, "maximum": 8},
         "specularToon": {"type": "boolean"},
         "matcapBlendMode": {"enum": ["normal", "add", "screen", "multiply"]}
+      },
+      "dependentSchemas": {
+        "textureColorSpaces": {
+          "allOf": [
+            {"if": {"properties": {"textureColorSpaces": {"required": ["shadowBorderMask"]}}}, "then": {"required": ["shadowBorderMask"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["outlineTex"]}}}, "then": {"required": ["outlineTex"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["rimShadeMask"]}}}, "then": {"required": ["rimShadeMask"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["matcapTex"]}}}, "then": {"required": ["matcapTex"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["backlightColorTex"]}}}, "then": {"required": ["backlightColorTex"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["rimColorTex"]}}}, "then": {"required": ["rimColorTex"]}},
+            {"if": {"properties": {"textureColorSpaces": {"required": ["reflectionColorTex"]}}}, "then": {"required": ["reflectionColorTex"]}}
+          ]
+        }
       },
       "if": {"required": ["outlineTex"]},
       "then": {"required": ["outlineWidth"], "properties": {"outlineWidth": {"exclusiveMinimum": 0}}}

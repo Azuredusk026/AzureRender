@@ -19,6 +19,7 @@
 
 ## 2026-12-29 常驻光照与角色渲染
 
+- [赛璐璐贴图](docs/runtime/stylized-toon-material.md)按各自的源纹理设置选择线性或 sRGB 采样。材质可在七个扩展槽位分别声明编码。
 - [RoomScene 灯组](docs/runtime/lighting-scenarios.md)按源场景恢复主光、活动灯位和 Volume 覆盖项。移除拟合的角色补光、衣料染色、发丝调色与环境强度覆盖。
 - [广域泛光](docs/runtime/render-quality.md)按同一权重提取高亮区域的三个颜色通道。各级滤波共享既有纹理，切换层数时保留最粗层的扩散权重。
 - [时段后期](docs/runtime/lighting-scenarios.md)保留各自的 ACES 或中性色调曲线选择与映射开关。

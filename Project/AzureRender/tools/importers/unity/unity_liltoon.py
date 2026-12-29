@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import re
 
-from unity_source import external, local
+from unity_source import external, load_document, local
 
 
 _DECLARATION = re.compile(r'\A(?:\s|//[^\n]*\n|/\*.*?\*/)*Shader\s*"([^"\n]+)"\s*\{', re.S)
@@ -84,6 +84,24 @@ def _vector(value, axes, default=None):
     return [_number(value[k] if default is None else value.get(k, default)) for k in axes]
 
 
+def _texture_encoding(project, path):
+    meta = path.with_suffix(path.suffix + ".meta")
+    if not meta.is_file():
+        return None
+    doc = load_document(project.read(meta).decode("utf-8-sig"))
+    settings = doc.get("TextureImporter", {}) if isinstance(doc, dict) else None
+    if not isinstance(settings, dict) or not isinstance(settings.get("mipmaps", {}), dict):
+        raise ValueError("Invalid TextureImporter settings")
+    sections = (settings, settings.get("mipmaps", {}))
+    for name, choices in (("sRGBTexture", ("linear", "srgb")), ("linearTexture", ("srgb", "linear"))):
+        flags = {str(row[name]) for row in sections if name in row}
+        if flags:
+            if len(flags) != 1 or not flags <= {"0", "1"}:
+                raise ValueError("Invalid texture encoding " + name)
+            return choices[int(flags.pop())]
+    return None
+
+
 def extract(project, source, add_image):
     """Keep source UVs, including unused slots. Images share indices, never transforms."""
     shader, fields = source
@@ -107,10 +125,13 @@ def extract(project, source, add_image):
                 path = project.resolve(ref)
                 identity = (guid, local(ref))
                 if identity not in images:
-                    images[identity] = add_image(ref)
+                    images[identity] = add_image(ref), _texture_encoding(project, path)
+                index, encoding = images[identity]
                 result = {"guid": guid, "fileID": local(ref), "source": project.relative(path),
-                          "index": images[identity], "scale": _vector(value.get("m_Scale", {}), "xy", 1),
+                          "index": index, "scale": _vector(value.get("m_Scale", {}), "xy", 1),
                           "offset": _vector(value.get("m_Offset", {}), "xy", 0)}
+                if encoding:
+                    result["colorSpace"] = encoding
             record[group][key] = result
         except (KeyError, OSError, TypeError, ValueError, OverflowError) as error:
             raise ValueError(f"Invalid lilToon {key}: {error}") from error

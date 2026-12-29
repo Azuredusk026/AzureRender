@@ -91,6 +91,8 @@ def _active(source):
         key = key.replace("matCap", "matcap")
         try:
             native[key] = _value(key, fields[prop])
+            if key in TEXTURE_SLOTS and "colorSpace" in fields[prop]:
+                native.setdefault("textureColorSpaces", {})[key] = fields[prop]["colorSpace"]
         except (ValueError, TypeError) as error:
             raise ValueError(f"{prop}: {error}") from error
         bound.add(prop)

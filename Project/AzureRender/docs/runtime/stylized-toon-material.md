@@ -46,6 +46,10 @@
 
 每项纹理引用都是 glTF `textures` 表内的非负整数下标。例中的 2 指 `textures[2]`。
 同一源图可以分别作为颜色和数据引用，按用途建立采样视图。UV 采用主纹理坐标，MatCap 使用视空间法线。
+下表给出各槽位的默认编码。`stylizedToon.textureColorSpaces` 可按槽位声明 `"srgb"` 或 `"linear"`。
+例如 `"textureColorSpaces": {"shadowBorderMask": "srgb", "rimColorTex": "linear"}` 对这两张贴图分别指定解码方式。
+声明必须包含至少一个已绑定的槽位。Unity 导入器读取纹理的 `TextureImporter.sRGBTexture` 或 `mipmaps.sRGBTexture`。
+同一文件的多处声明须一致。缺省时读取旧版 `linearTexture`，再按下表取默认值。Alpha 始终保持线性。
 
 | 槽位 | 字段 | 采样 |
 | --- | --- | --- |

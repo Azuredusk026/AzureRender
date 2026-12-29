@@ -114,14 +114,30 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     }
     color("outlineColor", t.outlineColor);
     scalar("outlineWidth", t.outlineWidth, 0, 8);
+    const auto encodings = input.find("textureColorSpaces");
+    std::size_t declared = 0;
+    if (encodings != input.end()) {
+        if (!encodings->is_object() || encodings->empty()) fail("textureColorSpaces");
+        ++consumed;
+    }
     for (std::size_t i = 0; i < t.textures.size(); ++i) {
         const auto* name = Toon::textureNames[i];
         if (!input.contains(name)) continue;
         const auto& v = input.at(name);
         if (!v.is_number_integer() || v < 0 || v > std::numeric_limits<int>::max()) fail(name);
         t.textures[i] = v.get<int>();
+        const auto slot = Toon::firstSlot + i;
+        auto& space = m.textureSettings[slot].colorSpace;
+        space = Toon::colorSlot(slot) ? "srgb" : "linear";
+        if (encodings != input.end() && encodings->contains(name)) {
+            const auto& value = encodings->at(name);
+            if (value != "linear" && value != "srgb") fail(std::string("textureColorSpaces.") + name);
+            space = value.get<std::string>();
+            ++declared;
+        }
         ++consumed;
     }
+    if (encodings != input.end() && declared != encodings->size()) fail("encoding for unbound texture");
     if (consumed != input.size()) fail("unknown field");
     if (t.textures[1] >= 0 && t.outlineWidth == 0) fail("outlineTex requires outlineWidth");
     if (t.textures[6] >= 0 && !input.contains("reflectionColor")) t.reflectionColor[3] = 1;
@@ -152,10 +168,9 @@ void decodeToonMaps(const tinygltf::Model& model, AssetMaterial& m, int (&images
         if (static_cast<std::size_t>(texture) >= model.textures.size()) fail();
         const auto& source = model.textures[static_cast<std::size_t>(texture)];
         if (!source.extensions.empty() || source.source < 0 || static_cast<std::size_t>(source.source) >= model.images.size()) fail();
-        const bool color = Toon::colorSlot(slot);
         auto& settings = m.textureSettings[slot];
+        const bool color = settings.colorSpace == "srgb";
         settings.usage = color ? "albedo" : "linear";
-        settings.colorSpace = color ? "srgb" : "linear";
         settings.wrapU = settings.wrapV = slot == 5 ? "clamp" : "repeat";
         settings.mipPolicy = "generate";
         images[slot] = source.source;

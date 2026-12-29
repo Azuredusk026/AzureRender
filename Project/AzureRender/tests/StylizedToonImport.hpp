@@ -62,6 +62,13 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             material.faceSdf.width == 2 && !material.faceSdf.present && material.shadowColorLutWidth == 2 &&
             material.matcapWidth == 2 && material.hairDataWidth == 2, "unaltered channels and map ownership");
 
+    Json encoded = profile;
+    encoded["stylizedToon"]["textureColorSpaces"] = {{"shadowBorderMask", "srgb"}, {"rimColorTex", "linear"}};
+    const auto custom = load(encoded);
+    require(custom.textureSettings[2].colorSpace == "srgb" && custom.textureSettings[7].colorSpace == "linear"
+            && custom.textureSettings[4].colorSpace == "linear" && custom.textureSettings[6].colorSpace == "srgb"
+            && custom.metallicRoughnessPixels == material.metallicRoughnessPixels,
+            "per-slot encoding on shared image");
     const Json minimal = {{"schemaVersion", 2}, {"class", "generic"}, {"stylizedToon", {{"schemaVersion", 1}}}};
     const auto plain = load(minimal, "OPAQUE");
     require(plain.stylizedToon && !plain.outlineSurface.present && !ordinaryOpaqueMaterial(plain) &&
@@ -75,6 +82,10 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
         require(false, "invalid input accepted");
     };
     for (const auto& bad : Json::array({Json{{"schemaVersion", 3}}, Json{{"shadowColor", {1, 0}}},
+            Json{{"shadowBorderMask", texture}, {"textureColorSpaces", {{"shadowBorderMask", "gamma"}}}},
+            Json{{"textureColorSpaces", {{"rimColorTex", "srgb"}}}},
+            Json{{"textureColorSpaces", {{"invalidMap", "srgb"}}}},
+            Json{{"textureColorSpaces", 1}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},
             Json{{"rimShadeMask", 0.5}}, Json{{"matcapTex", 100000}}, Json{{"lightMinLimit", 1.2}},
             Json{{"rimColour", 1}}, Json{{"outlineTex", 0}}, Json{{"shadowMaskBias", {0, 0}}}})) {
