@@ -122,6 +122,41 @@ void gameplayStage(const fs::path& root) {
     require(invoke("story.check").at("errors")==0 && source.diagnostic().empty(),"Gameplay binding recovery");
 }
 
+// All three edge owners must follow the same named continuation. An
+// implicit entry cannot silently change the destination's input port.
+template<class Edit>
+void checkBypass(EditorSession& session, const fs::path& table, const Edit& run) {
+    const auto original=bytes(table);
+    run("story.node.insert",{{"id","bridge"},{"after","award"},{"text","B"},{"next","play"}});
+    run("story.graph.route",{{"node","bridge"},{"next","play"},{"input","retry"}});
+    run("story.graph.route",{{"node","award"},{"output","done"},{"next","bridge"},{"input","in"}});
+    run("story.graph.route",{{"node","start"},{"next","bridge"},{"input","in"}});
+    run("story.node.insert",{{"id","branch"},{"after","play"},{"text","C"}});
+    run("story.node.patch",{{"node","branch"},{"field","choiceAdd"},
+                            {"value",{{"text","Again"},{"next","bridge"}}}});
+    const auto before=bytes(table);
+    run("story.node.delete",{{"node","bridge"}});
+    const auto after=bytes(table);
+    const auto doc=narrative::source(session).document();
+    const auto& nodes=doc.at("nodes");
+    const auto retry=[](const Json& edge) {
+        return edge.at("next")=="play" && edge.at("input")=="retry";
+    };
+    require(nodes.size()==5 && retry(nodes.at(0)) &&
+            retry(nodes.at(1).at("command").at("routes").at("done")) &&
+            retry(nodes.at(3).at("choices").front()),"Named input lost while deleting a dialogue");
+    require(!session.edit("story.node.delete",{{"node","start"}}) && bytes(table)==after,
+            "The implicit start cannot represent a secondary input");
+    require(!session.edit("story.node.delete",{{"node","end"}}) && bytes(table)==after,
+            "Referenced ending was redirected to a neighbour");
+    run("history.undo");
+    require(bytes(table)==before,"Undo did not restore all incoming edges");
+    run("history.redo");
+    require(bytes(table)==after,"Redo did not restore all incoming edges");
+    for (int i=0; i<7; ++i) run("history.undo");
+    require(bytes(table)==original,"Bypass history diverged");
+}
+
 void exercise(const fs::path& root) {
     const auto project=root/"project.azureproject";
     const auto table=root/"assets"/"graph.azluadata";
@@ -189,6 +224,7 @@ void exercise(const fs::path& root) {
                 "Bypass preserves the non-recursive exit");
         run("history.undo");
         require(bytes(table)==beforeDelete,"Undo command deletion");
+        checkBypass(session,table,run);
         const Json cue{{"id","event"},{"time",.25},{"type","ModifyStat"},{"params",{{"stat","score"},{"delta",3.5}}}};
         Json add{{"node","start"},{"action","add"},{"lane","cue:ModifyStat"},{"key",cue}};
         run("story.timeline.key",add);

@@ -4,8 +4,9 @@
 namespace azurerender {
 class EditorSession;
 class EditRegistry;
+namespace narrative { class NarrativeCommandRegistry; }
 namespace story {
-void bypassCommand(nlohmann::json& doc, const nlohmann::json& node);
+void bypassNode(nlohmann::json& doc, const nlohmann::json& node, const narrative::NarrativeCommandRegistry&);
 void registerCommandEdits(EditRegistry&, EditorSession&);
 }
 }

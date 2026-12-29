@@ -6,6 +6,7 @@
 #include "narrative/NarrativeCommandRegistry.hpp"
 
 #include <stdexcept>
+#include <vector>
 
 namespace azurerender::story {
 namespace {
@@ -22,23 +23,40 @@ void setTarget(Json& row, const std::string& next, const std::string& input) {
     row.erase("link");
 }
 
-// Splice a node into a named branch. A terminal or a multi-choice line has
-// no implicit outgoing edge: insert immediately before that line instead.
-void redirectIncoming(Json& doc, const std::string& oldId, const std::string& id,
-                      const std::string& input) {
-    const auto redirect = [&](Json& edge) {
-        if (edge.value("next","") == oldId) setTarget(edge,id,input);
+// Borrow edges from one private edit candidate. Keep implicit entry
+// points separate: they store a node ID but cannot encode a named input.
+struct Incoming {
+    std::vector<Json*> lines, commands, entries;
+    bool empty() const { return lines.empty() && commands.empty() && entries.empty(); }
+    void connect(const std::string& id, const std::string& input, bool command) const {
+        for (auto* row : commands) setTarget(*row,id,input);
+        for (auto* row : lines) {
+            setTarget(*row,id,input);
+            if (!command) row->erase("input");
+        }
+        for (auto* entry : entries) *entry=id;
+    }
+};
+
+Incoming incoming(Json& doc, const std::string& id, bool excludeSelf) {
+    Incoming edges;
+    const auto line = [&](Json& edge) {
+        if (edge.value("next","")==id) edges.lines.push_back(&edge);
+    };
+    const auto entry = [&](Json& row,const char* field) {
+        if (row.value(field,"")==id) edges.entries.push_back(&row.at(field));
     };
     for (auto& row : doc.at("nodes")) {
-        redirect(row);
-        if (row.contains("choices")) for (auto& edge : row.at("choices")) redirect(edge);
-        if (row.contains("command")) for (auto& edge : row.at("command").at("routes")) redirect(edge);
+        if (excludeSelf && row.at("id")==id) continue;
+        line(row);
+        if (row.contains("choices")) for (auto& edge : row.at("choices")) line(edge);
+        if (row.contains("command")) for (auto& edge : row.at("command").at("routes"))
+            if (edge.at("next")==id) edges.commands.push_back(&edge);
     }
-    if (doc.at("start") == oldId) doc["start"] = id;
-    if (doc.contains("links")) for (auto& link : doc.at("links"))
-        if (link.at("resume") == oldId) link["resume"] = id;
-    if (doc.contains("hotspots")) for (auto& area : doc.at("hotspots"))
-        if (area.at("node") == oldId) area["node"] = id;
+    entry(doc,"start");
+    if (doc.contains("links")) for (auto& link : doc.at("links")) entry(link,"resume");
+    if (doc.contains("hotspots")) for (auto& area : doc.at("hotspots")) entry(area,"node");
+    return edges;
 }
 
 Json& outlet(Json& node, const Json& args, const Registry& catalog) {
@@ -67,7 +85,7 @@ void insert(EditorSession& host, Json& doc, const Json& args) {
     if (before) {
         check(!args.contains("choice"),"Choose a local edge to splice");
         previous = {{"next",anchor},{"input","in"}};
-        redirectIncoming(doc,anchor,id,input);
+        incoming(doc,anchor,false).connect(id,input,true);
     } else {
         const auto next = route.at("next").get<std::string>();
         previous = {{"next",next},{"input",route.value("input",narrative::defaultInput(nodeById(doc,next),catalog))}};
@@ -109,18 +127,29 @@ void route(EditorSession& host, Json& doc, const Json& args) {
 }
 } // namespace
 
-void bypassCommand(Json& doc, const Json& node) {
+void bypassNode(Json& doc, const Json& node, const Registry& catalog) {
     const auto id=node.at("id").get<std::string>();
-    const auto& routes=node.at("command").at("routes");
-    Json continuation;
-    for (const auto& route : routes) {
-        if (route.at("next")==id) continue;
-        check(continuation.is_null() || continuation==route,
-              "Route the outgoing branches to one destination before deleting this command.");
-        continuation=route;
+    const auto edges=incoming(doc,id,true);
+    if (edges.empty()) return;
+
+    const Json* continuation=nullptr;
+    if (node.contains("command")) {
+        for (const auto& route : node.at("command").at("routes")) {
+            if (route.at("next")==id) continue;
+            check(!continuation || *continuation==route,"Reconnect the branches to one input before deleting this command.");
+            continuation=&route;
+        }
+    } else if (node.contains("next") && node.at("next")!=id &&
+               (!node.contains("choices") || node.at("choices").empty())) {
+        continuation=&node;
     }
-    check(!continuation.is_null(),"A self loop needs an exit before deletion.");
-    redirectIncoming(doc,id,continuation.at("next"),continuation.at("input"));
+    check(continuation,"Reconnect incoming edges before deleting a node without a single continuation.");
+    const auto next=continuation->at("next").get<std::string>();
+    const auto& target=nodeById(doc,next);
+    const auto first=narrative::defaultInput(target,catalog);
+    const auto input=continuation->value("input",first);
+    check(edges.entries.empty() || input==first,"A story entry cannot target a secondary input.");
+    edges.connect(next,input,target.contains("command"));
 }
 
 void registerCommandEdits(EditRegistry& registry, EditorSession& session) {

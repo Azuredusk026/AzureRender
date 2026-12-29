@@ -129,30 +129,17 @@ void insertRow(Json& document, const Json& parameters, Json node) {
 }
 
 namespace {
-void deleteNode(Json& document, const Json& parameters) {
+void deleteNode(EditorSession& host, Json& document, const Json& parameters) {
     const auto id = parameters.at("node").get<std::string>();
     const auto index = nodeIndex(document, id);
     if (document.at("nodes").size() <= 1) throw std::invalid_argument("A story requires one node");
-    if (document.at("nodes").at(index).contains("command"))
-        bypassCommand(document,document.at("nodes").at(index));
-    const auto replacement = document.at("nodes").at(index == 0 ? 1 : index - 1).at("id").get<std::string>();
-    for (auto& node : document.at("nodes")) {
-        if (node.value("next", std::string{}) == id) {
-            node["next"] = replacement;
-            node.erase("input");
-        }
-        if (node.contains("choices")) for (auto& item : node["choices"])
-            if (item.value("next", std::string{}) == id) {
-                item["next"] = replacement;
-                item.erase("input");
-            }
-    }
+    bypassNode(document,document.at("nodes").at(index),narrative::source(host).commands());
+    if (document.contains("preview") && document.at("preview").at("node")==id) document.erase("preview");
     document["nodes"].erase(document["nodes"].begin() + static_cast<std::ptrdiff_t>(index));
     for (auto& chapter : document.at("chapters")) for (auto& scene : chapter.at("scenes")) {
         auto& refs = scene["nodes"];
         refs.erase(std::remove(refs.begin(), refs.end(), id), refs.end());
     }
-    if (document.value("start", std::string{}) == id) document["start"] = replacement;
     bumpRevision(document);
 }
 
@@ -429,7 +416,7 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
         return [edit](EditorSession&,Json& doc,const Json& args){ edit(doc,args); };
     };
     static const std::map<std::string,Mutation> edits{
-        {"patch",simple(patch)}, {"insert",simple(insertNode)}, {"delete",simple(deleteNode)},
+        {"patch",simple(patch)}, {"insert",simple(insertNode)}, {"delete",deleteNode},
         {"reorder",simple(reorderNode)}, {"style",simple(StoryLayout::style)}, {"layout",simple(StoryLayout::edit)},
         {"hotspot",simple(editHotspot)}, {"cast-add",simple(castAdd)}, {"cast-patch",simple(castPatch)},
         {"cast-delete",simple(castDelete)}, {"assign",simple(assignOnEntry)}, {"skin-patch",simple(skinPatch)},
