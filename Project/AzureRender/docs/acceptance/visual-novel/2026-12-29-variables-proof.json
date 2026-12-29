@@ -1,0 +1,1506 @@
+{
+  "schemaVersion": 1,
+  "revision": "8e2f254ed2ed671cf4299111bf202d9d73b605c1",
+  "commandRevision": "c591d37f419b09a15b3f40afe342393c6ac8adfb",
+  "variableRevisions": [
+    "f3ee461ac",
+    "d88903454"
+  ],
+  "run": "20261229-061044-vn-player-19325a",
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "dispatch": {
+    "variables-before": {
+      "id": 15794,
+      "state": "failed"
+    },
+    "variables-commands": {
+      "id": 15795,
+      "state": "succeeded"
+    },
+    "variables-panel": {
+      "id": 15796,
+      "state": "succeeded"
+    },
+    "variables-references": {
+      "id": 15797,
+      "state": "succeeded"
+    },
+    "variables-native": {
+      "id": 15798,
+      "state": "failed"
+    },
+    "variables-short": {
+      "id": 15799,
+      "state": "succeeded"
+    },
+    "variables-review": {
+      "id": 15800,
+      "state": "succeeded"
+    },
+    "casts-red": {
+      "id": 15801,
+      "state": "failed"
+    },
+    "casts-command": {
+      "id": 15802,
+      "state": "succeeded"
+    },
+    "casts-panel": {
+      "id": 15803,
+      "state": "succeeded"
+    },
+    "cast-native": {
+      "id": 15804,
+      "state": "failed"
+    },
+    "cast-controls": {
+      "id": 15805,
+      "state": "succeeded"
+    },
+    "cast-suite": {
+      "id": 15806,
+      "state": "succeeded"
+    },
+    "cast-install": {
+      "id": 15807,
+      "state": "succeeded"
+    },
+    "cast-launch": {
+      "id": 15808,
+      "state": "succeeded"
+    },
+    "cast-installed": {
+      "id": 15809,
+      "state": "succeeded"
+    },
+    "variable-package": {
+      "id": 15810,
+      "state": "succeeded"
+    },
+    "variable-play": {
+      "id": 15811,
+      "state": "succeeded"
+    },
+    "variable-window": {
+      "id": 15812,
+      "state": "succeeded"
+    },
+    "variable-movie": {
+      "id": 15813,
+      "state": "succeeded"
+    }
+  },
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ],
+  "installation": {
+    "files": 3025,
+    "bytes": 504787489,
+    "inventorySha256": "4e0a91b51b4e1cb7cb5f1f8222b6982ca9b18c4ec7d7afb490c62b1403ef7598",
+    "editorSha256": "e6a1cfb9d37519346ab2eb1db695bdafc1baeb0fd69d7d83d41b424a5b362ff5",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "resourceCheck": "b1556b7163259ab0cc9d519df0d27b0a4a8a5512d6a046b21692ab1e734231ca",
+    "changes": [
+      "bin/AzureRender.exe",
+      "share/AzureRender/CHANGELOG.md",
+      "share/AzureRender/docs/runtime/edit-operations.md",
+      "share/AzureRender/docs/runtime/story-cast.md",
+      "share/AzureRender/docs/runtime/story-checks.md",
+      "share/AzureRender/docs/runtime/story-choices.md",
+      "share/AzureRender/docs/runtime/story-variables.md",
+      "share/AzureRender/docs/runtime/visual-novel.md",
+      "share/AzureRender/edit-operations.md"
+    ],
+    "archiveSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310"
+  },
+  "short": {
+    "editor": "e6a1cfb9d37519346ab2eb1db695bdafc1baeb0fd69d7d83d41b424a5b362ff5",
+    "actions": [
+      "tab.story-writing",
+      "story.variable.open",
+      "story.variable.row.signals",
+      "story.variable.site.3",
+      "story.variable.open",
+      [
+        "story.variable.search",
+        "absent"
+      ],
+      "story.variable.add",
+      [
+        "story.variable.name",
+        "signals"
+      ],
+      "story.variable.apply",
+      "story.variable.cancel",
+      "story.variable.open",
+      "story.variable.add",
+      [
+        "story.variable.name",
+        "tide"
+      ],
+      "story.variable.number",
+      [
+        "story.variable.initial",
+        2.5
+      ],
+      "story.variable.apply",
+      "story.variable.open",
+      "story.variable.add",
+      [
+        "story.variable.name",
+        "beacon"
+      ],
+      "story.variable.boolean",
+      "story.variable.initial",
+      "story.variable.apply",
+      "story.variable.open",
+      "story.variable.add",
+      [
+        "story.variable.name",
+        "station"
+      ],
+      "story.variable.text",
+      [
+        "story.variable.initial",
+        "北站"
+      ],
+      "story.variable.apply",
+      "story.variable.open",
+      "story.variable.row.station",
+      [
+        "story.variable.initial",
+        "灯塔"
+      ],
+      "story.variable.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.variable.open",
+      "story.variable.row.station",
+      "story.variable.remove",
+      "story.variable.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "story.variable.open",
+      "story.variable.entry",
+      "story.variable.set.beacon",
+      "story.variable.set.beacon.value",
+      "story.variable.set.station",
+      [
+        "story.variable.set.station.value",
+        "雾港"
+      ],
+      "story.variable.set.tide",
+      "story.variable.set.tide.op",
+      "story.variable.set.tide.op.add",
+      [
+        "story.variable.set.tide.value",
+        "3.25"
+      ],
+      "story.variable.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.variable.open",
+      "story.variable.row.tide",
+      "story.variable.remove",
+      "story.variable.site.1",
+      [
+        "story.dialogue",
+        "收到 {signals} 组呼号。{station} 的潮位升至 {tide} 米。"
+      ],
+      "story.variable.open",
+      "story.variable.row.tide",
+      "story.variable.cancel"
+    ],
+    "pictures": {
+      "variable-sites": "f4a4ea531b8d1a80cd1ed8c09e7aff6487bec1c3f073289fcbf73fdb9bd9bb15",
+      "variable-duplicate": "7bade2fb175a36a45d94ff121f9cfdea85b3be4769e047c63c6fb2cdbb4beb6a",
+      "variable-removal": "74ca1d3dfb90b31fc7ff2467a9cc0e860937b9abf0d810c416d982a73037d31f",
+      "variable-entry": "7a65acf0ca84b91b80aee14a9f9bbbc2835c1b3f3a2ec7a5da55546ad0426c57",
+      "variable-tide": "2ffefb79dc05ffb6091d542f8ef1d785bc8f797bb6cad26db174fbfa001cf601"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "index": {
+      "reads": 3,
+      "sites": [
+        {
+          "field": "set.signals",
+          "file": "assets:/chapters/night.azluadata",
+          "node": "code",
+          "read": true,
+          "write": true
+        },
+        {
+          "field": "text",
+          "file": "assets:/chapters/night.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "line/answer",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        }
+      ],
+      "total": 3,
+      "writes": 1
+    },
+    "protected": 5,
+    "assignment": {
+      "beacon": false,
+      "station": "雾港",
+      "tide": {
+        "op": "+=",
+        "value": 3.25
+      }
+    },
+    "variables": {
+      "beacon": true,
+      "light": false,
+      "reply": 0,
+      "signals": 0,
+      "station": "灯塔",
+      "tide": 2.5
+    },
+    "line": "收到 {signals} 组呼号。{station} 的潮位升至 {tide} 米。",
+    "tide": {
+      "reads": 2,
+      "sites": [
+        {
+          "field": "set.tide",
+          "file": "assets:/chapters/night.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": true
+        },
+        {
+          "field": "text",
+          "file": "assets:/chapters/night.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        }
+      ],
+      "total": 2,
+      "writes": 1
+    },
+    "revision": 5,
+    "main": "a5a8335a9c993db476317de53873ab23289213e7316a303c8c049d8a2e1a22b3",
+    "sheet": "e833625c21693f6ccc4b1b84c262746e1b87500cfdcded1d30861c82f96c818a"
+  },
+  "many": {
+    "editor": "e6a1cfb9d37519346ab2eb1db695bdafc1baeb0fd69d7d83d41b424a5b362ff5",
+    "actions": [
+      "tab.story-writing",
+      "story.variable.open",
+      "story.variable.row.coast",
+      "story.variable.remove",
+      "story.variable.site.1",
+      "story.variable.open",
+      "story.variable.row.signals",
+      "story.variable.next",
+      "story.variable.prev",
+      "story.variable.site.1",
+      "story.variable.open",
+      "story.variable.row.spare",
+      "story.variable.remove",
+      "story.variable.apply",
+      "story.variable.cancel"
+    ],
+    "pictures": {
+      "variable-translation": "17b1d52fe93c8b03c73f9da0884b2416c89326ada9f5af3f17b332015af60e58",
+      "variable-page": "a51c4e904980dc56c64df1fbe2664c0b2d3e364006a7560a9c2bebf9290e5a5c",
+      "variable-conflict": "7422049533a67563ba633ac75b551aef89e547efb22eac72cf1f60acb0e22dff"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "translationOnly": {
+      "reads": 1,
+      "sites": [
+        {
+          "field": "line/answer",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        }
+      ],
+      "total": 1,
+      "writes": 0
+    },
+    "total": 1015,
+    "lastOffset": 1008,
+    "end": {
+      "reads": 1015,
+      "sites": [
+        {
+          "field": "choice/answer/channel-94",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "choice/answer/channel-95",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "choice/answer/channel-96",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "choice/answer/channel-97",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "choice/answer/channel-98",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "choice/answer/channel-99",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        },
+        {
+          "field": "line/answer",
+          "file": "assets:/en.azluadata",
+          "node": "answer",
+          "read": true,
+          "write": false
+        }
+      ],
+      "total": 1015,
+      "writes": 1
+    },
+    "first": [
+      {
+        "field": "set.signals",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "code",
+        "read": true,
+        "write": true
+      },
+      {
+        "field": "text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[6].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[7].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[8].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[9].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[10].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[11].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[12].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[13].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[14].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[15].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[16].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[17].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[18].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      },
+      {
+        "field": "choices[19].text",
+        "file": "assets:/chapters/night.azluadata",
+        "node": "answer",
+        "read": true,
+        "write": false
+      }
+    ],
+    "protected": 7
+  },
+  "pair": {
+    "editor": "e6a1cfb9d37519346ab2eb1db695bdafc1baeb0fd69d7d83d41b424a5b362ff5",
+    "actions": [
+      "tab.story-writing",
+      "story.cast.open",
+      "story.cast.row.lin",
+      "story.cast.copy",
+      [
+        "story.cast.id",
+        "lin"
+      ],
+      [
+        "story.cast.copy.name",
+        "岚"
+      ],
+      "story.cast.apply",
+      [
+        "story.cast.id",
+        "lan"
+      ],
+      "story.cast.map.lin",
+      "story.cast.map.lin.twin-body",
+      "story.cast.map.lips",
+      "story.cast.map.lips.twin-lips",
+      "story.cast.map.eyelids",
+      "story.cast.map.eyelids.twin-eyes",
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.replace",
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.face",
+      "story.cast.face.quiet",
+      [
+        "story.cast.x",
+        424
+      ],
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.face",
+      "story.cast.face.soft",
+      "story.cast.apply",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.remove",
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo"
+    ],
+    "pictures": {
+      "cast-mapping": "6f2c9f45b1f8cb19b60c13ce7583d12d250cfce2811d5b0a1de89eedc1b9adf7",
+      "cast-replace": "00528f64fcf73c0455e1349483343ca7fae65275be82544005f22882e73339ca",
+      "cast-alone": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+      "cast-placing": "4b3709d1e7d566a4bfcd7460a27cdb45a37251dbe46bd80a3dd9efdc0e20394c",
+      "cast-face": "02234713b0de0e4e202c25b0b18ca9f4ea4e586bc6d007dadf58bd6e2a1c9541",
+      "cast-pair": "cbe1e71abfebafa056631a945842266087b9634ef42057baff254e81c56c759f"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "plan": {
+      "available": [
+        {
+          "id": "twin-body",
+          "image": "lin.png",
+          "variants": 0
+        },
+        {
+          "id": "twin-lips",
+          "image": "still.png",
+          "variants": 2
+        },
+        {
+          "id": "twin-eyes",
+          "image": "still.png",
+          "variants": 1
+        }
+      ],
+      "canCopy": true,
+      "requirements": [
+        {
+          "id": "lin",
+          "variants": 0
+        },
+        {
+          "id": "lips",
+          "variants": 2
+        },
+        {
+          "id": "eyelids",
+          "variants": 1
+        }
+      ]
+    },
+    "viewport": {
+      "height": 662.0,
+      "width": 1341.0,
+      "x": 249.0,
+      "y": 164.0
+    },
+    "main": "5ad8d86a6747260b012a33a42ce5a7df523026158ed7854bb29141d613c2010e",
+    "sheet": "1614e6ce7182e588b7cfb70c05eadb8e4041448d538e4d1ac31a5306db81b161",
+    "scene": "c62a2caeb17de2ef73c9691f5df2cd72abec15fa1132326a432ff0b03b3e4a66",
+    "actors": [
+      {
+        "actor": "lin",
+        "expression": "quiet",
+        "offset": [
+          -179,
+          0
+        ]
+      },
+      {
+        "actor": "lan",
+        "expression": "soft",
+        "offset": [
+          424,
+          0
+        ]
+      }
+    ],
+    "protected": 23,
+    "revision": 7,
+    "copy": {
+      "blink": {
+        "closedFor": 0.145,
+        "expression": "blink",
+        "period": 3.7
+      },
+      "color": "sun",
+      "expressions": {
+        "blink": {
+          "twin-eyes": 1
+        },
+        "open": {
+          "twin-lips": 2
+        },
+        "quiet": {
+          "twin-body": 0
+        },
+        "soft": {
+          "twin-lips": 1
+        }
+      },
+      "layers": [
+        "twin-body",
+        "twin-lips",
+        "twin-eyes"
+      ],
+      "mouth": {
+        "expression": "soft",
+        "peak": 0.081,
+        "peakExpression": "open",
+        "threshold": 0.018
+      },
+      "name": "岚"
+    }
+  },
+  "stock": {
+    "editor": "e6a1cfb9d37519346ab2eb1db695bdafc1baeb0fd69d7d83d41b424a5b362ff5",
+    "actions": [
+      "tab.story-writing",
+      "story.cast.open",
+      "story.cast.row.lin",
+      "story.cast.copy",
+      "story.cast.apply",
+      "story.cast.cancel"
+    ],
+    "pictures": {
+      "cast-capacity": "177eab8e7026dfebef5b4bc6cfc757c81643b4d0e375a6b4119b92098472a585"
+    },
+    "passed": true,
+    "physicalInput": false,
+    "plan": {
+      "available": [],
+      "canCopy": false,
+      "requirements": [
+        {
+          "id": "lin",
+          "variants": 0
+        },
+        {
+          "id": "lips",
+          "variants": 2
+        },
+        {
+          "id": "eyelids",
+          "variants": 1
+        }
+      ]
+    }
+  },
+  "delta": {
+    "maxChannelAbove": 8,
+    "leftPixels": 0,
+    "rightPixels": 216020
+  },
+  "graph": {
+    "clicks": [
+      "tab.story-writing",
+      "story.source.split",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.locale.export",
+      "story.locale.kit",
+      "story.locale.kit.target.en",
+      "story.check",
+      "story.issue.0",
+      "story.check.close",
+      "story.check",
+      "story.check.fit",
+      "story.check.focus",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.back",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.locate",
+      "story.check",
+      "story.check.filter.1",
+      "story.issue.0",
+      "story.check.locate",
+      "story.check",
+      "story.check.again",
+      "story.check.again",
+      "story.issue.0",
+      "story.check.again",
+      "story.check.close",
+      "story.source.reload",
+      "story.check",
+      "story.check.routes",
+      "story.check.route.113",
+      "story.check.locate",
+      "story.source.reload"
+    ],
+    "images": {
+      "graph-translation-kit.png": "9d47a90fafbcf99a951d6680e8167dd0d541ac1f418ae53af32eb68c6be97e61",
+      "graph-translation-issue.png": "1daaa9d88d8de82e3a1c3b2a02170185e3f20361bbcfabdc3f22cb2a822928a5",
+      "graph-overview.png": "3410c45e5110301ce721d55c3195d1fe6e249e8cf3547312a0c2bb4d540116f4",
+      "graph-routes.png": "790d7bf33d6fbc796ec8ad31bfb27c252d39fa0a24bf27dae310b7192ae5b70b",
+      "graph-recording.png": "63363e87373a045aab7649e5e253e268d415a20464ac651a6eefa7061128454d",
+      "graph-located.png": "41e18c370341961c5665ec5c9e0658bfaaf84ded2ec185dc641740f05f7c3744",
+      "graph-restored.png": "028d542692b42ba42dd2ca61319ab1478aafd54e872bcd38ba27d675b2d9a60f",
+      "graph-control.png": "1e90840337e10fdad1d5bb5f56a40d1b4ee82dde93cc601efe9e313eb3cda6c7",
+      "graph-filtered.png": "b24da70b836c60f7612d28e1c1913bd20fd45a1f470a777ae1985aacd2425bbc"
+    },
+    "keys": 127,
+    "sixthChoice": "relay",
+    "filteredRoute": "home",
+    "located": "home"
+  },
+  "branches": {
+    "actions": 64,
+    "pictures": {
+      "choices-start": "42b77f3812f16b1bc34f273b0ffd8dacc66ef5dfc6e4c1b54028f9e4d14eb016",
+      "choices-rejected": "970c81160a80ec8120833bfd50b34e428d390e94cc25b065cef8e33caf6604a2",
+      "choices-target": "39678534a4e90022eb345105acaac5fa893b17d469ae6537bd7178de7a03a528",
+      "choices-edit": "77802529cae7f531c20b33d6d99a8d921551483771fc5a2d4d39fae2a3cb7bd0",
+      "choices-move": "dff54675e5c289d64e5b398b6afa87549c398acdad282cc3d5c64fd3e87f1d69",
+      "choices-remove": "6d4e2139f232c1382487fb8bd8921c8149ebabcb89c28dd0b34b4d09303c6510"
+    },
+    "visibleChoice": 5
+  },
+  "package": {
+    "archiveSha256": "bf4a89849024f25abf3f9d54f68c66abd07ec138f24c1735b6a060f03c33d874",
+    "manifestSha256": "21512b76ad683ab6f4c8ee4d111d9add4db4b5eca35652e49880c44de3f71beb",
+    "files": 1217,
+    "assets": 25,
+    "archiveBytes": 171792338,
+    "stages": [
+      "starting",
+      "validate-project",
+      "runtime",
+      "validate-package",
+      "index",
+      "startup",
+      "verify",
+      "archive",
+      "verify-archive",
+      "commit"
+    ],
+    "verified": true
+  },
+  "replay": {
+    "player": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "sizes": {
+      "vars-cast": [
+        1280,
+        720
+      ],
+      "vars-first": [
+        1280,
+        720
+      ],
+      "vars-follow": [
+        1280,
+        720
+      ],
+      "vars-back": [
+        1280,
+        720
+      ],
+      "vars-before": [
+        1280,
+        720
+      ],
+      "vars-again": [
+        1280,
+        720
+      ],
+      "vars-quick": [
+        1280,
+        720
+      ]
+    },
+    "size": [
+      1280,
+      720
+    ],
+    "route": "variables",
+    "clicks": [
+      "vn-start",
+      "vn-next",
+      "vn-next",
+      "vn-next",
+      "vn-quicksave",
+      "vn-option-6",
+      "vn-rollback",
+      "vn-save",
+      "vn-card-1",
+      "vn-rollback",
+      "vn-save",
+      "vn-card-2",
+      "vn-next",
+      "vn-save",
+      "vn-card-3",
+      "vn-quickload",
+      "vn-save",
+      "vn-card-4"
+    ],
+    "pictures": {
+      "vars-cast": "663e9c45476f2d52007d0f7cd32c0a05878d0ff79e69df6b6831c361da442852",
+      "vars-first": "53482057dbf60f26518db84f3798c710c493ff3c0501e2253fbb863532d6cc5d",
+      "vars-follow": "b14647b2c17b65ea590ed94e92c3e5333264b6e98fcca150c7ff02d49fa1dcab",
+      "vars-back": "fbac61bef460f14e4f115c2ae1977f37a08d36260f4ba67a5f914567562b0e0a",
+      "vars-before": "10febb0b306524b6e28dd096c70f59c7b9595989bac8db8ef59bb38adec6edb0",
+      "vars-again": "53482057dbf60f26518db84f3798c710c493ff3c0501e2253fbb863532d6cc5d",
+      "vars-quick": "267b0c5ab5414a61a199a198e54201bb32f8a0e7d16f3f5e8af24ec81683d5ef"
+    },
+    "audioStarts": 53,
+    "uiDrawCalls": 10707,
+    "frames": 475,
+    "steps": 61,
+    "states": {
+      "1": {
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ],
+        "thumb": "1b0a5cc8c1ede13617c7ab9926ad6586fade327e325257ae14b7a039e4c79923"
+      },
+      "2": {
+        "node": "code",
+        "line": "七年了，他还在用我们的呼号。",
+        "variables": {
+          "beacon": true,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "灯塔",
+          "tide": 2.5
+        },
+        "history": [
+          "call",
+          "charts"
+        ],
+        "thumb": "022d2ac4035343ed63fa3ef2043c42f0906b5d304979cfa3a7337191172d23ed"
+      },
+      "3": {
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ],
+        "thumb": "4674cc1eb418ea3ccbffc0302efd8d62b21513408a8273096fe04293fc8339be"
+      },
+      "4": {
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ],
+        "thumb": "317fb717f3775f0b546625b6a142fbecf9ecf8a07bd261fdf60c2f0efad9f729"
+      },
+      "quick": {
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ],
+        "thumb": "4674cc1eb418ea3ccbffc0302efd8d62b21513408a8273096fe04293fc8339be"
+      }
+    },
+    "scriptErrors": [],
+    "presentationErrors": []
+  },
+  "window": {
+    "passed": true,
+    "frames": 656,
+    "player": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "archive": "bf4a89849024f25abf3f9d54f68c66abd07ec138f24c1735b6a060f03c33d874",
+    "edited": "1614e6ce7182e588b7cfb70c05eadb8e4041448d538e4d1ac31a5306db81b161",
+    "clicks": [
+      [
+        17,
+        26,
+        [
+          171,
+          233
+        ]
+      ],
+      [
+        78,
+        87,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        171,
+        180,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        245,
+        254,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        338,
+        347,
+        [
+          159,
+          518
+        ]
+      ],
+      [
+        367,
+        376,
+        [
+          335,
+          518
+        ]
+      ],
+      [
+        396,
+        405,
+        [
+          792,
+          422
+        ]
+      ],
+      [
+        425,
+        434,
+        [
+          465,
+          180
+        ]
+      ],
+      [
+        453,
+        462,
+        [
+          876,
+          518
+        ]
+      ],
+      [
+        541,
+        550,
+        [
+          792,
+          422
+        ]
+      ],
+      [
+        564,
+        573,
+        [
+          720,
+          180
+        ]
+      ],
+      [
+        587,
+        596,
+        [
+          247,
+          518
+        ]
+      ],
+      [
+        610,
+        619,
+        [
+          792,
+          422
+        ]
+      ],
+      [
+        633,
+        642,
+        [
+          215,
+          358
+        ]
+      ]
+    ],
+    "events": 28,
+    "validationScript": false,
+    "physicalInput": false,
+    "audioStarts": 44,
+    "states": {
+      "2": {
+        "sha256": "4bfb5b185cc468e304e3c5d8c7e6f6d15b6af035344f417f1b73258ea9577aea",
+        "node": "code",
+        "line": "七年了，他还在用我们的呼号。",
+        "variables": {
+          "beacon": true,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "灯塔",
+          "tide": 2.5
+        },
+        "history": [
+          "call",
+          "charts"
+        ]
+      },
+      "3": {
+        "sha256": "fe630f00869fa73da66632d651558a8ef951d46b9cfb38a0d6670eed8bf8e96a",
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ]
+      },
+      "4": {
+        "sha256": "898ab9dc696213de1cbc90cb1bbb0069548c7588bc5fa88c1957b2d3dd232d41",
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ]
+      },
+      "quick": {
+        "sha256": "12221eff5e5f670dbab9ca3763b2c86d05e0b7de01950b07c9727bfd95b0f8d6",
+        "node": "answer",
+        "line": "收到 1 组呼号。雾港 的潮位升至 5.75 米。",
+        "variables": {
+          "beacon": false,
+          "light": false,
+          "reply": 0,
+          "signals": 1,
+          "station": "雾港",
+          "tide": 5.75
+        },
+        "history": [
+          "call",
+          "charts",
+          "code"
+        ]
+      }
+    },
+    "framesByName": {
+      "menu": {
+        "index": 11,
+        "sha256": "6725e483053f0e702b496017f65cb698009983163b35a10c9ef296927a349aa4"
+      },
+      "pair": {
+        "index": 73,
+        "sha256": "792fd76940dcf352b8321b412e177de7737c4ebb8d1c0a89c48d5eb8a63abfae"
+      },
+      "answer": {
+        "index": 328,
+        "sha256": "26ce3a14d8d947b602ac2857196e38e078c67b35bc8ebd5cd7f0fabd41792e12"
+      },
+      "before": {
+        "index": 391,
+        "sha256": "1bb8f65fd24c0fbb5826699572e7f1526b064c21606259c447eb806e023751c2"
+      },
+      "saving": {
+        "index": 421,
+        "sha256": "bc12a2c1b53d42e4829d1b12a621c79c62e592e67c4c376f4829c11df86ab9a8"
+      },
+      "again": {
+        "index": 536,
+        "sha256": "26ce3a14d8d947b602ac2857196e38e078c67b35bc8ebd5cd7f0fabd41792e12"
+      },
+      "slots": {
+        "index": 558,
+        "sha256": "0cb0dc0a0a3b6ed1cd0187b303596c6bc5ab2489db674b8f7e2aa1c77776572f"
+      },
+      "loaded": {
+        "index": 605,
+        "sha256": "64a453bca45b9378bbc58a2eca6e7437f73c94e91b7cfaa85aa0bf7bdd39562a"
+      },
+      "stored": {
+        "index": 629,
+        "sha256": "4bfe0512d89bf95cfb4871292c606591fe43904f469c7e29696bd7f909d16d71"
+      }
+    }
+  },
+  "movie": {
+    "filename": "双人演出与变量回退.mp4",
+    "frames": 656,
+    "fps": 30,
+    "extent": [
+      960,
+      540
+    ],
+    "encoder": "libx264",
+    "inputSequenceSha256": "20b5191ed730cdfc074fa8a33de53f1ee00bf85b2946beeabf2376287982a6fd",
+    "sound": false,
+    "fileSha256": "7c89384fe7426b5656ff17e794dd962934bbe4cfdcc5e5081cfbd2c5f7a8e820",
+    "bytes": 7829851,
+    "meanAbsoluteRgbError": [
+      [
+        11,
+        2.6354
+      ],
+      [
+        73,
+        2.5608
+      ],
+      [
+        328,
+        2.487
+      ],
+      [
+        391,
+        2.4938
+      ],
+      [
+        421,
+        1.5816
+      ],
+      [
+        536,
+        2.5128
+      ],
+      [
+        558,
+        1.6191
+      ],
+      [
+        605,
+        2.484
+      ],
+      [
+        629,
+        1.6628
+      ]
+    ]
+  },
+  "captures": {
+    "variable-sites.png": {
+      "sha256": "f4a4ea531b8d1a80cd1ed8c09e7aff6487bec1c3f073289fcbf73fdb9bd9bb15",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-duplicate.png": {
+      "sha256": "7bade2fb175a36a45d94ff121f9cfdea85b3be4769e047c63c6fb2cdbb4beb6a",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-removal.png": {
+      "sha256": "74ca1d3dfb90b31fc7ff2467a9cc0e860937b9abf0d810c416d982a73037d31f",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-entry.png": {
+      "sha256": "7a65acf0ca84b91b80aee14a9f9bbbc2835c1b3f3a2ec7a5da55546ad0426c57",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-tide.png": {
+      "sha256": "2ffefb79dc05ffb6091d542f8ef1d785bc8f797bb6cad26db174fbfa001cf601",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-translation.png": {
+      "sha256": "17b1d52fe93c8b03c73f9da0884b2416c89326ada9f5af3f17b332015af60e58",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-page.png": {
+      "sha256": "a51c4e904980dc56c64df1fbe2664c0b2d3e364006a7560a9c2bebf9290e5a5c",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "variable-conflict.png": {
+      "sha256": "7422049533a67563ba633ac75b551aef89e547efb22eac72cf1f60acb0e22dff",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-mapping.png": {
+      "sha256": "6f2c9f45b1f8cb19b60c13ce7583d12d250cfce2811d5b0a1de89eedc1b9adf7",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-replace.png": {
+      "sha256": "00528f64fcf73c0455e1349483343ca7fae65275be82544005f22882e73339ca",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-alone.png": {
+      "sha256": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-placing.png": {
+      "sha256": "4b3709d1e7d566a4bfcd7460a27cdb45a37251dbe46bd80a3dd9efdc0e20394c",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-face.png": {
+      "sha256": "02234713b0de0e4e202c25b0b18ca9f4ea4e586bc6d007dadf58bd6e2a1c9541",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-pair.png": {
+      "sha256": "cbe1e71abfebafa056631a945842266087b9634ef42057baff254e81c56c759f",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "cast-capacity.png": {
+      "sha256": "177eab8e7026dfebef5b4bc6cfc757c81643b4d0e375a6b4119b92098472a585",
+      "extent": [
+        1920,
+        1080
+      ]
+    },
+    "vars-cast.png": {
+      "sha256": "663e9c45476f2d52007d0f7cd32c0a05878d0ff79e69df6b6831c361da442852",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-first.png": {
+      "sha256": "53482057dbf60f26518db84f3798c710c493ff3c0501e2253fbb863532d6cc5d",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-follow.png": {
+      "sha256": "b14647b2c17b65ea590ed94e92c3e5333264b6e98fcca150c7ff02d49fa1dcab",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-back.png": {
+      "sha256": "fbac61bef460f14e4f115c2ae1977f37a08d36260f4ba67a5f914567562b0e0a",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-before.png": {
+      "sha256": "10febb0b306524b6e28dd096c70f59c7b9595989bac8db8ef59bb38adec6edb0",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-again.png": {
+      "sha256": "53482057dbf60f26518db84f3798c710c493ff3c0501e2253fbb863532d6cc5d",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "vars-quick.png": {
+      "sha256": "267b0c5ab5414a61a199a198e54201bb32f8a0e7d16f3f5e8af24ec81683d5ef",
+      "extent": [
+        1280,
+        720
+      ]
+    },
+    "window-menu.png": {
+      "sha256": "6725e483053f0e702b496017f65cb698009983163b35a10c9ef296927a349aa4",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-pair.png": {
+      "sha256": "792fd76940dcf352b8321b412e177de7737c4ebb8d1c0a89c48d5eb8a63abfae",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-answer.png": {
+      "sha256": "26ce3a14d8d947b602ac2857196e38e078c67b35bc8ebd5cd7f0fabd41792e12",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-before.png": {
+      "sha256": "1bb8f65fd24c0fbb5826699572e7f1526b064c21606259c447eb806e023751c2",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-saving.png": {
+      "sha256": "bc12a2c1b53d42e4829d1b12a621c79c62e592e67c4c376f4829c11df86ab9a8",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-again.png": {
+      "sha256": "26ce3a14d8d947b602ac2857196e38e078c67b35bc8ebd5cd7f0fabd41792e12",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-slots.png": {
+      "sha256": "0cb0dc0a0a3b6ed1cd0187b303596c6bc5ab2489db674b8f7e2aa1c77776572f",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-loaded.png": {
+      "sha256": "64a453bca45b9378bbc58a2eca6e7437f73c94e91b7cfaa85aa0bf7bdd39562a",
+      "extent": [
+        960,
+        540
+      ]
+    },
+    "window-stored.png": {
+      "sha256": "4bfe0512d89bf95cfb4871292c606591fe43904f469c7e29696bd7f909d16d71",
+      "extent": [
+        960,
+        540
+      ]
+    }
+  }
+}
