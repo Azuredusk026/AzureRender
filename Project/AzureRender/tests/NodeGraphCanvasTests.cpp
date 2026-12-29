@@ -142,6 +142,37 @@ void wireContracts() {
     require(!same(busy.edges[3].at(.5F), busy.edges[5].at(.5F)), "Return arcs have distinct control points");
 }
 
+NodeGraphViewData returnGraph() {
+    return {{{7, "Step", "State", {}, GraphTone::Violet,
+              {{1, "Start"}, {2, "Retry"}}, {{3, "Again"}, {4, "Repeat"}}}},
+            {}, {{42, 7, 7, 4, GraphEdgeStyle::Explicit, true, 2},
+                 {21, 7, 7, 3, GraphEdgeStyle::Explicit, true, 1}}};
+}
+
+void returnContracts() {
+    auto graph = returnGraph();
+    const auto view = NodeGraphCanvas::layout(graph);
+    const auto card = view.nodes.front();
+    const auto lower = view.edges.front(), upper = view.edges.back();
+    require(lower.from.x == card.max.x && lower.to.x == card.min.x &&
+            lower.from.y == lower.to.y && lower.from.y > upper.from.y && lower.to.y > upper.to.y,
+            "Return wires must terminate at the selected rows");
+    require(lower.at(.5F).y != upper.at(.5F).y, "Return lanes overlap");
+    for (const auto& wire : view.edges) {
+        const auto box = wire.bounds();
+        require(box.min.x >= 0 && box.min.y >= 0 && box.max.x <= view.size.x && box.max.y <= view.size.y,
+                "Fit clipped an outer return bend");
+        for (int sample = 1; sample < 100; ++sample) {
+            const auto point = wire.at(sample * .01F);
+            require(point.x < card.min.x || point.x > card.max.x || point.y < card.min.y,
+                    "Return curve crossed its own card");
+        }
+    }
+    std::reverse(graph.edges.begin(), graph.edges.end());
+    const auto other = NodeGraphCanvas::layout(graph);
+    require(same(lower.at(.5F), other.edges.back().at(.5F)), "Return lanes depend on enumeration");
+}
+
 void invalidContracts() {
     auto graph = material();
     graph.nodes[1].id = 0;
@@ -304,6 +335,16 @@ void interactions() {
         require(ui.state.selectedEdge == ui.data.edges[i].id, "Each shared-row curve is individually selectable");
     }
     ui.state = {};
+    ui.data = returnGraph();
+    ui.frame();
+    const auto loops = NodeGraphCanvas::layout(ui.data);
+    for (std::size_t i = 0; i < ui.data.edges.size(); ++i) {
+        ui.click(ui.project(loops.edges[i].at(.5F)));
+        require(ui.state.selectedEdge == ui.data.edges[i].id, "Return lane selection");
+    }
+    ui.click(ui.project(loops.edges.front().at(.125F)));
+    require(ui.state.selectedEdge == ui.data.edges.front().id, "Hit test did not follow the return bend");
+    ui.state = {};
     ui.data = grouped();
     ui.data.nodes[0].title = "long-input-node-name-with-an-identifiable-suffix";
     ui.data.nodes[2].title = "long-input-node-name-with-another-distinct-identifier";
@@ -339,6 +380,7 @@ int main() {
         layoutContracts();
         wireContracts();
         invalidContracts();
+        returnContracts();
         ImGui::CreateContext();
         interactions();
         ImGui::DestroyContext();

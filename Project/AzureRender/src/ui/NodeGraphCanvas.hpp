@@ -68,9 +68,10 @@ struct NodeGraphRect {
 struct NodeGraphWire {
     ImVec2 from, to;
     ImVec2 fromControl, toControl;
+    bool pinReturn = false; // Control corners bound the two turns of a directed return.
 
     ImVec2 at(float t) const;
-    NodeGraphRect bounds() const; // Conservative extent of the cubic and its control points.
+    NodeGraphRect bounds() const; // Conservative extent including both bends.
 };
 
 // Coordinates in logical pixels. Arrays preserve the corresponding input indices.
