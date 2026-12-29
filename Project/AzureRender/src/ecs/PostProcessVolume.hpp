@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ecs/IVolumeComponent.hpp"
 #include "ecs/World.hpp"
 #include "render/RenderSettings.hpp"
 #include <algorithm>
@@ -60,6 +61,7 @@ struct PostProcessVolumeComponent {
     std::int32_t toneMode = 2; // 0 disabled, 1 neutral, 2 ACES
     float fringeGreen = 0, fringeBlue = 0;
     float vibrance = 0;
+    std::uint32_t layer = 0;
     bool affects(Channel channel, bool legacy = true) const noexcept {
         return channelMask == -1 ? legacy : (channelMask & channel) != 0;
     }
@@ -75,9 +77,9 @@ inline bool validVolumeWindow(const PostProcessVolumeComponent& v) noexcept {
 }
 
 // Stateless evaluation makes seeking, fixed-step captures and paused gameplay deterministic.
-inline float postProcessWeight(const PostProcessVolumeComponent& v, double seconds,
+inline float volumeInfluence(const PostProcessVolumeComponent& v, double seconds,
                                const std::optional<std::array<float, 3>>& observer = std::nullopt) noexcept {
-    if (!v.enabled || v.channelMask == 0 || v.channelMask < -1 || v.channelMask > v.kAllChannels ||
+    if (!v.enabled || v.channelMask < -1 || v.channelMask > v.kAllChannels ||
         !std::isfinite(v.weight) || v.weight <= 0 || v.weight > 1 ||
         !std::isfinite(seconds) || !validVolumeWindow(v)) return 0;
     double elapsed = seconds - v.startSeconds;
@@ -113,6 +115,11 @@ inline float postProcessWeight(const PostProcessVolumeComponent& v, double secon
     if (distance <= 0) return weight;
     if (distance >= v.blendDistance) return 0;
     return weight * smooth(1 - distance / v.blendDistance);
+}
+
+inline float postProcessWeight(const PostProcessVolumeComponent& v, double seconds,
+                               const std::optional<std::array<float, 3>>& observer = std::nullopt) noexcept {
+    return v.channelMask == 0 ? 0.F : volumeInfluence(v, seconds, observer);
 }
 
 inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVolumeComponent& v, float weight,
@@ -173,47 +180,13 @@ inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVo
     }
 }
 
-inline bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, double seconds = 0,
-                                         float defaultScatter = .6F,
-                                         std::optional<std::array<float, 3>> observer = std::nullopt) {
-    const auto* volumes = world.findComponentArray<PostProcessVolumeComponent>();
-    if (!volumes) return false;
-    struct Entry {
-        const PostProcessVolumeComponent* volume;
-        Entity entity;
-        float weight;
-    };
-    const auto weaker = [](const Entry& a, const Entry& b) {
-        return a.volume->priority == b.volume->priority ? a.entity > b.entity
-                                                       : a.volume->priority < b.volume->priority;
-    };
-    // Keep the legacy full-weight winner allocation-free. A full layer covers
-    // all weaker grades, even if those grades have animated weights.
-    Entry base{};
-    std::vector<Entry> overlays;
-    for (std::size_t i = 0; i < volumes->dense().size(); ++i) {
-        const auto& v = volumes->dense()[i];
-        const auto entity = volumes->entities()[i];
-        if (!v.enabled || !world.valid(entity)) continue;
-        const Entry entry{&v, entity, postProcessWeight(v, seconds, observer)};
-        if (!entry.weight) continue;
-        if (entry.weight == 1 && v.channelMask == -1 &&
-            !v.overrideWhiteBalance && !v.overrideBloomShape && !v.overrideLutContribution) {
-            if (!base.volume || weaker(base, entry)) base = entry;
-        } else {
-            overlays.push_back(entry);
-        }
-    }
-    if (overlays.empty()) {
-        if (!base.volume) return false;
-        blendPostProcessVolume(settings, *base.volume, 1, defaultScatter);
-        return true;
-    }
-    if (base.volume) overlays.push_back(base);
-    std::sort(overlays.begin(), overlays.end(), weaker);
-    for (const auto& entry : overlays)
-        blendPostProcessVolume(settings, *entry.volume, entry.weight, defaultScatter);
-    return true;
-}
+// Start each evaluation from the view's authored settings. A zero channel
+// mask suppresses the legacy grade while allowing independent extensions.
+bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, double seconds = 0,
+                                  float defaultScatter = .6F,
+                                  std::optional<std::array<float, 3>> observer = std::nullopt);
+bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, double seconds,
+                                  float defaultScatter, std::optional<std::array<float, 3>> observer,
+                                  const VolumeRules& rules, std::uint32_t volumeMask);
 
-}  // namespace azurerender::ecs
+} // namespace azurerender::ecs

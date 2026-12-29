@@ -120,6 +120,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
             PostProcess::kTypeId, PostProcess::kVersion,
             {field("enabled", "启用", &PostProcess::enabled, 0, 1, "", 0),
              field("priority", "优先级", &PostProcess::priority, -1000, 1000, "", 0),
+             field("layer", "体积层", &PostProcess::layer, 0, 31, "", 0),
              field("weight", "混合权重", &PostProcess::weight, 0, 1),
              field("channelMask", "Override Channels", &PostProcess::channelMask, -1, PostProcess::kAllChannels, "", 0),
              field("toneMode", "Tone (0 Off, 1 Neutral, 2 ACES)", &PostProcess::toneMode, 0, 2, "", 0),

@@ -2,6 +2,7 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/RenderComponentRegistration.hpp"
+#include "runtime/VolumeComponents.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "render/ReferenceCameraCalibration.hpp"
@@ -11,6 +12,7 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     ComponentRegistry result(reflection::makeRuntimeRegistry());
     registerGeneratedComponents(result);
     registerRenderComponents(result);
+    registerBuiltinVolumes(result);
     result.setPresentation("azure.transform", {"变换", "场景", {}, {}, false});
     result.setPresentation("azure.renderable", {"渲染可见性", "场景", {}, {}, false});
     result.setPresentation("azure.object-shadow", {"对象阴影", "呈现"});

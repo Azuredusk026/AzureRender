@@ -15,10 +15,12 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 
 namespace azurerender {
+class FeatureSettingsBag;
 class SettingRegistry;
 void registerRenderSettings(SettingRegistry& registry);
 
@@ -179,6 +181,8 @@ struct RenderSettings {
     static constexpr std::uint32_t kMaxScalePercent = 100;
     std::uint32_t scalePercent = kMaxScalePercent;
     bool msaaEdgeFilter = false;
+    // Resolved per view. Authored values live in versioned ECS components.
+    std::shared_ptr<const FeatureSettingsBag> featureSettings;
 };
 
 void validateRenderSettings(const RenderSettings& settings);

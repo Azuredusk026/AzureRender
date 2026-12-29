@@ -1,5 +1,6 @@
 #pragma once
 #include "ecs/World.hpp"
+#include "ecs/IVolumeComponent.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "reflection/Registry.hpp"
 #include <memory>
@@ -56,6 +57,20 @@ public:
         if (bindings_.count(name)) throw std::invalid_argument("Duplicate component binding: " + name);
         metadata_->addType(std::move(type)); bind<T>(name);
     }
+    template<class T>
+    void registerVolume(reflection::Type type, std::shared_ptr<const ecs::IVolumeComponent> rule) {
+        if (sealed_) throw std::logic_error("Component registration is sealed");
+        const auto id = type.name;
+        if (!rule || rule->typeId() != id || rule->valueType() != typeid(T) ||
+            type.id != reflection::stableId(id))
+            throw std::invalid_argument("Invalid volume component: " + id);
+        for (const auto& existing : volumes_)
+            if (existing.second->valueType() == typeid(T))
+                throw std::invalid_argument("Duplicate volume value type: " + id);
+        registerComponent<T>(std::move(type));
+        volumes_.emplace(id, std::move(rule));
+    }
+    [[nodiscard]] const ecs::VolumeRules& volumeRules() const noexcept { return volumes_; }
     template<class T> void registerRenderComponent(reflection::Type type) {
         const auto name = type.name;
         registerComponent<T>(std::move(type));
@@ -94,6 +109,7 @@ private:
     std::map<std::string, ComponentBinding> bindings_;
     std::map<std::string, std::function<std::any(const Json&)>> projections_;
     std::map<std::string, ComponentPresentation> presentations_;
+    ecs::VolumeRules volumes_;
     bool sealed_=false;
 };
 ComponentRegistry makeRuntimeComponentRegistry();

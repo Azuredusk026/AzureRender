@@ -144,9 +144,18 @@ void EditorFrontend::applyViewportDiagnostic() {
             for (const auto& node : editor.scene().nodes) {
                 using Volume = ecs::PostProcessVolumeComponent;
                 const auto data = editor.componentData(node.id, Volume::kTypeId);
-                if (data.is_object())
-                    runtimeComponentRegistry().install(Volume::kTypeId, volumes, volumes.createEntity(),
+                if (data.is_object()) {
+                    const auto entity = volumes.createEntity();
+                    const auto& registry = runtimeComponentRegistry();
+                    registry.install(Volume::kTypeId, volumes, entity,
                         {{"type", Volume::kTypeId}, {"version", Volume::kVersion}, {"data", data}});
+                    for (const auto& [id, rule] : registry.volumeRules()) {
+                        const auto fields = editor.componentData(node.id, id);
+                        if (!fields.is_object()) continue;
+                        registry.install(id, volumes, entity,
+                            {{"type", id}, {"version", registry.metadata().type(id).version}, {"data", fields}});
+                    }
+                }
                 if (!path.empty()) continue;
                 const auto ui = editor.componentData(node.id, "azure.game-ui");
                 if (!ui.is_object() || !ui.value("enabled", true) || ui.value("asset", "").empty()) continue;
