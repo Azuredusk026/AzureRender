@@ -1,0 +1,159 @@
+"""Release editor replay for chapter splitting, graph diagnostics and navigation."""
+import argparse
+import ctypes
+import json
+import os
+from pathlib import Path
+import shutil
+
+from editor_test_host import EditorHost
+from test_editor_publish_receipt import digest, screenshot, seed_pipeline_cache
+
+
+def encode(document):
+    return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def join_copy(project):
+    """Make a single-table fixture from the distributed chapters in a disposable copy."""
+    assets = project / "assets"
+    manifest = assets / "story.azlualibs"
+    libraries = json.loads(manifest.read_bytes())
+    entry = next(table for table in libraries["tables"] if table["name"] == "story")
+    table = assets / "story.azluadata"
+    base = json.loads(table.read_bytes())
+    story = base["value"]
+    assert "nodes" not in story and "chapters" not in story
+    for name in entry.pop("modules"):
+        assert name.startswith("assets:/")
+        path = (assets / name[8:]).resolve(strict=True)
+        assert path.is_relative_to(assets)
+        part = json.loads(path.read_bytes())["value"]
+        for field in ("chapters", "nodes"):
+            story.setdefault(field, []).extend(part[field])
+    table.write_bytes(encode(base))
+    manifest.write_bytes(encode(libraries))
+    return table, manifest, story
+
+
+def exercise(host, project, receipt, joined):
+    table, manifest, book = joined
+    initial = table.read_bytes(), manifest.read_bytes()
+    widgets = lambda: host.workspace()["widgets"]
+
+    def click(target):
+        assert target in widgets(), (target, sorted(widgets()))
+        host.click(target)
+        receipt["clicks"].append(target)
+        assert not host.workspace()["uiErrors"], host.workspace()["uiErrors"]
+
+    def shot(name):
+        count = host.query("engine.screenshots")
+        path = screenshot(host, name)
+        assert host.query("engine.screenshots") == count + 1
+        receipt["images"][path.name] = digest(path)
+
+    assert host.edit("story.describe")["document"] == book
+    click("tab.story-writing")
+    click("story.source.split")
+    after = host.edit("story.describe")
+    assert len(after["modules"]) == len(book["chapters"]) and after["document"] == book
+    paths = [project / "assets" / name[8:] for name in after["modules"]]
+    assert all(p.resolve().is_relative_to(project) for p in paths)
+    expected = [digest(p) for p in paths]
+    for step in ("Undo", "Redo"):
+        click("menu.Edit")
+        click("menu." + step)
+        if step == "Undo":
+            assert (table.read_bytes(), manifest.read_bytes()) == initial and not any(p.exists() for p in paths)
+        else:
+            assert expected == [digest(p) for p in paths]
+    receipt["chapters"] = after["modules"]
+    click("story.locale.export")
+    exported, = (project / "Translations").glob("*.azluadata")
+    receipt["keys"] = len(json.loads(exported.read_bytes())["value"]["strings"])
+    assert receipt["keys"] >= 100
+    clean = host.edit("story.check")
+    assert clean["nodes"] == clean["reachable"] == len(book["nodes"]) and clean["errors"] == 0, clean
+    receipt["clean"] = clean
+    click("story.check")
+    assert "story.check.graph" in widgets()
+    shot("graph-overview")
+    click("story.check.close")
+
+    chapter = paths[-1]
+    translation = project / "assets/en.azluadata"
+    before, previous = chapter.read_bytes(), translation.read_bytes()
+    draft = json.loads(before)
+    voice = next(n for n in draft["value"]["nodes"] if n.get("audio"))
+    voice["audio"][0]["entity"] = "missing-recording"
+    target = voice["id"]
+    next(n for n in draft["value"]["nodes"] if n.get("ending")).pop("ending")
+    lang = json.loads(previous)
+    strings = lang["value"]["strings"]
+    strings.pop("line/" + target)
+    strings["line/close"] = "{undeclared_name}"
+    chapter.write_bytes(encode(draft))
+    translation.write_bytes(encode(lang))
+    changed = host.edit("story.check")
+    assert changed["reachable"] == len(book["nodes"])
+    assert {row["code"] for row in changed["issues"]} >= {
+        "missing-audio", "missing-string", "uninitialized", "dead-end"}, changed
+    index = next(i for i, row in enumerate(changed["issues"]) if row["code"] == "missing-audio")
+    assert changed["issues"][index]["file"] == after["modules"][-1]
+    assert host.edit("story.describe")["document"] == book
+    receipt["draft"] = changed
+    click("story.check")
+    click("story.check.filter.1")
+    click("story.issue." + str(index))
+    shot("graph-recording")
+    click("story.check.locate")
+    assert "story.check.graph" not in widgets()
+    assert host.edit("workbench.sequence")["node"] == target
+    assert chapter.read_bytes() == encode(draft) and translation.read_bytes() == encode(lang)
+    receipt["located"] = target
+    shot("graph-located")
+    click("story.check")
+    chapter.write_bytes(before)
+    translation.write_bytes(previous)
+    click("story.check.again")
+    assert host.edit("story.check") == clean
+    assert [digest(p) for p in paths] == expected
+    shot("graph-restored")
+    click("story.check.close")
+    assert host.edit("story.describe")["document"] == book
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--editor", type=Path, required=True)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--pipeline-cache", type=Path)
+    args = parser.parse_args()
+    ctypes.WinDLL("user32").SetProcessDPIAware()
+    source, editor = args.source.resolve(strict=True), args.editor.resolve(strict=True)
+    output = args.output.resolve()
+    assert not output.exists() and not output.is_relative_to(source)
+    os.environ["AZURERENDER_RESOURCE_ROOT"] = str(output)
+    project = output / "剧本与章节"
+    shutil.copytree(source, project, ignore=shutil.ignore_patterns(".azure", "__pycache__", "Translations"))
+    seed_pipeline_cache(project, args.pipeline_cache)
+    joined = join_copy(project)
+    receipt = dict(passed=False, physicalInput=False, executable=digest(editor), clicks=[], images={})
+    try:
+        with EditorHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
+            try:
+                exercise(host, project, receipt, joined)
+            except Exception:
+                if host.process.poll() is None:
+                    screenshot(host, "graph-failure")
+                raise
+        receipt["passed"] = True
+    finally:
+        (output / "graph.json").write_bytes(encode(receipt))
+    print("PASS", receipt["chapters"], receipt["keys"], receipt["located"], len(receipt["clicks"]))
+
+
+if __name__ == "__main__":
+    main()

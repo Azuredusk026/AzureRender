@@ -27,7 +27,7 @@ namespace azurerender {
 
 class HostFrontend;
 namespace ui { class PreviewImage; }
-namespace story { class TimelineAudition; }
+namespace story { class TimelineAudition; class GraphView; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -177,6 +177,7 @@ private:
     std::array<float,4> storySkinDialogMargin_{12,12,12,12};
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;
+    std::shared_ptr<story::GraphView> storyGraph_;
     void drawCapturePanel(PanelContext& context);
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);
@@ -184,6 +185,7 @@ private:
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
     void drawStoryWritingPanel();
+    std::string drawStoryChecks(bool idle);
     void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
     void drawStoryHotspots(const nlohmann::json& document);
     void drawStoryHotspotOverlay(bool hovered);

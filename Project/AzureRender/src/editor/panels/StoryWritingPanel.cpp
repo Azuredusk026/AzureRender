@@ -1,5 +1,6 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/story/StorySourceSession.hpp"
+#include "editor/panels/StoryGraphView.hpp"
 
 #include "ui/Containers.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -8,8 +9,6 @@
 #ifdef AZURERENDER_HAS_IMGUI
 #include <algorithm>
 #include <cmath>
-#include <map>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -17,79 +16,8 @@ namespace azurerender {
 namespace {
 using Json = nlohmann::json;
 
-std::string nodeSpeaker(const Json& document, const Json& node) {
-    if (node.contains("speaker")) return node.at("speaker").get<std::string>();
-    if (node.contains("speakerActor") && document.contains("cast") && document.at("cast").contains(node.at("speakerActor")))
-        return document.at("cast").at(node.at("speakerActor")).value("name", node.at("speakerActor").get<std::string>());
-    return {};
-}
-
 std::string compactJson(const Json& value) {
     return value.is_object() && value.empty() ? "" : value.dump();
-}
-
-std::string choiceLabel(const Json& choice) {
-    std::string label = choice.value("text", std::string("choice"));
-    if (choice.contains("when")) label += "  when " + compactJson(choice.at("when"));
-    if (choice.contains("set")) label += "  set " + compactJson(choice.at("set"));
-    return label;
-}
-
-ui::NodeGraphViewData makeGraph(const Json& document) {
-    ui::NodeGraphViewData graph;
-    const auto& nodes = document.at("nodes");
-    std::map<std::string, ui::NodeGraphId> ids;
-    for (std::size_t i = 0; i < nodes.size(); ++i) {
-        const auto id = static_cast<ui::NodeGraphId>(i + 1);
-        ids.emplace(nodes.at(i).at("id").get<std::string>(), id);
-        const auto& node = nodes.at(i);
-        ui::NodeGraphNode card;
-        card.id = id;
-        card.title = node.at("id").get<std::string>();
-        card.type = node.value("fragment", node.value("chapter", "story"));
-        card.badge = nodeSpeaker(document, node);
-        card.tone = node.contains("choices") ? ui::GraphTone::Amber : ui::GraphTone::Accent;
-        if ((node.contains("next") && !ids.count(node.at("next").get<std::string>())) ||
-            (node.contains("choices") && std::any_of(node.at("choices").begin(), node.at("choices").end(),
-                [&](const auto& choice) { return choice.contains("next") && !ids.count(choice.at("next").get<std::string>()); })))
-            card.tone = ui::GraphTone::Rose;
-        card.inputs.push_back({1, "target"});
-        if (node.contains("next")) card.outputs.push_back({1, "next"});
-        if (node.contains("link")) card.outputs.push_back({2, "link " + node.at("link").get<std::string>()});
-        if (node.contains("choices")) {
-            for (std::size_t choiceIndex = 0; choiceIndex < node.at("choices").size(); ++choiceIndex)
-                card.outputs.push_back({static_cast<ui::NodeGraphId>(100 + choiceIndex), choiceLabel(node.at("choices").at(choiceIndex))});
-        }
-        graph.nodes.push_back(std::move(card));
-    }
-    std::map<std::string, std::size_t> indices;
-    for (std::size_t i = 0; i < nodes.size(); ++i) indices.emplace(nodes.at(i).at("id"), i);
-    std::uint32_t edgeId = 1000;
-    std::set<std::string> incoming;
-    for (std::size_t i = 0; i < nodes.size(); ++i) {
-        const auto add = [&](const Json& route, ui::NodeGraphId resource) {
-            const auto target = route.value("next", std::string{});
-            if (target.empty() || !ids.count(target)) return;
-            incoming.insert(target);
-            graph.edges.push_back({edgeId++, static_cast<ui::NodeGraphId>(i + 1), ids.at(target), resource,
-                                   ui::GraphEdgeStyle::Explicit, indices.at(target) <= i});
-        };
-        const auto& node = nodes.at(i);
-        if (node.contains("next")) add(node, 1);
-        if (node.contains("choices")) for (std::size_t choiceIndex = 0; choiceIndex < node.at("choices").size(); ++choiceIndex)
-            add(node.at("choices").at(choiceIndex), static_cast<ui::NodeGraphId>(100 + choiceIndex));
-    }
-    const auto start = document.value("start", std::string{});
-    for (std::size_t i = 0; i < nodes.size(); ++i)
-        if (nodes.at(i).at("id") != start && !incoming.count(nodes.at(i).at("id").get<std::string>()))
-            graph.nodes.at(i).tone = ui::GraphTone::Rose;
-    std::map<std::string, std::vector<ui::NodeGraphId>> groups;
-    for (std::size_t i = 0; i < nodes.size(); ++i)
-        if (nodes.at(i).contains("chapter")) groups[nodes.at(i).at("chapter")].push_back(static_cast<ui::NodeGraphId>(i + 1));
-    std::uint32_t groupId = 50000;
-    for (const auto& [chapter, members] : groups)
-        graph.groups.push_back({groupId++, chapter, ui::GraphTone::Violet, members});
-    return graph;
 }
 
 } // namespace
@@ -99,6 +27,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     if (storyDocumentId_ != session_->context().documentId()) {
         storyDocumentId_ = session_->context().documentId();
         storySnapshot_ = nullptr;
+        storyGraphState_ = {};
+        storyGraphSearch_.clear();
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
         storyHotspot_ = {};
@@ -114,10 +44,11 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
         !storyTimeline_.drag && !storyTimeline_.resize && !storyTimeline_.running &&
         !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0;
-    if (idle && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
+    if (idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
         source.poll(std::chrono::steady_clock::now());
     bool refreshed = false;
     const auto refresh = [&] {
+        storyGraph_.reset();
         const auto result = session_->edit("story.describe");
         if (!result) {
             // Cache a failed read for this revision. Retry explicitly or on
@@ -134,6 +65,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         return true;
     };
     if (storySnapshot_.is_null() || storySnapshotRevision_ != source.generation()) refresh();
+    if (!storyGraph_) storyGraph_ = std::make_shared<story::GraphView>(
+        storySnapshot_.contains("document") ? storySnapshot_.at("document") : storySnapshot_);
     const auto reload = [&] {
         ImGui::BeginDisabled(!idle);
         const bool requested = ui::button("Refresh story", {ui::ButtonVariant::Default});
@@ -151,7 +84,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         if (storySnapshot_.contains("document")) ImGui::TextDisabled("Use Workbench to inspect a Story v1 sequence");
         else if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
         else ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
-        reload();
+        if (!reload()) drawStoryChecks(idle);
         return;
     }
     const auto& document = storySnapshot_.at("document");
@@ -182,8 +115,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyDraftPoseActor_.clear(); storyDraftPoseX_ = storyDraftPoseY_ = 0; storyDraftPoseScale_ = 1;
         storyDraftAudioEntity_.clear(); storyDraftAudioVolume_ = 1; storyDraftAudioFade_ = 0;
         storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
-        storyGraphState_.selectedNode = static_cast<ui::NodeGraphId>(std::distance(nodes.begin(),
-            std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) { return node.at("id") == id; })) + 1);
+        storyGraphState_.selectedNode = storyGraph_->find(id);
+        if (nodes.size()>story::GraphView::pageSize) storyGraphState_.focus=ui::GraphFocus::Selected;
         if (jump) seek(id);
     };
     const auto& sequence = session_->workbenchPresets().sequence();
@@ -200,6 +133,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     } else if (opening && editing && cursorNode.empty()) {
         seek(storyDraftNode_);
     }
+    if (refreshed) storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
     const auto loadPose = [&](const Json& actor) {
         storyDraftPoseActor_ = actor.value("actor", std::string{});
         storyDraftExpression_ = actor.value("expression", std::string{});
@@ -214,7 +148,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     // History restores the asset and its preview cursor together. A non-empty
     // inspector still has to adopt the restored revision, including cleared fields.
     if (refreshed || (storyDraftSpeaker_.empty() && storyDraftText_.empty())) {
-        storyDraftSpeaker_ = nodeSpeaker(document, *current);
+        storyDraftSpeaker_ = story::graphSpeaker(document, *current);
         storyDraftText_ = current->value("text", std::string{});
         storyDraftPreset_ = current->value("preset", std::string{});
         storyDraftTheme_ = current->value("theme", document.at("skin").value("theme", std::string{}));
@@ -284,6 +218,13 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ui::nextToolbarItem(ui::buttonWidth("Play story"));
         if (ui::button("Play story")) static_cast<void>(session_->execute(EditorCommand::Play));
         observeWidget("story.play-story");
+        const auto located=drawStoryChecks(idle);
+        if (!located.empty()) {
+            select(located);
+            storyGraphState_.focus=ui::GraphFocus::Selected;
+            ImGui::EndDisabled();
+            return;
+        }
         ui::nextToolbarItem(ui::buttonWidth("Export strings"));
         if (ui::button("Export strings")) {
             const auto result = session_->edit("story.locale.export");
@@ -350,18 +291,21 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ImGui::TableSetupColumn("Inspector", ImGuiTableColumnFlags_WidthFixed, 310 * dpi_);
 
         ImGui::TableNextColumn();
+        ImGui::BeginChild("story.outline");
         ImGui::SeparatorText("Chapters");
-        for (const auto& chapter : document.value("chapters", Json::array())) {
+        for (const auto& chapter : document.at("chapters")) {
             const auto chapterId = chapter.at("id").get<std::string>();
             const auto chapterTitle = chapter.value("title", chapterId);
             if (!ImGui::TreeNodeEx(chapterId.c_str(), ImGuiTreeNodeFlags_DefaultOpen, "%s", chapterTitle.c_str())) continue;
-            for (const auto& fragment : chapter.value("scenes", Json::array())) {
+            for (const auto& fragment : chapter.at("scenes")) {
                 const auto fragmentTitle = fragment.value("title", fragment.at("id").get<std::string>());
                 ImGui::TextDisabled("%s", fragmentTitle.c_str());
-                for (const auto& idValue : fragment.value("nodes", Json::array())) {
-                    const auto id = idValue.get<std::string>();
-                    const bool selected = id == storyDraftNode_;
-                    if (ImGui::Selectable(id.c_str(), selected)) select(id);
+                const auto& names=fragment.at("nodes");
+                ImGuiListClipper clipper;
+                clipper.Begin(static_cast<int>(names.size()));
+                while (clipper.Step()) for (int i=clipper.DisplayStart; i<clipper.DisplayEnd; ++i) {
+                    const auto& id=names.at(i).get_ref<const std::string&>();
+                    if (ImGui::Selectable(id.c_str(),id==storyDraftNode_)) select(id);
                 }
             }
             ImGui::TreePop();
@@ -378,48 +322,47 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         }
         ImGui::SameLine();
         if (ui::button("Delete node", {ui::ButtonVariant::Default})) mutate("delete", {{"node", storyDraftNode_}});
-        ImGui::SameLine();
+        ui::nextToolbarItem(ui::buttonWidth("Move to end"));
         if (ui::button("Move to end", {ui::ButtonVariant::Default})) mutate("reorder", {{"node", storyDraftNode_}});
         observeWidget("story.node.crud");
+        ImGui::EndChild();
 
         ImGui::TableNextColumn();
-        ImGui::SeparatorText("Graph tools");
+        ImGui::SetNextItemWidth(std::min(220*dpi_,ImGui::GetContentRegionAvail().x*.5F));
         if (ui::inputText("Search nodes", storyGraphSearch_)) {
             storyGraphState_.search = storyGraphSearch_;
             const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) {
                 const auto id = node.at("id").get<std::string>();
                 return storyGraphSearch_.empty() || id.find(storyGraphSearch_) != std::string::npos ||
-                       nodeSpeaker(document, node).find(storyGraphSearch_) != std::string::npos ||
-                       node.value("text", std::string{}).find(storyGraphSearch_) != std::string::npos;
+                       story::graphSpeaker(document, node).find(storyGraphSearch_) != std::string::npos ||
+                       node.at("text").get_ref<const std::string&>().find(storyGraphSearch_) != std::string::npos;
             });
             if (found != nodes.end() && found->at("id") != storyDraftNode_)
                 select(found->at("id").get<std::string>());
         }
-        std::size_t diagnostics = 0;
-        for (const auto& node : nodes) {
-            if (node.contains("next") && std::none_of(nodes.begin(), nodes.end(), [&](const auto& target) { return target.at("id") == node.at("next"); })) ++diagnostics;
-            for (const auto& choice : node.value("choices", Json::array()))
-                if (choice.contains("next") && std::none_of(nodes.begin(), nodes.end(), [&](const auto& target) { return target.at("id") == choice.at("next"); })) ++diagnostics;
+        ui::nextToolbarItem(ui::buttonWidth("Fit graph"));
+        if (ui::button("Fit graph")) storyGraphState_.focus=ui::GraphFocus::FitAll;
+        const auto& graph=storyGraph_->page(document,storyGraph_->find(storyDraftNode_));
+        const auto& report=storyGraph_->report();
+        if (!report.is_null()) {
+            ui::nextToolbarItem(148*dpi_);
+            ImGui::TextDisabled("%zu errors   %zu warnings",report.at("errors").get<std::size_t>(),report.at("warnings").get<std::size_t>());
         }
-        if (diagnostics) ui::statusText((std::to_string(diagnostics) + " broken route(s)").c_str(), ui::StatusKind::Error);
-        else ui::statusText("Graph routes valid", ui::StatusKind::Success);
-        const auto graph = makeGraph(document);
         const auto beforeGraph = storyGraphState_.selectedNode;
         ui::NodeGraphEditHooks graphHooks;
         graphHooks.connect = [&](ui::NodeGraphId from, ui::NodeGraphId output, ui::NodeGraphId to, ui::NodeGraphId) {
             if (from == ui::noGraphId || to == ui::noGraphId || from > nodes.size() || to > nodes.size()) return;
             const auto source = nodes.at(from - 1).at("id").get<std::string>();
             const auto target = nodes.at(to - 1).at("id").get<std::string>();
-            const auto selected = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) { return node.at("id") == source; });
-            if (selected == nodes.end()) return;
+            const auto& selected = nodes.at(from-1);
             if (output == 1) {
                 static_cast<void>(session_->edit("story.node.patch", {{"node", source}, {"field", "next"},
                     {"value", target}}, "story.graph.route"));
                 storySnapshotRevision_ = 0;
             }
-            else if (output >= 100) {
+            else if (output >= 100 && output < 612 && selected.contains("choices")) {
                 const auto choiceIndex = static_cast<std::size_t>(output - 100);
-                if (choiceIndex < selected->value("choices", Json::array()).size()) {
+                if (choiceIndex < selected.at("choices").size()) {
                     session_->edit("story.node.patch", {{"node", source}, {"field", "choiceNext"},
                         {"choice", choiceIndex}, {"value", target}}, "story.graph.choice");
                     storySnapshotRevision_ = 0;
@@ -438,9 +381,9 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             return;
         }
         ImGui::TableNextColumn();
+        ImGui::BeginChild("story.inspector");
         ImGui::SeparatorText("Node Inspector");
-        ImGui::TextDisabled("%s  ·  %s", current->value("chapter", "story").c_str(),
-                           current->value("fragment", "sequence").c_str());
+        ImGui::TextDisabled("%s",storyGraph_->section(storyGraph_->find(storyDraftNode_)).c_str());
         ImGui::Text("Node  %s", storyDraftNode_.c_str());
         if (document.contains("cast") && ImGui::BeginCombo("Speaker actor", current->value("speakerActor", "Narrator").c_str())) {
             for (const auto& actor : document.at("cast").items())
@@ -454,6 +397,26 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         if (ui::inputTextMultiline("Dialogue", storyDraftText_, {0, 88 * dpi_})) patch("text", storyDraftText_, "story.text");
         observeWidget("story.dialogue");
         if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
+        const bool choices=current->contains("choices") && !current->at("choices").empty();
+        bool ending=current->value("ending",false);
+        ImGui::BeginDisabled(current->contains("next") || current->contains("link") || choices);
+        if (ImGui::Checkbox("Ending",&ending)) patch("ending",ending);
+        observeWidget("story.ending");
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("Mark an intentional conclusion after clearing the next node, activity and choices.");
+        if (!current->contains("link") && !ending) {
+            const auto route=current->value("next","");
+            if (ImGui::BeginCombo("Next node",route.empty() ? "None" : route.c_str())) {
+                if (ImGui::Selectable("None",route.empty())) patch("next","");
+                for (const auto id : storyGraph_->order()) {
+                    const auto& target=nodes[id-1].at("id").get_ref<const std::string&>();
+                    if (ImGui::Selectable(target.c_str(),route==target)) patch("next",target);
+                    if (route==target) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+        }
         if (ImGui::BeginCombo("Expression", storyDraftExpression_.empty() ? "Default" : storyDraftExpression_.c_str())) {
             const auto actor = current->value("speakerActor", std::string{});
             if (document.contains("cast") && document.at("cast").contains(actor)) {
@@ -600,11 +563,12 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             }
             ImGui::PopID();
         }
-        if (storyChoiceDrafts_.size() < document.value("choiceSlots", 512u) && ui::button("Add choice", {ui::ButtonVariant::Default})) {
+        if (!ending && storyChoiceDrafts_.size() < document.value("choiceSlots", 512u) && ui::button("Add choice", {ui::ButtonVariant::Default})) {
             static_cast<void>(session_->edit("story.node.patch", {{"node", storyDraftNode_}, {"field", "choiceAdd"},
                 {"value", {{"text", "New choice"}, {"next", storyDraftNode_}}}}));
             storySnapshotRevision_ = 0;
         }
+        ImGui::EndChild();
         ImGui::EndTable();
     }
 }
