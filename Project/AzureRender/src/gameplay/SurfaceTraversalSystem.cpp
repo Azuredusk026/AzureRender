@@ -25,7 +25,7 @@ class SurfaceTraversal final : public IRuntimeSystem {
 public:
     explicit SurfaceTraversal(const Json& config) {
         fields(config, {"schemaVersion", "actor", "slide", "pulse", "chargeSeconds",
-                        "slideSpeed", "startGrade", "stopGrade", "halfExtent"});
+                        "slideSpeed", "startGrade", "stopGrade", "halfExtent", "crossSlopeSeconds"});
         if (!config.at("schemaVersion").is_number_integer() || config.at("schemaVersion") != 1)
             throw std::invalid_argument("Expected surface traversal version 1");
         actor_ = text(config, "actor");
@@ -34,6 +34,7 @@ public:
         if (slide_ == pulse_) throw std::invalid_argument("Slide and pulse require distinct actions");
         chargeSeconds_ = number(config, "chargeSeconds", 1.1F, .1F, 5.F);
         speed_ = number(config, "slideSpeed", 6.F, .5F, 12.F);
+        crossSlopeSeconds_ = number(config, "crossSlopeSeconds", 0.F, 0.F, 2.F);
         start_ = number(config, "startGrade", .2F, .04F, 1.F);
         stop_ = number(config, "stopGrade", .075F, 0.F, .99F);
         if (stop_ >= start_) throw std::invalid_argument("Slide stop grade must be below start grade");
@@ -86,9 +87,16 @@ public:
         motion.sliding = supported && length > .1F && motion.charge == 0.F &&
                          (c.input.down(slide_) || grade >= (motion.sliding ? stop_ : start_));
         if (motion.sliding) {
-            const float multiplier = speed_ * std::clamp(.8F + grade, .55F, 1.35F) / length;
-            move.x *= multiplier;
-            move.z *= multiplier;
+            const float speed = speed_ * std::clamp(.8F + grade, .55F, 1.35F);
+            const auto& n = sample->groundNormal;
+            // Project gravity onto the cross-track axis. Lateral drag limits
+            // the drift velocity and leaves the input direction authoritative.
+            const float sideX = -move.z / length, sideZ = move.x / length;
+            const float gravity = 9.81F * n[1] * (sideX * n[0] + sideZ * n[2]);
+            const float drift = std::clamp(gravity * crossSlopeSeconds_, -.32F * speed, .32F * speed);
+            const float multiplier = std::sqrt(speed * speed - drift * drift) / length;
+            move.x = move.x * multiplier + sideX * drift;
+            move.z = move.z * multiplier + sideZ * drift;
         } else if (motion.charge > 0) {
             move.x = move.z = 0;
         }
@@ -130,7 +138,7 @@ private:
     }
 
     std::string actor_, slide_, pulse_;
-    float speed_, start_, stop_, chargeSeconds_;
+    float speed_, start_, stop_, chargeSeconds_, crossSlopeSeconds_;
     std::optional<Vec2> halfExtent_;
 };
 } // namespace

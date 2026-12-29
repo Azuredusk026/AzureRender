@@ -152,6 +152,35 @@ float pushTravel(float mass,float strength) {
     return w.tryGet<ecs::TransformComponent>(box)->translation[0]-1.6F;
 }
 
+void checkWalkableRest() {
+    RuntimeLifecycle r;
+    setup(r);
+    auto& w=r.world();
+    const auto hero=r.entity("hero");
+    w.tryGet<game::Character>(hero)->inertialMovement=true;
+    w.tryGet<ecs::TransformComponent>(hero)->translation={0,5,0};
+    const auto ramp=w.createEntity();
+    w.addComponent(ramp,ecs::TransformComponent{{0,3,0},{22,0,0},{1,1,1}});
+    game::RigidBody body;
+    body.halfExtent={3,.1F,5};
+    w.addComponent(ramp,body);
+    PhysicsWorld physics;
+    const auto position=[&] { return w.tryGet<ecs::TransformComponent>(hero)->translation; };
+    for (int i=0; i<90; ++i) physics.step(r,motorStep,{});
+    const auto rest=position();
+    check(rest[1]>2.5F && physics.grounded(hero),"Ramp contact required for a resting test");
+    for (int i=0; i<180; ++i) {
+        physics.step(r,motorStep,{});
+        const auto p=position();
+        check(physics.grounded(hero) && std::hypot(p[0]-rest[0],p[1]-rest[1],p[2]-rest[2])<.002F,
+              "A braked character must hold a walkable incline");
+    }
+    for (int i=0; i<18; ++i) physics.step(r,motorStep,{{hero,{0,2,false,true,true}}});
+    check(position()[2] > rest[2]+.15F,"Static friction must release on movement");
+    physics.step(r,motorStep,{{hero,{0,0,true,true,true}}});
+    check(physics.velocity(hero)[1]>0 && !physics.grounded(hero),"Jump must release slope support");
+}
+
 void checkSteepSupport() {
     RuntimeLifecycle r;
     setup(r);
@@ -260,6 +289,7 @@ void checkModernMovement() {
     checkMovingSupport();
     check(sampleRate(30)==sampleRate(60) && sampleRate(60)==sampleRate(120),
           "The same fixed movement must survive frame regrouping");
+    checkWalkableRest();
     checkSteepSupport();
     const float light=pushTravel(12,160), heavy=pushTravel(180,160), disabled=pushTravel(12,0);
     std::cout<<"Push distances "<<light<<" "<<heavy<<" "<<disabled<<'\n';

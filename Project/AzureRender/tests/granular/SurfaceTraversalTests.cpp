@@ -22,7 +22,7 @@ template<class F> void rejects(F action) {
 }
 
 const Json controls{{"schemaVersion", 1}, {"actor", "runner"}, {"slide", "glide"},
-                    {"pulse", "push"}, {"halfExtent", {60, 55}}};
+                    {"pulse", "push"}, {"halfExtent", {60, 55}}, {"crossSlopeSeconds", .7}};
 
 void install(RuntimeLifecycle& runtime) {
     game::Character character;
@@ -68,6 +68,7 @@ void traversal() {
     rejects([&] { auto bad = config; bad["input"].erase("glide"); GameRuntime game(runtime, registry, bad); });
     for (const auto& patch : {Json{{"schemaVersion", 2}}, Json{{"startGrade", .05}},
                               Json{{"slideSpeed", 1.e3}}, Json{{"slide", "push"}},
+                              Json{{"crossSlopeSeconds", -.1}}, Json{{"crossSlopeSeconds", 2.1}},
                               Json{{"halfExtent", {5, 4}}}, Json{{"unknown", true}}}) {
         auto bad = controls;
         bad.update(patch);
@@ -92,6 +93,14 @@ void traversal() {
         check(!tick().sliding && game.motions().at(actor).z == -2.25F, "Flat walk");
         support.groundNormal = {0, .96F, -.28F};
         check(tick().sliding && game.motions().at(actor).z < -5, "Downhill assist");
+        support.groundNormal = {.36F, .8F, -.48F};
+        tick();
+        const auto right = game.motions().at(actor);
+        check(right.x > 1 && right.z < -6 && std::abs(std::hypot(right.x,right.z)-8.1F) < .001F,
+              "Downslope drift must preserve slide speed and player steering");
+        support.groundNormal[0] = -.36F;
+        tick();
+        check(std::abs(game.motions().at(actor).x+right.x) < .001F, "Cross-slope pull is not symmetric");
         support.groundNormal = {0, .99F, -.12F};
         check(tick().sliding, "Slope hysteresis");
         support.groundNormal = {0, .96F, .28F};

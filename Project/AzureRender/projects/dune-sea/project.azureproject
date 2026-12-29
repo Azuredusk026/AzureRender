@@ -73,7 +73,8 @@
           ],
           "startGrade": 0.22,
           "stopGrade": 0.075,
-          "slideSpeed": 5.65
+          "slideSpeed": 5.65,
+          "crossSlopeSeconds": 0.72
         }
       },
       {

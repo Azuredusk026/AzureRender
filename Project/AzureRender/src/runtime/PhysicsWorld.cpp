@@ -438,7 +438,14 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
         const bool launched = motor::consumeJump(history, settings, move.jump, walking, dt);
         auto velocity = walking ? support : up * vertical;
         if (launched) velocity = (walking ? support : JPH::Vec3::sZero()) + up * settings.jumpSpeed;
-        velocity += vec(desired) + p.system.GetGravity() * dt;
+        auto gravity = p.system.GetGravity();
+        // Once braking finishes, static friction cancels the downhill
+        // component. Keep the normal load and the support's own velocity.
+        if (settings.inertialMovement && walking && !launched && desired[0] == 0 && desired[2] == 0) {
+            const auto normal = character.GetGroundNormal();
+            gravity = normal * gravity.Dot(normal);
+        }
+        velocity += vec(desired) + gravity * dt;
         character.SetLinearVelocity(velocity);
 
         // ExtendedUpdate owns steep-slope projection, stair traversal and floor adhesion.
