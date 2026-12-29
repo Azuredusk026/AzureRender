@@ -288,7 +288,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         local rng=randomSource or random or math.random
         interaction=mode
         trips=Departures.open(plan,spec.departures,{
-            props=props,seen=profile.seen,random=rng,audio=audio,variant=gear.variant,
+            props=props,seen=profile.seen,fullAccess=profile.fullAccess,random=rng,audio=audio,variant=gear.variant,
             hour=hour,blocked=blocked,speak=speak,trigger=trigger,
             clear=function() objectPose(nil) end,seat=function() selectPhase(layout) end,
             face=function() api.express(0,0,false) end,

@@ -3,13 +3,15 @@ Novel = {}
 local lines={Text=true,VoiceText=true,PomodoroVoiceText=true,AddTextLoop=true}
 local choices={Selection=true,TutorialSelection=true}
 
-function Novel.allowed(book,profile,context)
+function Novel.allowed(book,profile,context,archive)
     if not book or not book.rows or #book.rows==0 then return false,"empty" end
     local valid=false
     for _,row in ipairs(book.rows) do
         if row.text and lines[row.op] then valid=true break end
     end
     if not valid then return false,"empty" end
+    -- Archive access is explicit. Automatic dialogue keeps its timing, event and progress filters.
+    if archive and profile.fullAccess then return true end
     if context.timing and book.timing and book.timing~="None"
             and book.timing~=context.timing and book.timing~="GameStartAndBreak" then return false,"timing" end
     if profile.seen(book.id) then

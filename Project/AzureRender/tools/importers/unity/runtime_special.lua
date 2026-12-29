@@ -21,6 +21,7 @@ function Special.open(master,profile,sequence,clock)
     end
     function api.reason(group)
         if not waiting(group) then return "read" end
+        if profile.fullAccess then return end
         if group.period[1] then
             local now=clock()
             if now<group.period[1] or now>group.period[2] then return "period" end

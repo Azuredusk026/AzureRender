@@ -80,9 +80,9 @@ local function serialize(s)
     return result
 end
 
-function Progress.open(store, slot, rules)
+function Progress.open(store, slot, rules, catalogAccess)
     local s = restore(store:read_save(slot), rules)
-    local api = {blocked=not s, dirty=false}
+    local api = {blocked=not s, dirty=false, fullAccess=catalogAccess=="all"}
     s = s or restore(nil, rules)
     local function commit(nextState)
         if api.blocked then return false end
@@ -147,6 +147,7 @@ function Progress.open(store, slot, rules)
     function api.permitted(kind, item)
         local rule = item.access
         if rule.kind == "free" then return true end
+        if api.fullAccess and (rule.kind == "story" or rule.kind == "purchase") then return true end
         if rule.kind == "story" then return api.seen(rule.chapter) end
         return rule.kind == "purchase" and s.bought[kind .. "/" .. item.key] == true
     end

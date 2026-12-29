@@ -161,7 +161,7 @@ local function quiet()
     spoken={}
 end
 function Dialogue.play(book,menu,reset,auto,opening)
-    if session or not Novel.allowed(book,Account.profile,context) or not show(nil) then return false end
+    if session or not Novel.allowed(book,Account.profile,context,menu~=nil) or not show(nil) then return false end
     quiet()
     owner,automatic=menu,auto==true
     if room then room.pause(book) end
@@ -527,7 +527,7 @@ function Account.novel(menu,item)
     if item and item.op=="episode" then
         local book=data.chapters[chapters[start+item.value]]
         if not book then return end
-        local allowed,reason,first=Novel.allowed(book,saved,context)
+        local allowed,reason,first=Novel.allowed(book,saved,context,true)
         if allowed then Dialogue.play(book,menu) return end
         prompt=label("locked")
         if reason=="level" then prompt=prompt.."   "..label("level").."  "..book.level
@@ -548,7 +548,7 @@ function Account.novel(menu,item)
         local key=p.."episode-"..i
         self:ui_visible(key,book~=nil)
         if book then
-            local enabled=Novel.allowed(book,saved,context)
+            local enabled=Novel.allowed(book,saved,context,true)
             local seen=saved.seen(book.id)
             local route=saved.story("route/"..book.id)
             local status=not enabled and label("locked") or route and route~="" and label("resume")

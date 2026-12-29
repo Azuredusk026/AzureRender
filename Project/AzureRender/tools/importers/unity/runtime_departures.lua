@@ -49,7 +49,7 @@ function Departures.open(plan,actions,h)
         if not occurs(today(plan.snack)) then return end
         local total,entries=0,{}
         for _,row in ipairs(plan.choices) do
-            if not row.requires or h.seen(row.requires) then
+            if h.fullAccess or not row.requires or h.seen(row.requires) then
                 total=total+row.weight
                 entries[#entries+1]=row
             end

@@ -73,8 +73,8 @@ local function reading(menu, action)
     local lines, title, subtitle = book.lines, book.title, book.subtitle
     if panel.types then
         title, subtitle, lines = Account.text(title), Account.text(subtitle), {}
-        if book.level > Account.profile.level() or book.requires ~= "None" or book.content ~= "None"
-            or book.timing ~= "None" then
+        if not Account.profile.fullAccess and (book.level > Account.profile.level() or book.requires ~= "None"
+            or book.content ~= "None" or book.timing ~= "None") then
             lines[1] = Account.text(panel.level) .. "  " .. book.level
         else
             for _, row in ipairs(book.rows) do

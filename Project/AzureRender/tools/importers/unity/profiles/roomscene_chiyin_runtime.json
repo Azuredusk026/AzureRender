@@ -265,7 +265,7 @@
       "fields": {"5127": "BackgroundActive", "1631": "IconActive"},
       "fixed": {"4034": "5127", "58": "1631"}
     },
-    "account": {"slot": "project-progress", "level": "726"},
+    "account": {"slot": "project-progress", "level": "726", "catalogAccess": "all"},
     "story": {
       "shelves": {
         "main": {"title": "ui_talklog_main", "include": ["Tutorial", "MainScenario"]},

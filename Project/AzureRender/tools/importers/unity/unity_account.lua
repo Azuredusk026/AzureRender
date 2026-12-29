@@ -56,7 +56,7 @@ function Account.work(dt)
 end
 
 function Account.start(language, resetClock)
-    Account.profile = Progress.open(self,config.slot,data.economy)
+    Account.profile = Progress.open(self,config.slot,data.economy,config.catalogAccess)
     if view.novel and data.episodes then
         Account.profile.episodes=Episodes.open(data,Account.profile,function()return self:local_datetime() end)
     end

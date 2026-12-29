@@ -84,6 +84,11 @@ def assemble_preferences(canvas, view, ids, require):
     if "masterCatalog" not in canvas.options or not re.fullmatch(r"[a-z0-9_-]{1,64}", config["slot"]):
         raise ValueError("Expected account storage and a Master catalog")
     view["account"] = {"slot": config["slot"], "level": require(config["level"], ids)}
+    if "catalogAccess" in config:
+        mode = config["catalogAccess"]
+        if mode not in ("progression", "all"):
+            raise ValueError("Expected a supported catalog access policy")
+        view["account"]["catalogAccess"] = mode
     settings = canvas.options.get("preferences")
     if not settings:
         return
