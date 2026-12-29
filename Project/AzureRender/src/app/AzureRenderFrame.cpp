@@ -670,6 +670,7 @@ void AzureRenderApp::recordCommandBuffer(
         }
         grade.bloomLevels = bloom.count;
         grade.bloomSpread = bloomSpread_;
+        grade.wideBloom = bloomPyramid_ && bloomPyramid_->wide();
         displayPipelines_->recordGrade(commandRecorder, postProcessDescriptorSets_[gradeIndex],
                                        effectiveRenderSettings_, grade);
     };

@@ -281,6 +281,10 @@ static void verifyDrawing(const DisplayPipelines& display) {
     options.encodeSrgb = false;
     draw = {};
     display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.grade[0] == 0 && draw.word(5) == 2);
+    settings.innerOutlineEnabled = true;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
     AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.grade[0] == 1 && draw.word(5) == 2);
     AZURE_TEST_CHECK(draw.grade[24] == 0 && draw.grade[27] == 0);
     const auto reject = [&] {
@@ -302,6 +306,13 @@ static void verifyDrawing(const DisplayPipelines& display) {
         draw = {};
         display.recordGrade(recorder, scene, settings, options);
         AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.word(5) == (2U | (6U << 2U) | (153U << 8U)));
+        options.wideBloom = true;
+        settings.bloom.scatter = .357F;
+        draw = {};
+        display.recordGrade(recorder, scene, settings, options);
+        AZURE_TEST_CHECK(draw.valid && draw.word(5) == (2U | (6U << 2U) | 64U | (208U << 8U)));
+        settings.bloom.scatter.reset();
+        options.wideBloom = false;
     } else {
         AZURE_TEST_CHECK(reject());
         options.bloomLevels = 0;

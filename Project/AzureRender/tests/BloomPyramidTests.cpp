@@ -2,6 +2,7 @@
 #include "rhi/NullRhi.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <limits>
@@ -21,6 +22,14 @@ template <class F> void rejects(F op) {
 }
 
 void layouts() {
+    for (unsigned levels = 2; levels <= BloomLayout::maxLevels; ++levels) {
+        for (const float spread : {0.F, .357F, .807F, 1.F}) {
+            const auto step = bloomLevelSpread(spread, levels, true);
+            require(std::abs(std::pow(step, levels - 1U) - spread) < 1.e-6, "Wide scatter depends on mip count");
+            require(bloomLevelSpread(spread, levels, false) == spread, "Per-level scatter changed");
+        }
+    }
+    rejects([] { (void)bloomLevelSpread(std::numeric_limits<float>::quiet_NaN(), 4, true); });
     const auto size = bloomLayout({883, 497}, 5, 3);
     require(size.base.width == 448 && size.base.height == 256, "Odd raster padding");
     require(size.extent(4).width == 28 && size.extent(4).height == 16, "Coarsest texture footprint");

@@ -475,6 +475,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
             {"requestedLevels", engineSettings_->get("render.bloomPyramidLevels")},
             {"availableLevels", bloomPyramid_ ? bloomPyramid_->layout().levels : 0U},
             {"appliedLevels", bloomAppliedLevels_}, {"fallback", bloomFallback_},
+            {"wide", bloomPyramid_ && bloomPyramid_->wide()},
             {"spread", effectiveRenderSettings_.bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F)},
             {"softKnee", effectiveRenderSettings_.bloom.softKnee},
             {"threshold", effectiveRenderSettings_.bloom.threshold},

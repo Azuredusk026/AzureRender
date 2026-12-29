@@ -117,6 +117,7 @@
 | `render.bloomPyramidLevels` | 0 | 0 沿用局部滤波，1 至 6 请求相应的缩小层数 |
 | `render.bloomBudgetMiB` | 128 | 1 至 512，所有帧槽合用此显存预算 |
 | `render.bloomSpread` | 0.6 | 0 至 1，决定传递给更粗层的泛光权重 |
+| `render.bloomWide` | `false` | 广域模式按峰值提取同色亮部，扩散量表示最粗层的能量权重 |
 
 每个帧槽使用一张带多级纹理的 RGBA16F 图像。
 实际层数受输入短边限制。分配前按形状核算容量，分配中检查实际占用。
@@ -124,6 +125,13 @@
 `--runtime-report` 中的 `bloomPyramid` 分别给出请求层数、可用层数、本帧应用层数、纹理数据量、分配字节数和回退原因。
 扩散系数按 255 等分取整，显示流程按实际系数混合，调色前合成。
 UI 保持原输出清晰度。
+
+广域模式适用于窗光、灯罩和明亮的逆光边缘。建议使用四至六层。
+首层在 HDR 空间按最亮通道确定同一个提取权重，后续层合并中心帐篷核和外围八个采样点。
+共用原有显存预算和显示合成通道。级间混合权重取扩散量的 `1 / (层数 - 1)` 次方。
+单层只保留亮部提取。场景的 `bloomScatter` 优先于项目的 `render.bloomSpread`。
+捕获清单的 `bloomSettings.wide` 和 `levels` 记录广域模式与本帧实际层数。
+在启用色调映射的场景中，可选择 `toneCurve: "neutral"`，以保留中间调并平滑压缩高光。
 
 布局、预算和资源释放见 [BloomPyramidTests](../../tests/BloomPyramidTests.cpp)，逐层读回见 [BloomPyramidGpuTests](../../tests/BloomPyramidGpuTests.cpp)。
 

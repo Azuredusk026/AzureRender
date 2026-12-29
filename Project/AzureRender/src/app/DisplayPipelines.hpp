@@ -35,6 +35,7 @@ class DisplayPipelines final {
         Bloom bloom = Bloom::Scene;
         std::uint32_t bloomLevels = 0;
         std::uint32_t bloomSpread = 0;
+        bool wideBloom = false;
     };
 
     DisplayPipelines(rhi::IRhi& backend, const std::filesystem::path& directory, Targets targets);

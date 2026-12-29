@@ -40,10 +40,17 @@ BloomLayout bloomLayout(VkExtent2D source, unsigned requested, unsigned frames) 
     return result;
 }
 
+float bloomLevelSpread(float scatter, unsigned levels, bool wide) {
+    if (!(scatter >= 0 && scatter <= 1) || levels > BloomLayout::maxLevels)
+        throw std::invalid_argument("Invalid bloom spread or level count");
+    if (!wide || levels <= 2) return scatter;
+    return std::pow(scatter, 1.F / static_cast<float>(levels - 1));
+}
+
 BloomPyramid::BloomPyramid(rhi::IRhi& backend, VkExtent2D source, unsigned requested,
                            VkDeviceSize budget, const std::vector<VkImageView>& sources,
-                           const std::vector<char>& code)
-    : backend_(backend), layout_(bloomLayout(source, requested, static_cast<unsigned>(sources.size()))) {
+                           const std::vector<char>& code, bool wide)
+    : backend_(backend), layout_(bloomLayout(source, requested, static_cast<unsigned>(sources.size()))), wide_(wide) {
     if (sources.size() > 8 || std::find(sources.begin(), sources.end(), VK_NULL_HANDLE) != sources.end())
         throw std::invalid_argument("Missing bloom source view");
     if (layout_.bytes > budget || !budget || budget > 512ULL * 1024 * 1024)
@@ -134,7 +141,7 @@ BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index,
         const auto size = layout_.extent(level);
         const auto pass = graph.addCommandPass(name, [this, size, level, threshold, extraction, set = target.set](
             rhi::ICommandRecorder& commands) {
-            const Parameters values{threshold, level ? 0U : extraction};
+            const Parameters values{threshold, (level ? 0U : extraction) | (wide_ ? 2U : 0U)};
             commands.pushConstants(layoutHandle_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &values, sizeof(values));
             ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_, layoutHandle_, set);
         });

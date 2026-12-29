@@ -288,6 +288,8 @@ void registerRenderSettings(SettingRegistry& r) {
            false, {}, {}, false, true, false});
     r.add({"render.bloomPyramidLevels", "HDR bloom levels, zero selects the local filter",
            0, 0., 6., false, true, true});
+    r.add({"render.bloomWide", "Preserve hue and distribute bloom across the entire pyramid",
+           false, {}, {}, false, true, true});
     r.add({"render.bloomBudgetMiB", "Maximum bloom image bytes in MiB across the view",
            128, 1., 512., false, true, true});
     r.add({"render.bloomSpread", "Fraction of bloom energy retained by the next coarser level",

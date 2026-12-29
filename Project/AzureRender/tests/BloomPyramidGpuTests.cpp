@@ -31,7 +31,7 @@ std::vector<float> signal(VkExtent2D size, unsigned slot) {
     return values;
 }
 
-std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout& layout, float threshold) {
+std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout& layout, float threshold, bool wide) {
     std::vector<Pixel> result;
     VkExtent2D prior = layout.source;
     std::size_t start = 0;
@@ -43,15 +43,28 @@ std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout&
                 Pixel pixel{0.F, 0.F, 0.F, 1.F};
                 // Evaluate the separable tent on scalar samples without using the device's bilinear filter.
                 constexpr float kernel[] = {1.F / 8, 3.F / 8, 3.F / 8, 1.F / 8};
-                const int radius = level ? 1 : 0;
+                const int radius = !level ? 0 : wide ? 2 : 1;
                 for (int dy = -radius; dy < 2 + radius; ++dy) {
                     for (int dx = -radius; dx < 2 + radius; ++dx) {
                         const auto i = std::clamp(int(2 * x) + dx, 0, int(prior.width) - 1);
                         const auto j = std::clamp(int(2 * y) + dy, 0, int(prior.height) - 1);
                         const auto index = unsigned(j) * prior.width + unsigned(i);
-                        for (unsigned c = 0; c < 3; ++c) {
-                            if (level) pixel[c] += result.at(start + index)[c] * kernel[dx + 1] * kernel[dy + 1];
-                            else pixel[c] += .25F * std::max(0.F, input.at(index * 4 + c) - threshold);
+                        if (level) {
+                            const auto tap = [&](int d) { return d < -1 || d > 2 ? 0.F : kernel[d + 1]; };
+                            float weight = tap(dx) * tap(dy);
+                            if (wide) {
+                                // The eight outer samples each average a disjoint 2x2 cell.
+                                const int axes = int(dx < 0 || dx > 1) + int(dy < 0 || dy > 1);
+                                weight = weight * .5F + (axes == 2 ? 1.F : axes == 1 ? 3.F : 0.F) / 128.F;
+                            }
+                            for (unsigned c = 0; c < 3; ++c) pixel[c] += result.at(start + index)[c] * weight;
+                        } else {
+                            const float peak = std::max({input[index*4], input[index*4+1], input[index*4+2]});
+                            for (unsigned c = 0; c < 3; ++c) {
+                                const float value = input.at(index * 4 + c);
+                                pixel[c] += .25F * (wide ? value * (1.F - threshold / std::max(peak, threshold))
+                                                        : std::max(0.F, value - threshold));
+                            }
                         }
                     }
                 }
@@ -114,14 +127,14 @@ struct Readback {
 };
 
 void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<char>& downsample,
-           const std::vector<char>& inspection) {
+           const std::vector<char>& inspection, bool wide = false) {
     auto& backend = *host.backend;
     const std::array inputs{signal(size, 0), signal(size, 1)};
     std::array<std::unique_ptr<test::ComputeTexture>, 2> sources;
     for (unsigned i = 0; i < 2; ++i)
         sources[i] = std::make_unique<test::ComputeTexture>(
             backend, size.width, size.height, 1, 4, VK_FORMAT_R32G32B32A32_SFLOAT, inputs[i]);
-    BloomPyramid pyramid(backend, size, 6, 32ULL * 1024 * 1024, {sources[0]->view, sources[1]->view}, downsample);
+    BloomPyramid pyramid(backend, size, 6, 32ULL * 1024 * 1024, {sources[0]->view, sources[1]->view}, downsample, wide);
     Readback readback(backend);
     readback.prepare(pyramid, inspection);
     const auto shape = pyramid.layout();
@@ -150,7 +163,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
             }
         });
         for (unsigned slot = 0; slot < 2; ++slot) {
-            const auto expected = reference(inputs[slot], shape, threshold);
+            const auto expected = reference(inputs[slot], shape, threshold, wide);
             auto& buffer = readback.results[slot];
             require(expected.size() * sizeof(Pixel) == buffer.size, "Missing level or invalid readback size");
             host.allocator.invalidate(buffer, 0, buffer.size);
@@ -161,7 +174,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
                     const float target = expected[i][c];
                     const float error = std::abs(actual[c] - target);
                     // Inputs are multiples of one eighth. Extraction, constant fields and alpha are exactly representable.
-                    const bool exact = (i < shape.base.width * shape.base.height || c == 0 || c == 3);
+                    const bool exact = c == 3 || (!wide && (i < shape.base.width * shape.base.height || c == 0));
                     require(std::isfinite(actual[c]) && error <= (exact ? 0.F : .005F * std::max(1.F, target)),
                             "Unexpected bloom reduction or clipped edge");
                     peak = std::max(peak, error);
@@ -183,6 +196,7 @@ int main(int argc, char** argv) try {
     for (auto extent : {VkExtent2D{1, 1}, VkExtent2D{1, 17}, VkExtent2D{17, 9},
                         VkExtent2D{65, 65}, VkExtent2D{883, 497}, VkExtent2D{1280, 720}}) {
         check(host, extent, downsample, inspection);
+        if (extent.width == 65) check(host, extent, downsample, inspection, true);
         require(!host.errors && !host.allocator.statistics().liveBuffers && !host.allocator.statistics().liveImages,
                 "Bloom validation or resource retirement failure");
     }

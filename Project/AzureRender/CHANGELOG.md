@@ -19,6 +19,7 @@
 
 ## 2026-12-29 常驻光照与角色渲染
 
+- [广域泛光](docs/runtime/render-quality.md)按同一权重提取高亮区域的三个颜色通道。各级滤波共享既有纹理，切换层数时保留最粗层的扩散权重。
 - [时段后期](docs/runtime/lighting-scenarios.md)保留各自的 ACES 或中性色调曲线选择与映射开关。
 - [方向光阴影](docs/runtime/depth-only-shadow.md)按图元保留投影开关。窄核比较按接收平面调整深度偏差，保留窗框与桌面的接触阴影。
 - [风格化赛璐璐材质](docs/runtime/stylized-toon-material.md)提供独立的三阶阴影、光照限幅、方向边缘光、透射、MatCap、反射和几何描边。表面参数布局升级到版本 28，保留 368 字节步长。

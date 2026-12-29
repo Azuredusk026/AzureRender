@@ -16,14 +16,23 @@ layout(push_constant) uniform BloomParameters {
 // and applies its threshold after averaging, including on the first level.
 layout(constant_id = 0) const bool scenePyramid = false;
 
-vec3 reduceBright(ivec2 origin, ivec2 size) {
+vec3 reduceBright(ivec2 origin, ivec2 size, bool wide) {
     vec3 sum = vec3(0.0);
     float limit = max(parameters.threshold, 0.0);
     float knee = float((parameters.extractBright >> 8u) & 255u) / 255.0;
     for (int y = 0; y < 2; ++y) {
         for (int x = 0; x < 2; ++x) {
             ivec2 p = min(origin + ivec2(x, y), size - 1);
-            sum += extractBloom(texelFetch(sourceImage, p, 0).rgb, limit, knee);
+            vec3 hdr = texelFetch(sourceImage, p, 0).rgb;
+            if (wide) {
+                // A common weight keeps the chromaticity of a bright shade
+                // even when only its strongest channel crosses the threshold.
+                float peak = max(max(hdr.r, hdr.g), hdr.b);
+                float excess = extractBloom(vec3(peak), limit, knee).x;
+                sum += max(hdr, vec3(0)) * (excess / max(peak, 1e-6));
+            } else {
+                sum += extractBloom(hdr, limit, knee);
+            }
         }
     }
     return 0.25 * sum;
@@ -39,6 +48,22 @@ vec3 reduceTent(ivec2 origin, ivec2 size) {
                  + textureLod(sourceImage, p + b, 0.0).rgb + textureLod(sourceImage, p - b, 0.0).rgb);
 }
 
+// The inner tent retains narrow lights. Eight outer bilinear taps spread
+// energy without increasing the number of images or reconstruction passes.
+vec3 reduceWide(ivec2 origin, ivec2 size) {
+    vec2 texel = 1.0 / vec2(size);
+    vec2 center = (vec2(origin) + 1.0) * texel;
+    vec2 dx = vec2(2.0 * texel.x, 0.0);
+    vec2 dy = vec2(0.0, 2.0 * texel.y);
+    vec3 axis = textureLod(sourceImage, center + dx, 0.0).rgb + textureLod(sourceImage, center - dx, 0.0).rgb
+              + textureLod(sourceImage, center + dy, 0.0).rgb + textureLod(sourceImage, center - dy, 0.0).rgb;
+    vec3 corners = textureLod(sourceImage, center + dx + dy, 0.0).rgb
+                 + textureLod(sourceImage, center - dx - dy, 0.0).rgb
+                 + textureLod(sourceImage, center + dx - dy, 0.0).rgb
+                 + textureLod(sourceImage, center - dx + dy, 0.0).rgb;
+    return reduceTent(origin, size) * 0.5 + (3.0 * axis + corners) * (1.0 / 32.0);
+}
+
 void main() {
     ivec2 destinationSize = imageSize(destinationImage);
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
@@ -49,8 +74,9 @@ void main() {
     ivec2 sourceSize = textureSize(sourceImage, 0);
     ivec2 origin = pixel * 2;
     if (scenePyramid) {
-        vec3 hdr = parameters.extractBright != 0u ? reduceBright(origin, sourceSize)
-                                                : reduceTent(origin, sourceSize);
+        bool wide = (parameters.extractBright & 2u) != 0u;
+        vec3 hdr = (parameters.extractBright & 1u) != 0u ? reduceBright(origin, sourceSize, wide)
+                 : wide ? reduceWide(origin, sourceSize) : reduceTent(origin, sourceSize);
         imageStore(destinationImage, pixel, vec4(hdr, 1.0));
         return;
     }

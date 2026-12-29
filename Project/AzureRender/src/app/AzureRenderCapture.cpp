@@ -169,6 +169,7 @@ void AzureRenderApp::writeCaptureManifest(
     }
     if (bloom.softKnee != 0.F || bloom.scatter)
         qaState << "|bloomShape|" << bloom.softKnee << '|' << bloom.scatter.value_or(-1.F);
+    if (bloomPyramid_ && bloomPyramid_->wide()) qaState << "|wideBloom|" << bloomAppliedLevels_;
     if (grade.toneCurve != azurerender::ToneCurve::Aces || grade.lutContribution != 1.F ||
         grade.whiteBalance != std::array<float, 2>{})
         qaState << "|displayTransform|" << static_cast<unsigned>(grade.toneCurve) << '|'
@@ -303,6 +304,8 @@ void AzureRenderApp::writeCaptureManifest(
         << "    \"threshold\": " << effectiveRenderSettings_.bloom.threshold << ",\n"
         << "    \"strength\": " << effectiveRenderSettings_.bloom.strength << ",\n"
         << "    \"softKnee\": " << bloom.softKnee << ",\n"
+        << "    \"wide\": " << (bloomPyramid_ && bloomPyramid_->wide() ? "true" : "false") << ",\n"
+        << "    \"levels\": " << bloomAppliedLevels_ << ",\n"
         << "    \"scatter\": " << bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F) << "\n"
         << "  },\n"
         << "  \"outlineSettings\": {\n"

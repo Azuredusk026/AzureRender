@@ -22,6 +22,10 @@ struct BloomLayout {
 
 [[nodiscard]] BloomLayout bloomLayout(VkExtent2D source, unsigned requested, unsigned frames);
 
+// Wide scatter describes the energy reaching the coarsest image rather than
+// a per-step blend. Convert it once when preparing the display pass.
+[[nodiscard]] float bloomLevelSpread(float scatter, unsigned levels, bool wide);
+
 // The source view and every output mip are bound once for each swapchain
 // image. Only the threshold, strength and choice of path vary per frame.
 class BloomPyramid final {
@@ -32,13 +36,14 @@ public:
         void sample(RenderGraph& graph, RenderGraph::PassId pass) const;
     };
     BloomPyramid(rhi::IRhi& backend, VkExtent2D source, unsigned requested, VkDeviceSize budget,
-                 const std::vector<VkImageView>& sources, const std::vector<char>& code);
+                 const std::vector<VkImageView>& sources, const std::vector<char>& code, bool wide = false);
     ~BloomPyramid();
     BloomPyramid(const BloomPyramid&) = delete;
     BloomPyramid& operator=(const BloomPyramid&) = delete;
 
     [[nodiscard]] const BloomLayout& layout() const { return layout_; }
     [[nodiscard]] VkDeviceSize allocatedBytes() const { return allocated_; }
+    [[nodiscard]] bool wide() const { return wide_; }
     [[nodiscard]] VkImageView view(unsigned slot) const { return slots_.at(slot).all; }
     [[nodiscard]] VkSampler sampler() const { return linear_; }
     [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot,
@@ -58,6 +63,7 @@ private:
     void release() noexcept;
     rhi::IRhi& backend_;
     BloomLayout layout_;
+    bool wide_ = false;
     VkDeviceSize allocated_ = 0;
     std::vector<Slot> slots_;
     VkSampler linear_{};

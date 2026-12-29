@@ -1,6 +1,7 @@
 #include "app/DisplayPipelines.hpp"
 
 #include "app/HudGeometry.hpp"
+#include "render/BloomPyramid.hpp"
 #include "render/FullscreenTriangle.hpp"
 #include "render/RenderSettings.hpp"
 #include "resources/BinaryFile.hpp"
@@ -98,7 +99,8 @@ void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptor
     const auto scale = [](float v) { return static_cast<unsigned>(std::clamp(v, 0.F, 1.F) * 255.F + .5F); };
     const auto signedByte = [](float v) { return static_cast<unsigned>(std::lround(v)) & 255U; };
     const auto levels = bloom.enabled && options.bloom != Bloom::Disabled ? options.bloomLevels : 0U;
-    const auto spread = bloom.scatter ? scale(*bloom.scatter) : (levels ? options.bloomSpread : 0U);
+    const float scatter = bloom.scatter.value_or(levels ? options.bloomSpread / 255.F : 0.F);
+    const auto spread = scale(bloomLevelSpread(scatter, levels, options.wideBloom));
     const auto flags = (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U) |
         (levels << 2U) | (grade.toneCurve == ToneCurve::Neutral ? 32U : 0U) | (bloom.scatter ? 64U : 0U) |
         (spread << 8U) | (signedByte(grade.whiteBalance[0]) << 16U) | (signedByte(grade.whiteBalance[1]) << 24U);

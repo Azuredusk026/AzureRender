@@ -92,7 +92,8 @@ void AzureRenderApp::createBloomPyramid() {
     try {
         const auto code = azurerender::readBinaryFile((resourceLocator_.shaderDirectory() / "bloom_downsample.comp.spv").u8string());
         bloomPyramid_ = std::make_unique<azurerender::BloomPyramid>(
-            *rhi_, sceneRenderExtent_, levels, budget, sceneColorImageViews_, code);
+            *rhi_, sceneRenderExtent_, levels, budget, sceneColorImageViews_, code,
+            engineSettings_->get("render.bloomWide").get<bool>());
         bloomSpread_ = static_cast<unsigned>(spread * 255.F + .5F);
     } catch (const std::exception& e) {
         bloomFallback_ = e.what();
