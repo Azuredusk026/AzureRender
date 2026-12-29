@@ -444,6 +444,7 @@ void checkVisibleFollowStartup() {
     using Vector = ThirdPersonCamera::Vector;
     constexpr double step = 1.0/60.0;
     game::ThirdPersonCamera camera;
+    camera.target = "hero";
     camera.distance = 5.5F;
     camera.shoulder = .2F;
     const auto sceneAt = [](float x, bool blocked) {
@@ -629,14 +630,16 @@ int main(int argc, char** argv) { try {
     catch(const std::invalid_argument&) { rejected=true; }
     check(rejected&&invalidCamera.minimumDistance==1,"Camera component must reject incompatible ranges atomically");
     RuntimeLifecycle cameraRuntime;setup(cameraRuntime);
-    cameraRuntime.world().addComponent(cameraRuntime.entity("ground"),game::ThirdPersonCamera{});
+    game::ThirdPersonCamera followHero;
+    followHero.target = "hero";
+    cameraRuntime.world().addComponent(cameraRuntime.entity("ground"),followHero);
     GameRuntime following(cameraRuntime,application::systems(),application::legacyConfiguration());following.advance(1.0/60);
     check(following.hasCamera(),"Configured camera must resolve its target");
     following.cameraInput(200,50,2);
     cameraRuntime.world().destroyEntity(cameraRuntime.entity("hero"));following.advance(1.0/60);
     check(!following.hasCamera(),"Deleted camera target must invalidate following");
     SceneDocument replacement;SceneNode newHero;newHero.id="hero";newHero.translation={10,1,0};replacement.nodes.push_back(newHero);
-    cameraRuntime.replaceScene(replacement,[](auto& runtime){runtime.world().addComponent(runtime.entity("hero"),game::ThirdPersonCamera{});});
+    cameraRuntime.replaceScene(replacement,[&](auto& runtime){runtime.world().addComponent(runtime.entity("hero"),followHero);});
     following.advance(1.0/60);
     check(following.hasCamera()&&following.camera().yaw()==0&&following.renderCameraTarget()[0]==10,
           "Scene replacement must resolve the new target and reset camera interpolation");

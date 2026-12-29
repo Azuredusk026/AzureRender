@@ -1,4 +1,5 @@
 #include "scene/RenderComponentSet.hpp"
+#include "app/ProjectRuntimeAssembly.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/content/SceneNaming.hpp"
 #include "editor/AssetImportJob.hpp"
@@ -21,6 +22,8 @@ namespace {
 std::string identity(const char* prefix){static std::uint64_t count=0;return std::string(prefix)+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+"-"+std::to_string(++count);}
 }
 std::shared_ptr<EditorContext> EditorContext::openProject(const std::filesystem::path& path,const std::filesystem::path& documentPath){
+    // Embedders can open a document before either executable's main function.
+    (void)application::systemCatalog();
     ContentOperationService::recoverProject(path);
     runtimeComponentRegistry().seal();
     auto project=std::make_unique<Project>(Project::load(path));auto assets=std::make_unique<AssetDatabase>(*project);assets->refresh();

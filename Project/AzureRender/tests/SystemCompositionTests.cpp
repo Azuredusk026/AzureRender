@@ -1,3 +1,4 @@
+#include "ExplorationComponents.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "render/features/ocean/OceanSurfaceSampler.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
@@ -78,18 +79,18 @@ void projectSelection() {
           "An explicitly empty project must advance without gameplay controls");
     auto& world = runtime.world();
     const auto entity = runtime.entity("objective");
-    world.addComponent(entity, game::TaskState{});
-    world.addComponent(entity, game::Collectible{});
-    world.addComponent(entity, game::Door{});
-    world.addComponent(entity, game::Checkpoint{});
+    world.addComponent(entity, exploration::TaskState{});
+    world.addComponent(entity, exploration::Collectible{});
+    world.addComponent(entity, exploration::Door{});
+    world.addComponent(entity, exploration::Checkpoint{});
     auto report = nlohmann::json{{"frame", 42}};
     application::appendProjectObservations(runtime, report);
     check(report.at("frame") == 42 && report.at("collectibles") == 1 &&
           report.at("tasks").at(0).at("node") == "objective" && !report.at("doorOpen").get<bool>(),
           "Project telemetry must preserve existing host fields and task identities");
-    world.tryGet<game::Collectible>(entity)->collected = true;
-    world.tryGet<game::Door>(entity)->open = true;
-    world.tryGet<game::Checkpoint>(entity)->activated = true;
+    world.tryGet<exploration::Collectible>(entity)->collected = true;
+    world.tryGet<exploration::Door>(entity)->open = true;
+    world.tryGet<exploration::Checkpoint>(entity)->activated = true;
     application::appendProjectObservations(runtime, report);
     check(report.at("collectibles") == 0 && report.at("tasks").size() == 1 &&
           report.at("doorOpen").get<bool>() && report.at("checkpointActivated").get<bool>(),
@@ -611,7 +612,7 @@ int main() { try {
     runtime.loadScene(scene); runtime.start();
     const auto target=runtime.entity("asset");
     runtime.world().addComponent(target,game::Interactable{});
-    game::Collectible annotation; annotation.collected=true;
+    exploration::Collectible annotation; annotation.collected=true;
     runtime.world().addComponent(target,annotation);
     PhysicsWorld physics; InteractionRuntime interactions;
     check(interactions.select(runtime,physics,runtime.entity("actor")).has_value(),

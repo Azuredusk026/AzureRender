@@ -114,6 +114,12 @@ void checkDisplay(azurerender::HostFrontend& host) {
     glfwGetWindowContentScale(window, &scale, nullptr);
     require(scale > 0 && std::abs(host.contentScale() - scale) < .001F, "Initial DPI");
 
+    // The request belongs to the presentation session, independently of scene content.
+    host.setDisplayAwake(true);
+    host.setDisplayAwake(true);
+    host.setDisplayAwake(false);
+    host.setDisplayAwake(false);
+
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
     require(ImGui_ImplGlfw_InitForVulkan(window, true), "GLFW backend initialization");

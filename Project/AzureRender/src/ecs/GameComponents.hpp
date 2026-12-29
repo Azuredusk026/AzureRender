@@ -98,7 +98,7 @@ AZURE_TYPE("azure.third-person-camera", 1)
 struct ThirdPersonCamera {
     AZURE_FIELD("Follow target", 0, 0)
     AZURE_FIELD_REFERENCE("node", "", "selected-node")
-    std::string target = "hero";
+    std::string target;
     AZURE_FIELD("Distance", 0.5, 30)
     float distance = 4;
     AZURE_FIELD("Minimum distance", 0.2, 30)
@@ -142,38 +142,6 @@ struct Interactable {
     std::string prompt = "Interact";
     AZURE_FIELD("Enabled", 0, 1)
     bool enabled = true;
-};
-AZURE_TYPE("azure.collectible", 1)
-struct Collectible {
-    AZURE_FIELD("Category", 0, 0)
-    std::string category = "artifact";
-    AZURE_FIELD("Collected", 0, 1)
-    bool collected = false;
-};
-AZURE_TYPE("azure.door", 1)
-struct Door {
-    AZURE_FIELD("Required count", 1, 99)
-    std::uint32_t requiredCount = 3;
-    AZURE_FIELD("Open", 0, 1)
-    bool open = false;
-};
-AZURE_TYPE("azure.checkpoint", 1)
-struct Checkpoint {
-    AZURE_FIELD("Activated", 0, 1)
-    bool activated = false;
-    AZURE_FIELD("Respawn position", -10000, 10000)
-    std::array<float,3> position{};
-};
-AZURE_TYPE("azure.task-state", 1)
-struct TaskState {
-    AZURE_FIELD("Started", 0, 1)
-    bool started = false;
-    AZURE_FIELD("Collected count", 0, 99)
-    std::uint32_t collected = 0;
-    AZURE_FIELD("Door opened", 0, 1)
-    bool doorOpened = false;
-    AZURE_FIELD("Completed", 0, 1)
-    bool completed = false;
 };
 AZURE_TYPE("azure.script", 2)
 struct Script {
@@ -275,15 +243,15 @@ struct ScreenBlackout {
     AZURE_FIELD("Instability", 0, 1)
     float unstable = 0;
     AZURE_FIELD("Length", 0, 1)
-    float length = .2F;
+    float length = 0;
     AZURE_FIELD("Dot scale", 1, 128)
-    float dotScale = 15.F;
+    float dotScale = 1;
     AZURE_FIELD("Speed", 0, 128)
-    float speed = 5.F;
+    float speed = 0;
     AZURE_FIELD("Blind top", 0, 128)
-    float blindTop = 15.3F;
+    float blindTop = 0;
     AZURE_FIELD("Blind bottom", 0, 128)
-    float blindBottom = 6.3F;
+    float blindBottom = 0;
 };
 AZURE_TYPE("azure.screen-chromatic", 1)
 struct ScreenChromatic {
@@ -296,9 +264,9 @@ struct ScreenChromatic {
     AZURE_FIELD("Instability", 0, 1)
     float unstable = 0;
     AZURE_FIELD("Filament scale", 1, 128)
-    float filamentScale = 5.F;
+    float filamentScale = 1;
     AZURE_FIELD("Displacement", 0, 1)
-    float rage = .075F;
+    float rage = 0;
 };
 AZURE_TYPE("azure.screen-move", 1)
 struct ScreenMove {
@@ -317,7 +285,7 @@ struct ScreenMove {
     AZURE_FIELD_REFERENCE("asset", "texture", "")
     std::string timeline;
     AZURE_FIELD("Speed", 0, 128)
-    float speed = .5F;
+    float speed = 0;
     AZURE_FIELD("Instability", 0, 1)
     float unstable = 0;
 };
@@ -331,17 +299,17 @@ struct ScreenGlitch {
     AZURE_FIELD_REFERENCE("asset", "texture", "")
     std::string timeline;
     AZURE_FIELD("Length", -1, 1)
-    float length = -.2F;
+    float length = 0;
     AZURE_FIELD("Dot scale", 1, 128)
-    float dotScale = 18.27F;
+    float dotScale = 1;
     AZURE_FIELD("Speed", 0, 128)
-    float speed = 12.F;
+    float speed = 0;
     AZURE_FIELD("Instability", 0, 1)
     float unstable = 0;
     AZURE_FIELD("Field of view", 1, 179)
-    float fieldOfView = 35.F;
+    float fieldOfView = 60.F;
     AZURE_FIELD("Near plane", 0.001, 100)
-    float nearPlane = .05F;
+    float nearPlane = .1F;
     AZURE_FIELD("Far plane", 1, 10000)
     float farPlane = 1000.F;
 };
@@ -360,7 +328,7 @@ struct WindowPresentation {
     bool alwaysOnTop = false;
     AZURE_FIELD("Apply requested settings", 0, 1)
     bool pending = false;
-    AZURE_FIELD("Room language", 0, 7)
+    AZURE_FIELD("Language", 0, 7)
     std::uint32_t locale = 0;
     AZURE_FIELD("System menu title", 0, 0)
     std::string menuCaption;

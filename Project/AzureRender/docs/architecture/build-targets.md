@@ -45,7 +45,7 @@ CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/l
 | 通道与视图 | `AzureRenderCore` | 使用图调度、资源数据和场景设置。提供管线、通道与逐视图资源 |
 | 场景渲染器 | `AzureSceneRenderers` | 组合角色、路径追踪、黑洞与示例场景，集中注册渲染器 |
 | 项目装配 | `AzureProjectRuntime` | 向两个宿主提供系统、脚本和模板选择。通过[项目入口](../../src/gameplay/ProjectModule.hpp)调用根工程指定的模块 |
-| 项目实现 | `AzureExploration` 或 `AzureRenderOnly` | 每个宿主链接一个实现。[探索项目](../../examples/exploration/README.md)提供交互策略，[纯渲染项目](../../examples/render-only/RenderOnlyModule.cpp)保留空调度 |
+| 项目实现 | `AzureExploration` 或 `AzureRenderOnly` | 每个宿主链接一个实现。[探索项目](../../examples/exploration/README.md)安装任务组件与交互策略。[纯渲染项目](../../examples/render-only/RenderOnlyModule.cpp)使用核心组件与空调度 |
 | 共享宿主 | `AzureRenderEngine` | 装配项目、渲染器和帧循环。复用命令行、验证和视图服务 |
 | 编辑与运行 | `AzureRenderHost`、`AzurePlayerHost` | 分别提供编辑器和 Player 前端。编辑器服务只进入编辑宿主 |
 | 工具进程 | `AzureNativeProcess` | 管理参数、管道、任务对象和进程退出 |
@@ -55,6 +55,10 @@ CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/l
 CPU 数学位于 `src/foundation/LinearMath.hpp`。
 材质采样使用 `src/rhi/SamplerDesc.hpp` 中的参数。
 `AzureSceneSettings` 提供可序列化的场景选项，读取配置无需实例化渲染器。
+
+项目组件的注解输入和生成头由项目目标持有。
+生成器将[探索组件](../../examples/exploration/ExplorationComponents.hpp)直接绑定到宿主注册表。
+引擎目标只生成通用类型，注册顺序见[反射与序列化](../runtime/reflection.md)。
 
 宿主按视图创建渲染器，在受控的录制线程访问设备。
 销毁前完成已提交帧并退役相应资源。

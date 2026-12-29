@@ -138,6 +138,7 @@ int main() {
         require(world.tryGet<ToolLabel>(entity)->weight == 1, "Failed install mutated existing component");
         // Field validation must not apply cross-field rules against unrelated defaults.
         auto camera=registry.defaults("azure.third-person-camera");
+        require(camera.at("data").at("target") == "", "A follow camera must not assume a project node id");
         camera["data"]["distance"]=12;
         camera["data"]["maximumDistance"]=16;
         registry.install("azure.third-person-camera",world,entity,camera);

@@ -7,6 +7,14 @@ file(READ "${project_file}" project_document)
 string(JSON runtime_profile GET "${project_document}" runtime)
 configure_file(ExplorationDefaults.hpp.in ExplorationDefaults.hpp @ONLY)
 
-add_library(AzureExploration STATIC ExplorationModule.cpp)
+set(exploration_bindings "${CMAKE_CURRENT_BINARY_DIR}/ExplorationBindings.hpp")
+add_custom_command(OUTPUT "${exploration_bindings}"
+    COMMAND AzureMetaGen "${exploration_bindings}" ExplorationComponents.hpp
+            --installer installExplorationComponents
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    DEPENDS AzureMetaGen ExplorationComponents.hpp
+    VERBATIM)
+add_library(AzureExploration STATIC ExplorationModule.cpp "${exploration_bindings}")
 target_link_libraries(AzureExploration PRIVATE AzureGameplay)
-target_include_directories(AzureExploration PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(AzureExploration PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+    PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")

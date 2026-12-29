@@ -44,6 +44,8 @@ python -B tools/create_playable_project.py --output "D:/Games/My Exploration"
 
 ## 组件与实体
 
+宿主在加载项目之前完成[探索模块装配](../../examples/exploration/README.md)。
+交互目标由运行时提供。收集物、门、检查点和任务状态由项目安装。
 组件使用反射存档，各类型声明自身版本。
 Prefab 位于项目的 `assets/prefabs/`。
 主角、引导角色、收集物、门与检查点具有独立模板。

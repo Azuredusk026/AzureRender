@@ -1,3 +1,4 @@
+#include "ExplorationComponents.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/ScriptRuntime.hpp"
 #include "runtime/LevelSession.hpp"
@@ -9,9 +10,10 @@ using namespace azurerender;
 using Json=nlohmann::json;
 void require(bool b,const std::string& message){if(!b)throw std::runtime_error(message);}
 int main(int argc,char** argv){try{
+    const auto& catalog = application::systemCatalog();
     require(argc==3||argc==4,"Usage: PlatformerFlowTests project output [initial phase frames]");
     const auto project=Project::load(argv[1]);RuntimeLifecycle runtime;runtime.start();LevelSession levels(project,runtime);
-    GameRuntime game(runtime,application::systems(),application::configuration(project));ScriptRuntime scripts(runtime,game,levels.assets());
+    GameRuntime game(runtime,catalog,application::configuration(project));ScriptRuntime scripts(runtime,game,levels.assets());
     PresentationRuntime presentation(runtime,levels.assets(),false);std::map<std::string,std::string> ui;std::map<std::string,unsigned> audioPlays;std::string requested;
     scripts.setUiHandler([&](std::string id,std::string value){ui[id]=value;});
     scripts.setAudioHandler([&](auto entity){presentation.play(entity);++audioPlays[runtime.nodeId(entity)];});
@@ -65,13 +67,13 @@ int main(int argc,char** argv){try{
             require(high-low>.05F,"Moving support and rider must actually translate during the observation");
         }
         if(index+1==4){
-            const auto collected=runtime.world().tryGet<game::TaskState>(hero())->collected;
+            const auto collected=runtime.world().tryGet<exploration::TaskState>(hero())->collected;
             key(68,true);tick(20);key(68,false);tick(40);
             require(std::abs(position()[2]-targetZ)<.4F&&std::abs(position()[0])<.4F,"Checkpoint fall must restore the saved platform");
-            require(runtime.world().tryGet<game::TaskState>(hero())->collected==collected,"Checkpoint recovery retains coins");
+            require(runtime.world().tryGet<exploration::TaskState>(hero())->collected==collected,"Checkpoint recovery retains coins");
         }
     }
-    tick(15);auto* task=runtime.world().tryGet<game::TaskState>(hero());
+    tick(15);auto* task=runtime.world().tryGet<exploration::TaskState>(hero());
     require(task&&task->completed,"Final gate must finish the level");require(task->collected>=6,"Main route must collect its guiding coins");
     require(presentation.audioStarts()>=15&&presentation.mixedEnergy()>0,"Jump, landing, coins, respawn and finish must mix audio");
     for(const auto* node:{"audio-jump","audio-land","audio-coin","audio-respawn","audio-finish"})require(audioPlays[node]>0,std::string("Missing sound: ")+node);

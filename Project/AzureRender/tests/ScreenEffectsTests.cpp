@@ -146,6 +146,49 @@ void checkSignal() {
     AZURE_TEST_CHECK(!resolver.resolve(nullptr, nullptr, 4.F).signal);
 }
 
+void checkEffectData() {
+    const auto& registry = runtimeComponentRegistry();
+    const auto blackout = registry.defaults("azure.screen-blackout").at("data");
+    const auto glitch = registry.defaults("azure.screen-glitch").at("data");
+    const auto chromatic = registry.defaults("azure.screen-chromatic").at("data");
+    AZURE_TEST_CHECK(blackout.at("length") == 0 && blackout.at("speed") == 0 &&
+        blackout.at("blindTop") == 0 && blackout.at("blindBottom") == 0 && blackout.at("dotScale") == 1);
+    AZURE_TEST_CHECK(glitch.at("length") == 0 && glitch.at("dotScale") == 1 && glitch.at("speed") == 0);
+    AZURE_TEST_CHECK(glitch.at("fieldOfView") == 60 && glitch.at("nearPlane") == .1F &&
+        glitch.at("farPlane") == 1000 && !glitch.at("cameraActive").get<bool>());
+    AZURE_TEST_CHECK(chromatic.at("filamentScale") == 1 && chromatic.at("rage") == 0);
+    AZURE_TEST_CHECK(registry.defaults("azure.screen-move").at("data").at("speed") == 0);
+
+    const auto authored = Json::parse(R"json([
+        {"type":"azure.screen-blackout","version":1,"data":{"ratio":0.8,"length":0.2,
+            "dotScale":15,"speed":5,"blindTop":15.3,"blindBottom":6.3}},
+        {"type":"azure.screen-glitch","version":1,"data":{"length":-0.2,"dotScale":18.27,
+            "speed":12,"fieldOfView":35,"nearPlane":0.05,"cameraActive":true}},
+        {"type":"azure.screen-chromatic","version":1,"data":{"ratio":0.5,"filamentScale":5,"rage":0.075}},
+        {"type":"azure.screen-move","version":1,"data":{"ratio":0.5,"speed":0.5}}
+    ])json");
+    ecs::World world;
+    const auto node = world.createEntity();
+    for (const auto& envelope : authored) {
+        const auto id = envelope.at("type").get<std::string>();
+        registry.install(id, world, node, envelope);
+        const auto saved = registry.encode(id, world, node);
+        registry.remove(id, world, node);
+        registry.install(id, world, node, Json::parse(saved.dump()));
+    }
+    ScreenEffectResolver resolver;
+    const auto view = resolver.resolve(&world, nullptr, 0);
+    AZURE_TEST_CHECK(view.blackout && view.blackout->blindTop == 15.3F && view.blackout->blindBottom == 6.3F);
+    AZURE_TEST_CHECK(view.glitch && view.glitch->dotScale == 18.27F && view.glitch->fieldOfView == 35);
+    AZURE_TEST_CHECK(view.move && view.move->speed == .5F && view.chromatic && view.chromatic->rage == .075F);
+    registry.remove("azure.screen-blackout", world, node);
+    registry.remove("azure.screen-chromatic", world, node);
+    registry.remove("azure.screen-move", world, node);
+    const auto snapshot = resolver.snapshot(&world, nullptr, 0);
+    AZURE_TEST_CHECK(snapshot.glitch && snapshot.glitch->dotScale == 18.27F &&
+        snapshot.glitch->nearPlane == .05F && snapshot.glitch->speed == 12);
+}
+
 void checkSelection() {
     ecs::World world;
     ScreenEffectResolver resolver;
@@ -278,6 +321,7 @@ int main() try {
     checkEmissionPublication();
     checkSceneBlur();
     checkSignal();
+    checkEffectData();
     checkSelection();
     checkNoise();
     return 0;

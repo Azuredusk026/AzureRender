@@ -64,10 +64,6 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     result.setPresentation("azure.window-presentation", {"窗口显示设置", "呈现"});
     result.setPresentation("azure.script", {"脚本", "行为"});
     result.setPresentation("azure.interactable", {"交互目标", "应用行为"});
-    result.setPresentation("azure.collectible", {"收集物", "应用行为"});
-    result.setPresentation("azure.door", {"门状态", "应用行为"});
-    result.setPresentation("azure.checkpoint", {"检查点", "应用行为"});
-    result.setPresentation("azure.task-state", {"任务状态", "应用行为"});
     result.addValidation("azure.rigid-body", [](const Json& value) {
         game::RigidBody body;
         body.shape = value.at("shape");

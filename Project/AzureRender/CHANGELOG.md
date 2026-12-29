@@ -26,6 +26,8 @@
 - [渲染上下文](docs/architecture/render-view-resources.md)分离设备、视图与单帧借用。
   组合管线统一发布相机、附件、灯光和阴影数据，保留宿主原有字段入口。
 - [相机栈](docs/architecture/camera-stack.md)统一游戏、视口和诊断来源，按目标与依赖解析离屏、主视图和叠加顺序。
+- [探索模块](examples/exploration/README.md)在装配时登记收集物、门、检查点和任务状态。
+  存档保留原有类型与版本。屏幕特效参数和跟随目标由场景指定。
 
 ## 2026-12-29 剧本创作与玩家界面
 

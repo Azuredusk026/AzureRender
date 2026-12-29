@@ -11,11 +11,11 @@ struct ScreenBlackoutParameters {
     float ratio = 0;
     bool blind = false;
     float unstable = 0;
-    float length = .2F;
-    float dotScale = 15.F;
-    float speed = 5.F;
-    float blindTop = 15.3F;
-    float blindBottom = 6.3F;
+    float length = 0;
+    float dotScale = 1;
+    float speed = 0;
+    float blindTop = 0;
+    float blindBottom = 0;
 };
 
 class ScreenBlackoutGpu final {

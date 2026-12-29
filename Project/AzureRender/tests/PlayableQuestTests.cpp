@@ -1,3 +1,4 @@
+#include "ExplorationComponents.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/ScriptRuntime.hpp"
 #include "runtime/LevelSession.hpp"
@@ -9,6 +10,7 @@ using namespace azurerender;
 void check(bool value,const char* reason){if(!value)throw std::runtime_error(reason);}
 int main(){const auto root=std::filesystem::temp_directory_path()/"azure_playable_quest";
 try{
+    const auto& catalog = application::systemCatalog();
     std::filesystem::remove_all(root);
     // Copy authoring content only; source caches may change during parallel tests.
     const std::filesystem::path source=AZURE_QUEST_PROJECT;
@@ -20,7 +22,7 @@ try{
         else if(it->is_regular_file())std::filesystem::copy_file(it->path(),target);
     }
     RuntimeLifecycle runtime;LevelSession levels(Project::load(root/"project.azureproject"),runtime);runtime.start();
-    GameRuntime game(runtime,application::systems(),application::legacyConfiguration());ScriptRuntime scripts(runtime,game,levels.assets());std::map<std::string,std::string> ui;
+    GameRuntime game(runtime,catalog,application::legacyConfiguration());ScriptRuntime scripts(runtime,game,levels.assets());std::map<std::string,std::string> ui;
     scripts.setUiHandler([&](auto id,auto text){ui[id]=text;});
     scripts.setLevelHandler([&](auto reference){levels.request(reference);});
     game.setBeforeStep([&](double dt){scripts.update(dt);});
@@ -28,7 +30,7 @@ try{
     game.setInteractionHandler([&](const auto& event){scripts.dispatchInteraction(event);});
     game.advance(1.0/60);
     const auto hero=runtime.entity("hero:body");
-    auto task=[&]{return *runtime.world().tryGet<game::TaskState>(runtime.entity("hero:body"));};
+    auto task=[&]{return *runtime.world().tryGet<exploration::TaskState>(runtime.entity("hero:body"));};
     auto interact=[&](const std::string& node){scripts.dispatchInteraction({hero,runtime.entity(node),"hero:body",node,"",runtime.sceneRevision()});};
     interact("artifact-0:body");check(task().collected==0,"Collecting before accepting the task must be rejected");
     interact("door:body");check(!task().doorOpened,"Locked door must retain collision before requirements are met");
@@ -50,7 +52,7 @@ try{
     scripts.dispatchInteraction(stale);game.advance(1.0/60);
     check(!task().started&&task().collected==0&&!task().completed&&!task().doorOpened,"Restart must restore every task field and reject stale events");
     check(runtime.entity("artifact-0:body")!=ecs::kInvalidEntity&&game.physics().contains(runtime.entity("door:body")),"Restart must recreate artifacts and door collision");
-    check(!runtime.world().tryGet<game::Checkpoint>(runtime.entity("checkpoint:body"))->activated,"Restart must reset checkpoint state");
+    check(!runtime.world().tryGet<exploration::Checkpoint>(runtime.entity("checkpoint:body"))->activated,"Restart must reset checkpoint state");
     check(scripts.errors().empty()&&scripts.activeCount()==8,"Restart must restore all script entries");
     std::cout<<"Production quest, duplicate input, goal prerequisites, UI, destruction, stale events and restart passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';std::filesystem::remove_all(root);return 1;}

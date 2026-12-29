@@ -288,7 +288,7 @@ void GlfwFrontend::setDisplayAwake(bool enabled) {
         return;
     }
 
-    wchar_t reason[] = L"AzureRender room display";
+    wchar_t reason[] = L"AzureRender presentation";
     REASON_CONTEXT context{};
     context.Version = POWER_REQUEST_CONTEXT_VERSION;
     context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;

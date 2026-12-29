@@ -1,3 +1,4 @@
+#include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/Project.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "assets/GltfLoader.hpp"
@@ -8,6 +9,7 @@
 using namespace azurerender;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 int main(int argc,char** argv){if(argc!=2)return 2;try{
+    (void)application::systemCatalog();
     const auto project=Project::load(argv[1]);AssetDatabase assets(project);assets.refresh();
     const auto level=project.loadStartupScene();require(!level.nodes.empty(),"Exploration is a valid runtime level");
     std::ifstream input(project.file.parent_path()/"EXPLORATION-DESIGN.json");nlohmann::json design;input>>design;

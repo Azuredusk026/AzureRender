@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-06
+> 更新日期：2026-12-30
 > 适用范围：Windows 宿主工具与运行时组件
 > 源码入口：`src/reflection/`、`tools/metagen/main.cpp`
 > 关联测试：`ReflectionTests.cpp`、`test_metagen.py`
@@ -17,11 +17,40 @@ AzureMetaGen 从组件头文件生成属性注册代码，Registry 提供元数�
 
 ## 生命周期与时序
 
-CMake 在输入头文件或生成器变化时生成注册头文件。输出内容相同时保留文件时间戳，失败输入保留有效输出。运行时通过 `makeRuntimeRegistry()` 注册组件。
+CMake 在输入头文件或生成器变化时生成注册头文件。输出内容相同时保留文件时间戳，失败输入保留有效输出。
+`reflection::makeRuntimeRegistry()` 创建核心类型描述。
+`makeRuntimeComponentRegistry()` 创建带有核心绑定的独立注册表。
 
 `ComponentRegistry` 将类型描述与 ECS 能力绑定。默认注册由生成器的组件绑定头提供。`runtimeComponentRegistry()` 持有宿主使用的注册表。编辑、脚本与加载器共用其能力。
 
 应用在打开项目或启动宿主前完成扩展注册。宿主随后调用 `seal()` 固定类型与迁移集合。封存后的注册得到拒绝。只读查询可供后台加载使用。
+
+## 项目组件安装
+
+项目目标以 `--installer` 指定进程内唯一的安装函数名。
+生成器对每项声明调用 `registerComponent<T>()`，同时安装元数据和世界读写。
+此模式只生成一个头文件。`--components-output` 用于分离核心反射和运行时绑定。
+
+在[探索模块目录](../../examples/exploration/CMakeLists.txt)内，生成命令如下。
+
+```text
+AzureMetaGen <输出头> ExplorationComponents.hpp --installer installExplorationComponents
+```
+
+`application::systemCatalog()` 在首次组装时调用所选项目的入口。
+项目负责安装生成的组件、设置呈现信息和登记系统工厂。
+独立工具在加载关卡前执行同一装配，再使用 `runtimeComponentRegistry().metadata()` 读写项目类型。
+项目类型的存档标识与 C++ 命名空间相互独立。
+
+## 缺省值和场景配置
+
+跟随相机的 `target` 缺省为空。编辑器新增组件时写入选中节点。
+关卡与模板直接提供目标编号。跟随系统只使用能解析出变换的目标。
+
+屏幕效果的默认强度和滚动速度为零，采样缩放为一。
+辅助镜头采用 60 度视场角，裁剪距离为 0.1 至 1000。
+项目在版本一的 `data` 中写入所需的遮挡位置、采样缩放和运动参数。
+[屏幕效果用例](../../tests/ScreenEffectsTests.cpp)包含保存重开与逐帧读取示例。
 
 ## 接口契约
 

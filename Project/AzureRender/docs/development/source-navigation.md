@@ -52,6 +52,7 @@
 | 选择项目系统、模板与脚本 | [应用装配](../../src/app/ProjectRuntimeAssembly.cpp) | `AzureProjectRuntime` |
 | 类型注册 | `src/reflection/` | `AzureReflection` |
 | 组件注册与校验 | [注册表](../../src/runtime/ComponentRegistry.cpp)、[运行时装配](../../src/runtime/RuntimeComponentRegistry.cpp)、[渲染组件](../../src/runtime/RenderComponentRegistration.cpp) | `AzureRuntime` |
+| 项目组件与存档 | [生成器](../../tools/metagen/main.cpp)、[安装协议](../runtime/reflection.md)、[探索组件](../../examples/exploration/ExplorationComponents.hpp) | `AzureMetaGen`、`AzureExploration` |
 | 脚本服务与后端 | `src/scripting/` | `AzureScriptingHost`、`AzureLuaScripting` |
 | 编辑器与公共界面 | `src/editor/`、`src/ui/` | `AzureEditor`、`AzureUi` |
 | 应用装配与帧循环 | `src/app/`、`src/player/` | `AzureRenderHost`、`AzurePlayerHost` |
