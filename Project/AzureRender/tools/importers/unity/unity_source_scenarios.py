@@ -250,10 +250,11 @@ class SourceScenarios:
         return {"mainLight": sources["mainLight"], "interiorLights": sources["interiorLights"],
                 "sky": sky, "renderSettings": post}
 
-    def apply(self, level, name, previous=None):
+    def apply(self, level, name, previous=None, previous_sky=None):
         scenario = scenario_lighting(self.compiler, name)
-        level["lightingScenario"] = scenario
         settings = level.setdefault("renderSettings", {})
+        self.sky.images.apply(settings, previous_sky)
+        level["lightingScenario"] = scenario
         for key in _IDENTITY.keys() | scenario["renderSettings"].keys():
             settings.pop(key, None)
         sky = scenario["sky"]
@@ -300,6 +301,8 @@ def compile_lighting(compiler, *, refresh_probes=False):
     config["lightingScenarios"] = table
     settings = config.setdefault("projectSettings", {})
     records = list(source.audit["scenarios"].values())
+    if source.sky.images.settings:
+        source.audit["skyMaterial"] = source.sky.images.settings
     source.audit["shadowProjection"] = plan_shadows(source.lights.pipeline["pipeline"], records)
     if all(r["camera"].get("antiAliasing") == 1 for r in records):
         settings.setdefault("render.antiAliasing", 1)

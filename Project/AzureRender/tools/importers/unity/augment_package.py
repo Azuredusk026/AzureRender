@@ -323,8 +323,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         mount_mixer(level["nodes"], options)
         scenario_name = level_map.get(path.name)
         if scenario_name and source_lighting:
-            previous = report.get("sourceLighting", {}).get("shadowProjection")
-            source_lighting.apply(level, scenario_name, previous)
+            previous = report.get("sourceLighting", {})
+            source_lighting.apply(level, scenario_name, previous.get("shadowProjection"), previous.get("skyMaterial"))
         elif scenario_name:
             lighting = scenario_lighting(compiler, scenario_name)
             if lighting is not None:

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from math import cos, isfinite, radians, sin, tau
 
+from unity_atmosphere_maps import AtmosphereMaps
 from unity_atmosphere_profile import sample_profile
 from unity_master import enum_members
 from unity_mesh import vector
+from unity_sky_material import apply_material
 from unity_source import external, local
 from unity_window_views import cloud_lighting
 
@@ -74,6 +76,7 @@ class Atmospheres:
     def __init__(self, lights, spec):
         self.sources, self.mobile, self.weather = {}, set(), {}
         compiler = lights.compiler
+        self.images = AtmosphereMaps(compiler)
         self.docs = compiler.docs
         self.project = compiler.project
         for obj in self.docs.values():
@@ -104,6 +107,7 @@ class Atmospheres:
     def select(self, name, environment):
         source = self.sources.get(name.casefold())
         if not source:
+            self.images.resolve({}, {})
             if "skyColor" not in environment:
                 raise ValueError("No Unity sky or baked ambient color for " + name)
             return (_ambient(_rgb(environment["skyColor"]), environment.get("intensityMultiplier", 1)),
@@ -113,19 +117,23 @@ class Atmospheres:
         weather = self.docs.get(local(q.get("weatherModule")))
         time = self.docs.get(local(q.get("timeModule")))
         params = weather.data if weather else {}
+        profile = {}
         if "atmosphere" in atmosphere:
             reference = atmosphere["atmosphere"]
+            profile = self.project.objects(self.project.root / reference["source"])[reference["fileID"]].data
             physical = int(q.get("usePhysicalSunHeight", 1))
             key = "modifiedDayPercentage" if physical else "currentTime"
             day = time.data.get(key) if time else q.get("sunAngle")
             if day is not None:
-                profile = self.project.objects(self.project.root / reference["source"])[reference["fileID"]]
-                sampled = sample_profile(profile.data, day, atmosphere.get("effects", ()))
+                sampled = sample_profile(profile, day, atmosphere.get("effects", ()))
                 atmosphere = dict(atmosphere, sampleTime=_number(day), sampled=sampled)
                 q = {**q, **sampled}
         ambient = q.get("ambientLightZenithColor", environment.get("skyColor", q["skyHorizonColor"]))
         sky = _ambient(_rgb(ambient), q.get("ambientLightMultiplier", environment.get("intensityMultiplier", 1)))
         sky.update(zenithColor=_rgb(q["skyZenithColor"]), horizonColor=_rgb(q["skyHorizonColor"]), gradientMix=1.)
+        images = self.images.resolve(q, profile)
+        if images:
+            apply_material(sky, q, params, atmosphere.get("effects", ()), images)
         stars = _rgb(q["starColor"]) if "starColor" in q else [0.] * 3
         sky["starIntensity"] = min(8., max(stars))
         sky["starClustering"] = min(1., _number(q.get("galaxyIntensity", 0)))
@@ -148,12 +156,12 @@ class Atmospheres:
             tint = q.get("cloudFilter")
             for effect in atmosphere.get("effects", []):
                 tint = effect["overrides"].get("cloudFilter", tint)
-            if tint is not None:
+            if tint is not None and not images:
                 factors = _rgb(tint)
                 for key in fields:
                     controls[key] = [v * scale for v, scale in zip(clouds[key], factors, strict=True)]
             sky.update(controls)
-        record = dict(atmosphere, fileID=source.source_id, stars=stars, clouds=clouds, cumulus=coverage,
+        record = dict(atmosphere, **images, fileID=source.source_id, stars=stars, clouds=clouds, cumulus=coverage,
                       borderHeight=height, borderEffect=border, borderVariation=variation)
         solar_time = time.data.get("modifiedDayPercentage") if time else q.get("sunAngle")
         if solar_time is not None:

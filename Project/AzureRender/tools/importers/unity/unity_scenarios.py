@@ -12,6 +12,7 @@ from unity_stylized_toon import bind_baked, for_lightmap
 from unity_mesh import vector
 from unity_probes import irradiance
 from unity_reflections import probe_texture
+from unity_sky_material import checked_material
 from unity_source import Object, local, write_json
 from unity_variants import apply as apply_variants
 from unity_window_views import sky_parameters
@@ -84,6 +85,8 @@ def scenario_lighting(compiler, name):
             row["replaceNodes"] = identifiers("sky.replaceNodes", sky["replaceNodes"])
         if "intensity" in sky:
             row["intensity"] = number("sky.intensity", sky["intensity"], 0, 32)
+        if "material" in sky:
+            row["material"] = checked_material(sky["material"])
         row.update(sky_parameters({k: v for k, v in sky.items() if k not in row}, prefix + ".sky"))
         result["sky"] = row
     interior = value.get("interiorLights", [])

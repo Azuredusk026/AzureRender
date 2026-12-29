@@ -193,7 +193,7 @@ def bind_baked_slots(compiler, report, level):
 
 
 def _producer():
-    parents = ("unity_surface_refresh", "unity_material", "unity_liltoon", "unity_stylized_toon",
+    parents = ("unity_surface_refresh", "unity_material", "unity_shaderlab", "unity_liltoon", "unity_stylized_toon",
                "unity_stencil", "unity_material_profiles", "unity_animation", "unity_skin")
     return sha256(b"".join(Path(__file__).with_name(k + ".py").read_bytes() for k in parents)).hexdigest()
 
