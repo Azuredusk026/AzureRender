@@ -13,6 +13,9 @@ def temporary_git_checkout():
         root = Path(directory)
         checkout = root / "checkout"
         checkout.mkdir()
-        with patch.dict(os.environ, GIT_DIR=str(root / "history"), GIT_WORK_TREE=str(checkout)):
+        # CTest on Windows can drop empty GIT_CONFIG_VALUE_n variables while
+        # forwarding the count. The disposable repository has no host overrides.
+        with patch.dict(os.environ, GIT_DIR=str(root / "history"),
+                        GIT_WORK_TREE=str(checkout), GIT_CONFIG_COUNT="0"):
             subprocess.run(["git", "-C", str(checkout), "init", "-q"], check=True)
             yield checkout

@@ -31,6 +31,7 @@ tools/spirv_layout.py tools/test_scene_shader_layout.py tools/render_capture_lay
 examples/render-graph/main.cpp examples/render-graph/check_schedule.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp
+tests/render/UniversalFrameDataTests.cpp
 tests/RenderGraphResourceTests.cpp tests/RenderGraphGroupTests.cpp tests/ClusteredLightGridTests.cpp tests/ClusteredLightReceiverTests.cpp
 tests/ComputePassTests.cpp tests/NullRhiTests.cpp tests/NullRhiPassTests.cpp tests/ViewBatchingTests.cpp
 tests/SceneMaterialFrameTests.cpp

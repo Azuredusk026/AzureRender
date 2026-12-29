@@ -1,4 +1,5 @@
 #include "extensions/RenderPipeline.hpp"
+#include "render/UniversalFrameData.hpp"
 
 #include <algorithm>
 
@@ -66,6 +67,7 @@ public:
         requireFeatureReadiness();
         renderer_->updateFrame(frame);
         for (auto& feature : features_) feature->prepare(frame);
+        if (!features_.empty()) frameData_.update(frame);
     }
 
     void retireLocalRead(unsigned slot, rhi::LocalReadReport& report) override {
@@ -80,12 +82,15 @@ public:
             return;
         }
         RenderGraphBlackboard viewResources;
+        frameData_.publish(context.viewContext(), context.frameContext(viewResources), resources);
         declare(graph, resources, context, viewResources, std::nullopt);
     }
 
     void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
                              const RenderContext& context,RenderGraphBlackboard& board) override {
         requireFeatureReadiness();
+        if (!features_.empty() && !board.find(universal::camera))
+            frameData_.publish(context.viewContext(), context.frameContext(board), resources);
         declare(graph, resources, context, board, stage);
     }
 
@@ -102,6 +107,7 @@ public:
     void onUnload(const RenderContext& context) override {
         if (state_ == State::Closed) return;
         while (attached_ > 0) features_[--attached_]->detach(context);
+        frameData_ = {};
         state_ = State::Closed;
         renderer_->onUnload(context);
     }
@@ -178,6 +184,7 @@ private:
     std::unique_ptr<ISceneRenderer> renderer_;
     std::vector<std::unique_ptr<IExecutableRenderFeature>> features_;
     std::vector<Declaration> declarations_;
+    UniversalFrameData frameData_;
     std::size_t attached_ = 0;
     State state_ = State::Closed;
 };

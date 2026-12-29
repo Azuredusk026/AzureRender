@@ -108,7 +108,9 @@ HUD 没有描述符集与推送常量。
 相邻值的精确中点取偶数尾数。ECS 的[后处理体积](../../src/ecs/PostProcessVolume.hpp)仅负责选择与合并设置。
 附加效果按[体积组件契约](volume-components.md)注册字段、默认值和混合函数。
 
-[场景上下文](../../src/render/RenderContext.hpp)携带图形队列族与场景所需的附件。
+[场景上下文](../../src/render/RenderContext.hpp)按[设备、视图与帧](render-view-resources.md#设备视图与帧)分层。
+加载时从设备读取队列族与容量，从视图读取附件格式和采样数。
+单帧录制使用本次提交的命令缓冲和帧槽。
 队列、提交命令池、显示布局和采集统计由宿主持有。
 使用全幅视口和裁剪框时，录制器通过 `beginFullExtentPass` 开始通道。
 子区域、级联阴影或翻转视口仍由调用方单独设置。
@@ -340,7 +342,10 @@ include(src/extensions/RenderPipelineTargets.cmake)
 
 ## 功能间的逐视图数据
 
-一次视图通道声明共享一个 `RenderGraphBlackboard`。生产功能用带类型的键发布本次声明的数据，消费功能在同一视图中读取。命令回调按值保存执行所需的数据，资源及通道顺序通过渲染图声明。下一视图或下一帧从空黑板开始。
+每次视图组装独占一个 `RenderGraphBlackboard`。
+组合管线在首个事件之前发布[标准帧数据](render-view-resources.md#标准帧数据)。
+功能通过类型化键共享当前图的中间结果。
+命令回调按值保存执行时所需的数据，图根据通道的资源用途推导顺序。
 
 `AzureRenderFeatures` 编译管线装配、大气、体积云和海面功能。
 这些对象纳入 `AzureRenderCore`。

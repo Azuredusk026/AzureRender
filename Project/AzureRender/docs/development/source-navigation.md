@@ -29,6 +29,8 @@
 | 开发工具 | [着色器快照](../../src/devtools/ShaderCompileJob.cpp)、[几何生成](../../src/devtools/GeometryProcessCompiler.cpp) | `AzureDevtools`、`AzureGeometryProcess` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
+| 通道事件与帧数据 | [组合管线](../../src/extensions/RenderPipeline.cpp)、[三层上下文](../architecture/render-view-resources.md)、[标准黑板键](../../src/render/UniversalFrameData.hpp) | `AzureRenderFeatures`、`AzureRenderCore` |
+| 体积组件与混合 | [注册](../../src/runtime/VolumeComponents.hpp)、[求值](../../src/runtime/VolumeComponents.cpp)、[设置快照](../../src/render/FeatureSettingsBag.hpp) | `AzureRuntime` |
 | 通道分组与快照 | [组编译](../../src/render/graph/RenderGraphGroups.cpp)、[同步契约](../../src/rhi/LocalReadDependency.hpp)、[序列化](../../src/render/RenderGraphJson.cpp) | `AzureGraph`、`AzureRhiContracts`、`AzureRenderCore` |
 | 渲染管线工作台 | [帧采集](../../src/app/EditorFrontendTelemetry.cpp)、[图面板](../../src/editor/panels/RenderGraphPanel.cpp)、[节点画布](../../src/ui/NodeGraphCanvas.hpp) | `AzureRenderHost`、`AzureEditor`、`AzureUi` |
 | 项目插件与工作区 | [注册与释放](../../src/editor/plugins/EditorPlugins.cpp)、[叙事入口](../../src/plugins/narrative/NarrativePlugin.cpp)、[工作区](../../src/plugins/narrative/panels/NarrativeWorkspace.hpp) | `AzureEditor`、`AzureNarrativeEditor` |

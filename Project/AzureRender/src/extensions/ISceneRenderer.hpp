@@ -3,6 +3,7 @@
 #include "extensions/RenderFeatureStage.hpp"
 #include "render/RenderContext.hpp"
 #include "render/RenderGraph.hpp"
+#include "render/UniversalResourceData.hpp"
 
 #include <ostream>
 #include <optional>
@@ -24,16 +25,6 @@ struct SceneReferenceDepthCapture {
     std::vector<std::uint32_t> packedNormals;
     std::vector<std::uint8_t> objectIds;
     std::vector<std::uint16_t> objectVisibility;
-};
-
-struct SceneGraphResources {
-    RenderGraph::ResourceId color;
-    RenderGraph::ResourceId depth;
-    RenderGraph::ResourceId normal;
-    RenderGraph::ResourceId shadow;
-    RenderGraph::ResourceId motion=UINT32_MAX;
-    RenderGraph::ResourceId motionSurfaceDepth=UINT32_MAX;
-    RenderGraph::ResourceId displayMask=UINT32_MAX;
 };
 
 inline void declareSceneAttachments(RenderGraph& graph, RenderGraph::PassId pass,

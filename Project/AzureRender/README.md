@@ -36,6 +36,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 职责 | 源码与设计 |
 | --- | --- |
 | 场景与帧输入 | [渲染器目录](src/scenes/BuiltinRendererCatalog.cpp)、[场景生命周期](src/scenes/CharacterSceneRenderer.cpp)、[视图与实例](src/scenes/CharacterInstances.cpp) |
+| 渲染功能 | [设备、视图与帧](docs/architecture/render-view-resources.md)、[标准帧数据](src/render/UniversalFrameData.hpp)、[天空与阴影示例](src/scenes/SampleRenderFeatures.cpp) |
 | 着色与绘制 | [主材质](shaders/mesh.frag)、[分簇光照](src/render/ClusteredLightGrid.hpp)、[渲染管线](docs/architecture/render-pipeline.md) |
 | 视图效果 | [体积组件与视图设置](docs/architecture/volume-components.md)、[镜头混合与注册](src/runtime/VolumeComponents.cpp) |
 | 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp) |

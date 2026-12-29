@@ -7,10 +7,16 @@
 namespace azurerender {
 using namespace internal;
 void SkyPass::load(const RenderContext& c){
- rhi_=c.rhi;allocator_=c.allocator;if(!rhi_||!allocator_)throw std::invalid_argument("Sky pass requires host RHI and allocator");
- if(c.renderSettings)settings_=c.renderSettings->sky;resize(c);
+ load(c.deviceContext(), c.viewContext(), c.renderSettings ? &c.renderSettings->sky : nullptr);
+}
+void SkyPass::load(const RenderDeviceContext& device, const RenderViewContext& view, const SkySettings* sky) {
+ rhi_ = device.rhi;
+ allocator_ = device.allocator;
+ if (!rhi_ || !allocator_) throw std::invalid_argument("Sky pass requires host RHI and allocator");
+ settings_ = sky ? *sky : SkySettings{};
+ resize(view);
  try{
-  EnvironmentImage source;if(!c.environment.path.empty())source=loadEnvironmentImage(c.environment);
+  EnvironmentImage source;if(!view.environment.path.empty())source=loadEnvironmentImage(view.environment);
   else{source.width=source.height=1;source.rgba16f={environmentFloatToHalf(.1F),environmentFloatToHalf(.15F),environmentFloatToHalf(.25F),environmentFloatToHalf(1)};}
   if(source.projection==EnvironmentProjection::CubeFaces)throw std::invalid_argument("Sky pass requires an equirectangular environment");
   const auto size=source.rgba16f.size()*sizeof(std::uint16_t);auto staging=allocator_->createBuffer(size,VK_BUFFER_USAGE_TRANSFER_SRC_BIT,true);
@@ -24,15 +30,18 @@ void SkyPass::load(const RenderContext& c){
   allocator_->destroyBuffer(staging);view_=rhi_->createImageView(image_.image,VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_ASPECT_COLOR_BIT,1);
   rhi::SamplerDesc sampler;sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;sampler_=rhi_->createSampler(sampler);
   setLayout_=rhi_->createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT},{1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}});
-  pool_=rhi_->createDescriptorPool({{{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,c.maxFramesInFlight},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,c.maxFramesInFlight}},c.maxFramesInFlight});
-  sets_=rhi_->allocateDescriptorSets(pool_,setLayout_,c.maxFramesInFlight);
+  const auto slots = device.maxFramesInFlight;
+  pool_=rhi_->createDescriptorPool({{{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,slots},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,slots}},slots});
+  sets_=rhi_->allocateDescriptorSets(pool_,setLayout_,slots);
   for(auto set:sets_){uniforms_.push_back(allocator_->createBuffer(sizeof(Uniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true));rhi_->writeDescriptorBuffer({set,0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,uniforms_.back().buffer,sizeof(Uniform)});rhi_->writeDescriptorImage({set,1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,view_,sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});}
   layout_=rhi_->createPipelineLayout(setLayout_,nullptr);
-  const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(c.shaderDirectory));
-  pipeline_ = triangle.create("sky.frag.spv", triangle.target(layout_, c.sceneRenderPass, sceneColorAttachmentCount(c)));
+  const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(view.shaderDirectory));
+  pipeline_ = triangle.create("sky.frag.spv", triangle.target(layout_, view.sceneRenderPass, sceneColorAttachmentCount(view)));
  }catch(...){release();throw;}
 }
-void SkyPass::resize(const RenderContext& c){aspect_=static_cast<float>(c.renderExtent.width)/static_cast<float>(std::max(c.renderExtent.height,1U));}
+void SkyPass::resize(const RenderViewContext& view) {
+ aspect_ = static_cast<float>(view.renderExtent.width) / static_cast<float>(std::max(view.renderExtent.height, 1U));
+}
 void SkyPass::update(const SceneFrameData& f){
  frame_=f.currentFrame;if(f.renderSettings)settings_=f.renderSettings->sky;
  const auto& camera=f.camera.view;const auto forward=normalize(subtract(camera.target,camera.position));const auto right=normalize(cross(forward,camera.up));const auto up=cross(right,forward);

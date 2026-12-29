@@ -9,7 +9,8 @@ namespace azurerender {
 class SkyPass {
 public:
  void load(const RenderContext&);
- void resize(const RenderContext&);
+ void load(const RenderDeviceContext&, const RenderViewContext&, const SkySettings*);
+ void resize(const RenderViewContext&);
  void update(const SceneFrameData&);
  void draw(rhi::ICommandRecorder&);
  void release();

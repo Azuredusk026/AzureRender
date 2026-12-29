@@ -1,13 +1,13 @@
 #pragma once
 
 #include "assets/Layered2DState.hpp"
+#include "render/UniversalResourceData.hpp"
 #include <filesystem>
 #include <memory>
 
 namespace azurerender {
 struct RenderContext;
 struct RenderSettings;
-struct SceneGraphResources;
 class RenderGraph;
 
 // One resource layout and one generation of view attachments.

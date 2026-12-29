@@ -24,6 +24,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | --- | --- |
 | 沿首帧追踪资源依赖与提交 | [一帧的执行路径](architecture/frame-walkthrough.md) |
 | 使用实时渲染图与通道对比 | [渲染管线工作台](architecture/render-workbench.md)、[工作台启动](runtime/workbench-launch.md) |
+| 编写渲染功能 | [通道事件](architecture/render-pipeline.md#视图生命周期)、[视图与帧数据](architecture/render-view-resources.md)、[体积组件](architecture/volume-components.md) |
 | 查看星轨仪源码审阅证据 | [渲染核心源码审阅](acceptance/render-core/2026-12-20-source-review.md) |
 | 了解渲染器、管线与构建边界 | [渲染器架构](architecture.md)、[管线与功能](architecture/render-pipeline.md)、[构建目标](architecture/build-targets.md) |
 | 导出独立可审阅的渲染源码 | [构建范围](development/build-scopes.md#导出渲染源码) |

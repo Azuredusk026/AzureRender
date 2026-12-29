@@ -1,12 +1,12 @@
 #pragma once
 
 #include "render/ScreenLensSettings.hpp"
+#include "render/UniversalResourceData.hpp"
 #include <memory>
 
 namespace azurerender {
 class RenderGraph;
 struct RenderContext;
-struct SceneGraphResources;
 
 // 每个视图的交换链世代持有一个实例。宿主回收当前帧槽后调度一次，
 // 在所有引用该世代的提交结束后，先销毁镜头再释放场景视图。

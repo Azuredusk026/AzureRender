@@ -3,13 +3,13 @@
 #include "extensions/IRenderFeature.hpp"
 #include "extensions/RenderFeatureStage.hpp"
 #include "render/RenderGraphBlackboard.hpp"
+#include "render/UniversalResourceData.hpp"
 
 namespace azurerender {
 
 class RenderGraph;
 struct RenderContext;
 struct SceneFrameData;
-struct SceneGraphResources;
 
 // One instance belongs to one open view. The owner serializes lifecycle and
 // preparation with recording and keeps resources alive until submissions retire.
@@ -32,7 +32,7 @@ public:
     virtual void onFrameSubmitted(std::uint64_t) noexcept {}
     virtual void onFrameAbandoned() noexcept {}
 
-    // Stages determine declaration order. The graph determines execution
+    // Events determine declaration order. The graph determines execution
     // order from resource uses and explicitly declared pass dependencies.
     virtual void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
                                const RenderContext& context, RenderGraphBlackboard& viewResources) = 0;
