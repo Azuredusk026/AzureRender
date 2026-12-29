@@ -1,0 +1,761 @@
+{
+  "schemaVersion": 1,
+  "revision": "266d0c6b0b9d5c201698e21fe481de7624ce4ce6",
+  "commandRevision": "13d5db78126d0e001ec261c68bfd20a75dbd9f07",
+  "run": "20261229-131634-vn-instance-7d2fd4",
+  "buildRun": "20261229-061044-vn-player-19325a",
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "dispatch": [
+    {
+      "id": 15814,
+      "task": "reader-release-instance-red",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15815,
+      "task": "reader-release-instance-hooks",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15816,
+      "task": "reader-release-instance-capacity",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15817,
+      "task": "reader-release-instance-ui",
+      "kind": "build",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15818,
+      "task": "reader-release-instance-native",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15819,
+      "task": "reader-release-instance-suite",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15820,
+      "task": "reader-release-instance-install",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15821,
+      "task": "reader-release-instance-stock",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15822,
+      "task": "reader-release-instance-onsite",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15823,
+      "task": "reader-release-instance-live",
+      "kind": "gpu",
+      "state": "failed",
+      "exit_code": 1
+    },
+    {
+      "id": 15824,
+      "task": "reader-release-instance-deploy",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15825,
+      "task": "reader-release-instance-package",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    },
+    {
+      "id": 15826,
+      "task": "reader-release-instance-play",
+      "kind": "gpu",
+      "state": "succeeded",
+      "exit_code": 0
+    }
+  ],
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureAssets.Scene2DDependencies",
+    "AzureEngine.Scene2DWorkflow",
+    "AzureAssets.Scene2D",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ],
+  "junitSha256": "023fc111ab19d9651e4394b0e90352ec6add38598cdbc105948c1b2f170052e4",
+  "installation": {
+    "files": 3025,
+    "keyFiles": 83,
+    "inventorySha256": "f28f39b6483ac3ad75839a0416f5f494be5cdbcdd5ff6453bac2b68182a43756",
+    "editor": "202df1819be544bfd38585a8e8ae2398c86fff2f7cc8f9096d44347785b81ad0",
+    "resourceCheck": "b1556b7163259ab0cc9d519df0d27b0a4a8a5512d6a046b21692ab1e734231ca",
+    "updated": [
+      "share/AzureRender/CHANGELOG.md",
+      "share/AzureRender/docs/runtime/edit-operations.md",
+      "share/AzureRender/docs/runtime/story-cast.md",
+      "share/AzureRender/docs/runtime/visual-novel.md",
+      "share/AzureRender/edit-operations.md",
+      "bin/AzureGeometryCompiler.exe",
+      "bin/AzurePlayer.exe",
+      "bin/AzureRender.exe"
+    ],
+    "timestamps": {
+      "bin/AzurePlayer.exe": {
+        "bytes": 9954304,
+        "previous": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+        "current": "a8f83122b7060268b3e4f9229d7ca75395d78d0ecc7ec1c4295547d25e167096",
+        "timeDateStampOffsets": [
+          296,
+          8023508
+        ],
+        "changedBytes": [
+          296,
+          297,
+          8023508,
+          8023509
+        ]
+      },
+      "bin/AzureGeometryCompiler.exe": {
+        "bytes": 313856,
+        "previous": "919ed27f6aa55c27dcf357668420066b3102b3bf90f43becabe0f230f9e38130",
+        "current": "994fc2dda499bd181f33018c855bf9896da5a3c9dd430650e2f768495b679637",
+        "timeDateStampOffsets": [
+          272,
+          261956
+        ],
+        "changedBytes": [
+          272,
+          273,
+          274,
+          261956,
+          261957,
+          261958
+        ]
+      }
+    }
+  },
+  "buildTests": {
+    "fresh": {
+      "actions": 48,
+      "captures": 8
+    },
+    "mapped": {
+      "actions": 50,
+      "captures": 6
+    },
+    "stock": {
+      "actions": 7,
+      "captures": 1
+    }
+  },
+  "installed": {
+    "actions": [
+      "tab.story-writing",
+      "story.cast.open",
+      "story.cast.row.lin",
+      "story.cast.copy",
+      "story.cast.fresh",
+      [
+        "story.cast.id",
+        "lin"
+      ],
+      [
+        "story.cast.copy.name",
+        "岚"
+      ],
+      "story.cast.apply",
+      [
+        "story.cast.id",
+        "lan"
+      ],
+      [
+        "story.cast.tint",
+        "invalid"
+      ],
+      "story.cast.apply",
+      [
+        "story.cast.tint",
+        "#a2bdff"
+      ],
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.replace",
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.face",
+      "story.cast.face.quiet",
+      [
+        "story.cast.x",
+        424
+      ],
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.face",
+      "story.cast.face.soft",
+      "story.cast.apply",
+      "story.cast.open",
+      "story.cast.row.lan",
+      "story.cast.remove",
+      "story.cast.apply",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo"
+    ],
+    "passed": true,
+    "plan": {
+      "available": [],
+      "bindingLimit": 512,
+      "bindings": 8,
+      "canCopy": false,
+      "canInstance": true,
+      "extraBindings": 6,
+      "itemLimit": 256,
+      "items": 4,
+      "requirements": [
+        {
+          "id": "lin",
+          "variants": 0
+        },
+        {
+          "id": "lips",
+          "variants": 2
+        },
+        {
+          "id": "eyelids",
+          "variants": 1
+        }
+      ]
+    },
+    "mapping": {
+      "lin": "lan-1",
+      "lips": "lan-2",
+      "eyelids": "lan-3"
+    },
+    "viewport": {
+      "height": 662.0,
+      "width": 1341.0,
+      "x": 249.0,
+      "y": 164.0
+    },
+    "main": "acc53c91681dd7636e560973139505ac16c9786742f2f2806b2822cb34a4ed5d",
+    "sheet": "3e989a2e920ccf3820cd62175ecaf6501e85cb1b832b066f53fec1267df5fec2",
+    "scene": "7f71b720fee0ecbef205c98215ebe93033dd8ca99aafce2ea1130be5852187e1",
+    "actors": [
+      {
+        "actor": "lin",
+        "expression": "quiet",
+        "offset": [
+          -179,
+          0
+        ]
+      },
+      {
+        "actor": "lan",
+        "expression": "soft",
+        "offset": [
+          424,
+          0
+        ]
+      }
+    ],
+    "protected": 22,
+    "revision": 3,
+    "copy": {
+      "blink": {
+        "closedFor": 0.145,
+        "expression": "blink",
+        "period": 3.7
+      },
+      "color": "sun",
+      "expressions": {
+        "blink": {
+          "lan-3": 1
+        },
+        "open": {
+          "lan-2": 2
+        },
+        "quiet": {
+          "lan-1": 0
+        },
+        "soft": {
+          "lan-2": 1
+        }
+      },
+      "layers": [
+        "lan-1",
+        "lan-2",
+        "lan-3"
+      ],
+      "mouth": {
+        "expression": "soft",
+        "peak": 0.081,
+        "peakExpression": "open",
+        "threshold": 0.018
+      },
+      "name": "岚"
+    },
+    "reopened": {
+      "height": 662.0,
+      "width": 1341.0,
+      "x": 249.0,
+      "y": 164.0
+    }
+  },
+  "comparison": [
+    {
+      "images": [
+        "alone",
+        "pair"
+      ],
+      "maxChannelDelta": 221,
+      "leftAbove8": 0,
+      "rightAbove8": 215653
+    },
+    {
+      "images": [
+        "alone",
+        "reverted"
+      ],
+      "maxChannelDelta": 0,
+      "leftAbove8": 0,
+      "rightAbove8": 0
+    },
+    {
+      "images": [
+        "pair",
+        "reopened"
+      ],
+      "maxChannelDelta": 0,
+      "leftAbove8": 0,
+      "rightAbove8": 0
+    }
+  ],
+  "officialZipSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310",
+  "stockPackage": {
+    "passed": true,
+    "files": 1217,
+    "assets": {
+      "assets/bearing.wav": "036216fa4ed0891adabb2317b296389fdd58d93508c3b1c15d78a5a9896f2c05",
+      "assets/call.wav": "9285eb4173d127f135cabc3c6ae9bf96107ce4a173c7213bca20f57d6633ab39",
+      "assets/code.wav": "50e7ae875dee53dba6bdba2b8ed1539f1973591327770270955f02d7025264ff",
+      "assets/dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+      "assets/dialog.rml": "24c4601d7cd2df744a13bc53a140b4a8a1a7a4c216d93d73e391be3fd0f46651",
+      "assets/en.azluadata": "db7d32fb60d66468fb0cd673ac7755fb55657df750b5dc10f31cdfeeb591dd98",
+      "assets/eyes.png": "1b37e8d1f4ef6d311ca04ed1964d3ab6f5e79c118e6e5d2455aae0cafaf93f19",
+      "assets/half.png": "6c40e041f8b9eff9152888b335c4d9ee2bc6d55fff7d54be920a9e6a46b2dcf0",
+      "assets/home.wav": "e86af6f1715191992139441311d0b9c71c39045b9819d583eeb5152c197f2fd1",
+      "assets/intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+      "assets/lamp.wav": "2cbf529a659df55ad3bad164e2d355f58007cabef66d4393ef5509dfa2dca927",
+      "assets/lin-material.png": "7fdcae742fda58e4e8544f2f8f6be98c35d3f7ea62e9280ef9081f69470b78f8",
+      "assets/lin-normal.png": "6e265f598854643ea58a1f7580658b76e5e1b634dd5b67cd54fb0ef6a36de6c7",
+      "assets/lin.png": "ab27ca2a6b4481677fe3cb1bb32682f12bf6544655b9eca3925219c884135084",
+      "assets/lookout.azure2d": "1e3c2cf0ca8bc82b159c3925cb23eecb7ba544769f4751386896910ded319fe1",
+      "assets/lookout.azurelevel": "6d49adf39d5b8a21b4aa7db9fc6300077b60f7650878653168f32e38b78c0733",
+      "assets/radio.png": "35bfcac67988bf57bbd938ca1ba7b3aaf90a96a479c8d324d7cf9d54b711b7f5",
+      "assets/speak.png": "1341ebd3be89d5d58cc68350db872e87d710e8d3878809af6edf94fdcd0cdfb4",
+      "assets/still.png": "be7438aca478562889ea8e3cd71cb60b12fe111ab55f659376ea00fc843c0424",
+      "assets/story.azluadata": "1c91f6114d544d21522d7a27cc4043ca29480b46db2ab71645b1f741bfa5d15b",
+      "assets/story.azlualibs": "be82ef00b9d52e21de5d97aa862e068d1d9b74f8a072063b88b5763421b5b99b",
+      "assets/tick.wav": "420378b21527d9a3be9c9db29f2b9fa21b614541e5e5bac3278d65dc139bba19",
+      "assets/wind.wav": "05c29fd6baacca6ac16452ac7de9b56ea666727481fd04dc92c1656d0187209c",
+      "assets/chapters/answering.azluadata": "5a144ac96da13128b6231e76693b667c335b835d6b9acbe9b7f684ab12454f7d",
+      "assets/chapters/night.azluadata": "8d2387a6707a1d2b1b13f34777ebf4f5826f9572389d779b385bea7694d67cba"
+    },
+    "playerSha256": "a8f83122b7060268b3e4f9229d7ca75395d78d0ecc7ec1c4295547d25e167096",
+    "launcherSha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "entry": "South of Rain.exe",
+    "project": "b2866c26-d076-4909-b941-65454e4d53e3",
+    "scope": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "archiveSha256": "a43f9037be012a8b2f4bfd442c7e930e7aa5ac60afd5fdaeb4fed58f0888c31f",
+    "manifestSha256": "cf3e5bba92ff5621ecebb0ba7b3d9cab08046e77a8d45152a3408befa07401e1",
+    "archiveSize": 171792144,
+    "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+  },
+  "upgrade": {
+    "passed": true,
+    "files": {
+      "save-rain.json": "39e18457820ac15fb21019bdc45dda36636f0ddefc5410d7ff38bfe02a747fad",
+      "save-rain-2.json": "d353ef8959c7ccbb746930e4665ee72feb5aaf3fc2676d5a39ff95de33e7112a",
+      "save-rain-8.json": "cc63809628748e946474967e3fab6cfaac69fbd3cabef33445cda95ad8242927",
+      "save-rain-quick.json": "5eb6a23b654947bfd8b38f67e4536ae920722b0809ad3bce34d9f9110cd3cdec",
+      "save-rain-auto.json": "0b1128c872721e1366d1541805026b172124ee4447c3b1e21b79344a10b9c76f",
+      "save-rain-global.json": "c90714c22696baa550d2729aa27f4ce08d7af302d71756094f64ce691cedc58a",
+      "save-rain-prefs.json": "1a58d04bfb485cc0703cd9f2337c97541af8b91759ab5bb52246ce2206238943"
+    },
+    "new": {
+      "3": {
+        "source": "save-rain-auto.json",
+        "previousLine": false,
+        "reference": "save-rain-auto.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "4": {
+        "source": "save-rain-auto.json",
+        "previousLine": true,
+        "reference": "save-rain.json",
+        "node": "answer",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "history": 3
+      },
+      "5": {
+        "source": "save-rain-quick.json",
+        "previousLine": false,
+        "reference": "save-rain-quick.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "6": {
+        "source": "save-rain-2.json",
+        "previousLine": false,
+        "reference": "save-rain-2.json",
+        "node": "relay",
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "history": 4
+      },
+      "9": {
+        "source": "save-rain-8.json",
+        "previousLine": false,
+        "reference": "save-rain-8.json",
+        "node": "call",
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "history": 0
+      }
+    },
+    "workingCopyAuto": {
+      "before": "relay",
+      "after": "call",
+      "sha256": "4cfcac10d6b34fbde5beaf1ff031e6f94fba74e2e71d67d70ec123994cb773f6",
+      "loadedSlot": 8
+    }
+  },
+  "modifiedPackage": {
+    "passed": true,
+    "files": 1217,
+    "assets": {
+      "assets/bearing.wav": "036216fa4ed0891adabb2317b296389fdd58d93508c3b1c15d78a5a9896f2c05",
+      "assets/call.wav": "9285eb4173d127f135cabc3c6ae9bf96107ce4a173c7213bca20f57d6633ab39",
+      "assets/code.wav": "50e7ae875dee53dba6bdba2b8ed1539f1973591327770270955f02d7025264ff",
+      "assets/dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+      "assets/dialog.rml": "24c4601d7cd2df744a13bc53a140b4a8a1a7a4c216d93d73e391be3fd0f46651",
+      "assets/en.azluadata": "db7d32fb60d66468fb0cd673ac7755fb55657df750b5dc10f31cdfeeb591dd98",
+      "assets/eyes.png": "1b37e8d1f4ef6d311ca04ed1964d3ab6f5e79c118e6e5d2455aae0cafaf93f19",
+      "assets/half.png": "6c40e041f8b9eff9152888b335c4d9ee2bc6d55fff7d54be920a9e6a46b2dcf0",
+      "assets/home.wav": "e86af6f1715191992139441311d0b9c71c39045b9819d583eeb5152c197f2fd1",
+      "assets/intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+      "assets/lamp.wav": "2cbf529a659df55ad3bad164e2d355f58007cabef66d4393ef5509dfa2dca927",
+      "assets/lin-material.png": "7fdcae742fda58e4e8544f2f8f6be98c35d3f7ea62e9280ef9081f69470b78f8",
+      "assets/lin-normal.png": "6e265f598854643ea58a1f7580658b76e5e1b634dd5b67cd54fb0ef6a36de6c7",
+      "assets/lin.png": "ab27ca2a6b4481677fe3cb1bb32682f12bf6544655b9eca3925219c884135084",
+      "assets/lookout.azure2d": "7f71b720fee0ecbef205c98215ebe93033dd8ca99aafce2ea1130be5852187e1",
+      "assets/lookout.azurelevel": "6d49adf39d5b8a21b4aa7db9fc6300077b60f7650878653168f32e38b78c0733",
+      "assets/radio.png": "35bfcac67988bf57bbd938ca1ba7b3aaf90a96a479c8d324d7cf9d54b711b7f5",
+      "assets/speak.png": "1341ebd3be89d5d58cc68350db872e87d710e8d3878809af6edf94fdcd0cdfb4",
+      "assets/still.png": "be7438aca478562889ea8e3cd71cb60b12fe111ab55f659376ea00fc843c0424",
+      "assets/story.azluadata": "acc53c91681dd7636e560973139505ac16c9786742f2f2806b2822cb34a4ed5d",
+      "assets/story.azlualibs": "be82ef00b9d52e21de5d97aa862e068d1d9b74f8a072063b88b5763421b5b99b",
+      "assets/tick.wav": "420378b21527d9a3be9c9db29f2b9fa21b614541e5e5bac3278d65dc139bba19",
+      "assets/wind.wav": "05c29fd6baacca6ac16452ac7de9b56ea666727481fd04dc92c1656d0187209c",
+      "assets/chapters/answering.azluadata": "5a144ac96da13128b6231e76693b667c335b835d6b9acbe9b7f684ab12454f7d",
+      "assets/chapters/night.azluadata": "3e989a2e920ccf3820cd62175ecaf6501e85cb1b832b066f53fec1267df5fec2"
+    },
+    "playerSha256": "a8f83122b7060268b3e4f9229d7ca75395d78d0ecc7ec1c4295547d25e167096",
+    "launcherSha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "entry": "South of Rain.exe",
+    "project": "b2866c26-d076-4909-b941-65454e4d53e3",
+    "scope": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "archiveSha256": "4a5b899efd19f3bed4e1617062faf884ad257c7972ddfdc9edd7944330c48589",
+    "manifestSha256": "c05237a326d9db91e20cf1774dc1f211401db3b83ce645be8e2b4d3bb549e8ee",
+    "archiveSize": 171792333,
+    "previewSha256": "6725e483053f0e702b496017f65cb698009983163b35a10c9ef296927a349aa4"
+  },
+  "replay": {
+    "read": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 329,
+      "steps": 121,
+      "clicks": 33,
+      "captures": 17,
+      "audioStarts": 21,
+      "scriptErrors": 0,
+      "presentationErrors": 0
+    },
+    "continue": {
+      "size": [
+        960,
+        540
+      ],
+      "frames": 314,
+      "steps": 53,
+      "clicks": 14,
+      "captures": 7,
+      "audioStarts": 38,
+      "scriptErrors": 0,
+      "presentationErrors": 0
+    },
+    "upgrade": {
+      "size": [
+        1280,
+        720
+      ],
+      "frames": 124,
+      "steps": 69,
+      "clicks": 20,
+      "captures": 9,
+      "audioStarts": 8,
+      "scriptErrors": 0,
+      "presentationErrors": 0
+    }
+  },
+  "saves": {
+    "save-rain-2.json": {
+      "sha256": "28b7fc9d8b5b599a259502d02900833e114a337abced01607a4172556f794605",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": "6920df2755a486f901b7079795f2eac803af62eab8a8b42125a7f8e14bd457c8"
+    },
+    "save-rain-8.json": {
+      "sha256": "7274522e33b97107025aafec9d64b7dde9099e22b3c6c0790c0ea493bee5972c",
+      "chapter": "第一章　呼号",
+      "node": "call",
+      "variables": {
+        "light": false,
+        "reply": 0,
+        "signals": 0
+      },
+      "history": 0,
+      "thumbnail": "5d69da18a3d6af4f08793e8658270ca8e34086c18ad56122dd0b9506be31782f"
+    },
+    "save-rain-auto.json": {
+      "sha256": "1f99628a0b361a6a2ea2cac157d635d5bb61b286dcaecf9189cbc1f62cc5cdc6",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": null
+    },
+    "save-rain-quick.json": {
+      "sha256": "0476c03519cad9da0c85bb2504673180bf30bcdf2728fc91a6eeff227e65a361",
+      "chapter": "第二章　回声",
+      "node": "relay",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      },
+      "history": 4,
+      "thumbnail": "9fc94f84b0b6f896afa0bd4c6a4e4e64bf37efe3afb97366ba8ec0cbc50081ba"
+    },
+    "save-rain.json": {
+      "sha256": "a7269838ade26198e0ee47d6039a8bca46c0f2eb36d71ef187176cd0d5e7e8c9",
+      "chapter": "第一章　呼号",
+      "node": "answer",
+      "variables": {
+        "light": false,
+        "reply": 0,
+        "signals": 1
+      },
+      "history": 3,
+      "thumbnail": "24a4a1936b95637551061fb047040440613660dc956c9e324aa5ce8ccb42b097"
+    }
+  },
+  "captures": {
+    "build/fresh/cast-instance.png": "918db0927d0d9d7b8c84ed3ce3698aa4c6e2ac91c99737ecfe50762753ba0a30",
+    "build/fresh/cast-reverted.png": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+    "build/fresh/cast-replace.png": "00528f64fcf73c0455e1349483343ca7fae65275be82544005f22882e73339ca",
+    "build/fresh/cast-alone.png": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+    "build/fresh/cast-placing.png": "4d78e09b1cd610b255e4da204ade049577cf8d7e84260a711a90f49d1481218f",
+    "build/fresh/cast-face.png": "bd09abd3004a3ab184e6b0b34495a2327cc960d50713f1e144cb548ec36987c8",
+    "build/fresh/cast-pair.png": "4fe5afd1f4bf721e2c7304dc736447cf5ecaf86e3249bcf7c292450ebf1192d8",
+    "build/fresh/cast-reopened.png": "24e3464d5bc3455d0722d393f20c4c127d7c47b85594ed9fb0423d53fec89d55",
+    "build/mapped/cast-mapping.png": "f2283d718df6686604ef3ff52cd9d8f19125828fae2057ee6ec5151d59fb0261",
+    "build/mapped/cast-replace.png": "f8651241e5c4a317fdb466f3c3644e9c1cfcffbae318a45444f3860b75ad0f60",
+    "build/mapped/cast-alone.png": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+    "build/mapped/cast-placing.png": "91029f1fc93d434a251cf4065fe2abd9f6d4b308220608bc69eb33d841f70b51",
+    "build/mapped/cast-face.png": "d0c34fc46266ded99b643d43fdbe4004771a5ed194ed338123217983d4453610",
+    "build/mapped/cast-pair.png": "cbe1e71abfebafa056631a945842266087b9634ef42057baff254e81c56c759f",
+    "build/stock/cast-capacity.png": "2801243fa231fc4701c661c650218f470449a5c8fa82884c56c3b739a8ab9844",
+    "installed/cast-instance.png": "918db0927d0d9d7b8c84ed3ce3698aa4c6e2ac91c99737ecfe50762753ba0a30",
+    "installed/cast-reverted.png": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+    "installed/cast-replace.png": "00528f64fcf73c0455e1349483343ca7fae65275be82544005f22882e73339ca",
+    "installed/cast-alone.png": "291b01fcd454e63c77867e63b7e50efea838c77833e448fa170e2bf747401cb3",
+    "installed/cast-placing.png": "4d78e09b1cd610b255e4da204ade049577cf8d7e84260a711a90f49d1481218f",
+    "installed/cast-face.png": "bd09abd3004a3ab184e6b0b34495a2327cc960d50713f1e144cb548ec36987c8",
+    "installed/cast-pair.png": "4fe5afd1f4bf721e2c7304dc736447cf5ecaf86e3249bcf7c292450ebf1192d8",
+    "installed/cast-reopened.png": "24e3464d5bc3455d0722d393f20c4c127d7c47b85594ed9fb0423d53fec89d55",
+    "stock/publish/independent-game.png": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+    "stock/publish/public-example-receipt.png": "9ccb5d0ae00cd043afefdd4ccdbb62475c1181ef04c377660438bf9795787a0f",
+    "stock/publish/public-examples.png": "460211b0175e85b43e359887e22df017931bc515080bec0ae7f4460efbdb1aae",
+    "stock/publish/publish-progress.png": "567a5470747c2c4eaf90b5571401778876a0cdb0fe8cc3b9e61decee512e9c58",
+    "stock/publish/publish-result.png": "f8c32804e0584b789f8c4ea42335f074de71bf9faf040ae0a2a5bb571cc4591d",
+    "stock/publish/publish-setup.png": "fad0d6a39e549c8956e7587608284add53dec808465220c7337ad4d57783b381",
+    "stock/publish/verify-result.png": "f1f3e724dda031f02b35b2572df4d5191e1591980ba5eaa7343640a6707ee171",
+    "instance/publish/independent-game.png": "6725e483053f0e702b496017f65cb698009983163b35a10c9ef296927a349aa4",
+    "instance/publish/public-example-receipt.png": "5892538722cca0c760c827d1336802a1b3393d8ea3eee47127b0a6c39b144a55",
+    "instance/publish/public-examples.png": "7d61ebe701016f2dbee31ec4678012d4322044739c84e94fd886fa9a5fb5ee30",
+    "instance/publish/publish-progress.png": "8ee63af352f4df6fd5fc39a2efa5216e047032463e649c369d345c3984e0a39f",
+    "instance/publish/publish-result.png": "17bb777dc6329db323d09a0f7af3a61dda8bcf60338da7b64cc7448373e77220",
+    "instance/publish/publish-setup.png": "ea22d46ba74ab804345431fa50d507154fdcd7efb5d8b2df4837cbb5855fb2cc",
+    "instance/publish/verify-result.png": "e003172a2cf416e263d83475d5e63b0cc2723df6f45e511cdbac39e98a83675b",
+    "read/title.png": "5304e0e41a4e109219efd91b388d26c6b146679e02e66a930bf4d0cf1e9defe2",
+    "read/opening.png": "eaf83617a7676ab0ce49790109d1f5feb849acc2c4b3bf40dcaf7011c9b44ebd",
+    "read/empty.png": "b2a2873baad6059b7ded0c5292a6c1e51651eb3f9b0a4ac7f88304f114535c5a",
+    "read/second.png": "1d91a892c746908c8a8c5600883d74aef07eeec5d6c550aa8d2785fa7a7dcd3a",
+    "read/stored.png": "5829e6fcb4158b1c779cdcfda4e745dc39d38d468236e1aacc4151234c21e99d",
+    "read/replace.png": "d411d7cb1a9ddc309cd80731a0b88c56f3fbea0863be637ca0a2bec29b41975a",
+    "read/charts.png": "52575353f7abbcd5261822b0275d64e141bebf72b4794d9d19c4cd7ceea8c38f",
+    "read/lines.png": "002b143d04b8993e090a168703d8833398030e169c5f4f22c971ffc9c1c7ceba",
+    "read/jump.png": "9bbbc6585747ac87f7838ab912e22d616f192f24ddb24375e1aa745c08ad0203",
+    "read/preferences.png": "7b95a42f96ee9caf7d7242985fef5bc8eb5534023f21b4996fe2bc5d79ea43e4",
+    "read/pictures.png": "995dddd9d6866c02dccda788d8ae6616e6558ac205ce0441497b77a0c8bf8816",
+    "read/full.png": "75f77c0c9ab7d20b9909ba2b5be06f57f37eb6637e02ec267901a1d81701719f",
+    "read/music.png": "1b2be9c3ed9afdd9bfaf1c9dd4154686552a206a2ca8c652d486738acaaad713",
+    "read/scenes.png": "cb36a8076d358a4ee90497ae0bd17b86f08625f9c4aa434ef432714053c4297e",
+    "read/replay.png": "090836a61f15baf80c9252bca3208ccc974e8e6d297b0916fbe9ad7c8b514341",
+    "read/load.png": "75904230a2aaa0f2c79d7be24a36e00add12290240c02126dac94ead53f644a0",
+    "read/restored.png": "df7f08d859290ce88d6adbc6a0ddf84122382a8e5c03491b39bb51896ebdf8c2",
+    "continue/resume-title.png": "cbade65b1539a55a7a3c308b839e67543f3cb3ea7fb23761eb3343b4e55b7721",
+    "continue/resumed.png": "63f5cbbb0edf58acaa9520ea4e788e5af76e349a4d726ddd2f8ba5ddb95185db",
+    "continue/persisted.png": "1c9fb8ec08f6c8bd7d5f36a562e3f667dc9b8bf6d21c88aaf2a6af9b17746ef5",
+    "continue/routes.png": "8200d9e8045307967f818f242beb4443a61320cd719d2dff26e44fc892dd1917",
+    "continue/choice.png": "57f7323cfd82228cf8213bba2621b22738a4bd2ee99484a1f9a81743d21d133f",
+    "continue/undo-choice.png": "4c366a0e5581ca592bfaa326eab5a4eb0a4414b9b128d13515617bf0f1b84b5a",
+    "continue/quick-read.png": "8ad641495a0c822997849f1c3036e2acf018ad0856375e56611b38c8dbfe3589",
+    "upgrade/prior-title.png": "88e8286180d852e178696085a8f17f7fa86f468a69d6b548b6e0d3792d08223a",
+    "upgrade/prior-continue.png": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+    "upgrade/prior-rollback.png": "8d7ee72d5f641d94d9bca11b0f8c04dd5197bf5dbbec4c054d565824450ff929",
+    "upgrade/prior-quick.png": "6edde4a2f869e668198ded353e8130c67d523de48a36a3338511c40cfe8264a4",
+    "upgrade/prior-second.png": "09116f5ebec78a5b1e77ca729ddc3bb8e956cb4870a14b435394aa843fa26f92",
+    "upgrade/prior-page.png": "0da3d22f78d86c0d586799932c3b40b15ea7cf539de0643b1d0d7b5333a1e312",
+    "upgrade/prior-eighth.png": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a",
+    "upgrade/prior-updated.png": "ef4ddbd3880cdae60fcf27858a587df5e5510d5e6961725f0398d04e0035b2b2",
+    "upgrade/prior-reopened.png": "464ffbf71292e1bd8d5f00c71aaab66e38fff87fa61764a25ed540ad405136cb"
+  }
+}
