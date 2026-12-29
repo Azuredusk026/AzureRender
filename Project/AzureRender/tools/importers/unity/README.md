@@ -23,12 +23,12 @@
 
 | Unity 输入 | 原生控制 |
 | --- | --- |
-| `bloomIntensity`、`bloomThreshold`、`bloomSpread` | Bloom 强度、阈值和散射 |
-| `brightness`、`contrast`、`saturate` | 亮度倍率按以 2 为底的对数换算为曝光 EV，后两项对应对比度与饱和度 |
+| `bloomIntensity`、`bloomThreshold`、`bloomSpread` | 线性工程对阈值取平方，快速模式按源效果加倍强度。散射由源范围映射至 0.05 至 0.95 |
+| `brightness`、`contrast`、`saturate` | 亮度倍率按以 2 为底的对数换算为曝光 EV。线性工程的对比度增量除以 2.2。`saturate` 对应零值中性的 `vibrance`，URP 的 `saturation` 独立生效 |
 | `tonemap` | Linear 关闭曲线，ACES 启用曲线并应用前置曝光 |
 | URP `LiftGammaGain` | 分通道提升、伽马和增益，增益计入原生色调乘数 |
 
-关闭的覆盖项保留在来源记录中。ACES Fitted、AGX 和非单位曲线后亮度需要对应的原生控制，当前写入诊断。覆盖值超出原生范围时导入停止。独立夹具见 [test_unity_volume_effects.py](../../../tests/importers/unity/test_unity_volume_effects.py)。
+关闭的覆盖项保留在来源记录中。ACES Fitted、AGX 和非单位曲线后亮度需要对应的原生控制，当前写入诊断。输入超出源参数范围时导入停止。换算结果超过原生上限时写入诊断并按上限输出。独立夹具见 [test_unity_volume_effects.py](../../../tests/importers/unity/test_unity_volume_effects.py)。
 
 ## 场景光源与投影
 
@@ -62,7 +62,8 @@
 
 - `unity_source_scenarios` 在各时段根节点下选择启用的方向光与局部灯，按 URP 质量档映射主光阴影分辨率、过滤和阴影距离。按源渲染器保留投影开关、平台显隐和转场待机状态。组合模型的动画节点由装备系统管理。
 - `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时会逐项核对烘焙布局。布局发生变化后需要重新导入几何。
-- `unity_source_atmosphere` 读取场景中的天空、云层、星空和天气效果。云层高光沿主光方向计算，天空背景与环境光分别应用亮度。云层覆盖取积云覆盖率与边云高度乘覆盖权重两者中的较大值。原始星光超过原生范围时只限制送入天空通道的强度。
+- `unity_source_atmosphere` 依据天气键解析大气配置与天气效果。配置可用时，`unity_atmosphere_profile` 用原始时刻或太阳高度修正时刻采样常量、渐变和曲线。缺少可用时刻或属性时沿用场景快照。审计字段 `sampleTime` 和 `sampled` 记录采样依据。环境光和云色分别应用一次天气滤色。
+- 积云覆盖率与边云高度、变化和不透明度独立编译。云层高光沿太阳轨迹计算，室内主光来自场景灯。天空背景与环境光分别应用亮度。原始星光超过原生范围时只限制送入天空通道的强度。
 - 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
 
 `unity-import.json` 的 `sourceLighting` 记录来源、平台开关、烘焙索引、Volume 和逐时段显隐。独立关卡与常驻切换共用同一份编译结果。合成场景测试见 [test_unity_source_scenarios.py](../../../tests/importers/unity/test_unity_source_scenarios.py)。

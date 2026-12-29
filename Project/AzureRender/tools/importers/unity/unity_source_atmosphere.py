@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from math import cos, isfinite, radians, sin, tau
 
+from unity_atmosphere_profile import sample_profile
 from unity_master import enum_members
 from unity_mesh import vector
 from unity_source import external, local
@@ -74,6 +75,7 @@ class Atmospheres:
         self.sources, self.mobile, self.weather = {}, set(), {}
         compiler = lights.compiler
         self.docs = compiler.docs
+        self.project = compiler.project
         for obj in self.docs.values():
             if obj.kind != "MonoBehaviour":
                 continue
@@ -111,6 +113,16 @@ class Atmospheres:
         weather = self.docs.get(local(q.get("weatherModule")))
         time = self.docs.get(local(q.get("timeModule")))
         params = weather.data if weather else {}
+        if "atmosphere" in atmosphere:
+            reference = atmosphere["atmosphere"]
+            physical = int(q.get("usePhysicalSunHeight", 1))
+            key = "modifiedDayPercentage" if physical else "currentTime"
+            day = time.data.get(key) if time else q.get("sunAngle")
+            if day is not None:
+                profile = self.project.objects(self.project.root / reference["source"])[reference["fileID"]]
+                sampled = sample_profile(profile.data, day, atmosphere.get("effects", ()))
+                atmosphere = dict(atmosphere, sampleTime=_number(day), sampled=sampled)
+                q = {**q, **sampled}
         ambient = q.get("ambientLightZenithColor", environment.get("skyColor", q["skyHorizonColor"]))
         sky = _ambient(_rgb(ambient), q.get("ambientLightMultiplier", environment.get("intensityMultiplier", 1)))
         sky.update(zenithColor=_rgb(q["skyZenithColor"]), horizonColor=_rgb(q["skyHorizonColor"]), gradientMix=1.)
@@ -143,8 +155,9 @@ class Atmospheres:
             sky.update(controls)
         record = dict(atmosphere, fileID=source.source_id, stars=stars, clouds=clouds, cumulus=coverage,
                       borderHeight=height, borderEffect=border, borderVariation=variation)
-        if time:
-            record["time"] = {"fileID": time.source_id, "day": _number(time.data["modifiedDayPercentage"])}
+        solar_time = time.data.get("modifiedDayPercentage") if time else q.get("sunAngle")
+        if solar_time is not None:
+            record["time"] = {"fileID": time.source_id if time else source.source_id, "day": _number(solar_time)}
             if "sunDirection" in q and controls:
                 sky["cloudLightDirection"] = _solar_ray(q, record["time"]["day"])
         if weather:
