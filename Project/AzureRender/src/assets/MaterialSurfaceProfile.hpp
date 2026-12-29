@@ -7,13 +7,14 @@
 #include "assets/MaterialNormal.hpp"
 #include "assets/MaterialUvPolicy.hpp"
 #include "assets/MaterialRimResponse.hpp"
+#include "assets/StylizedToonMaterial.hpp"
 #include <cstddef>
 #include <type_traits>
 
 namespace azurerender {
 // Binding 27 is a versioned union, indexed by the stable material order.
 struct alignas(16) PackedMaterialSurfaceProfile {
-    static constexpr unsigned kLayoutVersion=27;
+    static constexpr unsigned kLayoutVersion=28;
     using Row=std::array<float,4>;
     std::array<Row,23> rows=[] {
         std::array<Row,23> value{};value[19][3]=1;return value;
@@ -74,7 +75,7 @@ inline void packNormalMapping(PackedMaterialSurfaceProfile& profile, const Asset
     validateMaterialNormal(material);
     auto& flags = profile.rows[22];
     flags[0] = material.normalTexturePresent ? 0.F : 1.F;
-    // Positive y is reserved by unlit coverage. Zero intensity is a valid black bake.
+    // Positive y selects unlit coverage or stylized shading. Zero intensity is a valid black bake.
     if (material.lightmap) flags[1] = -1.F - material.lightmap->intensity;
     flags[2] = material.normalXYDeadZone ? 1.F : 0.F;
     flags[3] = material.normalXYDeadZone.value_or(0.F);
@@ -132,6 +133,11 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
         (material.materialFeatures&MaterialFeatureMultiplyComposite)!=0
         ||(material.unlitTextureLayers.present&&material.unlitTextureLayers.composite==UnlitTextureLayers::Composite::Additive));
     PackedMaterialSurfaceProfile result;
+    if (material.stylizedToon) {
+        packToonRows(result.rows, material);
+        packNormalMapping(result, material);
+        return result;
+    }
     if(material.unlitTextureLayers.present) {
         const auto& p=material.unlitTextureLayers;auto& r=result.rows;
         r[0]=p.layers[0].scaleOffset;r[1]=p.layers[0].rotation;

@@ -13,6 +13,12 @@ layout(location=2) out vec4 outputDisplayMask;
 #endif
 #if defined(AZURE_VIEW_SCALED_OUTLINE)
 #include "outline_surface_fragment.glsl"
+#if defined(AZURE_BINDLESS)
+#define SHELL_TINT textures[nonuniformEXT(shell.textureBase + 3u)]
+#else
+layout(binding=5) uniform sampler2D outlineTint;
+#define SHELL_TINT outlineTint
+#endif
 struct PackedDisplayProfile { vec4 rows[23]; };
 layout(std430,binding=27) readonly buffer MaterialDisplayProfiles { PackedDisplayProfile profiles[]; } displayProfiles;
 layout(binding=0) uniform Camera { vec4 position; vec4 forward; vec4 grid; vec4 depth; } camera;
@@ -29,6 +35,9 @@ void main() {
         if(texelFetch(outlineMask,offset+ivec2(AZURE_FRAGMENT_COORD.xy),AZURE_MASK_SAMPLE).r>.5)discard;
     }
     vec3 color=shellColor.rgb;
+    if (displayProfiles.profiles[shell.materialIndex].rows[22].y == 2.0 &&
+        (uint(displayProfiles.profiles[shell.materialIndex].rows[18].w) & 8u) != 0u)
+        color *= azureSamplePrimaryUv(SHELL_TINT, textureCoordinate).rgb;
     if(shellColor.w<0.0) {
         vec3 albedo=azureSamplePrimaryUv(SHELL_ALBEDO,textureCoordinate).rgb;
         float luminance=dot(albedo,vec3(.212673,.715152,.072175));

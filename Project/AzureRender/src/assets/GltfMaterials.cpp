@@ -8,6 +8,7 @@
 #include "assets/MaterialUvPolicy.hpp"
 #include "assets/MaterialRimResponse.hpp"
 #include "assets/ShadowColorLut.hpp"
+#include "assets/StylizedToonMaterial.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 
@@ -299,6 +300,8 @@ void readNprDetail(const nlohmann::json& profile, AssetMaterial& material, const
     }
 }
 
+void loadStylizedToon(const nlohmann::json&, AssetMaterial&, const std::string&);
+
 void loadMaterialProfile(
     const tinygltf::Material& material,
     AssetMaterial& result) {
@@ -316,9 +319,10 @@ void loadMaterialProfile(
                 ||(profile.at("schemaVersion")!=1&&profile.at("schemaVersion")!=2))
                 throw std::invalid_argument(context+": unsupported schemaVersion");
             const std::set<std::string> fields{"schemaVersion","class","features","styleParameters","featureParameters",
-                "angelRing","softShadow",
+                "angelRing","softShadow","stylizedToon",
                 "faceSdf","hair","diffuseRamp","shadowColorLut","eyeSurface","outlineSurface","specularInput","specularRamp","nprDiffuse","surface","composite","sceneRefraction","radianceScale","displayTransform","colorAdjustment","environmentLighting","mainLightShadow","coverageTexture","blendDepth","referenceNormal","referenceDepthStencil","materialStencil"};
             for(const auto& field:profile.items())if(!fields.count(field.key()))throw std::invalid_argument(context+": unknown field "+field.key());
+            if (profile.contains("stylizedToon")) loadStylizedToon(profile, result, context);
             readNprDetail(profile,result,context);
             if (profile.contains("referenceDepthStencil")) {
                 const auto& value = profile.at("referenceDepthStencil");
@@ -567,7 +571,7 @@ void loadMaterialProfile(
             "Unknown azureRenderMaterial class '" + className
             + "' for " + result.name);
     }
-    result.materialFeatures = defaultMaterialFeatures(result.materialClass);
+    result.materialFeatures = result.stylizedToon ? 0U : defaultMaterialFeatures(result.materialClass);
     result.styleParameters = defaultStyleParameters(result.materialClass);
     result.featureParameters = defaultFeatureParameters(result.materialClass);
     result.styleParameters = readMaterialVectorExtra(
@@ -599,6 +603,8 @@ void loadMaterialProfile(
             result.materialFeatures |= flag;
         }
     }
+    if (result.stylizedToon && result.outlineSurface.present)
+        result.materialFeatures |= MaterialFeatureSilhouetteOutline;
     azurerender::validateMaterialOutputPrecision(result);
     azurerender::validateMaterialUvPolicy(result);
     if(result.materialFeatures&MaterialFeatureHairPixelIntegral){
@@ -1134,6 +1140,7 @@ int loadProjectedHairRamp(const tinygltf::Material& material,const tinygltf::Mod
 
 #include "EyeSurfaceLoader.inc"
 #include "OutlineSurfaceLoader.inc"
+#include "StylizedToonLoader.inc"
 
 int loadSpecularRamp(const tinygltf::Material& material,const tinygltf::Model& model,
     AssetMaterial& result,int previousImage) {
@@ -2123,16 +2130,21 @@ AssetMaterial loadMaterial(
             result.materialFeatures|=MaterialFeatureNprDiffuse;
         }
     }
-    const int images[]={baseColorImage,normalImage,metallicRoughnessImage,specularEmissiveImage,
+    int images[]={baseColorImage,normalImage,metallicRoughnessImage,specularEmissiveImage,
         styleMaskImage,matcapImage,hairDataImage,
         projectedHairParameterImage>=0?projectedHairParameterImage:faceSdfImage,
         unlitCoverageImage>=0?unlitCoverageImage:projectedHairLineImage>=0?projectedHairLineImage:shadowColorLutImage};
+    if (result.stylizedToon) decodeToonMaps(model, result, images, authored);
     if(material&&!result.unlitTextureLayers.present) {
-        const int textures[]={material->pbrMetallicRoughness.baseColorTexture.index,material->normalTexture.index,
+        std::array<int, 9> textures{material->pbrMetallicRoughness.baseColorTexture.index,material->normalTexture.index,
             independentCoverageTexture>=0?independentCoverageTexture:material->pbrMetallicRoughness.metallicRoughnessTexture.index,
             material->emissiveTexture.index,material->occlusionTexture.index};
-        for(std::size_t slot=0;slot<5;++slot) {
-            if(result.materialClass!=AssetMaterialClass::Generic&&result.materialClass!=AssetMaterialClass::Emissive
+        if (result.stylizedToon) {
+            const auto& maps = result.stylizedToon->textures;
+            std::copy(maps.begin(), maps.end(), textures.begin() + azurerender::StylizedToon::firstSlot);
+        }
+        for(std::size_t slot=0;slot<(result.stylizedToon ? textures.size() : 5U);++slot) {
+            if(!result.stylizedToon&&result.materialClass!=AssetMaterialClass::Generic&&result.materialClass!=AssetMaterialClass::Emissive
                 &&!(slot==2&&result.coverageTexture.present))continue;
             if(slot==4&&((result.materialFeatures&(MaterialFeatureDiffuseRamp|MaterialFeatureDualFaceSdf|MaterialFeatureSceneRefraction))
                 ||result.eyeSurface.present))continue;
@@ -2193,7 +2205,7 @@ AssetMaterial loadMaterial(
                 ||(slot==5&&(result.projectedHairRamp.present||result.specularRamp.present
                     ||(result.materialFeatures&MaterialFeatureDualFaceSdf)||(result.eyeSurface.present&&!result.eyeSurface.nprLighting)))
                 ||(slot==8&&shadowColorLutImage>=0);
-            const bool typed=lookup||slot==6||slot==7||(slot==8&&!result.unlitTextureLayers.coverageLayer.present)
+            const bool typed=result.stylizedToon||lookup||slot==6||slot==7||(slot==8&&!result.unlitTextureLayers.coverageLayer.present)
                 ||(slot==3&&result.faceSdf.highlight.present)
                 ||(slot==2&&result.coverageTexture.present);
             if(typed&&settings.colorSpace!=defaults.colorSpace)

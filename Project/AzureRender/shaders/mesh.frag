@@ -363,6 +363,8 @@ float dualFaceRampCoordinate(vec3 direction, vec3 normal, out vec4 distanceSampl
 #include "view_fog_material.glsl"
 #else
 #include "material_composition.glsl"
+#include "material_cluster.glsl"
+#include "stylized_toon_surface.glsl"
 #if defined(AZURE_OPAQUE_RADIANCE)
 #include "opaque_radiance.glsl"
 #endif
@@ -571,6 +573,10 @@ void main()
     if (normalFlags.z > .5) sampledNormal = azureDecodeNormalXY(sampledNormal.xy, normalFlags.w);
     bool normalTexturePresent = normalFlags.x < .5;
     vec3 shadedNormal = normalTexturePresent?normalize(tangentToWorld * sampledNormal):geometricNormal;
+    if (normalFlags.y == 2.0) {
+        azureWriteStylizedToon(baseColor.rgb, geometricNormal, shadedNormal);
+        return;
+    }
     vec4 hairData =
 #if defined(AZURE_GEOMETRY_SAMPLES)
         true
@@ -980,23 +986,7 @@ void main()
                 * keyVisibility
             + fillDiffuse * camera.showcaseParameters.z * fillColor * indirectChroma);
     directDiffuse *= mix(1.0, 0.72, hairActive);
-    uint gridX = max(uint(camera.clusterGrid.x), 1U);
-    uint gridY = max(uint(camera.clusterGrid.y), 1U);
-    uint gridZ = max(uint(camera.clusterGrid.z), 1U);
-    vec2 screenUv = AZURE_FRAGMENT_COORD.xy / max(camera.clusterDepth.zw, vec2(1.0));
-    uint clusterX = min(uint(clamp(screenUv.x, 0.0, 0.999999) * float(gridX)), gridX - 1U);
-    uint clusterY = min(uint(clamp(screenUv.y, 0.0, 0.999999) * float(gridY)), gridY - 1U);
-    float nearDepth = max(camera.clusterDepth.x, 0.001);
-    float farDepth = max(camera.clusterDepth.y, nearDepth + 0.001);
-    float viewDepth = max(
-        dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz),
-        nearDepth);
-    float logarithmicDepth = log(viewDepth / nearDepth)
-        / log(farDepth / nearDepth);
-    uint clusterZ = min(
-        uint(clamp(logarithmicDepth, 0.0, 0.999999) * float(gridZ)),
-        gridZ - 1U);
-    uint clusterIndex = (clusterZ * gridY + clusterY) * gridX + clusterX;
+    uint clusterIndex = azureMaterialClusterIndex();
     vec3 clusteredDiffuse = vec3(0.0);
     vec3 sceneMainDiffuse = vec3(0.0);
     vec3 clusteredSpecular = vec3(0.0);

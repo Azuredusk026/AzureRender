@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace azurerender {class ImmutableBytes;}
+namespace azurerender {class ImmutableBytes; struct StylizedToon;}
 
 struct AssetVertex {
     std::array<float, 3> position{};
@@ -183,6 +183,7 @@ struct AssetMaterial {
     };
     std::optional<AngelRing> angelRing;
     std::optional<SoftShadow> softShadow;
+    std::shared_ptr<const azurerender::StylizedToon> stylizedToon;
     azurerender::MaterialDisplayTransform displayTransform=azurerender::MaterialDisplayTransform::Scene;
     struct ColorAdjustment {
         bool present=false;

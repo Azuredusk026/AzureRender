@@ -126,10 +126,12 @@ void SceneMaterialTable::uploadSlot(AssetMaterial& m, Bindings& g, unsigned slot
     case 5:upload(PixelKind::Matcap,m.matcapWidth,m.matcapHeight,g.matcap,mipLevels);break;
     case 6:upload(PixelKind::HairData,m.hairDataWidth,m.hairDataHeight,g.hairData,mipLevels);break;
     case 7:{if(m.projectedHairRamp.present){auto& h=m.projectedHairRamp;upload(PixelKind::ProjectedParameters,h.parameterWidth,h.parameterHeight,g.faceSdf,mipLevels);}
+        else if (m.stylizedToon && m.faceSdf.width)
+            upload(PixelKind::FaceSdf,m.faceSdf.width,m.faceSdf.height,g.faceSdf,mipLevels);
         else if(faceSdfPrepared_&&m.faceSdf.present){upload(PixelKind::FaceSdf,m.faceSdf.width,m.faceSdf.height,g.faceSdf,mipLevels);++faceSdfTextureCount_;}break;}
     case 8:if(m.projectedHairRamp.line.present){auto& line=m.projectedHairRamp.line;upload(PixelKind::ProjectedLine,line.width,line.height,g.shadowColorLut,mipLevels);}
         else upload(PixelKind::ShadowColorLut,m.shadowColorLutWidth,m.shadowColorLutHeight,g.shadowColorLut,
-            m.unlitTextureLayers.coverageLayer.present?mipLevels:1);break;
+            m.stylizedToon||m.unlitTextureLayers.coverageLayer.present?mipLevels:1);break;
     default:throw std::runtime_error("Invalid material upload slot");
     }
 }

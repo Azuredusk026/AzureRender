@@ -1,0 +1,89 @@
+#pragma once
+
+#include "assets/MaterialSurfaceProfile.hpp"
+#include "assets/MaterialData.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
+
+// Reuse the public glTF geometry and a known 2x2 RGBA image, with no imported game data.
+inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann::json source, int texture) {
+    using namespace azurerender;
+    using Json = nlohmann::json;
+    Json controls = {
+        {"schemaVersion", 1}, {"shadowColor", {.586, .609, .738}}, {"shadowBorder", .6},
+        {"shadowBlur", 0}, {"shadow2ndBlur", .035}, {"shadow3rdBlur", .007},
+        {"shadow2ndColor", {.616, .64, .777, 1}}, {"shadow3rdColor", {.25, .21, .32, .5}},
+        {"shadowReceive", .75}, {"shadowStrength", 1}, {"shadowEnvStrength", .5},
+        {"shadowMaskScale", {1.309, 1000, 1}}, {"shadowMaskBias", {0, 10, 0}},
+        {"lightMinLimit", .1}, {"lightMaxLimit", .8}, {"asUnlit", .15},
+        {"rimColor", {.7, .5, .6, 1}}, {"rimFresnelPower", 3.5}, {"rimIndirRange", .66},
+        {"backlightColor", {1, .75, .5}}, {"matcapBlendMode", "multiply"}, {"specularToon", true},
+        {"outlineWidth", .223}, {"outlineColor", {.2, .3, .4}}};
+    for (const auto* name : StylizedToon::textureNames) controls[name] = texture;
+    const Json profile = {{"schemaVersion", 2}, {"class", "fabric"}, {"stylizedToon", controls}};
+    auto load = [&](const Json& value, const char* mode = "MASK") {
+        auto& m = source["materials"][0];
+        m = {{"name", "ToonTest"}, {"alphaMode", mode}, {"normalTexture", {{"index", texture}}},
+             {"extras", {{"azureRenderMaterial", value}}}};
+        const auto file = root / "toon.gltf";
+        std::ofstream(file) << source.dump();
+        auto model = loadGltfAsset(file.string());
+        return std::move(model.materials.at(0));
+    };
+    const auto require = [](bool valid, const char* field) {
+        if (!valid) throw std::runtime_error(std::string("stylizedToon contract: ") + field);
+    };
+    const auto material = load(profile);
+    const auto rows = packMaterialSurfaceProfile(material).rows;
+    require(material.stylizedToon && !material.angelRing && !material.softShadow, "exclusive shading");
+    auto override = MaterialData::defaults("azure.pbr");
+    override.parameterOverride = true;
+    override.parameters = {{"roughness", .2}};
+    bool rejected = false;
+    try { (void)override.interpret([](const std::string&) { return std::filesystem::path{}; }, &material); }
+    catch (const std::invalid_argument& e) { rejected = std::string(e.what()).find("stylizedToon") != std::string::npos; }
+    require(rejected, "PBR parameter overrides must preserve mask channels");
+    require(rows[22][1] == 2 && rows[22][0] == 0 && rows[4][0] == 0 && rows[4][1] == .035F &&
+            rows[4][2] == .007F && rows[4][3] == 3, "hard edge, soft bands, MatCap");
+    require(std::abs(rows[0][0] - .3025F) < .001F && rows[0][2] > rows[0][1] &&
+            rows[2][3] == .5F && rows[5][2] == .75F && rows[7][1] == 1000 && rows[8][1] == 10,
+            "linear tint, inherited visibility, AO remap");
+    require(rows[21][1] == .1F && rows[21][2] == .8F && rows[8][3] == .15F &&
+            rows[12][3] == 3.5F && rows[12][0] == .66F, "light limits and Fresnel");
+    require(rows[18][3] == 509 && material.outlineSurface.present && material.outlineSurface.width == .223F &&
+            material.outlineSurface.color[0] < .04F, "texture flags and geometric outline");
+    for (unsigned slot = 2; slot < 9; ++slot) {
+        const auto& settings = material.textureSettings[slot];
+        require(settings.colorSpace == (slot == 2 || slot == 4 ? "linear" : "srgb"), "map encoding");
+    }
+    require(material.metallicRoughnessPixels.at(2) == 255 && material.metallicRoughnessPixels.at(1) == 128 &&
+            material.faceSdf.width == 2 && !material.faceSdf.present && material.shadowColorLutWidth == 2 &&
+            material.matcapWidth == 2 && material.hairDataWidth == 2, "unaltered channels and map ownership");
+
+    const Json minimal = {{"schemaVersion", 2}, {"class", "generic"}, {"stylizedToon", {{"schemaVersion", 1}}}};
+    const auto plain = load(minimal, "OPAQUE");
+    require(plain.stylizedToon && !plain.outlineSurface.present && !ordinaryOpaqueMaterial(plain) &&
+            !specializedLitSurface(plain) && plain.stylizedToon->flags() == 0, "generic routing");
+    auto reject = [&](Json invalid, const char* mode = "MASK") {
+        try { (void)load(invalid, mode); }
+        catch (const std::exception& error) {
+            require(std::string(error.what()).find("stylizedToon") != std::string::npos, "diagnostic");
+            return;
+        }
+        require(false, "invalid input accepted");
+    };
+    for (const auto& bad : Json::array({Json{{"schemaVersion", 3}}, Json{{"shadowColor", {1, 0}}},
+            Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},
+            Json{{"rimShadeMask", 0.5}}, Json{{"matcapTex", 100000}}, Json{{"lightMinLimit", 1.2}},
+            Json{{"rimColour", 1}}, Json{{"outlineTex", 0}}, Json{{"shadowMaskBias", {0, 0}}}})) {
+        auto invalid = minimal;
+        invalid["stylizedToon"].update(bad);
+        reject(invalid);
+    }
+    auto invalid = profile;
+    invalid["softShadow"] = Json::object();
+    reject(invalid);
+    reject(profile, "BLEND");
+}

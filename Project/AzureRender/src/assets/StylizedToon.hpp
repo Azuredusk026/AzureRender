@@ -1,0 +1,61 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+
+namespace azurerender {
+
+// Source colors are sRGB; opacity, texture masks and light limits are linear.
+struct StylizedToon {
+    using Color = std::array<float, 4>;
+    using Triple = std::array<float, 3>;
+    static constexpr Color disabled{1, 1, 1, 0};
+    struct Band {
+        Color color = disabled;
+        float border = .5F;
+        float blur = 0;
+        float receive = 1;
+    };
+    Band shadow{{.65F, .65F, .65F, 1}};
+    Band shadow2nd{}, shadow3rd{};
+    float shadowStrength = 1, shadowEnvStrength = 0, shadowBorderRange = 0;
+    Color shadowBorderColor = disabled;
+    Triple shadowMaskScale{1, 1, 1}, shadowMaskBias{};
+    float lightMinLimit = 0, lightMaxLimit = 1, asUnlit = 0;
+
+    Color rimColor = disabled, rimIndirColor = disabled;
+    float rimBorder = .5F, rimBlur = 0, rimFresnelPower = 3;
+    float rimDirRange = 0, rimDirStrength = 0;
+    float rimIndirRange = 0, rimIndirBorder = .5F, rimIndirBlur = 0;
+    float rimEnableLighting = 1, rimShadowMask = 0, rimMainStrength = 0;
+    Color rimShadeColor = disabled;
+    float rimShadeBorder = .5F, rimShadeBlur = 0, rimShadeFresnelPower = 1;
+
+    Color backlightColor = disabled;
+    float backlightBorder = .5F, backlightBlur = 0, backlightDirectivity = 3;
+    float backlightReceiveShadow = 1, backlightMainStrength = 1;
+    float backlightViewStrength = 1, backlightNormalStrength = 1;
+    Color matcapColor{1, 1, 1, 1};
+    enum class Blend { Normal, Add, Screen, Multiply };
+    Blend matcapBlendMode = Blend::Add;
+    Color reflectionColor = disabled;
+    float smoothness = .5F, specularBorder = .5F, specularBlur = 0;
+    bool specularToon = false;
+    float outlineWidth = 0;
+    Color outlineColor{0, 0, 0, 1};
+
+    // Texture indices follow the glTF texture table, not the image table.
+    static constexpr std::array<const char*, 7> textureNames{
+        "shadowBorderMask", "outlineTex", "rimShadeMask", "matcapTex",
+        "backlightColorTex", "rimColorTex", "reflectionColorTex"};
+    std::array<int, textureNames.size()> textures{-1, -1, -1, -1, -1, -1, -1};
+    static constexpr std::size_t firstSlot = 2;
+    static constexpr bool colorSlot(std::size_t slot) { return slot != 2 && slot != 4; }
+    [[nodiscard]] unsigned flags() const {
+        unsigned value = specularToon ? 1U : 0U;
+        for (std::size_t i = 0; i < textures.size(); ++i)
+            if (textures[i] >= 0) value |= 1U << (firstSlot + i);
+        return value;
+    }
+};
+} // namespace azurerender

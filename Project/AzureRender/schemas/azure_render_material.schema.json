@@ -38,6 +38,77 @@
       ],
       "default": "scene"
     },
+    "stylizedToon": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion"],
+      "properties": {
+        "schemaVersion": {"type": "integer", "const": 1},
+        "shadowBorder": {"$ref": "#/$defs/toonUnit"},
+        "shadow2ndBorder": {"$ref": "#/$defs/toonUnit"},
+        "shadow3rdBorder": {"$ref": "#/$defs/toonUnit"},
+        "shadowBlur": {"$ref": "#/$defs/toonUnit"},
+        "shadow2ndBlur": {"$ref": "#/$defs/toonUnit"},
+        "shadow3rdBlur": {"$ref": "#/$defs/toonUnit"},
+        "shadowReceive": {"$ref": "#/$defs/toonUnit"},
+        "shadow2ndReceive": {"$ref": "#/$defs/toonUnit"},
+        "shadow3rdReceive": {"$ref": "#/$defs/toonUnit"},
+        "shadowStrength": {"$ref": "#/$defs/toonUnit"},
+        "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
+        "shadowBorderRange": {"$ref": "#/$defs/toonUnit"},
+        "asUnlit": {"$ref": "#/$defs/toonUnit"},
+        "rimBorder": {"$ref": "#/$defs/toonUnit"},
+        "rimBlur": {"$ref": "#/$defs/toonUnit"},
+        "rimDirStrength": {"$ref": "#/$defs/toonUnit"},
+        "rimIndirBorder": {"$ref": "#/$defs/toonUnit"},
+        "rimIndirBlur": {"$ref": "#/$defs/toonUnit"},
+        "rimEnableLighting": {"$ref": "#/$defs/toonUnit"},
+        "rimShadowMask": {"$ref": "#/$defs/toonUnit"},
+        "rimMainStrength": {"$ref": "#/$defs/toonUnit"},
+        "rimShadeBorder": {"$ref": "#/$defs/toonUnit"},
+        "rimShadeBlur": {"$ref": "#/$defs/toonUnit"},
+        "backlightBorder": {"$ref": "#/$defs/toonUnit"},
+        "backlightBlur": {"$ref": "#/$defs/toonUnit"},
+        "backlightReceiveShadow": {"$ref": "#/$defs/toonUnit"},
+        "backlightMainStrength": {"$ref": "#/$defs/toonUnit"},
+        "backlightViewStrength": {"$ref": "#/$defs/toonUnit"},
+        "backlightNormalStrength": {"$ref": "#/$defs/toonUnit"},
+        "smoothness": {"$ref": "#/$defs/toonUnit"},
+        "specularBorder": {"$ref": "#/$defs/toonUnit"},
+        "specularBlur": {"$ref": "#/$defs/toonUnit"},
+        "rimDirRange": {"$ref": "#/$defs/toonRange"},
+        "rimIndirRange": {"$ref": "#/$defs/toonRange"},
+        "rimFresnelPower": {"$ref": "#/$defs/toonPower"},
+        "rimShadeFresnelPower": {"$ref": "#/$defs/toonPower"},
+        "backlightDirectivity": {"$ref": "#/$defs/toonPower"},
+        "shadowColor": {"$ref": "#/$defs/toonColor"},
+        "shadow2ndColor": {"$ref": "#/$defs/toonColor"},
+        "shadow3rdColor": {"$ref": "#/$defs/toonColor"},
+        "shadowBorderColor": {"$ref": "#/$defs/toonColor"},
+        "rimColor": {"$ref": "#/$defs/toonColor"},
+        "rimIndirColor": {"$ref": "#/$defs/toonColor"},
+        "rimShadeColor": {"$ref": "#/$defs/toonColor"},
+        "backlightColor": {"$ref": "#/$defs/toonColor"},
+        "matcapColor": {"$ref": "#/$defs/toonColor"},
+        "reflectionColor": {"$ref": "#/$defs/toonColor"},
+        "outlineColor": {"$ref": "#/$defs/toonColor"},
+        "lightMinLimit": {"$ref": "#/$defs/toonLight"},
+        "lightMaxLimit": {"$ref": "#/$defs/toonLight"},
+        "shadowMaskScale": {"$ref": "#/$defs/toonTriple"},
+        "shadowMaskBias": {"$ref": "#/$defs/toonTriple"},
+        "shadowBorderMask": {"$ref": "#/$defs/toonTexture"},
+        "outlineTex": {"$ref": "#/$defs/toonTexture"},
+        "rimShadeMask": {"$ref": "#/$defs/toonTexture"},
+        "matcapTex": {"$ref": "#/$defs/toonTexture"},
+        "backlightColorTex": {"$ref": "#/$defs/toonTexture"},
+        "rimColorTex": {"$ref": "#/$defs/toonTexture"},
+        "reflectionColorTex": {"$ref": "#/$defs/toonTexture"},
+        "outlineWidth": {"type": "number", "minimum": 0, "maximum": 8},
+        "specularToon": {"type": "boolean"},
+        "matcapBlendMode": {"enum": ["normal", "add", "screen", "multiply"]}
+      },
+      "if": {"required": ["outlineTex"]},
+      "then": {"required": ["outlineWidth"], "properties": {"outlineWidth": {"exclusiveMinimum": 0}}}
+    },
     "angelRing": {
       "type": "object", "additionalProperties": false,
       "required": ["schemaVersion", "strength", "width", "elevation", "anisotropy", "color"],
@@ -594,6 +665,18 @@
   },
   "allOf": [
     {
+      "if": {"required": ["stylizedToon"]},
+      "then": {
+        "propertyNames": {"enum": ["schemaVersion", "class", "features", "stylizedToon",
+          "displayTransform", "radianceScale", "materialStencil", "referenceDepthStencil"]},
+        "properties": {
+          "schemaVersion": {"const": 2},
+          "class": {"enum": ["generic", "hair", "skin", "face", "metal", "fabric"]},
+          "features": {"maxItems": 1, "items": {"enum": ["geometry-shadow", "sqrt-alpha-shadow"]}}
+        }
+      }
+    },
+    {
       "if": {
         "required": ["composite"],
         "properties": {
@@ -877,6 +960,13 @@
     }
   ],
   "$defs": {
+    "toonUnit": {"type": "number", "minimum": 0, "maximum": 1},
+    "toonRange": {"type": "number", "minimum": -0.999, "maximum": 1},
+    "toonPower": {"type": "number", "minimum": 0.001, "maximum": 128},
+    "toonColor": {"type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "toonLight": {"type": "number", "minimum": 0, "maximum": 16},
+    "toonTriple": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -4096, "maximum": 4096}},
+    "toonTexture": {"type": "integer", "minimum": 0, "maximum": 2147483647},
     "parameterVector": {
       "type": "array",
       "minItems": 4,

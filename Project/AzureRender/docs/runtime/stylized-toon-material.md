@@ -1,0 +1,63 @@
+# 风格化赛璐璐材质
+
+在 glTF 的 `materials[i].extras.azureRenderMaterial` 写入版本 2 材质。
+`stylizedToon` 对象使用版本 1，独占光照计算。完整约束见[材质 Schema](../../schemas/azure_render_material.schema.json)。
+
+```json
+{
+  "schemaVersion": 2,
+  "class": "fabric",
+  "stylizedToon": {
+    "schemaVersion": 1,
+    "shadowColor": [0.586, 0.609, 0.738, 1],
+    "shadowBorder": 0.6,
+    "shadowBlur": 0,
+    "shadow2ndColor": [0.616, 0.641, 0.777, 1],
+    "shadow2ndBorder": 0.473,
+    "shadow2ndBlur": 0.035,
+    "lightMaxLimit": 1,
+    "asUnlit": 0.15,
+    "shadowBorderMask": 2
+  }
+}
+```
+
+适用类别为 `generic`、`skin`、`face`、`hair`、`fabric`、`metal`，覆盖模式为 `OPAQUE` 或 `MASK`。
+保留 glTF 底色、法线、裁切和双面设置。`features` 可省略，也可指定一种投影覆盖策略 `geometry-shadow` 或 `sqrt-alpha-shadow`。
+独立的 `angelRing`、`softShadow`、`nprDiffuse`、光照贴图、金属粗糙度贴图、遮蔽贴图和自发光占用相同的渲染资源，加载器拒绝混用。
+
+## 光照输入
+
+颜色采用 sRGB 的 RGB 或 RGBA 数组，各通道范围为 0 至 1。省略 Alpha 表示 1。上传时仅将 RGB 转为线性。
+将 Unity 材质中已启用的属性去掉前导下划线，首字母改为小写。导入器按着色器变体与功能开关选择有效输入。
+
+| 功能 | 字段与约定 |
+| --- | --- |
+| 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。 |
+| 阴影混合 | `shadowStrength` 默认 1，`shadowEnvStrength` 默认 0。`shadowBorderColor` 与 `shadowBorderRange` 控制交界色。`shadowMaskScale` 和 `shadowMaskBias` 为三个通道的缩放和偏移，分别取自 `_ShadowAOShift` 的 xz、yw 和 `_ShadowAOShift2` 的 x、y。 |
+| 光照范围 | `asUnlit` 向单位光照混合。`lightMinLimit` 和 `lightMaxLimit` 在线性空间限制光照，默认 0 和 1，上限也约束叠加高光后的结果。`radianceScale` 在材质输出后生效。 |
+| 边缘光 | `rimColor`、`rimBorder`、`rimBlur`、`rimFresnelPower`、`rimDirRange`、`rimDirStrength`、`rimIndirColor`、`rimIndirRange`、`rimIndirBorder`、`rimIndirBlur`。方向强度默认 0，设为 1 可独立控制明暗两侧。`rimEnableLighting`、`rimShadowMask`、`rimMainStrength` 控制光照、遮蔽与底色混合。 |
+| 边缘阴影 | `rimShadeColor`、`rimShadeBorder`、`rimShadeBlur`、`rimShadeFresnelPower`。只有启用边缘阴影时才导出颜色。 |
+| 逆光 | `backlightColor`、`backlightBorder`、`backlightBlur`、`backlightDirectivity`、`backlightReceiveShadow`、`backlightMainStrength`、`backlightViewStrength`、`backlightNormalStrength`。 |
+| 材质捕获和反射 | `matcapColor` 与贴图相乘，`matcapBlendMode` 可取 `normal`、`add`、`screen`、`multiply`。`reflectionColor`、`smoothness`、`specularToon`、`specularBorder`、`specularBlur` 控制环境反射和主光高光。 |
+| 轮廓 | 启用外轮廓的变体写入 `outlineWidth` 和 `outlineColor`，沿用[视距缩放描边](outline-projection.md)的宽度单位，范围 0 至 8。零表示关闭。 |
+
+## 纹理槽位
+
+每项纹理引用都是 glTF `textures` 表内的非负整数下标。例中的 2 指 `textures[2]`。
+同一源图可以分别作为颜色和数据引用，按用途建立采样视图。UV 采用主纹理坐标，MatCap 使用视空间法线。
+
+| 槽位 | 字段 | 采样 |
+| --- | --- | --- |
+| 0、1 | glTF 底色和法线 | sRGB 底色、线性法线 |
+| 2 | `shadowBorderMask` | 线性 RGB 依次调制三阶阈值输入 |
+| 3 | `outlineTex` | sRGB 描边乘色，需要正宽度 |
+| 4 | `rimShadeMask` | 线性 R 调制边缘阴影 |
+| 5 | `matcapTex` | sRGB 材质捕获颜色，缺省关闭 |
+| 6 | `backlightColorTex` | sRGB 逆光颜色 |
+| 7 | `rimColorTex` | sRGB 直射和间接边缘光颜色 |
+| 8 | `reflectionColorTex` | sRGB 反射颜色，Alpha 控制权重 |
+
+遮罩缺省取白，缺失引用和越界下标会使导入失败。
+贴图和参数绑定见 `src/assets/StylizedToon.hpp`、`src/assets/StylizedToonMaterial.hpp`。
+着色模型依据本地 lilToon 1.8.5 的材质属性和 `Shader/Includes/lil_common_frag.hlsl` 独立实现。参考项目采用 MIT 许可，版权归 lilxyzw 所有。

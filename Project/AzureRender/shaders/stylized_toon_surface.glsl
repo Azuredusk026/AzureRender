@@ -1,0 +1,135 @@
+#include "stylized_toon.glsl"
+
+// Descriptor/scene adapter. Row and texture ownership is defined in StylizedToonMaterial.hpp.
+ToonBands azureToonBands(PackedMaterialSurfaceProfile p) {
+    return ToonBands(p.rows[0], p.rows[1], p.rows[2], p.rows[3].xyz, p.rows[4].xyz,
+        p.rows[5].xyz, p.rows[6].rgb, p.rows[7].xyz, p.rows[8].xyz, p.rows[5].w,
+        p.rows[7].w, p.rows[3].w, p.rows[21].y, p.rows[21].z, p.rows[8].w);
+}
+
+ToonEdge azureToonEdge(PackedMaterialSurfaceProfile p, uint flags) {
+    vec4 rim = (flags & 128u) != 0u ? azureSamplePrimaryUv(AZ_TEX_FACE_SDF, textureCoordinate) : vec4(1);
+    vec4 back = (flags & 64u) != 0u ? azureSamplePrimaryUv(AZ_TEX_HAIR_DATA, textureCoordinate) : vec4(1);
+    return ToonEdge(p.rows[9] * rim, p.rows[10] * rim, p.rows[20], p.rows[14] * back,
+        p.rows[11].z, p.rows[11].w, p.rows[12].w, p.rows[11].y, p.rows[11].x,
+        p.rows[12].x, p.rows[12].y, p.rows[12].z, p.rows[13].x, p.rows[13].y, p.rows[13].z,
+        p.rows[21].w, p.rows[6].w, p.rows[13].w, p.rows[15].x, p.rows[15].y, p.rows[15].z,
+        p.rows[15].w, p.rows[19].x, p.rows[19].y, p.rows[19].z);
+}
+
+ToonSurface azureToonSurface(PackedMaterialSurfaceProfile p, uint flags, vec3 albedo, vec3 geom, vec3 n) {
+    vec2 capUv = 0.5 + vec2(dot(n, camera.cameraRight.xyz), -dot(n, camera.cameraUp.xyz)) * 0.5;
+    vec4 cap = (flags & 32u) != 0u ? texture(AZ_TEX_MATCAP, capUv) * p.rows[16] : vec4(0);
+    vec4 reflection = p.rows[17];
+    if ((flags & 256u) != 0u) reflection *= azureSamplePrimaryUv(AZ_TEX_SHADOW_COLOR_LUT, textureCoordinate);
+    vec3 border = (flags & 4u) != 0u
+        ? azureSamplePrimaryUv(AZ_TEX_METALLIC_ROUGHNESS, textureCoordinate).rgb : vec3(1);
+    float shade = (flags & 16u) != 0u ? azureSamplePrimaryUv(AZ_TEX_STYLE_MASK, textureCoordinate).r : 1.0;
+    return ToonSurface(albedo, n, geom, toonUnit(camera.cameraPosition.xyz - worldPosition),
+        border, shade, cap, reflection, int(p.rows[4].w), (flags & 1u) != 0u,
+        p.rows[18].z, p.rows[18].x, p.rows[18].y);
+}
+
+vec3 azureToonIrradiance(vec3 direction, float lastMip, bool surface) {
+    vec4 sh = evaluateIrradianceVolume(worldPosition, direction * (2.0 / 3.0), surface);
+    if (sh.w < 1.0) {
+        vec2 uv = directionToEquirectangular(direction);
+        sh.rgb += textureLod(AZ_TEX_ENVIRONMENT, uv, lastMip).rgb * camera.clusterLighting.y * (1.0 - sh.w);
+    }
+    return max(sh.rgb, vec3(0));
+}
+
+ToonLight azureToonLight(ToonSurface s, bool skipShadow) {
+    bool surface = AZURE_MATERIAL_CLASS == 0u;
+    vec3 axis = camera.mainLightDirection.w > 0.5
+        ? camera.mainLightDirection.xyz : normalize(vec3(0.48, 0.82, 0.32));
+    ToonLight l = ToonLight(axis, vec3(0), vec3(0), vec3(0), vec3(0), 1.0);
+    bool shadowOwner = camera.mainLightDirection.w > 0.5;
+    if (AZURE_VIEW_SCENE_LIGHTING) {
+        uint count = uint(max(camera.clusterGrid.w, 0.0));
+        uint receiver = surface ? 1u : 2u;
+        uint rangeId = surface ? AZURE_CLUSTER_SURFACE_RANGE : AZURE_CLUSTER_CHARACTER_RANGE;
+        uvec2 range = azureClusterLightRange(azureMaterialClusterIndex(), rangeId);
+        float designated = surface ? -1.0 : camera.nprLightingParameters.y;
+        bool useDesignated = designated >= 0.0 && designated < float(count);
+        for (uint i = 0u; i < range.y; ++i) {
+            uint id = clusterIndexData.indices[range.x + i];
+            if (id >= count) continue;
+            ClusterLight source = sceneLightData.lights[id];
+            if ((uint(source.boxParameters.w) & receiver) == 0u || source.characterResponse.x >= 2.0) continue;
+            SceneLightSample incident = sampleSceneLight(source, worldPosition, false);
+            vec3 flux = source.colorIntensity.rgb * source.colorIntensity.w * incident.attenuation;
+            bool cascade = source.coneType.y > 1.5 && source.directionOuter.w > 0.5;
+            if (useDesignated ? float(id) == designated : cascade) {
+                l.direction = incident.direction;
+                l.direct += flux;
+                shadowOwner = cascade;
+            } else {
+                // Local lamps use their own cone, distance and surface orientation.
+                l.sky += flux * max(dot(s.normal, incident.direction), 0.0);
+            }
+        }
+    } else {
+        l.direct = vec3(1.0);
+    }
+    if (!skipShadow && shadowOwner) {
+        float cosine = max(dot(s.geometricNormal, axis), 0.0);
+#if defined(AZURE_SHADOW_HISTORY)
+        l.visibility = azureSampleShadowHistory(cosine);
+#else
+        l.visibility = sampleShadowMap(cosine);
+#endif
+    }
+    float lastMip = float(textureQueryLevels(AZ_TEX_ENVIRONMENT) - 1);
+    if (AZURE_VIEW_SCENE_LIGHTING) {
+        l.sky += azureToonIrradiance(l.direction, lastMip, surface);
+        l.ground = azureToonIrradiance(-l.direction, lastMip, surface);
+    }
+    if (s.reflection.a > 0.0) {
+        vec2 uv = directionToEquirectangular(reflect(-s.view, s.normal));
+        l.reflection = textureLod(AZ_TEX_ENVIRONMENT, uv, (1.0 - s.smoothness) * lastMip).rgb
+            * camera.clusterLighting.y;
+    }
+    return l;
+}
+
+void azureWriteStylizedToon(vec3 albedo, vec3 geom, vec3 n) {
+    PackedMaterialSurfaceProfile p = materialSurfaceProfiles.profiles[material.materialPadding >> 1u];
+    uint flags = uint(p.rows[18].w);
+    ToonSurface s = azureToonSurface(p, flags, albedo, geom, n);
+    int isolation = int(floor(AZURE_QA_ISOLATION + 0.5));
+    bool skipShadow = int(floor(camera.qaParameters.y + 0.5)) == 2 && camera.qaParameters.z < 0.5;
+#if defined(AZURE_OPAQUE_SNAPSHOT)
+    if (camera.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
+#endif
+    ToonLight l = azureToonLight(s, skipShadow);
+    ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
+    vec3 color = r.color * p.rows[19].w;
+    if (isolation == 1) color = albedo;
+    if (isolation == 2) color = r.bands;
+    if (isolation == 3) color = vec3(l.visibility);
+    if (isolation == 4 || isolation == 6) color = r.specular * 3.0;
+    if (isolation == 5) color = (r.rim + r.backlight) * 3.0;
+    if (isolation == 7) color = vec3(0);
+    if (isolation == 8) color = materialClassColor(AZURE_MATERIAL_CLASS);
+    if (isolation == 9) color = s.borderMask;
+    if (isolation == 10) color = l.sky;
+    if (isolation == 11) color = r.diffuse;
+    if ((material.materialPadding & AZURE_SELECTED_PADDING) != 0u)
+        color = mix(color, vec3(0.96, 0.62, 0.10), 0.42);
+    outputColor = vec4(color, 1);
+    vec4 normals = vec4(n * 0.5 + 0.5, 0.0);
+#if defined(AZURE_OPAQUE_SNAPSHOT)
+    if (AZURE_MATERIAL_CLASS == 2u) outputColor.a = 2.0;
+    float depth = dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz);
+    outputNormal = encodeReflectionSurface(depth, n, 1.0);
+#if !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+    outputSinglePassNormal = normals;
+    outputSinglePassSsrResponse = vec4(0, 0, 0, azureSnapshotResponseAlpha(false));
+    outputSinglePassSsrAmbient = vec4(0);
+#endif
+#else
+    outputNormal = normals;
+    azureWriteDisplayMask(1.0);
+#endif
+}

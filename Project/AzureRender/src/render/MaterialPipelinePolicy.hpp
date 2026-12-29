@@ -60,7 +60,7 @@ inline constexpr unsigned surfaceFacingIndex(bool doubleSided,bool mirrored) noe
 // Plain PBR with optional emission/neutral bits shares one bounded fast path.
 inline bool ordinaryOpaqueMaterial(const AssetMaterial& material) noexcept {
     return material.materialClass==AssetMaterialClass::Generic&&material.alphaMode==AssetAlphaMode::Opaque
-        &&!material.colorAdjustment.present
+        &&!material.stylizedToon&&!material.colorAdjustment.present
         &&(material.materialFeatures&~std::uint32_t{MaterialFeatureNeutralFallback|MaterialFeatureEmissiveMask})==0;
 }
 inline bool fullyCoveredOrdinaryMaterial(const AssetMaterial& material,float nodeOpacity) noexcept {
@@ -142,7 +142,7 @@ inline bool earlyDepthWritingBlendMaterial(const AssetMaterial& material) noexce
 
 // Match only the shader families with a lighting or a coverage attachment variant.
 inline bool specializedLitSurface(const AssetMaterial& m) noexcept {
-    if (m.materialProfileVersion != 2 || m.unlitTextureLayers.present ||
+    if (m.materialProfileVersion != 2 || m.unlitTextureLayers.present || m.stylizedToon ||
         (m.materialFeatures & (MaterialFeatureHairPixelIntegral | MaterialFeatureMirroredCoarseUv |
             MaterialFeatureSceneTint | MaterialFeatureMultiplyComposite)) != 0) return false;
     if (m.materialClass == AssetMaterialClass::Fabric)

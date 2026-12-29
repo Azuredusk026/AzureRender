@@ -157,6 +157,13 @@ AssetMaterial MaterialData::interpret(const std::function<std::filesystem::path(
     if(!parameterOverride){result.name=typeId;result.materialProfileExplicit=true;}
     if(parameterOverride&&result.unlitTextureLayers.present)
         throw std::invalid_argument("Unlit texture layers require a complete profile document");
+    if (parameterOverride && result.stylizedToon) {
+        for (const auto& item : parameters.items())
+            if (item.key() != "baseColor" && item.key() != "doubleSided")
+                throw std::invalid_argument("stylizedToon parameter override conflicts with " + item.key());
+        if (textures.contains("metallicRoughness") || textures.contains("emissive"))
+            throw std::invalid_argument("stylizedToon owns shadow and outline texture slots");
+    }
     if(parameterOverride&&result.coverageTexture.present&&textures.contains("metallicRoughness"))
         throw std::invalid_argument("coverageTexture owns the metallicRoughness image slot during parameter overrides");
     if(parameterOverride&&(result.materialClass!=AssetMaterialClass::Generic
@@ -351,6 +358,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::ProjectedHistory,"surface.submission");
         lost(source.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedReflection
             &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::ProjectedReflection,"surface.submission");
+        lost(source.stylizedToon&&!replacement.stylizedToon,"stylizedToon");
         lost(source.outlineSurface.present&&!replacement.outlineSurface.present,"outlineSurface");
         lost(source.specularInput.present&&!replacement.specularInput.present,"specularInput");
         lost(source.specularRamp.present&&!replacement.specularRamp.present,"specularRamp");

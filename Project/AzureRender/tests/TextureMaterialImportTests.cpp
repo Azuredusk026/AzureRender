@@ -3,6 +3,7 @@
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialRefractionFlow.hpp"
 #include "assets/MaterialData.hpp"
+#include "StylizedToonImport.hpp"
 #include "resources/ResourceLocator.hpp"
 #include <stb_image_write.h>
 #include <webp/encode.h>
@@ -23,6 +24,7 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  std::ofstream(root/"with-normal.gltf")<<source.dump();
  const auto noNormal=loadGltfAsset((root/"without-normal.gltf").string());
  const auto withNormal=loadGltfAsset((root/"with-normal.gltf").string());
+ checkStylizedToonImport(root, source, texture);
  if(noNormal.materials[0].normalTexturePresent||!withNormal.materials[0].normalTexturePresent)
   throw std::runtime_error("Normal texture presence must distinguish fallback from authored neutral pixels");
  if(packMaterialSurfaceProfile(noNormal.materials[0]).rows[22][0]!=1.F||packMaterialSurfaceProfile(withNormal.materials[0]).rows[22][0]!=0.F)

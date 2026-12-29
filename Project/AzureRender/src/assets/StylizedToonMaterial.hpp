@@ -1,0 +1,67 @@
+#pragma once
+
+#include "assets/GltfLoader.hpp"
+#include "assets/StylizedToon.hpp"
+#include <cmath>
+#include <stdexcept>
+
+namespace azurerender {
+
+inline StylizedToon::Color toonLinearColor(StylizedToon::Color color) {
+    for (unsigned i = 0; i < 3; ++i) {
+        const float c = color[i];
+        color[i] = c <= .04045F ? c / 12.92F : std::pow((c + .055F) / 1.055F, 2.4F);
+    }
+    return color;
+}
+
+inline void validateToonSurface(const AssetMaterial& m) {
+    if (!m.stylizedToon) return;
+    const auto& t = *m.stylizedToon;
+    constexpr auto allowed = MaterialFeatureSilhouetteOutline | MaterialFeatureShadowCoverageMask;
+    if (m.materialProfileVersion != 2 || (m.materialFeatures & ~allowed) || m.lightmap
+        || m.angelRing || m.softShadow || m.eyeSurface.present || m.projectedHairRamp.present
+        || m.coverageTexture.present || m.unlitTextureLayers.present || m.nprDiffuse.present
+        || m.faceSdf.present || m.colorAdjustment.present || m.transmission > 0 || m.emissiveStrength > 0
+        || m.materialClass == AssetMaterialClass::Overlay || m.alphaMode == AssetAlphaMode::Blend)
+        throw std::invalid_argument(m.name + " stylizedToon requires exclusive opaque or masked shading");
+    if (!(t.lightMinLimit >= 0 && t.lightMinLimit <= t.lightMaxLimit && t.lightMaxLimit <= 16))
+        throw std::invalid_argument(m.name + " stylizedToon invalid light limits");
+    if ((t.outlineWidth > 0) != m.outlineSurface.present ||
+        (t.outlineWidth > 0) != bool(m.materialFeatures & MaterialFeatureSilhouetteOutline))
+        throw std::invalid_argument(m.name + " stylizedToon inconsistent outline width");
+}
+
+// Binding 27. The final three rows keep display, scale and normal routing common
+// to all lit materials. A positive normalFlags.y of 2 selects this union member.
+inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMaterial& m) {
+    validateToonSurface(m);
+    const StylizedToon& t = *m.stylizedToon;
+    r[0] = toonLinearColor(t.shadow.color);
+    r[1] = toonLinearColor(t.shadow2nd.color);
+    r[2] = toonLinearColor(t.shadow3rd.color);
+    r[3] = {t.shadow.border, t.shadow2nd.border, t.shadow3rd.border, t.shadowBorderRange};
+    r[4] = {t.shadow.blur, t.shadow2nd.blur, t.shadow3rd.blur, static_cast<float>(t.matcapBlendMode)};
+    r[5] = {t.shadow.receive, t.shadow2nd.receive, t.shadow3rd.receive, t.shadowStrength};
+    r[6] = toonLinearColor(t.shadowBorderColor);
+    // Store the border tint premultiplied so the fourth component is free.
+    for (unsigned c = 0; c < 3; ++c) r[6][c] *= r[6][3];
+    r[6][3] = t.rimShadeBlur;
+    r[7] = {t.shadowMaskScale[0], t.shadowMaskScale[1], t.shadowMaskScale[2], t.shadowEnvStrength};
+    r[8] = {t.shadowMaskBias[0], t.shadowMaskBias[1], t.shadowMaskBias[2], t.asUnlit};
+    r[9] = toonLinearColor(t.rimColor);
+    r[10] = toonLinearColor(t.rimIndirColor);
+    r[11] = {t.rimDirRange, t.rimDirStrength, t.rimBorder, t.rimBlur};
+    r[12] = {t.rimIndirRange, t.rimIndirBorder, t.rimIndirBlur, t.rimFresnelPower};
+    r[13] = {t.rimEnableLighting, t.rimShadowMask, t.rimMainStrength, t.rimShadeFresnelPower};
+    r[14] = toonLinearColor(t.backlightColor);
+    r[15] = {t.backlightBorder, t.backlightBlur, t.backlightDirectivity, t.backlightReceiveShadow};
+    r[16] = toonLinearColor(t.matcapColor);
+    r[17] = toonLinearColor(t.reflectionColor);
+    r[18] = {t.specularBorder, t.specularBlur, t.smoothness, static_cast<float>(t.flags())};
+    r[19] = {t.backlightMainStrength, t.backlightViewStrength, t.backlightNormalStrength, m.radianceScale};
+    r[20] = toonLinearColor(t.rimShadeColor);
+    r[21] = {static_cast<float>(m.displayTransform), t.lightMinLimit, t.lightMaxLimit, t.rimShadeBorder};
+    r[22][1] = 2;
+}
+} // namespace azurerender
