@@ -1,6 +1,7 @@
 #include "plugins/narrative/runtime/NarrativeRuntime.hpp"
 #include "narrative/NarrativeExecutor.hpp"
 #include "runtime/GameRuntime.hpp"
+#include "reflection/Registry.hpp"
 #include "runtime/ProjectSaveStore.hpp"
 #include "runtime/SystemRegistry.hpp"
 
@@ -59,6 +60,36 @@ void sharedSlots(ISceneService& first, ISceneService& second, SceneServiceCall l
     second.call(right,"step",{{"next",true}});
     check(first.call(left,"load",slot).at("node")=="b","Second director overwrote the first save");
     check(second.call(right,"load",slot).at("node")=="a","First director leaked into second save");
+    // Simulate a colliding physical key, a modified program and files
+    // written by a newer application. Neither Save nor Load may adopt them.
+    const Json identity{{"director","a"},{"program","air"},{"slot","manual"}};
+    const auto file="narrative2-"+std::to_string(reflection::stableId(identity.dump()));
+    const auto saved=store.read(file);
+    check(saved.at("scope")==identity,"Unexpected director identity");
+    auto protect=[&](Json invalid) {
+        store.write(file,invalid);
+        reject([&]{first.call(left,"load",slot);},"Protected checkpoint loaded");
+        reject([&]{first.call(left,"save",slot);},"Protected checkpoint overwritten");
+        check(store.read(file)==invalid,"Invalid checkpoint mutated by a failed request");
+        check(first.call(left,"step",empty).at("node")=="b","Failed restore changed the active cursor");
+    };
+    for (const auto* field : {"slot","director","program"}) {
+        auto other=saved;
+        other["scope"][field]="different";
+        protect(std::move(other));
+    }
+    auto renamed=saved;
+    renamed["checkpoint"]["story"]["program"]="different";
+    protect(std::move(renamed));
+    for (const auto* path : {"/version","/checkpoint/version","/checkpoint/story/version"}) {
+        auto future=saved;
+        future[Json::json_pointer(path)]=99;
+        protect(std::move(future));
+    }
+    auto malformed=saved;
+    malformed["checkpoint"]["work"]="unrecognized";
+    protect(std::move(malformed));
+    store.write(file,saved);
     auto another=data();
     another["story"]["id"]=u8"另一章";
     first.call(left,"open",{{"tables",another}});

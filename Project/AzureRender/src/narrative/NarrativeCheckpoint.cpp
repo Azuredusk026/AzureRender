@@ -1,3 +1,4 @@
+#include "CheckpointFormat.hpp"
 #include "NarrativeExecutor.hpp"
 
 #include <cmath>
@@ -66,14 +67,13 @@ NarrativeExecutor::Json NarrativeExecutor::save() const {
         stack.push_back({{"position",target(frame.position)},{"time",frame.seconds},{"consumed",frame.consumed},
                          {"payload",frame.payload},{"prelude",std::move(prelude)}});
     }
-    return {{"version",1},{"program",program_->id()},{"revision",program_->revision()},
+    return {{"version",checkpoint::StoryVersion},{"program",program_->id()},{"revision",program_->revision()},
             {"board",board_.values()},{"frames",std::move(stack)},{"finished",finished_},
             {"resultType",resultType_},{"result",result_}};
 }
 
 void NarrativeExecutor::restore(const Json& checkpoint) {
-    require(checkpoint.is_object() && checkpoint.size() == 8 && checkpoint.at("version").is_number_integer() &&
-            checkpoint.at("version") == 1 && checkpoint.at("program") == program_->id() &&
+    require(narrative::checkpoint::story(checkpoint) && checkpoint.at("program") == program_->id() &&
             checkpoint.at("revision").is_number_integer() && checkpoint.at("revision") == program_->revision(),
             "incompatible program or version");
     auto candidate = board_;

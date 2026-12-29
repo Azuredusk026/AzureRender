@@ -1,6 +1,7 @@
 #pragma once
 
 #include "reflection/Registry.hpp"
+#include "narrative/CheckpointFormat.hpp"
 #include "runtime/ProjectSaveStore.hpp"
 
 #include <stdexcept>
@@ -49,8 +50,8 @@ private:
         if (!current.bytes) throw std::invalid_argument("Protected narrative slot");
         if (!current.bytes->empty()) {
             const auto& data=current.payload;
-            if (!data.is_object() || data.size()!=3 || data.at("version")!=2 ||
-                !data.at("version").is_number_integer() || data.at("scope")!=scope_ ||
+            if (!checkpoint::version(data,2) || data.size()!=3 || data.at("scope")!=scope_ ||
+                !checkpoint::gameplay(data.at("checkpoint")) ||
                 data.at("checkpoint").at("story").at("program")!=scope_.at("program"))
                 throw std::invalid_argument("Narrative slot identity or version mismatch");
         }

@@ -1,3 +1,4 @@
+#include "CheckpointFormat.hpp"
 #include "GameplayBridge.hpp"
 
 #include <stdexcept>
@@ -23,13 +24,12 @@ GameplayBridge::Json GameplayBridge::save() const {
             row["reply"] = {{"output",response->output},{"fields",response->fields},{"writes",response->writes}};
         work.push_back(std::move(row));
     }
-    return {{"version",1},{"story",player_.save()},{"signals",signals_.save()},
+    return {{"version",checkpoint::GameplayVersion},{"story",player_.save()},{"signals",signals_.save()},
             {"invocations",calls_.save()},{"work",std::move(work)}};
 }
 
 void GameplayBridge::restore(const Json& value) {
-    require(value.is_object() && value.size()==5 && value.at("version").is_number_integer() &&
-            value.at("version")==1,"version");
+    require(checkpoint::gameplay(value),"version or format");
     auto candidate = player_;
     candidate.restore(value.at("story"));
 

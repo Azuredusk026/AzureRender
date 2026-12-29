@@ -1,5 +1,6 @@
 #include "NarrativeService.hpp"
 #include "NarrativeSlot.hpp"
+#include "narrative/CheckpointFormat.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 
 #include <stdexcept>
@@ -67,7 +68,7 @@ void NarrativeService::load(const SceneServiceCall& call,const Json& request) {
     if (snapshot.is_null()) return;
     if (snapshot.contains("frames")) {
         // Pure executor checkpoints have no queued deliveries or suspended modules.
-        playback_->game.restore({{"version",1},{"story",snapshot},{"signals",Json::array()},
+        playback_->game.restore({{"version",checkpoint::GameplayVersion},{"story",snapshot},{"signals",Json::array()},
                                  {"invocations",Json::array()},{"work",Json::array()}});
     } else playback_->game.restore(snapshot);
 }
