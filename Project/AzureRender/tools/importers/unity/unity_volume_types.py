@@ -21,7 +21,16 @@ IDENTIFIERS = {assembly + "::" + namespace + "." + kind: kind
                for assembly, (namespace, classes) in ASSEMBLIES.items() for kind in classes.values()}
 
 
+BEAUTIFY = "Beautify.Universal"
+for _assembly in (URP, "Assembly-CSharp", "Beautify.Universal"):
+    IDENTIFIERS[_assembly + "::" + BEAUTIFY + ".Beautify"] = "Beautify"
+
+
 def assembly_type(path, file_id):
+    # Some URP distributions embed the Beautify plug-in in the pipeline assembly.
+    if (path and path.suffix.lower() == ".dll" and path.stem in (URP, "Beautify.Universal")
+            and str(file_id) == "-1065164590"):
+        return "Beautify"
     if path and path.suffix.lower() == ".dll" and path.stem in ASSEMBLIES:
         return ASSEMBLIES[path.stem][1].get(str(file_id))
     return None
@@ -38,7 +47,7 @@ def volume_type(project, obj):
     kind = assembly_type(path, ref.get("fileID"))
     if kind or path.suffix.lower() != ".cs" or str(ref.get("fileID")) != "11500000":
         return kind
-    for namespace, classes in ASSEMBLIES.values():
+    for namespace, classes in [*ASSEMBLIES.values(), (BEAUTIFY, {"11500000": "Beautify"})]:
         if path.stem in classes.values():
             source = project.read(path).decode("utf-8-sig", errors="replace")
             if (re.search(r"(?m)^\s*namespace\s+" + re.escape(namespace) + r"\s*[;{]", source)

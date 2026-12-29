@@ -7,6 +7,7 @@ from hashlib import sha256
 import numpy as np
 from PIL import Image
 
+from unity_beautify import BeautifyStack
 from unity_mesh import position, rotation, vector
 from unity_probes import irradiance
 from unity_reflections import CUBEMAPS, PROBE_IDS, probe_binding, probe_field, probe_texture, reflection_sources
@@ -103,6 +104,7 @@ def write_trackballs(compiler, trackballs, owners, settings):
 
 def compile_volumes(compiler, volumes):
     base_balls, base_owners = {}, {}
+    base_beautify = BeautifyStack()
     runtime_priority = None
     defaults = {"bloomStrength": 0, "bloomThreshold": 1, "contrast": 1, "saturation": 1, "bloomScatter": .7,
                 "bloomSoftKnee": .5, "exposure": 0, "vignetteStrength": 0}
@@ -134,6 +136,7 @@ def compile_volumes(compiler, volumes):
         # overrides stay in the stack to preserve priority across the boundary.
         runtime = runtime_priority is not None and shape is not None and weight > 0
         settings = {} if runtime else compiler.settings
+        beautify = BeautifyStack() if runtime else base_beautify
         trackballs, trackball_owners = ({}, {}) if runtime else (base_balls, base_owners)
         axes = set()
         if runtime:
@@ -148,8 +151,15 @@ def compile_volumes(compiler, volumes):
                 continue
             params = {key:setting(effect.data,key) for key,v in effect.data.items()
                       if isinstance(v,dict) and "m_Value" in v and setting(effect.data,key) is not None}
-            record["effects"].append({"type":kind,"overrides":params})
+            record["effects"].append({
+                "type": kind, "source": compiler.project.relative(effect.path), "fileID": effect.source_id,
+                "active": effect.data.get("active", "1") != "0", "overrides": params,
+                "parameters": {k: v for k, v in effect.data.items() if isinstance(v, dict) and "m_Value" in v},
+            })
             if shape is None or not weight or effect.data.get("active","1") == "0":
+                continue
+            if kind == "Beautify":
+                beautify.push(effect, params, weight)
                 continue
             if kind == "ColorLookup" and local(params.get("texture")) != "0" and "contribution" not in params:
                 settings.setdefault("lutContribution", weight)
@@ -199,10 +209,12 @@ def compile_volumes(compiler, volumes):
                 else:
                     compiler.project.warning(effect,key,"unmapped-volume-parameter")
         if runtime:
+            beautify.apply(compiler, settings)
             write_trackballs(compiler, trackballs, trackball_owners, settings)
             attach(compiler, volume, runtime_priority, record, settings, shape, axes, trackballs)
             runtime_priority += 1
         compiler.environment.append(record)
+    base_beautify.apply(compiler, compiler.settings)
     write_trackballs(compiler, base_balls, base_owners, compiler.settings)
 
 

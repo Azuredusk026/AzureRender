@@ -1,0 +1,118 @@
+"""Synthetic global post-processing profiles with local and external components."""
+from pathlib import Path
+from types import SimpleNamespace
+import math
+import sys
+import tempfile
+import unittest
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/importers/unity"))
+from unity_environment import compile_volumes
+from unity_source import Object, Project
+from unity_volume_types import volume_type
+
+
+def prop(value, on=True):
+    return {"m_Value": value, "m_OverrideState": int(on)}
+
+
+class VolumeEffects(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="unity-volume-")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.assets = self.root / "Assets"
+        self.assets.mkdir()
+        self.file = self.assets / "Global.asset"
+        self.file.with_suffix(".asset.meta").write_text("guid: " + "b" * 32)
+        self.ref = {"fileID": 1, "guid": "b" * 32}
+
+    def volume(self, *effects, weight=1, priority=0, path=None, ref=None):
+        filename = path or self.file
+        profile = {"m_EditorClassIdentifier": "Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile",
+                   "components": [{"fileID": n} for n in range(2, len(effects) + 2)]}
+        filename.write_text("".join("--- !u!114 &" + str(n) + "\n" + yaml.safe_dump({"MonoBehaviour": fields})
+                                    for n, fields in enumerate([profile, *effects], 1)))
+        return Object("MonoBehaviour", {"m_IsGlobal": "1", "sharedProfile": ref or self.ref,
+                                        "weight": weight, "priority": priority}, filename, "40")
+
+    def compile(self, *volumes):
+        context = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+        compile_volumes(context, volumes)
+        self.records = context.environment
+        self.warnings = context.project.warnings
+        return context.settings
+
+    @staticmethod
+    def beautify(**fields):
+        return {"m_EditorClassIdentifier": "Unity.RenderPipelines.Universal.Runtime::Beautify.Universal.Beautify",
+                "m_Name": "Renamed", "active": 1, **fields}
+
+    def test_active_linear_effect_preserves_disabled_options_but_ignores_inactive_warm_tint(self):
+        values = self.beautify(tonemap=prop(0), tonemapExposurePre=prop(5), brightness=prop(1.25),
+                               contrast=prop(.85), saturate=prop(0), bloomIntensity=prop(.4),
+                               bloomSpread=prop(.26), bloomThreshold=prop(1.33),
+                               tintColor=prop(dict(r=1, g=.1, b=.1, a=1), False))
+        settings = self.compile(self.volume(values))
+        self.assertEqual(settings["contrast"], .85)
+        self.assertEqual(settings["saturation"], 0)
+        self.assertFalse(settings["toneMapping"])
+        self.assertAlmostEqual(settings["exposure"], math.log2(1.25))
+        self.assertNotIn("tint", settings)
+        self.assertTrue(settings["bloomEnabled"])
+        self.assertEqual((settings["bloomStrength"], settings["bloomThreshold"], settings["bloomScatter"]),
+                         (.4, 1.33, .26))
+        effect, = self.records[0]["effects"]
+        self.assertEqual(effect["type"], "Beautify")
+        self.assertEqual(effect["source"], "Assets/Global.asset")
+        self.assertNotIn("tintColor", effect["overrides"])
+        self.assertIn("tintColor", effect["parameters"])
+        self.assertFalse(self.warnings)
+
+    def test_urp_trackball_and_beautify_use_the_same_volume_priority_stack(self):
+        base = self.volume(self.beautify(brightness=prop(.5), contrast=prop(.5), bloomIntensity=prop(.8)),
+                           {"m_EditorClassIdentifier":
+                            "Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.LiftGammaGain",
+                            "lift": prop(dict(x=.4, y=.7, z=1, w=0))}, priority=2)
+        override = self.assets / "Stack.asset"
+        override.with_suffix(".asset.meta").write_text("guid: " + "d" * 32)
+        top = self.volume(self.beautify(contrast=prop(1.5), brightness=prop(1.5), bloomIntensity=prop(.4),
+                                       tonemap=prop(2), tonemapExposurePre=prop(1.5)),
+                          weight=.5, priority=3, path=override, ref={"fileID": 1, "guid": "d" * 32})
+        settings = self.compile(top, base)
+        self.assertAlmostEqual(settings["contrast"], 1)
+        self.assertAlmostEqual(settings["bloomStrength"], .6)
+        self.assertAlmostEqual(settings["exposure"], math.log2(1.25))
+        self.assertLess(settings["gradeLift"][0], settings["gradeLift"][2])
+        self.assertEqual((settings["toneMapping"], settings["toneCurve"]), (True, "aces"))
+
+    def test_weight_zero_disabled_effect_and_unrelated_script_are_inert(self):
+        for fields, weight in (({}, 0), ({"active": 0}, 1), ({"disabled": prop(1)}, 1),
+                               ({"m_EditorClassIdentifier": "Unrelated::Beautify"}, 1)):
+            settings = self.compile(self.volume(self.beautify(**fields, brightness=prop(2)), weight=weight))
+            self.assertFalse(settings)
+
+    def test_assembly_and_script_source_discovery_require_the_actual_type(self):
+        extension = self.assets / "Unity.RenderPipelines.Universal.Runtime.dll"
+        extension.write_bytes(b"synthetic")
+        extension.with_suffix(".dll.meta").write_text("guid: " + "e" * 32)
+        script = self.assets / "Beautify.cs"
+        script.write_text("namespace Beautify.Universal { public class Beautify : VolumeComponent {} }")
+        script.with_suffix(".cs.meta").write_text("guid: " + "c" * 32)
+        self.file.touch()
+        project = Project(self.root)
+        for letter, number, expected in (("e", -1065164590, "Beautify"), ("e", 1, None), ("c", 11500000, "Beautify")):
+            source = {"m_Script": {"guid": letter * 32, "fileID": str(number)}}
+            effect = Object("MonoBehaviour", source, self.file, "1")
+            self.assertEqual(volume_type(project, effect), expected)
+
+    def test_bad_parameters_fail_at_the_owner_and_unsupported_curves_are_reported(self):
+        for key, val in (("brightness", "inf"), ("bloomThreshold", -1), ("tonemap", 7),
+                         ("saturate", "NaN"), ("bloomSpread", 20)):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                self.compile(self.volume(self.beautify(**{key: prop(val)})))
+        settings = self.compile(self.volume(self.beautify(tonemap=prop(3))))
+        self.assertNotIn("toneCurve", settings)
+        self.assertTrue(any(w["field"] == "tonemap" for w in self.warnings))
