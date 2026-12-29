@@ -81,7 +81,8 @@ void DisplayBindings::prepare(std::uint32_t frame, const DisplayImages& images,
         rhi_.writeDescriptorImage({set, 0, sampled, source.normalView, images.sampler});
         rhi_.writeDescriptorImage({set, 1, sampled, source.depthView, images.sampler, depthRead});
         rhi_.writeDescriptorImage({set, 2, sampled, images.shadowView, images.shadowSampler, depthRead});
-        rhi_.writeDescriptorImage({set, 3, sampled, source.colorView, images.sampler});
+        const auto color = !variant && images.sceneGraded ? images.sceneGraded : source.colorView;
+        rhi_.writeDescriptorImage({set, 3, sampled, color, images.sampler});
         rhi_.writeDescriptorBuffer({set, 4, uniform, slot.grid.buffer, sizeof(grid)});
         rhi_.writeDescriptorImage({set, 5, sampled, current_->view(), current_->sampler()});
         rhi_.writeDescriptorImage({set, 6, sampled, source.maskView, images.sampler});

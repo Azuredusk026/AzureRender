@@ -303,6 +303,7 @@ if(NOT AZURE_OMIT_BLACKHOLE_EXAMPLE)
         OUTPUT_NAME blackhole_taa_compute.frag)
     compile_shader("${SHADER_SOURCE_DIR}/blackhole_composite.frag")
 endif()
+compile_shader("${SHADER_SOURCE_DIR}/scene_linear.frag")
 compile_shader("${SHADER_SOURCE_DIR}/view_resolve.frag")
 compile_shader("${SHADER_SOURCE_DIR}/spatial_antialiasing.frag")
 compile_shader("${SHADER_SOURCE_DIR}/fsr1_easu.frag")
@@ -341,6 +342,7 @@ foreach(probe IN ITEMS
     beauty_composition_test.comp
     bloom_pyramid_test.comp
     color_grading_lut_test.comp
+    scene_grade_test.comp
     depth_bias_test.frag
     depth_prepass_test.frag
     depth_prepass_test.vert

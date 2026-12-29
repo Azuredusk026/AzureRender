@@ -343,6 +343,17 @@ static void verifyDrawing(const DisplayPipelines& display) {
     draw = {};
     display.recordGrade(recorder, scene, settings, options);
     AZURE_TEST_CHECK(draw.valid && draw.word(5) == 0xE0658061U);
+    // Stage two must not repeat the display curve, lookup or coverage.
+    settings.diagnosticView = 0;
+    settings.grade.lut.asset = "film";
+    options.sceneGraded = true;
+    settings.grade.exposureEv = 1.25F;
+    settings.grade.vignetteStrength = 1.F;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && (draw.word(5) & 1U) == 0 && draw.grade[4] == 0 && draw.grade[6] == 0);
+    AZURE_TEST_CHECK(draw.word(7) == 0 && draw.grade[11] == 0 && draw.word(23) == 0);
+    AZURE_TEST_CHECK(draw.grade[15] == 0 && draw.grade[24] == 0 && draw.word(28) == 0x3C000000U);
 }
 
 int main(int argc, char** argv) try {

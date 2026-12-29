@@ -38,6 +38,10 @@ struct GradeSettings {
     float lutContribution = 1.0F;
     // Adaptive chroma in scene-linear space. Independent of display saturation.
     float vibrance = 0.F;
+    // The scene-linear order applies contrast about middle grey and
+    // vignetting before lift/gamma/gain, preserving values above white.
+    bool sceneLinear = false;
+    std::array<float, 3> sceneTint{1.F, 1.F, 1.F};
 
     template <class Visit> static void controls(Visit visit) {
         visit(feature::Control{"toneMapping", "toneMappingEnabled", "色调映射"}, &GradeSettings::toneMappingEnabled,
@@ -49,6 +53,9 @@ struct GradeSettings {
               0., 1.);
         visit(feature::Control{"saturation", "saturation", "饱和度"}, &GradeSettings::saturation, 0., 2.);
         visit(feature::Control{"vibrance", "vibrance", "鲜艳度"}, &GradeSettings::vibrance, -2., 3.);
+        visit(feature::Control{"sceneLinearGrade", "sceneLinear", "场景线性调色"},
+              &GradeSettings::sceneLinear, 0., 1.);
+        visit(feature::Control{"sceneTint", "sceneTint", "场景染色"}, &GradeSettings::sceneTint, 0., 4.);
         visit(feature::Control{"contrast", "contrast", "对比度"}, &GradeSettings::contrast, 0., 2.);
         visit(feature::Control{"tint", "tint", "增益"}, &GradeSettings::tint, 0., 2.);
         visit(feature::Control{"gradeLift", "lift", "暗部"}, &GradeSettings::lift, -1., 1.);

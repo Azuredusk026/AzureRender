@@ -31,7 +31,7 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         rhi.writeDescriptorImage({set_,2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         for(unsigned i=0;i<2;++i)rhi.writeDescriptorImage({set_,3+i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             displayHistory[i]?displayHistory[i]:displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-        const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,116};layout_=rhi.createPipelineLayout(setLayout_,&push);
+        const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,128};layout_=rhi.createPipelineLayout(setLayout_,&push);
         const FullscreenTriangle triangle(rhi, std::filesystem::u8path(context.shaderDirectory));
         pipeline_ = triangle.create("view_resolve.frag.spv", triangle.target(layout_, spatial_->inputPass()));
     } catch (...) {
@@ -67,19 +67,25 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
     const auto output=graph.importImage(name+"-ldr",initial);
     initial.image=spatial_->inputImage().image;
     const auto linear=graph.importImage(name+"-linear-display",initial);
-    const auto gradePass=graph.addCommandPass(name+"-grade",[this,displayHistorySelector](rhi::ICommandRecorder& commands){
+    // Copy the effective camera parameters when declaring the graph. A
+    // subsequent view may reuse the caller's settings storage before recording.
+    static const GradeSettings defaults;
+    const auto& grade = context_.renderSettings ? context_.renderSettings->grade : defaults;
+    const float gradeMode = (grade.sceneLinear ? 2.F : 0.F) + (grade.toneCurve == ToneCurve::Neutral ? 1.F : 0.F);
+    const std::array<float, 32> transfer{
+        grade.exposureEv, grade.saturation, grade.contrast, grade.toneMappingEnabled ? 1.F : 0.F,
+        grade.tint[0], grade.tint[1], grade.tint[2], displayMaskEnabled_ ? 1.F + displayHistorySelector : 0.F,
+        grade.lut.asset.empty() ? 0.F : static_cast<float>(lut_->dimension()), grade.lut.exposureMultiplier,
+        static_cast<float>(lut_->inputDomain()), grade.sourceJitterPixels[0],
+        grade.lift[0], grade.lift[1], grade.lift[2], grade.vignetteStrength,
+        grade.gamma[0], grade.gamma[1], grade.gamma[2], grade.vignetteInner,
+        grade.vignetteOuter, grade.lensDispersion[0], grade.lensDispersion[1], grade.sourceJitterPixels[1],
+        grade.whiteBalance[0], grade.whiteBalance[1], grade.lutContribution, gradeMode,
+        grade.vibrance, grade.sceneTint[0], grade.sceneTint[1], grade.sceneTint[2]};
+    const auto gradePass = graph.addCommandPass(name + "-grade", [this, transfer](rhi::ICommandRecorder& commands) {
         commands.beginFullExtentPass({spatial_->inputPass(), spatial_->inputFramebuffer(), context_.renderExtent, {}});
         commands.bindPipeline(pipeline_);
         commands.bindDescriptorSet(layout_, set_);
-        const auto grade=context_.renderSettings?context_.renderSettings->grade:GradeSettings{};
-        const std::array<float,29> transfer{grade.exposureEv,grade.saturation,grade.contrast,grade.toneMappingEnabled?1.F:0.F,
-            grade.tint[0],grade.tint[1],grade.tint[2],displayMaskEnabled_?1.F+displayHistorySelector:0.F,
-            grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),grade.sourceJitterPixels[0],
-            grade.lift[0],grade.lift[1],grade.lift[2],grade.vignetteStrength,
-            grade.gamma[0],grade.gamma[1],grade.gamma[2],grade.vignetteInner,
-            grade.vignetteOuter,grade.lensDispersion[0],grade.lensDispersion[1],grade.sourceJitterPixels[1],
-            grade.whiteBalance[0],grade.whiteBalance[1],grade.lutContribution,grade.toneCurve==ToneCurve::Neutral?1.F:0.F,
-            grade.vibrance};
         commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),sizeof(transfer));commands.draw(3);commands.endRenderPass();
     });
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);

@@ -43,6 +43,19 @@ void checkBindings(rhi::NullRhi& backend, const char* path) {
         bindings.prepare(0, images, {}, sunset);
         require(live() == original + 1, "Release the old LUT after its last reader");
         const auto current = bindings.lut().view();
+        backend.descriptorImageWrites.clear();
+        // A separate sampled view stands in for the scene-linear output.
+        DisplayImages staged = images;
+        staged.sceneGraded = target.normalView;
+        bindings.prepare(0, staged, {}, sunset);
+        unsigned checked = 0;
+        for (const auto& write : backend.descriptorImageWrites) {
+            if (write.binding != 3) continue;
+            require(write.view == (write.set == first ? staged.sceneGraded : target.colorView),
+                    "Display reads the scene-grade output while its producer still samples the source");
+            ++checked;
+        }
+        require(checked == 2 && current == bindings.lut().view(), "Expected one input per grade stage");
         sunset.asset += ".missing";
         bool failed = false;
         try { bindings.prepare(1, images, {}, sunset); }
@@ -190,6 +203,11 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
         const auto calls = backend.calls.size();
         renderer.renderFrame(input, graph);
         const auto& passes = graph.passes();
+        const auto order = std::count_if(passes.begin(), passes.end(),
+                                         [](const auto& p) { return p.name == "scene-linear-grade"; });
+        const bool sceneLinear = settings.grade.sceneLinear && !settings.diagnosticView &&
+                                 screen.bloom != DisplayPipelines::Bloom::Isolated;
+        require(order == int(sceneLinear), "Incorrect linear grade pass selection");
         require(capture == std::any_of(passes.begin(), passes.end(), [](const auto& p) {
             return p.name == "hold-scene-color"; }), "Unexpected hold history after submission or cancellation");
         std::string error;
@@ -215,6 +233,23 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     screen.effects.frameHold = false;
     screen.completed = screen.submitted;
     record(true, false);
+    settings.grade.sceneLinear = true;
+    const auto imagesBefore = backend.allocator().statistics().liveImages;
+    record(false, false);
+    const auto stagedImages = backend.allocator().statistics().liveImages;
+    require(stagedImages == imagesBefore + context.maxFramesInFlight, "Expected one HDR image per slot");
+    screen.bloom = DisplayPipelines::Bloom::Disabled;
+    record(true, false);
+    screen.bloom = DisplayPipelines::Bloom::Isolated;
+    record(true, false);
+    screen.bloom = DisplayPipelines::Bloom::Scene;
+    settings.diagnosticView = 2;
+    record(false, false);
+    settings.diagnosticView = 0;
+    record(true, false);
+    require(stagedImages == backend.allocator().statistics().liveImages, "Reallocating the same HDR targets");
+    settings.grade.sceneLinear = false;
+    screen.completed = screen.submitted;
     renderer.configure(RendererProfile::named("standard-3d"));
     bool failed = false;
     try { renderer.prepareFrame(input); } catch (const std::exception&) { failed = true; }

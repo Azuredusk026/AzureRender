@@ -1,6 +1,7 @@
 #include "render/features/screen_effects/ScreenFeatureContext.hpp"
 
 #include "render/BloomPyramid.hpp"
+#include "render/features/color_grading/SceneLinearPass.hpp"
 #include "render/SpatialAntiAliasing.hpp"
 #include "render/features/screen_effects/DisplayBindings.hpp"
 #include "resources/BinaryFile.hpp"
@@ -8,6 +9,10 @@
 namespace azurerender::screen {
 namespace {
 constexpr RenderGraphKey<BloomPyramid::Inputs> bloomInputs{"azure.screen.bloom"};
+
+bool usesPyramid(const BloomSettings& bloom, DisplayPipelines::Bloom mode) {
+    return bloom.enabled && bloom.strength > 0 && mode != DisplayPipelines::Bloom::Disabled;
+}
 
 class BloomFeature final : public IExecutableRenderFeature {
     Scope& scope;
@@ -42,9 +47,7 @@ public:
         }
     }
     void prepare(const SceneFrameData& frame) override {
-        const auto& bloom = frame.renderSettings->bloom;
-        enabled = pyramid && bloom.enabled && bloom.strength > 0 &&
-                  scope.input().bloom != DisplayPipelines::Bloom::Disabled;
+        enabled = pyramid && usesPyramid(frame.renderSettings->bloom, scope.input().bloom);
     }
     void declarePasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext& context,
                        RenderGraphBlackboard& board) override {
@@ -65,7 +68,9 @@ class DisplayFeature final : public IExecutableRenderFeature {
     Scope& scope;
     std::unique_ptr<DisplayPipelines> pipelines;
     VkDescriptorSetLayout layout{};
+    std::unique_ptr<SceneLinearPass> sceneGrade;
     std::unique_ptr<DisplayBindings> bindings;
+    bool useSceneGrade = false;
 
 public:
     static constexpr auto id = "display";
@@ -84,6 +89,7 @@ public:
     void detach(const RenderContext& context) noexcept override {
         scope.display = nullptr;
         bindings.reset();
+        sceneGrade.reset();
         pipelines.reset();
         if (layout) context.rhi->destroyDescriptorSetLayout(layout);
         layout = VK_NULL_HANDLE;
@@ -92,9 +98,15 @@ public:
         const auto& ctx = scope.context();
         const auto& input = scope.input();
         const auto index = ctx.imageIndex;
+        const auto& settings = *frame.renderSettings;
+        useSceneGrade = settings.grade.sceneLinear && !settings.diagnosticView &&
+                 input.bloom != DisplayPipelines::Bloom::Isolated;
+        if (useSceneGrade && !sceneGrade) sceneGrade = std::make_unique<SceneLinearPass>(ctx, pipelines->layout());
+        const auto* pyramid = usesPyramid(settings.bloom, input.bloom) ? scope.pyramid : nullptr;
         bindings->prepare(ctx.currentFrame, {scope.targets.at(index), scope.config.sampler, ctx.shadowImageView,
-                          ctx.shadowSampler, scope.view->temporal, scope.pyramid, index},
-                          input.grid, frame.renderSettings->grade.lut);
+                          ctx.shadowSampler, scope.view->temporal, pyramid, index,
+                          useSceneGrade ? sceneGrade->view(ctx.currentFrame) : VK_NULL_HANDLE},
+                          input.grid, settings.grade.lut);
         scope.status.lutDimension = bindings->lut().dimension();
         scope.status.lutDomain = bindings->lut().inputDomain();
         scope.hud = [this, buffer = input.hudBuffer, offset = input.hudOffset, count = input.hudCount,
@@ -117,13 +129,21 @@ public:
         grade.bloomLevels = bloom ? bloom->count : 0;
         grade.bloomSpread = scope.status.bloomSpread;
         grade.wideBloom = scope.status.wideBloom;
+        auto color = scene.color;
+        if (useSceneGrade) {
+            color = sceneGrade->schedule(graph, context.currentFrame, bindings->descriptor(context.currentFrame, true),
+                                         settings, grade, color, resolved.mask, bloom);
+            grade.sceneGraded = true;
+            grade.bloom = DisplayPipelines::Bloom::Disabled;
+            grade.bloomLevels = 0;
+        }
         const auto descriptor = bindings->descriptor(context.currentFrame, grade.bloomLevels != 0);
         auto& layer = scope.composition.display;
         layer.draw = [this, grade, descriptor, &settings](rhi::ICommandRecorder& commands) {
             pipelines->recordGrade(commands, descriptor, settings, grade);
         };
-        if (bloom) layer.samples.assign(bloom->images.begin(), bloom->images.begin() + bloom->count);
-        for (auto sample : {scene.color, scene.depth, scene.normal, resolved.mask, scene.shadow})
+        if (bloom && !useSceneGrade) layer.samples.assign(bloom->images.begin(), bloom->images.begin() + bloom->count);
+        for (auto sample : {color, scene.depth, scene.normal, resolved.mask, scene.shadow})
             layer.samples.push_back(sample);
 
         auto* spatial = input.spatial;

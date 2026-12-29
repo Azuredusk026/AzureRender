@@ -74,6 +74,13 @@ void legacyDocuments() {
                  "Unsupported");
         check(encodeLevelRenderSettings(copy) == document, "Rejected migration mutated a view");
     }
+    RenderSettings film;
+    decodeLevelRenderSettings(film, {{"sceneLinearGrade", true}, {"sceneTint", {.25, 1, 2}}});
+    const auto filmJson = encodeLevelRenderSettings(film);
+    check(film.grade.sceneLinear && film.grade.sceneTint[0] == .25F &&
+              filmJson.at("sceneLinearGrade") == true && filmJson.at("sceneTint")[2] == 2, "Scene grade roundtrip");
+    rejected([&] { decodeLevelRenderSettings(film, {{"sceneLinearGrade", 1}}); }, "sceneLinearGrade");
+    rejected([&] { decodeLevelRenderSettings(film, {{"sceneTint", {1, 1}}}); }, "sceneTint");
     RenderSettings face;
     const Json edit{{"faceMirror", true}, {"noseShadow", .125}, {"jawShadow", .25},
                     {"faceShadowColor", {.125, .25, .5, .75}}};
@@ -144,7 +151,8 @@ void builtinVolumes() {
     };
     add(Volume::kTypeId, {{"enabled", true}, {"priority", 2}, {"channelMask", 0}, {"weight", .5}, {"layer", 1}});
     add(BloomSettings::kVolumeId, {{"threshold", 4}, {"scatter", .75}, {"enabled", false}});
-    add(GradeSettings::kVolumeId, {{"exposureEv", 3}, {"temperature", 20}, {"fringeGreen", .02}, {"toneCurve", 1}});
+    add(GradeSettings::kVolumeId, {{"exposureEv", 3}, {"temperature", 20}, {"fringeGreen", .02}, {"toneCurve", 1},
+                                    {"sceneLinear", true}, {"sceneTint", {.5, 1, 1.5}}});
     add(ScreenLensSettings::kVolumeId, {{"rain", .5}});
     add(FaceSdfSettings::kVolumeId, {{"mirrorHorizontal", true}, {"threshold", .25}, {"shadowA", 0}});
     add(Layered2DSettings::kVolumeId, {{"view", 4}, {"weather", .25}});
@@ -189,6 +197,7 @@ void builtinVolumes() {
     check(mixed.grade.exposureEv == 1 && bag->find<GradeSettings>()->exposureEv == 1 &&
               mixed.grade.whiteBalance[0] == 10 && mixed.grade.lensDispersion[0] == .01F &&
               mixed.grade.toneCurve == ToneCurve::Neutral && mixed.grade.sourceJitterPixels[0] == .25F &&
+              mixed.grade.sceneLinear && mixed.grade.sceneTint[0] == .75F &&
               mixed.grade.lut.asset == "keep-loaded",
           "Mixed legacy and typed grade order or resource ownership");
     check(mixed.bloom.enabled && mixed.bloom.strength == .25F && mixed.bloom.threshold == 3 &&

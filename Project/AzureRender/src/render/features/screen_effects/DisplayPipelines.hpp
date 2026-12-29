@@ -36,12 +36,15 @@ class DisplayPipelines final {
         std::uint32_t bloomLevels = 0;
         std::uint32_t bloomSpread = 0;
         bool wideBloom = false;
+        bool sceneGraded = false;
     };
 
     DisplayPipelines(rhi::IRhi& backend, const std::filesystem::path& directory, Targets targets);
     ~DisplayPipelines();
     DisplayPipelines(const DisplayPipelines&) = delete;
     DisplayPipelines& operator=(const DisplayPipelines&) = delete;
+
+    VkPipelineLayout layout() const noexcept { return postLayout_; }
 
     // Record within the caller's active grade or output pass.
     void recordGrade(rhi::ICommandRecorder& commands, VkDescriptorSet scene, const RenderSettings& settings,

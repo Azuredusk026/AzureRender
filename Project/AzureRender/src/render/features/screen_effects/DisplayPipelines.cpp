@@ -88,7 +88,14 @@ DisplayPipelines::~DisplayPipelines() { release(); }
 void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptorSet scene,
                                    const RenderSettings& settings, Grade options) const {
     const auto& outline = settings.outline;
-    const auto& grade = settings.grade;
+    // Scene-linear cameras already resolved the display transform and
+    // fractional coverage. Keep only spatial processing and the outline.
+    static const GradeSettings identity = [] {
+        GradeSettings g;
+        g.toneMappingEnabled = false;
+        return g;
+    }();
+    const auto& grade = options.sceneGraded ? identity : settings.grade;
     const auto& bloom = settings.bloom;
     const bool outlineOnly = settings.diagnosticView == 2;
     if (options.bloomLevels > 6U || options.bloomSpread > 255U ||
@@ -117,7 +124,7 @@ void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptor
         bloom.enabled && options.bloom != Bloom::Disabled ? bloom.strength : 0.F,
         packHalf2(grade.sourceJitterPixels[0], grade.sourceJitterPixels[1]),
         {outline.color[0], outline.color[1], outline.color[2], grade.vignetteStrength},
-        {grade.saturation, grade.contrast, bloom.threshold, options.displayMask},
+        {grade.saturation, grade.contrast, bloom.threshold, options.sceneGraded ? 0.F : options.displayMask},
         {grade.tint[0], grade.tint[1], grade.tint[2], grade.vignetteInner},
         {static_cast<float>(sampling), settings.cameraNear, settings.cameraFar},
         packHalf2(grade.lensDispersion[0], grade.lensDispersion[1]),

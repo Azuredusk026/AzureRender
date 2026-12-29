@@ -21,6 +21,9 @@ struct DisplayImages {
     const TemporalReconstruction* temporal;
     const BloomPyramid* bloom;
     std::uint32_t index;
+    // The plain descriptor samples this image when a linear pass is
+    // active. The pyramid descriptor keeps its unmodified HDR input.
+    VkImageView sceneGraded = VK_NULL_HANDLE;
 };
 
 // Descriptor ownership follows frame fences, not swapchain acquisition order.
