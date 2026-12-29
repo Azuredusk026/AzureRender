@@ -29,6 +29,7 @@ struct Scope {
     ScreenComposition composition;
     ScreenDraw hud;
     const DisplayPipelines* display = nullptr;
+    const BloomPyramid* pyramid = nullptr;
 
     const ScreenFrameInput& input() const { return *view->screen; }
     const RenderContext& context() const { return view->context; }

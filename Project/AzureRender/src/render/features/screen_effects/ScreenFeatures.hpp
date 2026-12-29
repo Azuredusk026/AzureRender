@@ -27,7 +27,10 @@ struct ViewFrameInput;
 // Fixed for one output generation. The owner drains that generation before
 // changing the render pass, extent or the target pool.
 struct ScreenConfiguration {
-    DisplayPipelines::Targets passes{};
+    struct Passes {
+        VkRenderPass grade{}, output{};
+        bool showcase = false;
+    } passes;
     VkFormat format{};
     VkExtent2D extent{};
     VkSampler sampler{};
@@ -67,12 +70,15 @@ struct ScreenFrameInput {
 };
 
 struct ScreenStatus {
-    const BloomPyramid* bloom = nullptr;
-    const DisplayBindings* bindings = nullptr;
-    Layered2D* layers = nullptr;
     std::string bloomFallback;
-    unsigned bloomSpread = 0, appliedLevels = 0;
-    float scatter() const noexcept { return bloom ? bloomSpread / 255.F : .6F; }
+    VkExtent2D bloomBase{};
+    VkDeviceSize bloomBytes = 0, bloomAllocated = 0;
+    unsigned bloomSpread = 0, availableLevels = 0, appliedLevels = 0;
+    bool wideBloom = false;
+    std::uint32_t lutDimension = 0;
+    ColorGradingInputDomain lutDomain{};
+    Layered2D* layers = nullptr;
+    float scatter() const noexcept { return availableLevels ? bloomSpread / 255.F : .6F; }
 };
 
 class ScreenFeatures final {

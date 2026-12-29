@@ -172,8 +172,8 @@ void EditorFrontend::applyViewportDiagnostic() {
             }
             if (layers != app_.layeredPreview_) {
                 if (path == app_.layeredPreviewPath_ && layeredDocument_ == editor.documentId() &&
-                    layeredAssets_ == editor.assetBindingVersion() && app_.layered2D_ &&
-                    app_.layered2D_->updateParameters(app_.layeredPreview_, layers))
+                    layeredAssets_ == editor.assetBindingVersion() && app_.renderPipeline_->screenStatus().layers &&
+                    app_.renderPipeline_->screenStatus().layers->updateParameters(app_.layeredPreview_, layers))
                     if (provider) provider->reused();
                 app_.layeredPreview_ = std::move(layers);
                 app_.layeredPreviewPath_ = path;
@@ -204,7 +204,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         app_.layeredPreviewSample_ = sample.frame;
         app_.layeredPreviewSeconds_.reset();
         if (app_.layeredPreviewSample_) app_.layeredPreviewSeconds_ = sample.seconds;
-        const float scatter = app_.bloomPyramid_ ? app_.bloomSpread_ / 255.F : .6F;
+        const float scatter = app_.renderPipeline_->screenStatus().scatter();
         ecs::applyActivePostProcessVolume(previewVolumes_, settings,
             app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,
             settings.cameraView ? settings.cameraView->position : app_.cameraPosition_);

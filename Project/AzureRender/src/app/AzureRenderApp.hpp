@@ -14,7 +14,7 @@
 #include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingCsv.hpp"
 #include "app/HudGeometry.hpp"
-#include "render/features/screen_effects/DisplayPipelines.hpp"
+#include "render/features/screen_effects/ScreenFeatures.hpp"
 #include "app/TechnicalSequence.hpp"
 #include "app/QaProfile.hpp"
 #include "platform/HostFrontend.hpp"
@@ -23,21 +23,14 @@
 #include "runtime/GameUi.hpp"
 #include "render/GameUiRenderer.hpp"
 #include "render/features/layered2d/Layered2D.hpp"
-#include "render/features/lens/ScreenLens.hpp"
 #include "assets/GltfLoader.hpp"
 #include "render/RenderSettings.hpp"
-#include "render/BloomPyramid.hpp"
 #include "render/ViewRenderer.hpp"
-#include "render/features/screen_effects/DisplayBindings.hpp"
-#include "render/ScreenBlackoutGpu.hpp"
 #include "render/ResourceAccessProfile.hpp"
-#include "render/SubmissionRetirement.hpp"
-#include "render/FrameHold.hpp"
-#include "render/ScreenEffectGpu.hpp"
 #include "runtime/ScreenEffects.hpp"
-#include "render/RenderViewService.hpp"
+#include "runtime/CameraTargetViews.hpp"
 #include "render/SpatialAntiAliasing.hpp"
-#include "render/TemporalReconstruction.hpp"
+#include "render/ViewSampling.hpp"
 #include "render/SceneMultisampling.hpp"
 #include "render/TransientResourcePool.hpp"
 #include "resources/ResourceLocator.hpp"
@@ -189,8 +182,6 @@ private:
     std::string gameUiPath_;
     std::optional<azurerender::HostPointerState> replayPointer_;
     std::uint64_t layeredUiRevision_ = 0;
-    std::unique_ptr<azurerender::Layered2D> layered2D_;
-    std::unique_ptr<azurerender::ScreenLens> screenLens_;
     std::shared_ptr<const azurerender::Layered2DScene> layeredPreview_;
     std::filesystem::path layeredPreviewPath_;
     std::shared_ptr<const azurerender::Layered2DState> layeredPreviewSample_;
@@ -257,17 +248,7 @@ private:
     std::vector<VkFramebuffer> postProcessFramebuffers_;
     azurerender::SceneUpscalingHistory sceneUpscaling_;
     std::vector<std::unique_ptr<azurerender::SpatialAntiAliasing>> spatialAntiAliasing_;
-    std::unique_ptr<azurerender::MotionVectorTarget> sharedMotion_;
-    std::unique_ptr<azurerender::TemporalReconstruction> temporalReconstruction_;
-    // One surface allocation can serve both the active and preloaded renderer.
-    // Only the active renderer may publish it to the frame graph.
-    std::unique_ptr<azurerender::SceneMultisampling> multisampleTargets_;
-    azurerender::SceneMultisampling* sceneMultisampling_ = nullptr;
-    std::string multisampleAllocationError_;
-    bool multisampleRequested_=false;
-    std::string multisampleFallback_;
-    bool temporalRequested_=false;
-    std::string temporalFallback_;
+    azurerender::ViewSampling sampling_;
     std::vector<VkFramebuffer> editorUiFramebuffers_;
     VkFormat normalFormat_ = VK_FORMAT_R8G8B8A8_UNORM;
     VkFormat shadowFormat_ = VK_FORMAT_UNDEFINED;
@@ -281,15 +262,7 @@ private:
     std::shared_ptr<const azurerender::rhi::RenderPassDesc> scenePassDescription_;
     VkRenderPass postProcessRenderPass_ = VK_NULL_HANDLE;
     VkRenderPass editorUiRenderPass_ = VK_NULL_HANDLE;
-    VkDescriptorSetLayout postProcessDescriptorSetLayout_ = VK_NULL_HANDLE;
-    std::unique_ptr<azurerender::DisplayBindings> displayBindings_;
-    std::unique_ptr<azurerender::BloomPyramid> bloomPyramid_;
-    std::string bloomFallback_;
-    std::uint32_t bloomSpread_ = 0;
     bool previewBloomOnly_ = false;
-    unsigned bloomAppliedLevels_ = 0;
-    void createBloomPyramid();
-    std::optional<azurerender::DisplayPipelines> displayPipelines_;
     VkSampler screenAttachmentSampler_ = VK_NULL_HANDLE;
 
     azurerender::FrameExecutionHost frameExecution_;
@@ -364,18 +337,18 @@ private:
     void createRenderPass();
     void createPostProcessRenderPass();
     void createEditorUiRenderPass();
-    void createPostProcessDescriptorSetLayout();
-    void createGraphicsPipeline();
     void createFramebuffers();
     void createPostProcessFramebuffers();
     void createSpatialAntiAliasingResources();
     void createEditorUiFramebuffers();
-    void createPostProcessDescriptorSets();
+    void openScreen();
+    azurerender::ScreenFrameInput screenInputs(const azurerender::SceneFrameData&,
+        const azurerender::RenderContext&, VkBuffer readback);
 
     void createSceneRenderer();
-    void createTemporalResources();
-    void createMultisampleResources(const azurerender::SceneMultisampling::SourcePassLease& previous = {});
-    void bindSceneSamples(azurerender::RenderContext&, azurerender::SceneMultisampling*) const;
+    void prepareViewSampling(azurerender::RenderContext&,
+                             const azurerender::ViewSampling::PassLease& previous = {});
+    azurerender::ViewSamplePolicy samplePolicy() const;
     void prepareSceneSamples(azurerender::RenderContext&, const azurerender::ISceneRenderer&,
                              const azurerender::SceneMultisampling::SourcePassLease& previous = {});
     void publishSceneSamples(const azurerender::RenderContext&);
@@ -403,11 +376,7 @@ private:
     void pickPrimitive(float viewportX, float viewportY);
     void updateHudBuffer(std::size_t frameIndex);
     std::string hudText() const;
-    void recordCommandBuffer(
-        VkCommandBuffer commandBuffer,
-        std::uint32_t imageIndex,
-        VkBuffer screenshotBuffer,
-        const azurerender::SceneFrameData& frame);
+    void recordView(const azurerender::ViewFrameInput&);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
     void rebuildViewportTargets(VkExtent2D view, bool scaleOnly);
@@ -425,27 +394,10 @@ private:
         int action,
         int modifiers);
     azurerender::ScreenEffectResolver screenEffects_;
-    std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
-    azurerender::FrameHold screenFrameHold_;
-    std::unique_ptr<azurerender::ScreenEffectGpu> heldScreen_;
-    std::uint64_t heldScreenSubmission_ = 0;
-    bool heldScreenReady_ = false;
-    std::unique_ptr<azurerender::ScreenEffectGpu> screenChromatic_;
-    std::unique_ptr<azurerender::ScreenEffectGpu> screenMove_;
-    std::unique_ptr<azurerender::ScreenEffectGpu> screenSignal_;
     azurerender::RenderDeviceCapabilities::ScreenSampling screenSampling_;
-    azurerender::SubmissionRetirement retiredEffects_;
-    std::unique_ptr<azurerender::RenderViewService> roomGlitchViews_;
-    azurerender::RenderViewHandle roomGlitchView_ = 0;
-    std::unique_ptr<azurerender::RenderViewService> preparedGlitchViews_;
-    azurerender::RenderViewHandle preparedGlitchView_ = 0;
+    azurerender::CameraTargetViews cameraTargets_;
     std::shared_ptr<azurerender::SceneViewPreparation> preparedSceneViews_;
-    std::pair<std::string,std::string> preparedGlitchKey_;
-    std::unique_ptr<azurerender::ScreenEffectGpu> screenGlitch_;
-    std::unique_ptr<azurerender::RenderViewService> createRoomGlitchView(
-        const azurerender::RenderContext&, const std::string& rendererId, azurerender::RenderViewHandle&,
-        bool deferLoad);
-    bool preloadRoomGlitchView(const azurerender::Level&, double budgetMs);
-    void releasePreparedGlitchView();
-    void clearRoomGlitch();
+    azurerender::CameraTargetViews::Factories cameraFactories();
+    bool preloadCameraTargets(const azurerender::Level&, double budgetMs);
+    void clearCameraTargets();
 };

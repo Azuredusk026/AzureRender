@@ -228,15 +228,6 @@ void AzureRenderApp::createEditorUiRenderPass() {
         "vkCreateRenderPass(editor UI)");
 }
 
-void AzureRenderApp::createGraphicsPipeline() {
-    createSpatialAntiAliasingResources();
-    const auto grade = qa_.showcase ? postProcessRenderPass_ : spatialAntiAliasing_.at(0)->inputPass();
-    const azurerender::DisplayPipelines::Targets targets{
-        postProcessDescriptorSetLayout_, grade, postProcessRenderPass_, qa_.showcase,
-        engineSettings_ && engineSettings_->get("render.bloomPyramidLevels").get<int>() > 0};
-    displayPipelines_.emplace(*rhi_, resourceLocator_.shaderDirectory(), targets);
-}
-
 void AzureRenderApp::createFramebuffers() {
     swapchainFramebuffers_.resize(gpu_.output().views.size());
     for (std::size_t index = 0; index < gpu_.output().views.size(); ++index) {

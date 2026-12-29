@@ -49,16 +49,14 @@ bool AzureRenderApp::recreateSwapchain() {
         gameUiRenderer_->recreatePipeline(postProcessRenderPass_, resourceLocator_.shaderDirectory());
     }
     createEditorUiRenderPass();
-    createGraphicsPipeline();
     createFramebuffers();
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
-    createPostProcessDescriptorSets();
-    createTemporalResources();
-    createMultisampleResources();
+    openScreen();
     if (sceneRenderer_ != nullptr) {
         azurerender::RenderContext sceneContext;
         buildRenderContext(sceneContext);
+        prepareViewSampling(sceneContext);
         sceneRenderer_->onSwapchainRecreate(sceneContext);
     }
     initEditorUi();
@@ -104,9 +102,8 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     frameExecution_.retireAll();
     drainGpuTimings();
     releasePreparedRenderer();
-    const bool wasMultisampled = sceneMultisampling_ != nullptr;
-    const auto previous = scaleOnly && sceneMultisampling_ ? sceneMultisampling_->sourcePassLease() : nullptr;
-    if (scaleOnly) screenBlackout_.reset();
+    const bool wasMultisampled = sampling_.multisample() != nullptr;
+    const auto previous = scaleOnly && sampling_.multisample() ? sampling_.multisample()->sourcePassLease() : nullptr;
     applicationFrontend_->clearViewportTextures();
     cleanupEditorViewportResources(false);
     renderExtent_ = view;
@@ -115,16 +112,17 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     createSceneTargets();
     createFramebuffers();
     createPostProcessFramebuffers();
-    createPostProcessDescriptorSets();
-    createTemporalResources();
-    createMultisampleResources(previous);
+    openScreen();
+    azurerender::RenderContext context;
+    if (sceneRenderer_) {
+        buildRenderContext(context);
+        prepareViewSampling(context, previous);
+    }
     // A changed sample count or an allocation fallback needs fresh pipelines.
     // Compare the owning pass, not a potentially recycled native handle.
-    const bool samePass = sceneMultisampling_ ? previous == sceneMultisampling_->sourcePassLease()
+    const bool samePass = sampling_.multisample() ? previous == sampling_.multisample()->sourcePassLease()
                                               : !wasMultisampled;
     if (sceneRenderer_) {
-        azurerender::RenderContext context;
-        buildRenderContext(context);
         if (samePass) sceneRenderer_->onViewportResize(context);
         else sceneRenderer_->onSwapchainRecreate(context);
     }
@@ -139,28 +137,14 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     }
 }
 
-void AzureRenderApp::clearRoomGlitch() {
-    roomGlitchViews_.reset();
-    roomGlitchView_ = 0;
-    retiredEffects_.retire(screenGlitch_, frameExecution_.submitted());
+void AzureRenderApp::clearCameraTargets() {
+    cameraTargets_.clear(frameExecution_.submitted());
     screenEffects_.reset();
 }
 
 void AzureRenderApp::cleanupEditorViewportResources(
     const bool destroySampler) {
-    retiredEffects_.complete(frameExecution_.submitted());
-    screenLens_.reset();
-    layered2D_.reset();
-    screenFrameHold_.reset();
-    heldScreen_.reset();
-    heldScreenReady_ = false;
-    heldScreenSubmission_ = 0;
-    screenGlitch_.reset();
-    screenChromatic_.reset();
-    screenMove_.reset();
-    screenSignal_.reset();
-    displayBindings_.reset();
-    bloomPyramid_.reset();
+    renderPipeline_->closeScreen();
 
     for (const auto framebuffer : swapchainFramebuffers_) {
         vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
@@ -171,13 +155,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
     }
     postProcessFramebuffers_.clear();
     spatialAntiAliasing_.clear();
-    temporalReconstruction_.reset();
-    sharedMotion_.reset();
-    sceneMultisampling_ = nullptr;
-    multisampleTargets_.reset();
-    multisampleAllocationError_.clear();
-    multisampleFallback_.clear();
-    multisampleRequested_ = false;
+    sampling_.reset();
 
     const auto destroyImages = [this](
                                    auto& views,
@@ -203,8 +181,6 @@ void AzureRenderApp::cleanupEditorViewportResources(
 }
 
 void AzureRenderApp::cleanupSwapchain() {
-    screenBlackout_.reset();
-    displayPipelines_.reset();
     cleanupEditorViewportResources(true);
     for (const auto framebuffer : editorUiFramebuffers_) {
         vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);

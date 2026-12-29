@@ -4,6 +4,7 @@
 #include "ecs/GameComponents.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "runtime/GameUiPreview.hpp"
+#include "runtime/ScreenCameraSource.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #include <algorithm>
@@ -16,11 +17,6 @@ const azurerender::game::WindowPresentation* windowPresentation(azurerender::Run
     const auto* windows = runtime ? runtime->world().findComponentArray<azurerender::game::WindowPresentation>() : nullptr;
     return windows && !windows->dense().empty() ? &windows->dense().front() : nullptr;
 }
-bool hasGlitchCamera(const azurerender::Level& level) {
-    return std::any_of(level.components.begin(),level.components.end(),[](const auto& node) {
-        return node.second.contains("azure.screen-glitch");
-    });
-}
 }
 azurerender::RuntimeServices AzureRenderApp::activeServices(){return applicationFrontend_->runtimeServices(kernel_);}
 azurerender::RuntimeLifecycle* AzureRenderApp::activeRuntime(){return activeServices().runtime;}
@@ -28,89 +24,78 @@ azurerender::GameRuntime* AzureRenderApp::activeGame(){return activeServices().g
 azurerender::IScriptRuntime* AzureRenderApp::activeScripts(){return activeServices().scripts;}
 azurerender::PresentationRuntime* AzureRenderApp::activePresentation(){return activeServices().presentation;}
 azurerender::AssetDatabase* AzureRenderApp::activeAssets(){auto* levels=activeServices().levels;return levels?&levels->assets():nullptr;}
-std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitchView(
-    const azurerender::RenderContext& context,const std::string& rendererId,
-    azurerender::RenderViewHandle& handle,bool deferLoad) {
-    azurerender::RenderViewDescriptor descriptor;
-    descriptor.rendererId=rendererId;
-    descriptor.extent={512,288};
-    descriptor.scene=context.scene;
-    descriptor.sceneWorldCoordinates=context.sceneWorldCoordinates;
-    descriptor.useFrameScene=true;
-    descriptor.settings=*context.renderSettings;
-    if (descriptor.settings.pipeline) descriptor.featureIds=descriptor.settings.pipeline->featureIds;
-    descriptor.settings.antiAliasing=1;
-    descriptor.transfer=azurerender::ViewColorTransfer::Linear;
-    auto base=context;base.preparedMeshes=nullptr;base.renderSettings=nullptr;base.scene={};
-    auto views=std::make_unique<azurerender::RenderViewService>(std::move(base),
-        [](const auto& id){return azurerender::BuiltinRendererCatalog::createRegistry().create(id);},
-        [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(room glitch camera)");},1,
-        [](const auto& id,const auto& features){return azurerender::BuiltinRendererCatalog::createPipeline({id,features});});
-    handle=deferLoad?views->createDeferred(descriptor):views->create(descriptor);
-    return views;
+azurerender::CameraTargetViews::Factories AzureRenderApp::cameraFactories() {
+    return {
+        [](const auto& id) { return azurerender::BuiltinRendererCatalog::createRegistry().create(id); },
+        [](const auto& id, const auto& features) {
+            return azurerender::BuiltinRendererCatalog::createPipeline({id, features});
+        },
+        [this] { gpu_.sync().waitAll(); }
+    };
 }
-bool AzureRenderApp::preloadRoomGlitchView(const azurerender::Level& level,double budgetMs) {
-    if(!hasGlitchCamera(level))return true;
-    const auto key=std::make_pair(level.resourceKey,level.reloadKey());
-    if(preparedGlitchKey_!=key)releasePreparedGlitchView();
-    try{
-        if(!preparedGlitchViews_){
-            azurerender::RenderContext context;buildRenderContext(context);
-            context.scene=level.scene.renderDescription();context.sceneWorldCoordinates=true;
-            const auto settings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);
-            context.renderSettings=&settings;
-            preparedGlitchViews_=createRoomGlitchView(context,
-                azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()),
-                preparedGlitchView_,true);
-            preparedGlitchKey_=key;
+
+bool AzureRenderApp::preloadCameraTargets(const azurerender::Level& level, double budgetMs) {
+    const azurerender::CameraTargetViews::Key key{level.resourceKey, level.reloadKey()};
+    if (!cameraTargets_.staged(key)) {
+        const auto requests = azurerender::ScreenCameraSource::preload(level);
+        if (requests.empty()) {
+            cameraTargets_.discardPrepared();
+            return true;
         }
-        auto* preparation = preparedResourceKey_ == level.resourceKey ? preparedSceneViews_.get() : nullptr;
-        return preparedGlitchViews_->prepare(preparedGlitchView_, &level.preparedMeshes, budgetMs, false, preparation);
-    }catch(...){releasePreparedGlitchView();throw;}
+        const auto settings = azurerender::resolveRenderSettings(*engineSettings_, level.scene.renderSettings);
+        azurerender::RenderContext context;
+        buildRenderContext(context, &settings, nullptr, false);
+        context.scene = level.scene.renderDescription();
+        context.sceneWorldCoordinates = true;
+        const auto renderer = azurerender::BuiltinRendererCatalog::documentRendererId(
+            level.scene.renderSettings, !context.scene.resources.empty());
+        cameraTargets_.stage(key, requests, context, renderer, cameraFactories());
+    }
+    auto* shared = preparedResourceKey_ == level.resourceKey ? preparedSceneViews_.get() : nullptr;
+    return cameraTargets_.prepare(&level.preparedMeshes, shared, budgetMs);
 }
+
 bool AzureRenderApp::preloadLevelRenderer(const azurerender::Level& level,bool allowActiveReuse){
     const auto requestedAA = engineSettings_->source("render.antiAliasing") == azurerender::SettingSource::Default
         ? level.scene.renderSettings.antiAliasing : engineSettings_->get("render.antiAliasing").get<unsigned>();
     const bool wantsSamples = requestedAA == 4;
-    if(allowActiveReuse && wantsSamples == multisampleRequested_ && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty())){
-        return preloadRoomGlitchView(level,4.0);
+    if(allowActiveReuse && wantsSamples == sampling_.multisampleRequested() && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty())){
+        return preloadCameraTargets(level,4.0);
     }
-    azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();context.preparedMeshes=&level.preparedMeshes;
     if(!preparedRenderer_ || (preparedRenderSettings_.antiAliasing == 4) != wantsSamples || preparedResourceKey_!=level.resourceKey || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline){
         releasePreparedRenderer();
-        preparedRenderer_=azurerender::BuiltinRendererCatalog::createDocumentPipeline(level.scene.renderSettings,azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()));
+        preparedRenderer_=azurerender::BuiltinRendererCatalog::createDocumentPipeline(level.scene.renderSettings,azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()));
         preparedRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);preparedResourceKey_=level.resourceKey;preparedRendererReady_=false;
-        if (hasGlitchCamera(level))
+        if (!azurerender::ScreenCameraSource::preload(level).empty())
             preparedSceneViews_ = std::make_shared<azurerender::SceneViewPreparation>();
     }
     if(!preparedRendererReady_){
-        context.renderSettings=&preparedRenderSettings_;
+        azurerender::RenderContext context;
+        buildRenderContext(context, &preparedRenderSettings_, nullptr, false);
+        context.scene = level.scene.renderDescription();
+        context.sceneWorldCoordinates = true;
+        context.preparedMeshes = &level.preparedMeshes;
         prepareSceneSamples(context, *preparedRenderer_);
         context.sceneViewPreparation = preparedSceneViews_.get();
         try{preparedRendererReady_=preparedRenderer_->prepareLoad(context,4.0);}
         catch(...){releasePreparedRenderer();throw;}
     }
-    if (!preparedRendererReady_ || !preloadRoomGlitchView(level, 4.0)) return false;
+    if (!preparedRendererReady_ || !preloadCameraTargets(level, 4.0)) return false;
     preparedSceneViews_.reset();
     return true;
 }
 void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
-    const auto publishGlitch=[&] {
-        const bool camera=hasGlitchCamera(level);
-        if(camera)while(!preloadRoomGlitchView(level,4.0)){}
-        clearRoomGlitch();
-        if(camera){
-            roomGlitchViews_=std::move(preparedGlitchViews_);
-            roomGlitchView_=std::exchange(preparedGlitchView_,0);
-            preparedGlitchKey_={};
-        }
+    const auto publishTargets = [&] {
+        while (!preloadCameraTargets(level, 4.0)) {}
+        cameraTargets_.activate({level.resourceKey, level.reloadKey()}, frameExecution_.submitted());
+        screenEffects_.reset();
     };
     applicationFrontend_->invalidateAssetPreviews();
     azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();
     auto targetSettings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);context.renderSettings=&targetSettings;
     const bool wantsSamples = targetSettings.antiAliasing == 4;
-    if(wantsSamples == multisampleRequested_ && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
-        publishGlitch();
+    if(wantsSamples == sampling_.multisampleRequested() && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
+        publishTargets();
         renderSettings_=level.scene.renderSettings;return;
     }
     if((preparedRenderSettings_.antiAliasing == 4) != wantsSamples || preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
@@ -126,12 +111,11 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     // still in flight needs GPU retirement; ordinary alternating loads reuse
     // a renderer whose last submission completed many frames earlier.
     if(preparedRendererLastSubmission_>frameExecution_.completed()){
-        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer reuse)");
+        gpu_.sync().waitAll();
         frameExecution_.retireAll();
         drainGpuTimings();
     }
-    publishGlitch();
-    retiredEffects_.retire(screenBlackout_, frameExecution_.submitted());
+    publishTargets();
     prepareSceneSamples(context, *preparedRenderer_);
     static_cast<void>(preparedRenderer_->reuseScene(context));
     sceneRenderer_.swap(preparedRenderer_);
@@ -144,10 +128,10 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     preparedRendererLastSubmission_=frameExecution_.submitted();
 }
 void AzureRenderApp::releasePreparedRenderer(){
-    releasePreparedGlitchView();
+    cameraTargets_.discardPrepared();
     if(preparedRenderer_){
         if(preparedRendererLastSubmission_>frameExecution_.completed()){
-            vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer eviction)");
+            gpu_.sync().waitAll();
             frameExecution_.retireAll();
             drainGpuTimings();
         }
@@ -156,11 +140,6 @@ void AzureRenderApp::releasePreparedRenderer(){
     }
     preparedResourceKey_.clear();preparedRendererReady_=false;preparedRendererLastSubmission_=0;
     preparedSceneViews_.reset();
-}
-void AzureRenderApp::releasePreparedGlitchView(){
-    preparedGlitchViews_.reset();
-    preparedGlitchView_=0;
-    preparedGlitchKey_={};
 }
 unsigned AzureRenderApp::effectiveFrameRateLimit() {
     constexpr auto key = "runtime.maxFrameRate";

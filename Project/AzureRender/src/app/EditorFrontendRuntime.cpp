@@ -30,7 +30,6 @@ void AzureRenderApp::rebuildEditorSceneRenderer() {
     drainGpuTimings();
     releasePreparedRenderer();
     if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
-    screenBlackout_.reset();
     if (sceneRenderer_) {
         azurerender::RenderContext old;
         buildRenderContext(old,nullptr,nullptr,false);
@@ -47,7 +46,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         editorState_->editorReloadQueued=false;
         // These targets have renderer-dependent ownership or history. Their
         // replacement still uses the render-target rebuilding transaction.
-        if (temporalRequested_ || multisampleRequested_) {
+        if (sampling_.temporalRequested() || sampling_.multisampleRequested()) {
             rebuildEditorSceneRenderer();
             return;
         }
@@ -91,8 +90,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         drainGpuTimings();
         releasePreparedRenderer();
         if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
-        clearRoomGlitch();
-        screenBlackout_.reset();
+        clearCameraTargets();
         if (sceneRenderer_)sceneRenderer_->onUnload(pending.context);
         sceneRenderer_=std::move(pending.renderer);
         editorState_->editorRenderResources=std::move(pending.resources);
@@ -182,7 +180,6 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         invalidatePreviews();frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
         drainGpuTimings();
         releasePreparedRenderer();
-        screenBlackout_.reset();
         azurerender::RenderContext context;buildRenderContext(context);if(sceneRenderer_){sceneRenderer_->onUnload(context);sceneRenderer_.reset();}
         applyProjectReferenceViews(session.referenceViews());
         renderSettings_=session.viewScene().renderSettings;createSceneRenderer();

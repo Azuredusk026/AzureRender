@@ -170,7 +170,7 @@ void AzureRenderApp::writeCaptureManifest(
     }
     if (bloom.softKnee != 0.F || bloom.scatter)
         qaState << "|bloomShape|" << bloom.softKnee << '|' << bloom.scatter.value_or(-1.F);
-    if (bloomPyramid_ && bloomPyramid_->wide()) qaState << "|wideBloom|" << bloomAppliedLevels_;
+    if (renderPipeline_->screenStatus().wideBloom) qaState << "|wideBloom|" << renderPipeline_->screenStatus().appliedLevels;
     if (grade.toneCurve != azurerender::ToneCurve::Aces || grade.lutContribution != 1.F ||
         grade.whiteBalance != std::array<float, 2>{})
         qaState << "|displayTransform|" << static_cast<unsigned>(grade.toneCurve) << '|'
@@ -241,7 +241,10 @@ void AzureRenderApp::writeCaptureManifest(
     const auto fractionReport = fractions.empty() ? std::string{} :
         azurerender::encodeShadowCascadeFractions(fractions).dump();
     if (!fractionReport.empty()) qaState << "|shadowCascadeFractions=" << fractionReport;
-    const bool edgeAfterResolve = effectiveRenderSettings_.msaaEdgeFilter && sceneMultisampling_
+    const auto* msaa = sampling_.multisample();
+    const auto* temporal = sampling_.temporal();
+    const auto* motion = sampling_.motion();
+    const bool edgeAfterResolve = effectiveRenderSettings_.msaaEdgeFilter && msaa
         && effectiveRenderSettings_.antiAliasing == 4 && !qa_.showcase && !effectiveRenderSettings_.diagnosticView;
     if (edgeAfterResolve) qaState << "|msaaEdgeFilter=1";
     const auto kernel = static_cast<std::uint32_t>(mainLightShadow_.filter);
@@ -307,9 +310,9 @@ void AzureRenderApp::writeCaptureManifest(
         << "    \"threshold\": " << effectiveRenderSettings_.bloom.threshold << ",\n"
         << "    \"strength\": " << effectiveRenderSettings_.bloom.strength << ",\n"
         << "    \"softKnee\": " << bloom.softKnee << ",\n"
-        << "    \"wide\": " << (bloomPyramid_ && bloomPyramid_->wide() ? "true" : "false") << ",\n"
-        << "    \"levels\": " << bloomAppliedLevels_ << ",\n"
-        << "    \"scatter\": " << bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F) << "\n"
+        << "    \"wide\": " << (renderPipeline_->screenStatus().wideBloom ? "true" : "false") << ",\n"
+        << "    \"levels\": " << renderPipeline_->screenStatus().appliedLevels << ",\n"
+        << "    \"scatter\": " << bloom.scatter.value_or(renderPipeline_->screenStatus().scatter()) << "\n"
         << "  },\n"
         << "  \"outlineSettings\": {\n"
         << "    \"schemaVersion\": "
@@ -353,9 +356,9 @@ void AzureRenderApp::writeCaptureManifest(
         << "      \"schemaVersion\": " << azurerender::ColorGradingLutSettings::kSchemaVersion << ",\n"
         << "      \"asset\": " << std::quoted(gradeLut.asset) << ",\n"
         << "      \"exposureMultiplier\": " << gradeLut.exposureMultiplier << ",\n"
-        << "      \"dimension\": " << (gradeLut.asset.empty()?0:displayBindings_->lut().dimension()) << ",\n"
+        << "      \"dimension\": " << (gradeLut.asset.empty()?0:renderPipeline_->screenStatus().lutDimension) << ",\n"
         << "      \"inputDomain\": " << std::quoted(gradeLut.asset.empty()?"linear":
-            (displayBindings_->lut().inputDomain()==azurerender::ColorGradingInputDomain::Linear?"linear":"logc3-full-log")) << ",\n"
+            (renderPipeline_->screenStatus().lutDomain==azurerender::ColorGradingInputDomain::Linear?"linear":"logc3-full-log")) << ",\n"
         << "      \"outputDomain\": \"linear\",\n"
         << "      \"fingerprintAlgorithm\": \"FNV-1a-64\",\n"
         << "      \"fingerprint\": " << std::quoted(gradeLutHash) << "\n"
@@ -390,24 +393,24 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"antiAliasing\": " << effectiveRenderSettings_.antiAliasing << ",\n"
         << (edgeAfterResolve ? "  \"msaaEdgeFilter\": true,\n" : "")
         << "  \"nprLighting\": " << azurerender::encodeNprLighting(renderSettings_.nprLighting).dump() << ",\n"
-        << "  \"antiAliasingPipeline\": " << std::quoted(qa_.showcase?"showcase-spatial-v1":sceneMultisampling_?"native-hdr-multisample-v1":temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors?"native-hdr-temporal-v4":"linear-display-spatial-v1") << ",\n"
-        << "  \"rasterizationSamples\": " << (sceneMultisampling_?static_cast<unsigned>(sceneMultisampling_->samples()):1U) << ",\n"
-        << "  \"multisampleRequested\": " << (multisampleRequested_?"true":"false") << ",\n"
-        << "  \"requestedRasterizationSamples\": " << (multisampleRequested_?engineSettings_->get("render.msaaSamples").get<int>():1) << ",\n"
-        << "  \"multisampleSourceSlots\": " << (sceneMultisampling_?kMaxFramesInFlight:0) << ",\n"
+        << "  \"antiAliasingPipeline\": " << std::quoted(qa_.showcase?"showcase-spatial-v1":msaa?"native-hdr-multisample-v1":temporal&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors?"native-hdr-temporal-v4":"linear-display-spatial-v1") << ",\n"
+        << "  \"rasterizationSamples\": " << (msaa?static_cast<unsigned>(msaa->samples()):1U) << ",\n"
+        << "  \"multisampleRequested\": " << (sampling_.multisampleRequested()?"true":"false") << ",\n"
+        << "  \"requestedRasterizationSamples\": " << (sampling_.multisampleRequested()?engineSettings_->get("render.msaaSamples").get<int>():1) << ",\n"
+        << "  \"multisampleSourceSlots\": " << (msaa?kMaxFramesInFlight:0) << ",\n"
         << "  \"sceneAttachmentFormats\": [" << kHdrSceneColorFormat << "," << depthFormat_ << "," << normalFormat_ << "],\n"
-        << "  \"multisampleBytes\": " << (sceneMultisampling_?sceneMultisampling_->byteSize():0) << ",\n"
-        << "  \"multisampleAllocatedBytes\": " << (sceneMultisampling_?sceneMultisampling_->allocatedByteSize():0) << ",\n"
-        << "  \"multisampleFallback\": " << std::quoted(multisampleFallback_) << ",\n"
-        << "  \"temporalRequested\": " << (temporalRequested_?"true":"false") << ",\n"
-        << "  \"temporalHistorySubmission\": " << (temporalReconstruction_?temporalReconstruction_->historySubmission():0) << ",\n"
-        << "  \"temporalBytes\": " << (temporalReconstruction_?temporalReconstruction_->byteSize()+(sharedMotion_?sharedMotion_->byteSize():0):0) << ",\n"
-        << "  \"temporalHistoryBytes\": " << (temporalReconstruction_?temporalReconstruction_->byteSize():0) << ",\n"
+        << "  \"multisampleBytes\": " << (msaa?msaa->byteSize():0) << ",\n"
+        << "  \"multisampleAllocatedBytes\": " << (msaa?msaa->allocatedByteSize():0) << ",\n"
+        << "  \"multisampleFallback\": " << std::quoted(sampling_.multisampleFallback()) << ",\n"
+        << "  \"temporalRequested\": " << (sampling_.temporalRequested()?"true":"false") << ",\n"
+        << "  \"temporalHistorySubmission\": " << (temporal?temporal->historySubmission():0) << ",\n"
+        << "  \"temporalBytes\": " << (temporal?temporal->byteSize():0) << ",\n"
+        << "  \"temporalHistoryBytes\": " << sampling_.historyBytes() << ",\n"
         << "  \"temporalDisplayMaskFormat\": \"R16G16_SFLOAT\",\n"
-        << "  \"temporalDisplayMaskBytes\": " << (temporalReconstruction_?temporalReconstruction_->displayMaskByteSize():0) << ",\n"
-        << "  \"motionBytes\": " << (sharedMotion_?sharedMotion_->byteSize():0) << ",\n"
-        << "  \"temporalMotionShared\": " << (temporalReconstruction_&&sharedMotion_&& &temporalReconstruction_->motion()==sharedMotion_.get()?"true":"false") << ",\n"
-        << "  \"temporalFallback\": " << std::quoted(temporalFallback_) << ",\n"
+        << "  \"temporalDisplayMaskBytes\": " << (temporal?temporal->displayMaskByteSize():0) << ",\n"
+        << "  \"motionBytes\": " << (motion?motion->byteSize():0) << ",\n"
+        << "  \"temporalMotionShared\": " << (motion?"true":"false") << ",\n"
+        << "  \"temporalFallback\": " << std::quoted(sampling_.temporalFallback()) << ",\n"
         << "  \"sceneRenderWidth\": " << sceneRenderExtent_.width << ",\n"
         << "  \"sceneRenderHeight\": " << sceneRenderExtent_.height << ",\n"
         << "  \"sceneDisplayMaskFormat\": \"R8_UNORM\",\n"

@@ -31,7 +31,12 @@ public:
             pyramid = std::make_unique<BloomPyramid>(*context.rhi, context.renderExtent, config.bloomLevels,
                          config.bloomBudget, scope.targets.colorViews(), code, config.wideBloom);
             status.bloomSpread = static_cast<unsigned>(config.bloomSpread * 255.F + .5F);
-            status.bloom = pyramid.get();
+            scope.pyramid = pyramid.get();
+            status.bloomBase = pyramid->layout().base;
+            status.availableLevels = pyramid->layout().levels;
+            status.bloomBytes = pyramid->layout().bytes;
+            status.bloomAllocated = pyramid->allocatedBytes();
+            status.wideBloom = pyramid->wide();
         } catch (const std::exception& error) {
             status.bloomFallback = error.what();
         }
@@ -51,7 +56,7 @@ public:
         board.publish(bloomInputs, inputs);
     }
     void detach(const RenderContext&) noexcept override {
-        scope.status.bloom = nullptr;
+        scope.pyramid = nullptr;
         pyramid.reset();
     }
 };
@@ -59,6 +64,7 @@ public:
 class DisplayFeature final : public IExecutableRenderFeature {
     Scope& scope;
     std::unique_ptr<DisplayPipelines> pipelines;
+    VkDescriptorSetLayout layout{};
     std::unique_ptr<DisplayBindings> bindings;
 
 public:
@@ -66,26 +72,31 @@ public:
     explicit DisplayFeature(Scope& s) : scope(s) {}
     std::string_view name() const noexcept override { return id; }
     void attach(const RenderContext& context) override {
+        const auto& passes = scope.config.passes;
+        layout = DisplayBindings::createLayout(*context.rhi);
+        const DisplayPipelines::Targets targets{layout, passes.grade, passes.output, passes.showcase,
+                                                 scope.config.bloomLevels > 0};
         pipelines = std::make_unique<DisplayPipelines>(*context.rhi, std::filesystem::u8path(context.shaderDirectory),
-                                                       scope.config.passes);
-        bindings = std::make_unique<DisplayBindings>(*context.rhi, scope.config.passes.descriptors,
-                                                      context.maxFramesInFlight);
-        scope.status.bindings = bindings.get();
+                                                       targets);
+        bindings = std::make_unique<DisplayBindings>(*context.rhi, layout, context.maxFramesInFlight);
         scope.display = pipelines.get();
     }
-    void detach(const RenderContext&) noexcept override {
-        scope.status.bindings = nullptr;
+    void detach(const RenderContext& context) noexcept override {
         scope.display = nullptr;
         bindings.reset();
         pipelines.reset();
+        if (layout) context.rhi->destroyDescriptorSetLayout(layout);
+        layout = VK_NULL_HANDLE;
     }
     void prepare(const SceneFrameData& frame) override {
         const auto& ctx = scope.context();
         const auto& input = scope.input();
         const auto index = ctx.imageIndex;
         bindings->prepare(ctx.currentFrame, {scope.targets.at(index), scope.config.sampler, ctx.shadowImageView,
-                          ctx.shadowSampler, scope.view->temporal, scope.status.bloom, index},
+                          ctx.shadowSampler, scope.view->temporal, scope.pyramid, index},
                           input.grid, frame.renderSettings->grade.lut);
+        scope.status.lutDimension = bindings->lut().dimension();
+        scope.status.lutDomain = bindings->lut().inputDomain();
         scope.hud = [this, buffer = input.hudBuffer, offset = input.hudOffset, count = input.hudCount,
                      ui = input.output.hud](rhi::ICommandRecorder& commands) {
             if (count) pipelines->recordHud(commands, buffer, offset, count);
@@ -105,7 +116,7 @@ public:
         grade.bloom = input.bloom;
         grade.bloomLevels = bloom ? bloom->count : 0;
         grade.bloomSpread = scope.status.bloomSpread;
-        grade.wideBloom = scope.status.bloom && scope.status.bloom->wide();
+        grade.wideBloom = scope.status.wideBloom;
         const auto descriptor = bindings->descriptor(context.currentFrame, grade.bloomLevels != 0);
         auto& layer = scope.composition.display;
         layer.draw = [this, grade, descriptor, &settings](rhi::ICommandRecorder& commands) {

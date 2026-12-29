@@ -366,7 +366,8 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
     if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
         rhi_->enablePipelineCacheCheckpoints(*pipelineCache_, std::chrono::seconds(8));
-    createPostProcessDescriptorSetLayout();
+    constexpr auto clamp = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    screenAttachmentSampler_ = rhi_->createSampler({VK_FILTER_NEAREST, clamp, clamp, clamp, 1.F, false});
     resolvedAssetPath_ = resourceLocator_.resolveAsset(std::filesystem::u8path(assetPath)).u8string();
     phase("shadow resources", [this] { createShadowResources(); });
     createSwapchain();
@@ -385,11 +386,10 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     createRenderPass();
     createPostProcessRenderPass();
     createEditorUiRenderPass();
-    phase("graphics pipelines", [this] { createGraphicsPipeline(); });
     createFramebuffers();
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
-    createPostProcessDescriptorSets();
+    phase("graphics pipelines", [this] { openScreen(); });
     createTimestampQueryPools();
     phase("scene renderer", [this] { createSceneRenderer(); });
     phase("editor interface", [this] { initEditorUi(); });
@@ -470,27 +470,28 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
 
         data["sceneUpscaling"]=azurerender::sceneUpscalingReport(sceneUpscaling_);
+        const auto& screen = renderPipeline_->screenStatus();
         data["bloomPyramid"] = {
             {"requestedLevels", engineSettings_->get("render.bloomPyramidLevels")},
-            {"availableLevels", bloomPyramid_ ? bloomPyramid_->layout().levels : 0U},
-            {"appliedLevels", bloomAppliedLevels_}, {"fallback", bloomFallback_},
-            {"wide", bloomPyramid_ && bloomPyramid_->wide()},
-            {"spread", effectiveRenderSettings_.bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F)},
+            {"availableLevels", screen.availableLevels},
+            {"appliedLevels", screen.appliedLevels}, {"fallback", screen.bloomFallback},
+            {"wide", screen.wideBloom},
+            {"spread", effectiveRenderSettings_.bloom.scatter.value_or(screen.scatter())},
             {"softKnee", effectiveRenderSettings_.bloom.softKnee},
             {"threshold", effectiveRenderSettings_.bloom.threshold},
             {"budgetMiB", engineSettings_->get("render.bloomBudgetMiB")},
-            {"baseWidth", bloomPyramid_ ? bloomPyramid_->layout().base.width : 0U},
-            {"baseHeight", bloomPyramid_ ? bloomPyramid_->layout().base.height : 0U},
-            {"storageBytes", bloomPyramid_ ? bloomPyramid_->layout().bytes : 0},
-            {"allocatedBytes", bloomPyramid_ ? bloomPyramid_->allocatedBytes() : 0}};
+            {"baseWidth", screen.bloomBase.width},
+            {"baseHeight", screen.bloomBase.height},
+            {"storageBytes", screen.bloomBytes},
+            {"allocatedBytes", screen.bloomAllocated}};
         captureReplay_.appendReplayReport(data);
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
             data["animations"].push_back(animationObservation(animation));
         data["renderQuality"] = azurerender::renderQualityReport(
             *engineSettings_, effectiveRenderSettings_.antiAliasing,
-            sceneMultisampling_ ? static_cast<std::uint32_t>(sceneMultisampling_->samples()) : 1U,
-            sceneMultisampling_ ? sceneMultisampling_->allocatedByteSize() : 0, multisampleFallback_,
+            sampling_.multisample() ? static_cast<std::uint32_t>(sampling_.multisample()->samples()) : 1U,
+            sampling_.multisample() ? sampling_.multisample()->allocatedByteSize() : 0, sampling_.multisampleFallback(),
             sharedMsaaLightingAvailable);
         data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
         data["mainLightShadowFilter"] = azurerender::mainLightShadowFilterReport(mainLightShadow_);
@@ -510,81 +511,47 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     }
 }
 
-void AzureRenderApp::createTemporalResources(){
-    temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_.clear();temporalRequested_=effectiveRenderSettings_.antiAliasing==3;
-    if(temporalRequested_)try{
-        if (gpu_.info().properties.limits.maxPerStageDescriptorStorageBuffers < 6)
-            throw std::runtime_error("Temporal geometry requires six vertex storage bindings");
-        if(std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height>azurerender::TemporalReconstruction::kMaximumBytes/(azurerender::TemporalReconstruction::kBytesPerPixel+azurerender::TemporalReconstruction::kDisplayMaskBytesPerPixel))
-            throw std::invalid_argument("Temporal resources exceed the combined view budget");
-        std::string shaders=resourceLocator_.shaderDirectory().u8string();
-        shaders=applicationFrontend_->shaderDirectory(std::move(shaders));
-        sharedMotion_ = std::make_unique<azurerender::MotionVectorTarget>(
-            *rhi_, gpu_.allocator(), sceneRenderExtent_, depthFormat_, sceneTargets_->depthViews());
-        temporalReconstruction_ = sceneTargets_->temporal(shaders, sharedMotion_.get());
-    }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
-}
-void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
-                                      azurerender::SceneMultisampling* samples) const {
-    context.rasterizationSamples=samples?samples->samples():VK_SAMPLE_COUNT_1_BIT;
-    context.msaaSharedLighting = samples && engineSettings_ &&
-        engineSettings_->get("render.msaaSharedLighting").get<bool>() && sharedMsaaLightingAvailable;
-    context.snapshotAttachments.reset();
-    if (samples && engineSettings_ && engineSettings_->get("render.reuseMsaaAttachments").get<bool>())
-        context.snapshotAttachments = samples->snapshotAttachments();
-    context.sceneRenderPass = samples?samples->renderPass():renderPass_;
-    context.scenePassDescription=samples?(materialStencil_?samples->sourceDescription():nullptr):scenePassDescription_;
-}
-
-void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
-                                         const azurerender::ISceneRenderer& renderer,
-                                         const azurerender::SceneMultisampling::SourcePassLease& previous) {
-    if (context.renderSettings->antiAliasing != 4 || !renderer.capabilities().supportsMultisampleShading) {
-        bindSceneSamples(context, nullptr);
-        return;
-    }
-    // Allocation failures stay local to this surface generation. Unsupported
-    // renderers neither allocate a target nor disable later capable renderers.
-    if (!multisampleTargets_ && multisampleAllocationError_.empty()) {
-        try {
-            multisampleTargets_ = sceneTargets_->multisample(
-                context, engineSettings_->get("render.msaaSamples").get<unsigned>(),
-                engineSettings_->get("render.multisampleStencil").get<bool>(), previous);
-        } catch (const std::exception& error) {
-            multisampleAllocationError_ = error.what();
-        }
-    }
-    bindSceneSamples(context, multisampleTargets_.get());
-}
-
-void AzureRenderApp::publishSceneSamples(const azurerender::RenderContext& context) {
-    multisampleRequested_ = context.renderSettings->antiAliasing == 4;
-    sceneMultisampling_ = context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT ? nullptr : multisampleTargets_.get();
-    multisampleFallback_.clear();
-    if (multisampleRequested_ && !sceneMultisampling_) {
-        multisampleFallback_ = sceneRenderer_->capabilities().supportsMultisampleShading
-            ? multisampleAllocationError_ : "Renderer does not provide multisample shading";
-        azurerender::RuntimeDiagnostics::instance().info("render", "Multisample AA spatial fallback: " + multisampleFallback_);
-    }
-}
-
-void AzureRenderApp::createMultisampleResources(
-    const azurerender::SceneMultisampling::SourcePassLease& previous) {
-    if (!sceneRenderer_) return;
-    azurerender::RenderContext context;
-    buildRenderContext(context);
+void AzureRenderApp::prepareViewSampling(azurerender::RenderContext& context,
+                                         const azurerender::ViewSampling::PassLease& previous) {
+    sampling_.prepareTemporal(*sceneTargets_, context, context.renderSettings->antiAliasing == 3,
+                              sceneRenderer_->capabilities().supportsMotionVectors);
+    if (!sampling_.temporalFallback().empty())
+        azurerender::RuntimeDiagnostics::instance().info("render", "Temporal AA spatial fallback: " + sampling_.temporalFallback());
     prepareSceneSamples(context, *sceneRenderer_, previous);
     publishSceneSamples(context);
 }
+
+azurerender::ViewSamplePolicy AzureRenderApp::samplePolicy() const {
+    azurerender::ViewSamplePolicy policy{renderPass_, scenePassDescription_};
+    policy.requiresStencil = materialStencil_;
+    if (engineSettings_) {
+        policy.samples = engineSettings_->get("render.msaaSamples").get<unsigned>();
+        policy.allowStencil = engineSettings_->get("render.multisampleStencil").get<bool>();
+        policy.reuseAttachments = engineSettings_->get("render.reuseMsaaAttachments").get<bool>();
+        policy.sharedLighting = engineSettings_->get("render.msaaSharedLighting").get<bool>() && sharedMsaaLightingAvailable;
+    }
+    return policy;
+}
+
+void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context, const azurerender::ISceneRenderer& renderer,
+                                         const azurerender::ViewSampling::PassLease& previous) {
+    sampling_.prepareRaster(*sceneTargets_, context, samplePolicy(), renderer.capabilities().supportsMultisampleShading, previous);
+}
+
+void AzureRenderApp::publishSceneSamples(const azurerender::RenderContext& context) {
+    sampling_.publish(context, sceneRenderer_->capabilities().supportsMultisampleShading);
+    if (!sampling_.multisampleFallback().empty())
+        azurerender::RuntimeDiagnostics::instance().info("render", "Multisample AA spatial fallback: " + sampling_.multisampleFallback());
+}
+
 void AzureRenderApp::createSceneRenderer() {
-    clearRoomGlitch();
+    clearCameraTargets();
     sceneResourcePaths_.reset();
     playerSceneSnapshots_.clear();playerRenderSceneCache_.clear();
     azurerender::RenderContext context;
     buildRenderContext(context);
     if (kernel_.levels && !kernel_.levels->current().preparedMeshes.empty())
         context.preparedMeshes = &kernel_.levels->current().preparedMeshes;
-    createTemporalResources();context.motionOutput=sharedMotion_.get();
     std::string rendererId =
         azurerender::sceneTypeName(renderSettings_.sceneType);
     if(context.sceneWorldCoordinates)
@@ -593,8 +560,7 @@ void AzureRenderApp::createSceneRenderer() {
     sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(*context.renderSettings, rendererId);
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
-    prepareSceneSamples(context, *sceneRenderer_);
-    publishSceneSamples(context);
+    prepareViewSampling(context);
     if (!applicationFrontend_->loadSceneRenderer(capabilities, context)) {
         sceneRenderer_->onLoad(context);
     }
@@ -665,7 +631,7 @@ void AzureRenderApp::buildRenderContext(
     context.normalFormat = normalFormat_;
     context.displayMaskEnabled=sceneTargets_ != nullptr;
     context.localReadEnabled=gpu_.info().localReadEnabled;
-    bindSceneSamples(context, sceneMultisampling_);
+    sampling_.bind(context, samplePolicy());
     context.shadowFormat = shadowFormat_;
     context.shadowRenderPass = shadowRenderPass_;
     context.shadowImage = shadowImage_.image;
@@ -720,7 +686,6 @@ void AzureRenderApp::buildRenderContext(
         applicationFrontend_->applyAllocationPreview(effectiveRenderSettings_);
         context.renderSettings=&effectiveRenderSettings_;
     }
-    context.motionOutput=sharedMotion_.get();
 }
 
 void AzureRenderApp::buildSceneFrameData(
@@ -881,7 +846,7 @@ void AzureRenderApp::buildSceneFrameData(
     frame.camera=azurerender::selectRenderCamera(editingView,gameView,fallback);
     if (const auto* runtime = activeRuntime())
         azurerender::ecs::applyActivePostProcessVolume(runtime->world(), effectiveRenderSettings_, postProcessSeconds_,
-            bloomPyramid_ ? bloomSpread_ / 255.F : .6F, frame.camera.view.position);
+            renderPipeline_->screenStatus().scatter(), frame.camera.view.position);
     qa_.applyFrame(effectiveRenderSettings_);
     if(sceneRenderer_&&(frame.camera.view.projectionOffsetX!=0||frame.camera.view.projectionOffsetY!=0||frame.camera.view.referenceCalibration))
         azurerender::validateSceneRendererCamera(sceneRenderer_->capabilities(),frame.camera.view);
@@ -1025,10 +990,9 @@ void AzureRenderApp::cleanup() {
     if (gpu_.info().device != VK_NULL_HANDLE) {
         const auto idle = vkDeviceWaitIdle(gpu_.info().device);
         if (rhi_) rhi_->retireOneShotBeforePoolDestroy(idle);
-        clearRoomGlitch();
+        cameraTargets_.complete(frameExecution_.submitted());
+        clearCameraTargets();
         applicationFrontend_->releaseDeveloperViews();
-        screenLens_.reset();
-        layered2D_.reset();
         gameUi_.reset();gameUiRenderer_.reset();
         frameExecution_.retireAll();
         applicationFrontend_->shutdownInterface();
@@ -1048,12 +1012,7 @@ void AzureRenderApp::cleanup() {
         }
         timestampQueryPools_.clear();
 
-        if (screenAttachmentSampler_ != VK_NULL_HANDLE) {
-            vkDestroySampler(gpu_.info().device, screenAttachmentSampler_, nullptr);
-        }
-        if (postProcessDescriptorSetLayout_ != VK_NULL_HANDLE) {
-            rhi_->destroyDescriptorSetLayout(postProcessDescriptorSetLayout_);
-        }
+        if (screenAttachmentSampler_) rhi_->destroySampler(screenAttachmentSampler_);
         captureReplay_.releaseAfterIdle();
         uploadRing_.shutdown();
         if (shadowFramebuffer_ != VK_NULL_HANDLE) {

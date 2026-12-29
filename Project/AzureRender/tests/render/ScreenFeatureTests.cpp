@@ -6,6 +6,8 @@
 #include "render/RenderTargetPool.hpp"
 #include "rhi/NullRhi.hpp"
 
+#include <chrono>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -92,10 +94,59 @@ void checkComposition(rhi::NullRhi& backend) {
     require(draws == "HI", "Replay consumes the held scene without reapplying effects");
 }
 
+struct Textures {
+    std::filesystem::path folder = std::filesystem::temp_directory_path() /
+        ("azure-screen-stack-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::vector<std::filesystem::path> files;
+    Textures() { require(std::filesystem::create_directory(folder), "Screen fixture directory unavailable"); }
+    ~Textures() {
+        std::error_code ec;
+        for (const auto& path : files) std::filesystem::remove(path, ec);
+        std::filesystem::remove(folder, ec);
+    }
+    std::filesystem::path make(unsigned w, unsigned h) {
+        const auto path = folder / (std::to_string(files.size()) + ".ppm");
+        files.push_back(path);
+        std::ofstream stream(path, std::ios::binary);
+        stream.exceptions(std::ios::failbit | std::ios::badbit);
+        stream << "P6\n" << w << " " << h << "\n255\n" << std::string(w * h * 3, 'x');
+        return path;
+    }
+};
+
+ScreenSample sampleImage(RenderGraph& graph, const char* name, const SceneTarget& target) {
+    rhi::ImageBarrierDesc state{};
+    state.image = target.color.image;
+    state.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    state.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    return {target.colorView, graph.importImage(name, state, target.colorView)};
+}
+
+class OpaqueProducer final : public ISceneRenderer {
+public:
+    explicit OpaqueProducer(const SceneTarget& target) : target_(target) {}
+    std::string_view name() const noexcept override { return "opaque-producer"; }
+    SceneRendererCapabilities capabilities() const override { return {false, false, {"Beauty"}}; }
+    void onLoad(const RenderContext&) override {}
+    void onUnload(const RenderContext&) override {}
+    void onSwapchainRecreate(const RenderContext&) override {}
+    void updateFrame(const SceneFrameData&) override {}
+    void recordScene(const RenderContext&) override {}
+    void registerPasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext&) override {
+        sampleImage(graph, kCameraOpaqueColorResource, target_);
+    }
+private:
+    const SceneTarget& target_;
+};
+
 void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     RenderTargetPool targets(backend, backend.allocator(),
-        {{48, 32}, VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_D32_SFLOAT, VK_FORMAT_R8G8B8A8_UNORM}, 2);
-    const auto layout = DisplayBindings::createLayout(backend);
+        {{48, 32}, VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_D32_SFLOAT, VK_FORMAT_R8G8B8A8_UNORM}, 4);
+    const auto layoutCount = [&](const char* name) {
+        return std::count_if(backend.calls.begin(), backend.calls.end(), [&](const auto& c){ return c.name == name; });
+    };
+    const auto initialLayouts = layoutCount("createDescriptorSetLayout");
+    const auto initialReleases = layoutCount("destroyDescriptorSetLayout");
     const auto sampler = backend.createSampler({});
     rhi::RenderPassDesc desc;
     desc.attachments.push_back({VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_LAYOUT_UNDEFINED,
@@ -113,7 +164,7 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
     context.sceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
     ScreenConfiguration config;
-    config.passes = {layout, pass, pass, true, false};
+    config.passes = {pass, pass, true};
     config.sampler = sampler;
     config.format = VK_FORMAT_R8G8B8A8_UNORM;
     config.extent = context.renderExtent;
@@ -129,8 +180,8 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     screen.effects.frameHold = true;
     screen.effects.chromatic = ScreenEffectInputs::Chromatic{"absent.png", "absent.png", 1.F};
     screen.hold = {55, 48, 32, 9};
-    const ViewFrameInput input{frame, context, targets, nullptr, nullptr, nullptr, {}, {}, &screen};
-    const auto record = [&](bool submit, bool capture) {
+    ViewFrameInput input{frame, context, targets, nullptr, nullptr, nullptr, {}, {}, &screen};
+    const auto record = [&](bool submit, bool capture, int expectedDraws = -1) {
         RenderGraph graph;
         renderer.prepareFrame(input);
         const auto calls = backend.calls.size();
@@ -142,6 +193,10 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
         if (!graph.compile(error)) throw std::runtime_error(error);
         rhi::NullCommandRecorder commands;
         graph.execute(&commands);
+        if (expectedDraws >= 0)
+            require(std::count_if(commands.calls.begin(), commands.calls.end(),
+                    [](const auto& call) { return call.name == "draw"; }) == expectedDraws,
+                    "Unexpected screen layer count");
         for (auto i = calls; i < backend.calls.size(); ++i)
             require(backend.calls[i].name.find("create") == std::string::npos, "Created a resource during recording");
         if (submit) renderer.submitted(++screen.submitted);
@@ -163,10 +218,40 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     require(failed, "Enabling chromatic must resolve the deliberately missing texture");
     screen.effects.chromatic.reset();
     record(true, false);
+    Textures textures;
+    const auto ramp = textures.make(32, 32), time = textures.make(64, 1), flow = textures.make(32, 18);
+    auto& fx = screen.effects;
+    fx.blackout = ScreenEffectInputs::Blackout{ramp, time, .5F};
+    fx.chromatic = ScreenEffectInputs::Chromatic{textures.make(256, 256), time, .5F};
+    fx.move = ScreenEffectInputs::Move{textures.make(1, 32), time, flow, textures.make(32, 1), .5F};
+    fx.signal = ScreenEffectInputs::Signal{ramp, ramp, flow, time, {}};
+    fx.glitch = ScreenEffectInputs::Glitch{time, .5F};
+    fx.noiseOpacity = .5F;
+    OpaqueProducer source(targets.at(2));
+    input.scene = &source;
+    screen.secondaryViews = [&](RenderGraph& graph) { return sampleImage(graph, "other-camera", targets.at(3)); };
+    screen.completed = screen.submitted;
+    record(true, false, 7);
+    const auto allocated = backend.allocator().statistics().liveImages;
+    // Replace a texture while its last reader is pending. Abandoning the
+    // replacement cannot release the old descriptor or extend its retirement.
+    context.currentFrame = 1;
+    fx.blackout->ramp = textures.make(32, 32);
+    record(false, false, 7);
+    require(backend.allocator().statistics().liveImages > allocated, "Released a pending blackout input");
+    screen.completed = screen.submitted;
+    record(true, false, 7);
+    require(backend.allocator().statistics().liveImages == allocated, "Failed to retire blackout inputs");
+    screen.secondaryViews = {};
+    input.scene = nullptr;
+    screen.completed = screen.submitted;
+    record(true, false, 5);
     renderer.closeScreen();
     backend.destroyRenderPass(pass);
     backend.destroySampler(sampler);
-    backend.destroyDescriptorSetLayout(layout);
+    const auto acquired = layoutCount("createDescriptorSetLayout") - initialLayouts;
+    require(acquired > 0 && acquired == layoutCount("destroyDescriptorSetLayout") - initialReleases,
+            "Screen features must own and release descriptor layouts");
 }
 } // namespace
 
