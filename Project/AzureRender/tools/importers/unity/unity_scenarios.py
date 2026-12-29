@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 from unity_lightmap_uv import collapsed_chart
+from unity_stylized_toon import bind_baked, for_lightmap
 from unity_mesh import vector
 from unity_probes import irradiance
 from unity_reflections import probe_texture
@@ -180,6 +181,7 @@ def apply_atlas(document, texture, st, coordinates):
                 profile.get("surface") or profile.get("diffuseRamp") or profile.get("faceSdf") or
                 "KHR_materials_transmission" in mat.get("extensions", {}) or "occlusionTexture" in mat):
             raise ValueError("Scenario lightmap requires a free style mask on a generic surface")
+        for_lightmap(mat)
         mat.setdefault("extras", {})["azureLightmap"] = binding
 
 
@@ -222,6 +224,7 @@ class Scenarios:
         self.coordinates = {}
         self.handled = set()
         self.batch_transforms = {}
+        self.baked_slots = defaultdict(set)
 
     def remember(self, variant, obj, lighting):
         self.sources[variant["source"], variant["fileID"]] = (obj, lighting)
@@ -367,10 +370,17 @@ class Scenarios:
                 self.coordinates[id(row)] = coordinates
         return True
 
+    def _note_bakes(self, resource, document):
+        for material in document.get("materials", []):
+            extra = material.get("extras", {})
+            if "unityLilToon" in extra and "azureLightmap" in extra and "azureSlotId" in extra:
+                self.baked_slots[resource].add(extra["azureSlotId"])
+
     def publish(self, compiler, key, renderer, model):
         # Called after geometry and morph bindings are final. The standard
         # level and the alternatives use the same vertex buffers and color maps.
         resource = "mesh-"+key
+        self._note_bakes(resource, model.data)
         plans = self.renderers.get(id(renderer), ())
         complete = bool(plans) and len(plans) == len(self.bakes) and all(
             id(row) in self.coordinates for _, row, _, _ in plans)
@@ -383,6 +393,7 @@ class Scenarios:
             filename = resource+("" if complete and i == 0 else "-"+bake.name)+".gltf"
             document = deepcopy(model.data)
             apply_atlas(document, texture, st, self.coordinates[id(row)])
+            self._note_bakes(resource, document)
             write_json(compiler.output/filename, document)
             row["node"] = resource
             bake.models[resource] = "assets:/"+filename
@@ -390,6 +401,10 @@ class Scenarios:
         return complete
 
     def levels(self, compiler, level, normalize_sky):
+        for node in level.get("nodes", ()):
+            slots = self.baked_slots.get(node.get("resourceId"))
+            if slots:
+                bind_baked(compiler.output, node.get("materialSlots", {}), slots)
         result = []
         for bake in self.bakes:
             v = bake.variant

@@ -151,6 +151,89 @@ class LilToonTests(unittest.TestCase):
         self.assertEqual(set(src["textures"]), {"_BumpMap", "_EmissionMap"})
         self.assertEqual(self.model.data["materials"][0]["extras"]["unityLilToon"], src)
 
+    def test_native_groups_follow_switches_not_dormant_values(self):
+        src = self.compile({
+            "m_Floats": [{"_UseShadow": 1, "_ShadowBorder": .6, "_Shadow3rdBlur": .2,
+                          "_ShadowReceive": .3, "_Shadow2ndReceive": .4, "_Shadow3rdReceive": .5,
+                          "_UseRim": 1, "_RimIndirRange": .8, "_RimFresnelPower": 3.5,
+                          "_UseBacklight": 0, "_BacklightDirectivity": 7, "_UseOutline": 0, "_OutlineWidth": 12,
+                          "_UseMatCap": 1, "_MatCapBlendMode": 3, "_UseReflection": 1, "_SpecularToon": 1,
+                          "_LightMaxLimit": .72, "_LightMinLimit": .1, "_AsUnlit": .25}],
+            "m_Colors": [{"_ShadowAOShift": rgba([2, -.1, 3, -.2]), "_ShadowAOShift2": rgba([4, -.3, 1, 0]),
+                          "_Shadow2ndColor": rgba([.5, .7, .8, .9]), "_Shadow3rdColor": rgba([.2, .3, .4, .5]),
+                          "_BacklightColor": rgba([1, 0, 0, 1])}],
+            "m_TexEnvs": [{key: self.slot(2)} for key in MASKS]})
+        toon = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertEqual(toon["shadowMaskScale"], [2, 3, 4])
+        self.assertEqual(toon["shadowMaskBias"], [-.1, -.2, -.3])
+        self.assertEqual(toon["shadow2ndColor"], [.5, .7, .8, .9])
+        self.assertEqual(toon["shadow3rdColor"], [.2, .3, .4, .5])
+        self.assertEqual([toon[f"shadow{level}Receive"] for level in ("", "2nd", "3rd")], [.3, .4, .5])
+        self.assertEqual(toon["rimIndirRange"], .8)
+        self.assertEqual(toon["lightMaxLimit"], .72)
+        self.assertEqual(toon["asUnlit"], .25)
+        self.assertEqual(toon["matcapBlendMode"], "multiply")
+        self.assertIs(toon["specularToon"], True)
+        self.assertFalse(any(key.startswith(("rimShade", "backlight", "outline")) for key in toon))
+        self.assertEqual(toon["rimColorTex"], src["textures"]["_RimColorTex"]["index"])
+        self.assertNotIn("shadowColorTex", toon)
+        self.assertIn("_ShadowColorTex", self.report["profile"]["unboundTextures"])
+
+    def test_all_native_texture_indices_survive_merging_and_baked_surfaces_stay_exclusive(self):
+        from unity_stylized_toon import TEXTURE_SLOTS, for_lightmap
+        model = Model()
+        model.data.update(images=[{"uri": "first"}], textures=[{"source": 0}])
+        saved = {"m_Floats": [{"_Use" + group: 1} for group in
+                              ("Shadow", "Backlight", "Rim", "RimShade", "MatCap", "Outline", "Reflection")]
+                             + [{"_OutlineWidth": .3}],
+                 "m_TexEnvs": [{key: self.slot(i % 2 + 1)} for i, key in enumerate(MASKS)]}
+        self.compile(saved, "Hidden/lilToonCutoutOutline", model=model)
+        src = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        merged = self.model.data["materials"][0]
+        target = merged["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertEqual(set(TEXTURE_SLOTS), set(src) & set(TEXTURE_SLOTS))
+        self.assertEqual(len(TEXTURE_SLOTS), 7)
+        for key in TEXTURE_SLOTS:
+            self.assertEqual(target[key], src[key]+1)
+        self.assertEqual(target["outlineWidth"], .3)
+        self.assertTrue(for_lightmap(merged))
+        self.assertFalse(for_lightmap(merged))
+        self.assertNotIn("stylizedToon", merged["extras"]["azureRenderMaterial"])
+        self.assertEqual(merged["extras"]["unityLilToon"]["floats"]["_UseOutline"], 1)
+
+    def test_transmission_emission_and_out_of_range_colors_remain_lossless(self):
+        for shader, props, reason in (
+                ("Hidden/lilToonTransparent", {}, "blend"),
+                ("lilToon", {"m_Floats": [{"_UseEmission": 1}],
+                             "m_Colors": [{"_EmissionColor": rgba([1, 1, 1, 1])}]}, "emission"),
+                ("lilToon", {"m_Floats": [{"_UseReflection": 1}],
+                             "m_Colors": [{"_ReflectionColor": rgba([4, 1, 1, 1])}]}, "_ReflectionColor")):
+            self.compile(props, shader)
+            extra = self.surface["extras"]
+            self.assertNotIn("stylizedToon", extra["azureRenderMaterial"])
+            self.assertIn(reason, self.report["profile"]["surfaceFallback"])
+            self.assertIn("unityLilToon", extra)
+
+    def test_baked_draw_has_a_separate_editable_override_and_keeps_the_source_textures(self):
+        from unity_stylized_toon import bind_baked
+        self.compile({"m_TexEnvs": [{"_MainTex": self.slot()}, {"_ShadowBorderMask": self.slot(2)}]})
+        source = Path(self.report["asset"]).stem.removeprefix("material-")
+        slots = {"baked": source, "dynamic": source}
+        bind_baked(self.root, slots, {"baked"})
+        self.assertEqual(slots["dynamic"], source)
+        self.assertNotEqual(slots["baked"], source)
+        baked = self.root / ("material-" + slots["baked"] + ".azurematerial")
+        doc = json.loads(baked.read_bytes())
+        self.assertEqual(doc["textures"], self.document["textures"])
+        self.assertNotIn("stylizedToon", doc["surface"]["materials"][0]["extras"]["azureRenderMaterial"])
+        self.assertIn("stylizedToon", self.surface["extras"]["azureRenderMaterial"])
+        previous = dict(slots)
+        bind_baked(self.root, slots, {"baked"})
+        self.assertEqual(slots, previous)
+        baked.with_suffix(".azurematerial.azmeta").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "identity"):
+            bind_baked(self.root, {"baked": source}, {"baked"})
+
     def test_rejects_nonfinite_values_ambiguous_fields_and_missing_assets(self):
         for saved, error in [({"m_Floats": [{"_ShadowStrength": "NaN"}]}, "_ShadowStrength"),
                              ({"m_Ints": [{"_Flag": "1.2"}]}, "_Flag"),

@@ -11,6 +11,7 @@ from hashlib import sha256
 from PIL import Image, ImageOps
 
 import unity_liltoon as liltoon
+import unity_stylized_toon as stylized
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
 from unity_stencil import bind_stencil
@@ -158,6 +159,9 @@ def compile_material(project, model, obj, report, reference=None):
         reject("_Cull", "unsupported-culling-mode")
     cutoff = float(use(selected(("_Cutoff", "_AlphaCutoff")), "alphaCutoff", .5))
     if toon:
+        if reference and reference.get("guid"):
+            record["material"] = {"guid": reference["guid"].lower(), "fileID": local(reference),
+                                  "source": project.relative(obj.path)}
         mat["extras"]["unityLilToon"] = record
     else:
         if "_ALPHATEST_ON" in keywords:
@@ -327,6 +331,7 @@ def compile_material(project, model, obj, report, reference=None):
     if toon:
         report[-1]["profile"] = {"matchedBy": "lilToon", "shader": record["shader"],
                                  "textureSlots": sorted(record["textures"]), "class": profile["class"]}
+        stylized.bind(mat, report[-1]["profile"])
     elif match:
         report[-1]["profile"] = match
     elif getattr(project, "preserve_unity_properties", False):
@@ -426,7 +431,9 @@ def bind_slot(model, single, identity, slot):
                 remap(child)
         elif isinstance(value, dict):
             for key, child in value.items():
-                if key == "unityLilToon":
+                if key == "stylizedToon":
+                    stylized.remap(child, indices)
+                elif key == "unityLilToon":
                     remap(child["textures"])
                 elif key in ("index", "texture") and isinstance(child, int):
                     value[key] = indices[child]
@@ -528,5 +535,6 @@ def lightmap(compiler, model, renderer):
         return None
     binding = {"schemaVersion": 1, "texture": texture(model, raw, "image/png"), "scaleOffset": adjusted, "intensity": 1}
     for mat in bound:
+        stylized.for_lightmap(mat)
         mat.setdefault("extras", {})["azureLightmap"] = binding
     return {"index": index, "texture": compiler.project.relative(path), "scaleOffset": adjusted}
