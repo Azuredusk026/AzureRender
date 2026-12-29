@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "revision": "906f4ce4ee8c246403c3a549c838e3c4155dffca",
+  "run": "20261229-061044-vn-player-19325a",
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "pixelComparison": {
+    "pages-opening.png": {
+      "before": "0760a418612031b441a027942d5826fab2f4843f39bee43fed13bf0a78b5816d",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "pages-overview.png": {
+      "before": "c270b9a3fce713828989cb1e7bc54c68ed9d746227d2785ae112a9da4d13dec8",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "pages-focus.png": {
+      "before": "0760a418612031b441a027942d5826fab2f4843f39bee43fed13bf0a78b5816d",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "pages-exits.png": {
+      "before": "1d206eb062f1e397f2773bdb658edde57bae9904feb2ac8ab96f42878e01b956",
+      "changedPixels": 25,
+      "maximumDelta": 38
+    },
+    "pages-linked.png": {
+      "before": "38425b37e38c877e07e5cd9608af75b38d14c20658e565b6e052b4a4db1c658f",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "pages-wrapped.png": {
+      "before": "3995ada4e5675a05a9540c80b55e4e40ffd6fc492097eb2132a60462debfab2a",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "pages-scroll.png": {
+      "before": "a57597e4275c76c25da07ed29acee7f1c6a4d5da08630f85ef42d0f2d3dceda5",
+      "changedPixels": 4,
+      "maximumDelta": 8
+    },
+    "tall-opening.png": {
+      "before": "cb22b415dc8f4db2afa573c19e8d8529821e647df9eb91f06fa978e558f74cee",
+      "changedPixels": 13,
+      "maximumDelta": 30
+    },
+    "tall-routes.png": {
+      "before": "175fb1a16f693bc685c7205d05b051f0fce886a815b032b9078f67b2142ed079",
+      "changedPixels": 35,
+      "maximumDelta": 38
+    },
+    "tall-end.png": {
+      "before": "400520a669c824506c224886c986833658f8b9b0a5f7df7891e1ccea1340d7b1",
+      "changedPixels": 11,
+      "maximumDelta": 30
+    },
+    "tall-filtered.png": {
+      "before": "cadb1e3fe8b1a5e27d09e5c8f4dec7f44473aa0aedcba0bda4e6fb7cc7f7b5eb",
+      "changedPixels": 6,
+      "maximumDelta": 22
+    },
+    "tall-relay.png": {
+      "before": "c3e0795b5b7ed6c57fb0f7d71c89524bf1d099b4ca5c32af40d20bf20c7ba499",
+      "changedPixels": 6,
+      "maximumDelta": 22
+    },
+    "graph-translation-kit.png": {
+      "before": "68a742dfc4b1151906a215a801ba6343a138938383e127d8ce32ab2990947d9d",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    },
+    "graph-translation-issue.png": {
+      "before": "1daaa9d88d8de82e3a1c3b2a02170185e3f20361bbcfabdc3f22cb2a822928a5",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    },
+    "graph-overview.png": {
+      "before": "3410c45e5110301ce721d55c3195d1fe6e249e8cf3547312a0c2bb4d540116f4",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    },
+    "graph-routes.png": {
+      "before": "790d7bf33d6fbc796ec8ad31bfb27c252d39fa0a24bf27dae310b7192ae5b70b",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    },
+    "graph-recording.png": {
+      "before": "63363e87373a045aab7649e5e253e268d415a20464ac651a6eefa7061128454d",
+      "changedPixels": 2,
+      "maximumDelta": 36
+    },
+    "graph-located.png": {
+      "before": "6e58c173cae27b8cc22271b5acf7520e87738c6651791f0737337b56f2ead8b7",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    },
+    "graph-restored.png": {
+      "before": "028d542692b42ba42dd2ca61319ab1478aafd54e872bcd38ba27d675b2d9a60f",
+      "changedPixels": 2,
+      "maximumDelta": 36
+    },
+    "graph-control.png": {
+      "before": "1e90840337e10fdad1d5bb5f56a40d1b4ee82dde93cc601efe9e313eb3cda6c7",
+      "changedPixels": 2,
+      "maximumDelta": 36
+    },
+    "graph-filtered.png": {
+      "before": "0200cf21cd69d0647b8d9a4fe5e22586b89ee7479aa0fabeafee3c21f7b7a724",
+      "changedPixels": 0,
+      "maximumDelta": 0
+    }
+  },
+  "dispatch": {
+    "graph-routes": {
+      "id": 15767,
+      "state": "succeeded"
+    },
+    "graph-window": {
+      "id": 15768,
+      "state": "succeeded"
+    },
+    "graph-ports": {
+      "id": 15769,
+      "state": "succeeded"
+    },
+    "graph-cache-before": {
+      "id": 15770,
+      "state": "failed"
+    },
+    "graph-caches": {
+      "id": 15771,
+      "state": "succeeded"
+    },
+    "pages-view": {
+      "id": 15772,
+      "state": "failed"
+    },
+    "pages-cursor": {
+      "id": 15773,
+      "state": "succeeded"
+    },
+    "pages-suite": {
+      "id": 15774,
+      "state": "succeeded"
+    },
+    "pages-install": {
+      "id": 15775,
+      "state": "succeeded"
+    },
+    "pages-publish": {
+      "id": 15776,
+      "state": "succeeded"
+    }
+  },
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ],
+  "installation": {
+    "files": 3022,
+    "bytes": 504595839,
+    "inventorySha256": "748a53aff387c0bf4f4864c6902336a6b458df1b53d79d1e53e82cd3670ab2ac",
+    "editorSha256": "a101c8cdab490a9ec485eed4d59ed0ce06e9b3d94906c2f5ea07bf657ed4dbb5",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "resourceCheck": "b1556b7163259ab0cc9d519df0d27b0a4a8a5512d6a046b21692ab1e734231ca",
+    "changes": [
+      "bin/AzureRender.exe",
+      "share/AzureRender/CHANGELOG.md",
+      "share/AzureRender/docs/runtime/story-chapters.md",
+      "share/AzureRender/docs/runtime/story-checks.md",
+      "share/AzureRender/docs/runtime/visual-novel-player.md",
+      "share/AzureRender/docs/runtime/visual-novel.md"
+    ],
+    "archiveSha256": "fcf35d5f277c18420ccdfad3f5a7fdb888b1f5f6deb09e5fa6103d6f295f5310"
+  },
+  "source": {
+    "baseline": "f4e31fb2f6d5f0e613e88b3643bda77854dd73d1",
+    "image": "ec17664f16d080f6f1edca8a515d60761cfc1d76efa7b92eb8836d9cfc2ad4ca",
+    "dispatch": 15764,
+    "nodes": 1292
+  },
+  "short": {
+    "clicks": [
+      "tab.story-writing",
+      "story.source.split",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.locale.export",
+      "story.locale.kit",
+      "story.locale.kit.target.en",
+      "story.check",
+      "story.issue.0",
+      "story.check.close",
+      "story.check",
+      "story.check.fit",
+      "story.check.focus",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.back",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.locate",
+      "story.check",
+      "story.check.filter.1",
+      "story.issue.0",
+      "story.check.locate",
+      "story.check",
+      "story.check.again",
+      "story.check.again",
+      "story.issue.0",
+      "story.check.again",
+      "story.check.close",
+      "story.source.reload",
+      "story.check",
+      "story.check.routes",
+      "story.check.route.113",
+      "story.check.locate",
+      "story.source.reload"
+    ],
+    "images": {
+      "graph-translation-kit.png": "68a742dfc4b1151906a215a801ba6343a138938383e127d8ce32ab2990947d9d",
+      "graph-translation-issue.png": "1daaa9d88d8de82e3a1c3b2a02170185e3f20361bbcfabdc3f22cb2a822928a5",
+      "graph-overview.png": "3410c45e5110301ce721d55c3195d1fe6e249e8cf3547312a0c2bb4d540116f4",
+      "graph-routes.png": "790d7bf33d6fbc796ec8ad31bfb27c252d39fa0a24bf27dae310b7192ae5b70b",
+      "graph-recording.png": "937100fe1bd74b38818876e8d343cdc46db80dae30de40f99549ebb0c407fb91",
+      "graph-located.png": "6e58c173cae27b8cc22271b5acf7520e87738c6651791f0737337b56f2ead8b7",
+      "graph-restored.png": "4d9541f8b251b4ae81e8facfd22e7a42056dce344434334ef06be4fe3b0550ca",
+      "graph-control.png": "e9eb193f2c1f15ad01e53f8ce444bb6f790fe295e953c25625f3a1608d8a3a1c",
+      "graph-filtered.png": "0200cf21cd69d0647b8d9a4fe5e22586b89ee7479aa0fabeafee3c21f7b7a724"
+    },
+    "keys": 127,
+    "sixthChoice": "relay",
+    "filteredRoute": "home",
+    "located": "home"
+  },
+  "long": {
+    "editor": "a101c8cdab490a9ec485eed4d59ed0ce06e9b3d94906c2f5ea07bf657ed4dbb5",
+    "clicked": [
+      "tab.story-writing",
+      "story.check",
+      "story.check.fit",
+      "story.check.focus",
+      "story.check.page-next",
+      "story.check.page-prev",
+      "search answer",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.back",
+      "story.check.routes",
+      "story.check.route.105",
+      "story.check.locate",
+      "story.check",
+      "search night-",
+      "story.check.match-prev",
+      "story.check.match-next",
+      "story.check.match-prev",
+      "story.check.locate"
+    ],
+    "pictures": {
+      "pages-opening": "dedfcad02536c2156dc7c7bef2d9722420ec3e391a574e027e71a6fc13ecd54d",
+      "pages-overview": "6f7588926f144aaa37d54de35eb62f9bef0e51be5eff4a4592ca86ab3e509ae8",
+      "pages-focus": "dedfcad02536c2156dc7c7bef2d9722420ec3e391a574e027e71a6fc13ecd54d",
+      "pages-exits": "111001ff315a50fe269c275de248610d79ad2f58cafe812cda11efdc087ac13f",
+      "pages-linked": "0f13c3b5a5372bee70fb6884ffcc0479518b6ea23c59e5b987a40f41242a45bf",
+      "pages-wrapped": "51f59e5e6ba14ccbe36bc5cdad8b846844c2ca80586c83662c4f6d1946b849dd",
+      "pages-scroll": "ec26407239806d82f2e26c148d0a31dea2ac756732be6dc5f3a2dc30b48f90cb"
+    },
+    "regions": {
+      "before": {
+        "rect": [
+          678,
+          264,
+          954,
+          549
+        ],
+        "color": 1281,
+        "rows": 2
+      },
+      "pages-opening": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 31605,
+        "rows": 62
+      },
+      "pages-overview": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 1281,
+        "rows": 2
+      },
+      "pages-focus": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 31605,
+        "rows": 62
+      },
+      "pages-exits": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 25919,
+        "rows": 56
+      },
+      "pages-linked": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 39011,
+        "rows": 125
+      },
+      "pages-wrapped": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 42017,
+        "rows": 57
+      },
+      "pages-scroll": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 42017,
+        "rows": 57
+      }
+    },
+    "physicalInput": false,
+    "route": "relay",
+    "scroll-graph": 0,
+    "scroll-excerpt": 53285,
+    "wrapped": "night-639",
+    "passed": true
+  },
+  "tall": {
+    "editor": "a101c8cdab490a9ec485eed4d59ed0ce06e9b3d94906c2f5ea07bf657ed4dbb5",
+    "clicked": [
+      "tab.story-writing",
+      "story.check",
+      "search answer",
+      "story.check.routes",
+      "story.check.route.611",
+      "story.check.locate",
+      "story.check",
+      "story.check.routes",
+      "filter 511",
+      "story.check.route.610",
+      "story.check.locate"
+    ],
+    "pictures": {
+      "tall-opening": "222511f09f7abee41e01bb713fce1aa923cc371fd1f99af30dc8f83a3e034a0f",
+      "tall-routes": "53a1fc7312dd3843be417cfa1bdefdef10ae565348ebeeba955cfd306675db9f",
+      "tall-end": "09392bb5536d327c61c8110cfc50181faa19dbb304063715877152fd0bd86755",
+      "tall-filtered": "8c555d4d04c49841f51772006ce1721fca62af483c0d5e4f413963695a1c30ec",
+      "tall-relay": "92d126d6a4703a457b3f3d5fa4836faaec1f8e8c81934dad1bea4a210688901a"
+    },
+    "regions": {
+      "before": {
+        "rect": [
+          678,
+          264,
+          954,
+          549
+        ],
+        "color": 1281,
+        "rows": 2
+      },
+      "tall-opening": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 0,
+        "rows": 0
+      },
+      "tall-routes": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 0,
+        "rows": 0
+      },
+      "tall-end": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 0,
+        "rows": 0
+      },
+      "tall-filtered": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 759,
+        "rows": 0
+      },
+      "tall-relay": {
+        "rect": [
+          678,
+          278,
+          954,
+          535
+        ],
+        "color": 37307,
+        "rows": 125
+      }
+    },
+    "physicalInput": false,
+    "rows": [
+      [
+        100,
+        119
+      ],
+      [
+        592,
+        611
+      ]
+    ],
+    "loop": "answer",
+    "branch": "relay",
+    "passed": true
+  }
+}
