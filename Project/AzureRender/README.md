@@ -14,6 +14,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | --- | --- |
 | 查看当前方向与工作线状态 | [开发总计划](docs/plans/azure-engine-plan.md)与[项目现状](docs/project-status.md) |
 | 浏览独立渲染图编译 | 打开[渲染图查看器](examples/render-graph/inspect.html)，或参考[无设备示例](examples/render-graph/README.md) |
+| 组合窗口与目标纹理的显示效果 | [视图配置、采样与提交寿命](docs/runtime/view-renderer.md) |
 | 注册渲染功能与声明通道 | [渲染事件与视图生命周期](docs/architecture/render-pipeline.md#视图生命周期)、[分层与验证范围](docs/plans/2026-12-29-engine-contracts.md) |
 | 检查实时渲染图与同像素路径 | [渲染管线工作台](docs/architecture/render-workbench.md)与[独立包启动](docs/runtime/workbench-launch.md) |
 | 预览外观与逐帧动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md) |

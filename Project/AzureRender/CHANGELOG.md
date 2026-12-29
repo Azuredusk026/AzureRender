@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 统一视图渲染
+
+- [视图管线](docs/runtime/view-renderer.md)统一窗口和离屏相机的附件、采样与历史。目标纹理由相机注册表排序。
+- 显示、Bloom、镜头、画面保持和屏幕效果按配置注册。资源替换在帧准备期间完成，旧资源按提交号回收。
+- [材质视图](docs/runtime/computed-material-view.md)和屏幕采样根据设备能力选择着色路径。
+
 ## 2026-12-29 颗粒地表与风痕沙海
 
 - [风痕沙海](projects/dune-sea/README.md)接入本机 UE5 Manny、沙丘和雪原。

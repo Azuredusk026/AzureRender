@@ -240,7 +240,7 @@ Debug 构建会开启 `VK_LAYER_KHRONOS_validation`。它能发现许多生命�
 2. 在[场景生命周期](../src/scenes/CharacterSceneRenderer.cpp)查看加载与卸载，进入[场景帧图](../src/scenes/CharacterGraph.cpp)核对输入与输出。
 3. 用[调度器](../src/render/graph/RenderGraphSchedule.cpp)和[同步分析](../src/render/graph/RenderGraphSynchronization.cpp)追踪依赖、裁剪和屏障。
 4. 从[主绘制](../src/scenes/CharacterDraws.cpp)进入[材质常量](../src/render/scene_passes/SceneMaterialFrame.hpp)和[主材质着色器](../shaders/mesh.frag)。
-5. 在[显示管线](../src/app/DisplayPipelines.cpp)和[视图录制](../src/app/ViewExecution.cpp)核对后处理与最终录制。
+5. 在[显示管线](../src/render/features/screen_effects/DisplayPipelines.cpp)和[视图录制](../src/app/ViewExecution.cpp)核对后处理与最终录制。
 6. 回到[主帧循环](../src/app/AzureRenderFrame.cpp)，核对提交、呈现和失败时的资源回收。
 
 沿途记录每个句柄的创建者、持有者、最后一次 GPU 使用和销毁位置。

@@ -8,7 +8,7 @@
 
 `RenderTargetPool::multisample` 检查采样数、深度模板策略和设备能力。MSAA 源按在途帧分配，解析目标按图像槽选择。解析与时序重建共享同一组单采样目标。
 
-主视图可以向 `temporal` 提供共享运动矢量目标。离屏视图独立持有历史。
+每个视图的 `ViewSampling` 根据场景能力准备 MSAA 和时序重建。时序重建持有运动矢量目标与独立历史，场景借用运动矢量目标。场景切换后，`publish` 只向支持多重采样的场景发布已准备的解析资源。
 
 图像栅栏完成后才能复用槽位。关闭视图时，先完成在途提交，依次释放使用附件的特性、帧缓冲、重建与解析资源、附件池和设备。池创建失败时回收已分配的视图和图像。
 
@@ -60,7 +60,7 @@
 
 ## 特性生命周期
 
-`ViewRenderer::openScreen` 为一个输出版本建立 `ScreenFeatures`。每个视图独立注册 `IExecutableRenderFeature` 工厂，按 `RendererProfile.features` 选择实例。相同事件按注册顺序声明。
+`ViewRenderer::openScreen` 为一个输出版本建立 `ScreenFeatures`。显示特性持有显示管线与描述符布局。每个视图独立注册 `IExecutableRenderFeature` 工厂，按 `RendererProfile.features` 选择实例。相同事件按注册顺序声明。
 
 | 事件 | 特性 |
 | --- | --- |
