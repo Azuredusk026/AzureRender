@@ -1,4 +1,5 @@
 #include "editor/EditorSession.hpp"
+#include "runtime/GameRuntime.hpp"
 #include "runtime/Project.hpp"
 #include "editor/GameplayDebugGeometry.hpp"
 #include "editor/animation/AnimationPreviewService.hpp"

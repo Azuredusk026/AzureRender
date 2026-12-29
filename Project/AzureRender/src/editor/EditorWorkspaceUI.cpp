@@ -1,4 +1,5 @@
 #include "ui/localization/Localization.hpp"
+#include "runtime/GameRuntime.hpp"
 #include "editor/panels/CorePanels.hpp"
 #include "ImGuiEditorLayer.hpp"
 #include "editor/plugins/EditorPlugins.hpp"

@@ -1,4 +1,6 @@
 #include "editor/EditorSession.hpp"
+#include "runtime/GameRuntime.hpp"
+#include "runtime/PresentationRuntime.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "animation/PresentedPose.hpp"
 #include <array>

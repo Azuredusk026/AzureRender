@@ -3,6 +3,7 @@
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditTransaction.hpp"
+#include "runtime/GameRuntime.hpp"
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
 #include <algorithm>

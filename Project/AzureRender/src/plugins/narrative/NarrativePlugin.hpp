@@ -1,6 +1,6 @@
 #pragma once
 
-#include "extensions/ExtensionRegistry.hpp"
+#include "extensions/EditorExtensions.hpp"
 
 namespace azurerender::narrative {
 class EditorStageBindings;

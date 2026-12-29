@@ -22,6 +22,16 @@
 清单拒绝重复标识、未知字段和缺少依赖的启用项。
 禁用项允许在当前工具链中缺席。
 
+## 头文件选择
+
+自定义工厂使用 [ExtensionFactories.hpp](../../src/extensions/ExtensionFactories.hpp) 中的通用注册表。
+编辑器插件使用 [EditorExtensions.hpp](../../src/extensions/EditorExtensions.hpp) 中的两类工厂。
+实现安装逻辑时在源文件引入 [EditorPluginContext.hpp](../../src/editor/plugins/EditorPluginContext.hpp)。
+需要同时装配导入、渲染和编辑能力的宿主可以使用 [ExtensionRegistry.hpp](../../src/extensions/ExtensionRegistry.hpp)。
+
+编辑会话只声明运行时对象的访问入口。
+调用对象方法的源文件按需引入 `runtime/GameRuntime.hpp` 或 `runtime/PresentationRuntime.hpp`。
+
 ## 注册与生命周期
 
 应用使用 `EditorPluginRegistry` 注册 API 版本 1 的工厂。

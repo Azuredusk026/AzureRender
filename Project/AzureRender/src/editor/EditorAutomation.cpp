@@ -1,4 +1,5 @@
 #include "editor/EditorAutomation.hpp"
+#include "runtime/GameRuntime.hpp"
 #include <chrono>
 #include <fstream>
 #include <set>

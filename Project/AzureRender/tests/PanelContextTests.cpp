@@ -1,7 +1,7 @@
 #include "editor/PanelContext.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorWorkspace.hpp"
-#include "extensions/ExtensionRegistry.hpp"
+#include "extensions/EditorExtensions.hpp"
 #include <iostream>
 using namespace azurerender;
 void check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}

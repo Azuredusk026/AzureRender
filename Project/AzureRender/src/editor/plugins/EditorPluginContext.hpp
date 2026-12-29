@@ -5,7 +5,7 @@
 #include "editor/plugins/DocumentServices.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "editor/viewport/ViewportOverlayRegistry.hpp"
-#include "extensions/ExtensionRegistry.hpp"
+#include "extensions/EditorExtensions.hpp"
 
 namespace azurerender {
 class EditorSession;

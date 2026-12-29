@@ -23,15 +23,13 @@
 #include "viewport/EditorViewDescriptor.hpp"
 #include "viewport/ViewportOverlayRegistry.hpp"
 #include "editor/GameBuildJob.hpp"
-#include "runtime/GameRuntime.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/IScriptRuntime.hpp"
-#include "runtime/PresentationRuntime.hpp"
 #include "editor/commands/EditService.hpp"
 #include "editor/PanelContext.hpp"
 #include "foundation/SettingRegistry.hpp"
-#include "extensions/ExtensionRegistry.hpp"
+#include "extensions/EditorExtensions.hpp"
 #include "editor/ai/ProposalController.hpp"
 #include "editor/preview/DeveloperServices.hpp"
 
@@ -43,6 +41,8 @@
 
 namespace azurerender {
 class EditorPlugins;
+class GameRuntime;
+class PresentationRuntime;
 
 enum class EditorCommand {
     Save,

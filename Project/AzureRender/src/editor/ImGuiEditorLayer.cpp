@@ -22,7 +22,7 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "ecs/Components.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
-#include "extensions/ExtensionRegistry.hpp"
+#include "extensions/EditorExtensions.hpp"
 #include "editor/GameplayDebugGeometry.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI

@@ -6,15 +6,13 @@
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/MaterialDocument.hpp"
 #include "runtime/Level.hpp"
-#include "runtime/PresentationRuntime.hpp"
+#include "render/SceneFrameData.hpp"
 #include "editor/commands/DocumentVersion.hpp"
-#include <memory>
-#include <vector>
-
 #include <array>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>

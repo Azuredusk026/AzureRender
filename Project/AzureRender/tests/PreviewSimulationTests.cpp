@@ -1,4 +1,5 @@
 #include "editor/EditorSession.hpp"
+#include "runtime/GameRuntime.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <fstream>

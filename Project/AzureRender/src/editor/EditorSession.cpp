@@ -1,4 +1,6 @@
 #include "EditorSession.hpp"
+#include "runtime/GameRuntime.hpp"
+#include "runtime/PresentationRuntime.hpp"
 #include "editor/plugins/EditorPlugins.hpp"
 #include "runtime/IScriptWatch.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
