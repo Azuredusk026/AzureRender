@@ -83,9 +83,11 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case front --output "$run/front"
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case back-fixed --output "$run/back"
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case baked --output "$run/baked"
+python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case chroma --output "$run/chroma"
 ```
 
 正光用例检查三阶颜色、硬切与软边宽度、光照限幅、MatCap、反射及边缘光。
 逆光用例使用固定纹理槽，检查透射、共享遮罩的两种编码和中性曲线灰阶。
 烘焙用例在明亮天空下关闭直射光，分别检查零强度、UV1 间接光、蓝色自发光与两者叠加。零强度色样应保持黑色。
+色度用例设置 `vibrance=1.42`，检查中性灰、冷暖低饱和色和高饱和色的 sRGB 输出，每通道允许 2 个色阶误差。
 各自的 `pixels.json` 记录色样中心值和边界过渡像素数。固定色样只用于检验着色方程，场景外观另用实际资源复核。
