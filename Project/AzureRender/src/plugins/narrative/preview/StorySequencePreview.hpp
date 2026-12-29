@@ -28,7 +28,7 @@ public:
     void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json value,
               story::StoryDocument::Catalog catalog = {});
     void loadProgram(std::shared_ptr<const Layered2DScene> scene,nlohmann::json value,
-                     story::StoryDocument::Catalog catalog);
+                     story::StoryDocument::Catalog catalog, story::StoryStage projection);
     void bind(std::shared_ptr<narrative::IStageView> view);
     SceneViewSample sceneFrame() const { return sceneFrame_; }
     // Replace authored data while retaining stage bindings and cursor.
@@ -49,6 +49,7 @@ private:
     std::shared_ptr<const Layered2DScene> scene_;
     std::shared_ptr<const story::StoryDocument> story_;
     std::shared_ptr<narrative::IStageView> view_;
+    story::StoryStage programProjection_;
     SceneViewSample sceneFrame_;
     std::string camera_;
     Cursor cursor_;

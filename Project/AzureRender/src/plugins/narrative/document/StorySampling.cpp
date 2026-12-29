@@ -15,19 +15,23 @@ public:
     const narrative::NarrativeProgram* program() const override { return &program_; }
 
     Json sample(const StoryDocument&,const std::string& id,double seconds) const override {
-        narrative::Cursor cursor;
-        cursor.position = program_.entry(id);
-        cursor.seconds = seconds;
-        auto actions = Json::array();
-        for (const auto& key : narrative::sampleStage(program_,cursor).actions)
-            actions.push_back({{"handler",key.handler},{"params",key.parameters},
-                               {"input",key.input},{"time",key.time}});
-        return actions;
+        return stageActions(program_,id,seconds);
     }
 private:
     narrative::NarrativeProgram program_;
 };
 } // namespace
+
+Json stageActions(const narrative::NarrativeProgram& program,const std::string& id,double seconds) {
+    narrative::Cursor cursor;
+    cursor.position = program.entry(id);
+    cursor.seconds = seconds;
+    auto actions = Json::array();
+    for (const auto& key : narrative::sampleStage(program,cursor).actions)
+        actions.push_back({{"handler",key.handler},{"params",key.parameters},
+                           {"input",key.input},{"time",key.time}});
+    return actions;
+}
 
 std::shared_ptr<const IStoryProjection> programProjection(const StoryDocument& document) {
     return std::make_shared<const ProgramProjection>(document);

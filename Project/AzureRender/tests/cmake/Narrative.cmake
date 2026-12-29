@@ -20,6 +20,11 @@ target_link_libraries(AzureNarrativeStageTests PRIVATE AzureNarrativeStages)
 add_test(NAME AzureNarrative.Stages COMMAND AzureNarrativeStageTests
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/narrative/project.azureproject")
 
+add_executable(AzureLayeredProgramTests tests/narrative/LayeredProgramTests.cpp)
+target_link_libraries(AzureLayeredProgramTests PRIVATE AzureNarrativeStages)
+add_test(NAME AzureNarrative.LayeredProgram COMMAND AzureLayeredProgramTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/narrative/assets")
+
 add_executable(AzureSceneServiceTests tests/narrative/SceneServiceTests.cpp)
 target_link_libraries(AzureSceneServiceTests PRIVATE AzureScriptingHost)
 add_test(NAME AzureEngine.SceneServices COMMAND AzureSceneServiceTests)

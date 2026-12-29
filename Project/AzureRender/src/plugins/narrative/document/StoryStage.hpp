@@ -35,5 +35,6 @@ struct StoryStage {
     explicit operator bool() const noexcept { return static_cast<bool>(project); }
 };
 std::shared_ptr<const IStoryProjection> programProjection(const StoryDocument&);
+nlohmann::json stageActions(const narrative::NarrativeProgram&,const std::string& node,double seconds);
 
 } // namespace azurerender::story

@@ -24,9 +24,11 @@ void StorySequencePreview::load(std::shared_ptr<const Layered2DScene> scene, Jso
 }
 
 void StorySequencePreview::loadProgram(std::shared_ptr<const Layered2DScene> scene,Json value,
-                                         story::StoryDocument::Catalog catalog) {
-    auto doc = std::make_shared<const story::StoryDocument>(std::move(value),story::StoryStage{story::programProjection},std::move(catalog));
+                                         story::StoryDocument::Catalog catalog,story::StoryStage projection) {
+    auto doc = std::make_shared<const story::StoryDocument>(std::move(value),projection,std::move(catalog));
+    if (!doc->projection().program()) throw std::invalid_argument("Missing stage program");
     *this = {};
+    programProjection_=std::move(projection);
     story_ = std::move(doc);
     scene_ = std::move(scene);
 }
@@ -43,7 +45,7 @@ void StorySequencePreview::reload(Json value) {
     // A rejected drag must leave the last good frame and its cursor intact.
     StorySequencePreview next;
     if (view_) {
-        next.loadProgram(scene_,std::move(value),story_->catalog());
+        next.loadProgram(scene_,std::move(value),story_->catalog(),programProjection_);
         next.bind(view_);
     } else next.load(scene_, std::move(value), story_->catalog());
     next.resample(cursor_);
@@ -68,7 +70,7 @@ void StorySequencePreview::seek(const Cursor& position) {
         narrative::Cursor cursor;
         cursor.position = program->entry(position.id);
         cursor.seconds = position.seconds;
-        auto frame = view_->capture(narrative::sampleStage(*program,cursor));
+        auto frame = view_->capture(narrative::sampleStage(*program,cursor),*story_);
         cursor_ = position;
         frame_ = std::move(frame.layers);
         sceneFrame_ = std::move(frame.view);
@@ -96,7 +98,7 @@ Json StorySequencePreview::describe() const {
         }
         const auto& authored = story_->node(node.id);
         entry["cues"] = authored.value("cues",Json::array());
-        if (!story_->projection().program()) {
+        if (story_->projection().tracks()) {
             entry["transitionEffect"] = authored.value("transitionEffect", Json::object());
             entry["tracks"] = authored.value("tracks", Json::array());
             entry["audio"] = authored.value("audio", Json::array());
@@ -108,7 +110,7 @@ Json StorySequencePreview::describe() const {
         current["id"] = cursor_.id;
         if (view_) {
             current["camera"] = camera_;
-            current["actions"] = story_->sample(cursor_.id,cursor_.seconds);
+            current["actions"] = story::stageActions(*story_->projection().program(),cursor_.id,cursor_.seconds);
         }
         current["audio"] = story::activeCues(story_->node(cursor_.id), cursor_.seconds);
         current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());

@@ -22,6 +22,16 @@ using Snapshot = std::shared_ptr<const source::Files>;
 using Scene = std::shared_ptr<const Layered2DScene>;
 using namespace std::chrono_literals;
 
+void readDocument(StorySequencePreview& preview,const source::Files& files,Scene scene,
+                  const narrative::EditorStageBindings::Readers& readers) {
+    auto graph=source::assemble(files);
+    auto catalog=source::commandCatalog(files);
+    if (files.stage) {
+        auto projection=readers.projection(source::parse(*files.stage),graph,scene);
+        preview.loadProgram(std::move(scene),std::move(graph),std::move(catalog),std::move(projection));
+    } else preview.load(std::move(scene),std::move(graph),std::move(catalog));
+}
+
 struct Candidate {
     Snapshot files;
     Scene layers;
@@ -33,6 +43,7 @@ struct Candidate {
 // Each probe owns its inputs. No editor objects, Vulkan handles or file writes
 // are reachable from a worker. Wait for two equal observations of new bytes.
 Candidate probe(const source::Binding& binding, const Snapshot& previous, const Scene& layers,
+                const narrative::EditorStageBindings::Readers& readers,
                 bool debounce = false, const Snapshot& observed = {},
                 const Snapshot& invalid = {}, const std::string& lastError = {}) {
     Candidate result;
@@ -64,8 +75,7 @@ Candidate probe(const source::Binding& binding, const Snapshot& previous, const 
                     throw std::invalid_argument("2D resource bindings changed. Reopen the project to rebuild them.");
             }
         }
-        if (files->stage) result.preview.loadProgram(result.layers,source::assemble(*files),source::commandCatalog(*files));
-        else if (files->table) result.preview.load(result.layers,source::assemble(*files),source::commandCatalog(*files));
+        if (files->table) readDocument(result.preview,*files,result.layers,readers);
     } catch (const std::exception& error) {
         result.error = error.what();
     }
@@ -81,6 +91,7 @@ void sampleStart(StorySequencePreview& preview) {
 
 struct StorySourceSession::Impl {
     std::shared_ptr<const narrative::AuthoringBindings> catalogBindings;
+    const narrative::EditorStageBindings::Readers readers;
     EditorContext& context;
     EditService& edits;
     StorySequencePreview& preview;
@@ -101,7 +112,7 @@ struct StorySourceSession::Impl {
         : catalogBindings(bindings ? std::move(bindings)
                        : std::make_shared<const narrative::AuthoringBindings>(
                              narrative::AuthoringBindings{narrative::standardStageViews(),{}})),
-          context(context), edits(edits), preview(preview) {}
+          readers(catalogBindings->stages.readers()), context(context), edits(edits), preview(preview) {}
 
     void setError(std::string message) {
         if (!message.empty() && message != diagnostic) ++rejected;
@@ -167,7 +178,7 @@ struct StorySourceSession::Impl {
         ++checks;
         try {
             const auto binding = source::resolve(context);
-            accept(probe(binding, accepted, layers), notify);
+            accept(probe(binding, accepted, layers, readers), notify);
         } catch (const std::exception& error) {
             setError(error.what());
             throw;
@@ -256,7 +267,8 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     // External hot reload retains the original sameLayeredBindings guard.
     auto candidate = document();
     auto& s = *impl_;
-    if (!s.accepted->layers || s.accepted->stage) throw std::invalid_argument("No layered scene is bound");
+    if (!s.accepted->layers || !s.authored->projection().tracks())
+        throw std::invalid_argument("No layered document is bound");
     auto scene = Json::parse(*s.accepted->layers);
     auto args = request;
     args["mapping"] = appendCastSprites(candidate, scene, request);
@@ -272,7 +284,8 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     auto files = std::make_shared<source::Files>(source::distribute(*s.accepted, std::move(candidate)));
     files->layers = std::move(bytes);
     StorySequencePreview next;
-    next.load(std::move(layers), source::assemble(*files), s.authored->catalog());
+    readDocument(next,*files,std::move(layers),s.readers);
+    s.mount(*files,next);
     next.resample(s.preview.cursor());
     s.replace(std::move(files), std::move(next));
     return {{"id",id},{"mapping",args.at("mapping")},{"revision",revision}};
@@ -298,10 +311,8 @@ std::function<void()> StorySourceSession::checkpoint() {
             throw std::invalid_argument("Story asset binding changed");
         if (s.accepted == target) return; // A rejected operation never published its candidate.
         StorySequencePreview restored;
-        if (target->stage) {
-            restored.loadProgram(scene,source::assemble(*target),s.authored->catalog());
-            s.mount(*target,restored);
-        } else restored.load(scene, source::assemble(*target), s.authored->catalog());
+        readDocument(restored,*target,scene,s.readers);
+        s.mount(*target,restored);
         restored.seek(cursor);
         s.replace(target, std::move(restored));
     };
@@ -358,9 +369,9 @@ void StorySourceSession::poll(Clock::time_point now) {
         s.due = now + 500ms;
         ++s.checks;
         s.runningEpoch = s.epoch;
-        s.worker = std::async(std::launch::async, [files = s.accepted, scene = s.layers,
+        s.worker = std::async(std::launch::async, [files = s.accepted, scene = s.layers, readers = s.readers,
                               observed = s.observed, invalid = s.rejectedFiles, error = s.diagnostic] {
-            return probe(files->binding, files, scene, true, observed, invalid, error);
+            return probe(files->binding, files, scene, readers, true, observed, invalid, error);
         });
     } catch (const std::exception& error) { s.setError(error.what()); s.due=now+500ms; }
 }

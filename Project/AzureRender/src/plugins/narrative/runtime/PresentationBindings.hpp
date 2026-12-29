@@ -33,12 +33,25 @@ public:
     using Json = nlohmann::json;
     using StageFactory = std::function<std::unique_ptr<IStageAdapter>(const Json&,PresentationFrame&)>;
     using SkinFactory = std::function<std::unique_ptr<IPresentationSkin>(const Json&,PresentationFrame&)>;
+    // A loader may translate an existing document while retaining its visual
+    // data. Simple stages only need a factory and receive the standard IR.
+    struct Binding {
+        std::shared_ptr<const NarrativeProgram> program;
+        std::unique_ptr<IStageAdapter> adapter;
+    };
+    struct Source {
+        const Json& graph;
+        NarrativeProgram::Catalog catalog;
+        std::shared_ptr<const NarrativeProgram> compile() const;
+    };
+    using Loader = std::function<Binding(const Json&,PresentationFrame&,const Source&)>;
     void addStage(const std::string& id, StageFactory);
+    void addLoader(const std::string& id, Loader);
     void addSkin(const std::string& id, SkinFactory);
-    std::unique_ptr<IStageAdapter> stage(const Json& config, PresentationFrame&) const;
+    Binding stage(const Json& config, PresentationFrame&, const Source&) const;
     std::unique_ptr<IPresentationSkin> skin(const Json& config, PresentationFrame&) const;
 private:
-    std::map<std::string,StageFactory> stages_;
+    std::map<std::string,Loader> stages_;
     std::map<std::string,SkinFactory> skins_;
 };
 

@@ -9,11 +9,11 @@ namespace azurerender::narrative {
 namespace {
 using Json = nlohmann::json;
 
-std::shared_ptr<const NarrativeProgram> compile(const Json& data) {
+PresentationBindings::Source source(const Json& data) {
     auto catalog = data.contains("narrativeCommands")
         ? std::make_shared<const NarrativeCommandRegistry>(data.at("narrativeCommands"))
         : std::make_shared<const NarrativeCommandRegistry>();
-    return std::make_shared<const NarrativeProgram>(data.at("story"),std::move(catalog));
+    return {data.at("story"),std::move(catalog)};
 }
 
 NarrativeSlot slot(const SceneServiceCall& call,const GameplayBridge& game,const Json& request) {
@@ -33,8 +33,7 @@ void NarrativeService::open(const SceneServiceCall& call,const Json& request) {
         throw std::invalid_argument("The director requires a data source");
     const auto data = request.contains("tables") ? request.at("tables") : call.readTables();
     const auto& config = data.at("narrativeStage");
-    auto program = compile(data);
-    auto stage = bindings_->stage(config,frame_);
+    auto [program,stage] = bindings_->stage(config,frame_,source(data));
     validateStage(*program,*stage);
     auto skin = bindings_->skin(config.at("skin"),frame_);
     const auto preview = data.at("story").value("preview",Json::object());

@@ -8,13 +8,19 @@
 namespace azurerender::narrative {
 namespace {
 using Json = nlohmann::json;
+void setRow(Json& rows,Json row) {
+    const auto found=std::find_if(rows.begin(),rows.end(),[&](const auto& r){return r.at(0)==row[0];});
+    if (found==rows.end()) rows.push_back(std::move(row));
+    else *found=std::move(row);
+}
+
 void shotRows(Json& rows, const Json& shot) {
     if (!shot.is_object()) throw std::invalid_argument("Expected a layered camera binding");
     for (const auto& field : shot.items())
         if (field.key() != "x" && field.key() != "y" && field.key() != "zoom")
             throw std::invalid_argument("Unsupported layered camera field " + field.key());
-    rows.push_back(Json::array({"camera",shot.value("x",0.),shot.value("y",0.)}));
-    rows.push_back(Json::array({"zoom",shot.value("zoom",1.)}));
+    setRow(rows,Json::array({"camera",shot.value("x",0.),shot.value("y",0.)}));
+    setRow(rows,Json::array({"zoom",shot.value("zoom",1.)}));
 }
 } // namespace
 
@@ -43,8 +49,11 @@ Layered2DStageAdapter::Layered2DStageAdapter(const Json& bindings, std::shared_p
 void Layered2DStageAdapter::validate(const StageAction& action) const { rig_.validate(action); }
 
 Json Layered2DStageAdapter::rows(const StageSample& frame) const {
+    return compose(frame,base_ ? base_(frame.node,frame.seconds) : Json::array({Json::array({"reset"})}));
+}
+
+Json Layered2DStageAdapter::compose(const StageSample& frame,Json result) const {
     const auto pose = rig_.sample(frame);
-    auto result = base_ ? base_(frame.node,frame.seconds) : Json::array({Json::array({"reset"})});
     if (!result.is_array() || result.empty()) throw std::invalid_argument("Expected a layered base pose");
     auto suffix = Json::array();
     // Frame, hit regions and transitions must remain at the end of a legacy batch.
@@ -55,12 +64,29 @@ Json Layered2DStageAdapter::rows(const StageSample& frame) const {
         result.erase(result.end()-1);
     }
     if (!pose.shot.empty()) shotRows(result,rig_.shots().at(pose.shot));
-    for (const auto& [name,part] : pose.targets)
-        result.push_back(Json::array({"pose",name,part.offset[0]*pixelsPerUnit_,-part.offset[1]*pixelsPerUnit_,
-                                      1,part.scale,0}));
+    // Offsets and scale are relative to the authored pose. A stage cue must
+    // not accidentally unhide an actor or reset its expression.
+    for (const auto& [name,part] : pose.targets) {
+        const auto found=std::find_if(result.begin(),result.end(),[&](const auto& r) {
+            return r.at(0)=="pose" && r.at(1)==name;
+        });
+        const auto x=part.offset[0]*pixelsPerUnit_, y=-part.offset[1]*pixelsPerUnit_;
+        if (found==result.end()) {
+            result.push_back(Json::array({"pose",name,x,y,1,part.scale,0}));
+            continue;
+        }
+        auto& row=*found;
+        row.at(2)=row.at(2).get<double>()+x;
+        row.at(3)=row.at(3).get<double>()+y;
+        row.at(5)=row.at(5).get<double>()*part.scale;
+    }
     if (suffix.empty()) result.push_back(Json::array({"time",frame.seconds}));
     for (auto it=suffix.rbegin(); it!=suffix.rend(); ++it) result.push_back(*it);
     return result;
+}
+
+void Layered2DStageAdapter::apply(const StageSample& frame,Json base) {
+    applyLayered2DCommands(*scene_,target_(),compose(frame,std::move(base)));
 }
 
 void Layered2DStageAdapter::apply(const StageSample& frame) {

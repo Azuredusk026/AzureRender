@@ -18,8 +18,10 @@ public:
                           Target target, Base base = {});
     void validate(const StageAction&) const override;
     void apply(const StageSample&) override;
+    void apply(const StageSample&,nlohmann::json base);
     nlohmann::json rows(const StageSample&) const;
 private:
+    nlohmann::json compose(const StageSample&,nlohmann::json) const;
     StageRig rig_;
     std::shared_ptr<const Layered2DScene> scene_;
     Target target_;

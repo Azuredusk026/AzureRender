@@ -98,7 +98,21 @@ def edit(binary, project, mode, out, receipt):
         # projected document changes. Release publishes a single history item.
         lane = "story.timeline.cue:Play"
         layout = host.workspace()["widgets"]
-        assert all("story.timeline.cue:" + kind + ".0" in layout for kind in ("Play", "Place", "Shot"))
+        keys = {"story.timeline.cue:" + kind + ".0" for kind in ("Play", "Place", "Shot")}
+        if receipt["presets"]:
+            pages = [sorted(keys.intersection(layout))]
+            host.click("story.timeline.page")
+            host.click("story.timeline.page.1")
+            layout = host.workspace()["widgets"]
+            pages.append(sorted(keys.intersection(layout)))
+            assert all(pages) and set().union(*pages) == keys and not set(pages[0]).intersection(pages[1]), pages
+            receipt["lanePages"] = pages
+            if lane + ".0" not in layout:
+                host.click("story.timeline.page")
+                host.click("story.timeline.page.0")
+                layout = host.workspace()["widgets"]
+        else:
+            assert keys.issubset(layout), layout.keys()
         width = layout[lane + ".lane"][2]
         for part, offset, down in ((".0", 0, False), (".0", 0, True),
                                    (".lane", .4 * width, True), (".lane", .4 * width, False)):
@@ -134,6 +148,25 @@ def edit(binary, project, mode, out, receipt):
         assert receipt["changed"] > 100, receipt
 
 
+def legacy_base(assets):
+    # Carry the existing project skin, cast and camera preset into the shared
+    # graph. Only the managed copy is edited. A tween and a stage action on
+    # the same rectangle must compose, including opacity and relative scale.
+    source = assets / "shared.azluadata"
+    data = json.loads(source.read_bytes())
+    graph = data["value"]
+    legacy = json.loads((assets / "legacy.azluadata").read_bytes())["value"]
+    for key in ("skin", "cast", "presets"):
+        graph[key] = legacy[key]
+    start = ["pose", "cube", 10, 8, 0.5, 1, 0]
+    finish = ["pose", "cube", 26, 19, 0.625, 0.8, 0]
+    graph["presets"]["still"].append(start)
+    for node in graph["nodes"]:
+        node["preset"] = "still"
+    graph["nodes"][1]["tracks"] = [dict(start=0, end=0.5, **{"from": start}, to=finish)]
+    source.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def play(binary, project, mode, out, receipt):
     level = "assets:/" + mode + ".azurelevel"
     client = []
@@ -153,7 +186,8 @@ def play(binary, project, mode, out, receipt):
                 return dict(camera=state["camera"], clip=cube["clip"], time=cube["time"], revision=state["levelRevision"])
             board = query("render.layered2d")
             assert board["active"] and board["source"] == "runtime", board
-            return dict(camera=board["camera"], cube=board["poses"].get("cube"), revision=state["levelRevision"])
+            return dict(camera=board["camera"], cube=board["poses"].get("cube"), revision=state["levelRevision"],
+                        seconds=board["seconds"])
 
         first = sample()
         wide = snap("wide.png")
@@ -165,14 +199,19 @@ def play(binary, project, mode, out, receipt):
             if mode == "space":
                 if last["clip"] == 1 and last["time"] >= .50 and last["camera"] == [1, 0, 5]:
                     break
-            elif last["cube"] and last["cube"]["scale"] > 1.179:
+            elif last["cube"] and last["seconds"] >= .75:
                 break
             assert time.monotonic() < deadline, (first, last)
         assert first["revision"] == last["revision"]
         if mode == "flat":
             assert first["camera"] == [0, 0] and last["camera"] == [8, 0], (first, last)
-            assert abs(last["cube"]["offset"][0]-116) < .001
-            assert abs(last["cube"]["offset"][1]+49.3) < .01
+            base = receipt["presets"]
+            if base:
+                assert first["cube"]["offset"] == [10, 8] and first["cube"]["opacity"] == 0.5
+            assert abs(last["cube"]["offset"][0] - (142 if base else 116)) < .001
+            assert abs(last["cube"]["offset"][1] + (30.3 if base else 49.3)) < .01
+            assert abs(last["cube"]["scale"] - (.944 if base else 1.18)) < .001
+            assert last["cube"]["opacity"] == (.625 if base else 1)
         else:
             assert first["camera"] == [0, 0, 7] and first["clip"] == 0, first
         detail = snap("detail.png")
@@ -185,6 +224,8 @@ def play(binary, project, mode, out, receipt):
         click("vn-next")
         after = sample()
         assert after["revision"] == first["revision"] and after["camera"] == first["camera"], after
+        if receipt["presets"]:
+            assert after["cube"] == first["cube"], after
         snap("end.png")
     assert "No font face defined" not in (out / "player/stderr.log").read_text(encoding="utf-8")
 
@@ -196,15 +237,20 @@ def main():
     parser.add_argument("--host", choices=("editor", "player"), required=True)
     parser.add_argument("--mode", choices=("flat", "space"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--presets", action="store_true", help="Combine a v2 layered preset and stage cues")
     args = parser.parse_args()
+    if args.presets and args.mode != "flat":
+        parser.error("--presets needs --mode flat")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     project = copy_project(args.project.resolve(), out / "舞台", ["narrative"])
+    if args.presets:
+        legacy_base(project.parent / "assets")
     descriptor = json.loads(project.read_bytes())
     descriptor["startupScene"] = "assets:/" + args.mode + ".azurelevel"
     project.write_text(json.dumps(descriptor, indent=2), encoding="utf-8")
     binary = args.binary.resolve()
-    receipt = {"host": args.host, "mode": args.mode, "binary": digest(binary),
+    receipt = {"host": args.host, "mode": args.mode, "binary": digest(binary), "presets": args.presets,
                "graph": digest(project.parent / "assets/shared.azluadata"),
                "commands": digest(project.parent / "assets/actions.azluadata")}
     {"editor": edit, "player": play}[args.host](binary, project, args.mode, out, receipt)

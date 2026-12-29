@@ -37,7 +37,9 @@ double LayeredProjection::extent(const Json& line) const {
     return std::min(86400.,std::max(result,lastLayeredKey(line)));
 }
 
-LayeredProjection::LayeredProjection(const StoryDocument& document,const Layered2DScene& scene) {
+LayeredProjection::LayeredProjection(const StoryDocument& document,const Layered2DScene& scene,
+                                     std::shared_ptr<const narrative::NarrativeProgram> program)
+    : program_(std::move(program)) {
     const auto& s = document.value();
     validatePresentation(document);
     if (s.value("storyVersion",1)==2) validateCast(s,scene);

@@ -190,7 +190,8 @@ nlohmann::json checkSources(const EditorContext& context, const narrative::Autho
         for (const auto& item : issues)
             report.add("error","command",item.node,item.field,item.message);
         if (issues.empty()) {
-            const auto stage = files.stage ? StoryStage{programProjection} : layeredStory(scene);
+            const auto stage=files.stage ? catalogBindings.stages.readers().projection(source::parse(*files.stage),story,scene)
+                                         : layeredStory(scene);
             StoryDocument validated(std::move(story),stage,std::move(catalog));
             if (files.stage) {
                 auto view=catalogBindings.stages.create(context,source::parse(*files.stage),scene);

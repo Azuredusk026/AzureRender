@@ -32,7 +32,7 @@ public:
     void apply(const narrative::StageSample&) override {
         throw std::logic_error("Editor must not play live events");
     }
-    narrative::ViewFrame capture(const narrative::StageSample& sample) override {
+    narrative::ViewFrame capture(const narrative::StageSample& sample,const story::StoryDocument&) override {
         require(!sample.activation,"Live activation in preview");
         narrative::ViewFrame frame;
         frame.camera="custom-"+std::to_string(sample.actions.size());
