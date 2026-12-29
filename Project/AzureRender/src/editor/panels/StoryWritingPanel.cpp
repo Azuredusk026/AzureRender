@@ -1,5 +1,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/story/StorySourceSession.hpp"
+#include "editor/story/StoryLayoutPreview.hpp"
+#include "ui/localization/Localization.hpp"
 #include "editor/panels/StoryGraphView.hpp"
 
 #include "ui/Containers.hpp"
@@ -29,6 +31,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storySnapshot_ = nullptr;
         storyGraphState_ = {};
         storyGraphSearch_.clear();
+        storyLayout_.reset();
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
         storyHotspot_ = {};
@@ -43,7 +46,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     const bool idle = !session_->playing() && !session_->building() && !session_->reimporting() &&
         !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
         !storyTimeline_.drag && !storyTimeline_.resize && !storyTimeline_.running &&
-        !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0;
+        !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0 &&
+        (!storyLayout_ || !storyLayout_->gesture);
     if (idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
         source.poll(std::chrono::steady_clock::now());
     bool refreshed = false;
@@ -81,6 +85,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         return requested;
     };
     if (!storySnapshot_.contains("document") || storySnapshot_.at("document").value("storyVersion", 1) != 2) {
+        storyLayout_.reset();
         if (storySnapshot_.contains("document")) ImGui::TextDisabled("Use Workbench to inspect a Story v1 sequence");
         else if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
         else ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
@@ -183,6 +188,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             if (storyTimeline_.preview) session_->workbenchPresets().sequence().reload(document);
             storyTimeline_ = {};
             storyHotspot_ = {};
+            storyLayout_.reset();
             storyMode_ = page;
             storyError_.clear();
             storyViewportPoseDrag_ = false;
@@ -196,6 +202,9 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
     ImGui::SameLine();
     mode(StoryMode::Explore, "Explore", "story.mode.explore");
+    const auto* layoutLabel=ui::language()==ui::Language::Chinese ? "界面布局" : "UI layout";
+    ui::nextToolbarItem(ui::buttonWidth(layoutLabel));
+    mode(StoryMode::Layout,layoutLabel,"story.mode.layout");
     ui::nextToolbarItem(ui::buttonWidth("Refresh story"));
     if (reload()) return;
     ui::nextToolbarItem(ImGui::GetFrameHeightWithSpacing() + ImGui::CalcTextSize("Auto reload").x);
@@ -275,11 +284,13 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         observeWidget("story.node");
         if (current->at("id") != storyDraftNode_) return;
         if (session_->playing() || session_->building() || !session_->workbenchPresets().sequence().scene()) {
+            storyLayout_.reset();
             ImGui::TextDisabled("Return to Edit with a layered 2D scene to edit the story.");
             return;
         }
         if (storyMode_ == StoryMode::Timeline) drawStoryTimeline(document, *current);
         else if (storyMode_ == StoryMode::Explore) drawStoryHotspots(document);
+        else if (storyMode_ == StoryMode::Layout) drawStoryLayout(document);
         if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
         return;
     }

@@ -12,7 +12,9 @@ namespace Rml {class RenderInterface;}
 namespace azurerender {
 class GameUi {
 public:
-    GameUi(const std::filesystem::path& document, const std::filesystem::path& font, Rml::RenderInterface& renderer);
+    GameUi(const std::filesystem::path& document, const std::filesystem::path& font, Rml::RenderInterface& renderer,
+           std::shared_ptr<const Layered2DScene> preview = {});
+    bool isPreview() const;
     ~GameUi();
     std::shared_ptr<const Layered2DScene> layers() const;
     Layered2DState& layeredState();

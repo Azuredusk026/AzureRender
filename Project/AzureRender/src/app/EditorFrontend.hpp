@@ -24,6 +24,7 @@ class EditorFrontend final : public ApplicationFrontend {
     void synchronizeRuntime() override;
     void invalidateAssetPreviews() override;
     void bindGameUi(GameUi *) override;
+    GameUiPreview* uiPreview() override;
     bool pollSuspended() override;
     void beforeSurfaceWait() override;
     void releaseSurfaceViews() override;

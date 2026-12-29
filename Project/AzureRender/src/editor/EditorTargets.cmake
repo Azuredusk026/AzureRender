@@ -23,6 +23,7 @@ add_library(AzureEditor STATIC
     src/editor/story/StoryDocument.cpp
     src/editor/story/StorySampling.cpp
     src/editor/story/StoryLayout.cpp
+    src/editor/story/StoryLayoutPreview.cpp
     src/editor/story/StoryTimeline.cpp
     src/editor/story/TimelineAudition.cpp
     src/editor/story/StoryAuthoring.cpp
@@ -44,6 +45,8 @@ add_library(AzureEditor STATIC
     src/editor/panels/StoryWritingPanel.cpp
     src/editor/panels/StoryTimelinePanel.cpp
     src/editor/panels/StoryHotspotPanel.cpp
+    src/editor/panels/StoryLayoutPanel.cpp
+    src/editor/panels/StoryLayoutOverlay.cpp
     src/editor/scripts/ScriptAuthoringRegistry.cpp
     src/editor/scripts/ScriptAuthoringOperations.cpp
     src/editor/documents/EditorDocumentSession.cpp

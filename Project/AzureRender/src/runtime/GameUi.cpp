@@ -59,6 +59,7 @@ void indexRow(Rml::Element& element, const std::string& suffix) {
 }
 struct GameUi::Impl: Rml::EventListener {
     std::shared_ptr<const Layered2DScene> layers;
+    bool previewing=false;
     Layered2DState layeredState;
     Rml::Context* context=nullptr;
     Rml::ElementDocument* document=nullptr;
@@ -203,13 +204,16 @@ struct GameUi::Impl: Rml::EventListener {
             { rememberRow(target.get()); action(std::move(command)); }
     }
     bool down=false,registered=false;
-    Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer){
+    Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer,
+         std::shared_ptr<const Layered2DScene> preview) : layers(std::move(preview)),previewing(bool(layers)) {
         if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Game UI document missing");
         std::optional<Scene2D> scene;
         auto uiPath = path;
         if (path.extension() == ".azure2d") {
-            scene = Scene2D::load(path);
-            layers = scene->layers();
+            if (!previewing) {
+                scene = Scene2D::load(path);
+                layers = scene->layers();
+            }
             // A native scene without a UI must leave navigation and input with the game.
             if (layers && layers->ui.empty()) return;
             if (layers) uiPath = path.parent_path() / std::filesystem::u8path(layers->ui);
@@ -270,7 +274,10 @@ struct GameUi::Impl: Rml::EventListener {
         return value;
     }
 };
-GameUi::GameUi(const std::filesystem::path& document,const std::filesystem::path& font,Rml::RenderInterface& renderer):impl_(std::make_unique<Impl>(document,font,renderer)){}
+GameUi::GameUi(const std::filesystem::path& document,const std::filesystem::path& font,Rml::RenderInterface& renderer,
+               std::shared_ptr<const Layered2DScene> preview)
+    : impl_(std::make_unique<Impl>(document,font,renderer,std::move(preview))) {}
+bool GameUi::isPreview() const {return impl_->previewing;}
 GameUi::~GameUi()=default;
 std::shared_ptr<const Layered2DScene> GameUi::layers() const { return impl_->layers; }
 Layered2DState& GameUi::layeredState() { return impl_->layeredState; }
@@ -307,6 +314,9 @@ void GameUi::setBox(const std::string& id, const std::array<double,4>& r) {
     element->SetProperty("bottom","auto");
     element->SetProperty("right","auto");
     element->SetProperty("max-height","none");
+    element->SetProperty("max-width","none");
+    element->SetProperty("min-width","0px");
+    element->SetProperty("min-height","0px");
     static constexpr const char* names[]={"left","top","width","height"};
     for (unsigned i=0;i<4;++i) element->SetProperty(names[i],std::to_string(r[i]*100)+"%");
 }

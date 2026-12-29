@@ -376,6 +376,7 @@ void ImGuiEditorLayer::drawPanels() {
         }
     }
     if (storyActiveFrame_ != ImGui::GetFrameCount() || session_->playing() || session_->building()) {
+        storyLayout_.reset();
         auto& timeline = storyTimeline_;
         if (timeline.preview && storyDocumentId_ == context_->documentId() && storySnapshot_.contains("document") &&
             session_->workbenchPresets().sequence().scene()) {

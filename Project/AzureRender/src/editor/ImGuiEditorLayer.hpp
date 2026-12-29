@@ -27,7 +27,8 @@ namespace azurerender {
 
 class HostFrontend;
 namespace ui { class PreviewImage; }
-namespace story { class TimelineAudition; class GraphView; }
+class GameUiPreview;
+namespace story { class TimelineAudition; class GraphView; class LayoutPreview; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -62,6 +63,7 @@ public:
     void queueFileDrop(FileDropEvent event){if(fileDrops_.size()<32)fileDrops_.push_back({std::move(event),session_->context().documentId()});}
     void setCameraState(std::array<float,3> position,std::array<float,3> target){cameraPosition_=position;cameraTarget_=target;}
     void setGameUi(GameUi* ui) { gameUi_=ui; }
+    GameUiPreview* uiPreview();
     std::uint64_t debugLineCount() const noexcept { return debugLineCount_; }
     void render(VkCommandBuffer commandBuffer);
     void setViewportImages(
@@ -151,7 +153,7 @@ private:
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
     std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_, storyVariableId_;
-    enum class StoryMode { Writing, Timeline, Explore };
+    enum class StoryMode { Writing, Timeline, Explore, Layout };
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
     int storyActiveFrame_ = -2;
@@ -178,6 +180,10 @@ private:
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;
     std::shared_ptr<story::GraphView> storyGraph_;
+    std::shared_ptr<story::LayoutPreview> storyLayout_;
+    void drawStoryLayout(const nlohmann::json& document);
+    void drawStoryLayoutOverlay(bool hovered);
+    void commitStoryLayout(bool reset=false);
     void drawCapturePanel(PanelContext& context);
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);

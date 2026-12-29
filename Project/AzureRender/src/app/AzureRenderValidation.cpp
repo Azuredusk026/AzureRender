@@ -97,7 +97,8 @@ void AzureRenderApp::initializeValidation() {
         const auto& settings = effectiveRenderSettings_;
         nlohmann::json result = {{"frame", gameplayFrame_}, {"view", settings.layered.view},
             {"active", scene && settings.layered.view != 6 && !settings.diagnosticView},
-            {"source", !scene ? "none" : gameUi_ ? "runtime" : "preview"}};
+            {"source", !scene ? "none" : gameUi_ && !gameUi_->isPreview() ? "runtime" : "preview"}};
+        if (gameUi_ && gameUi_->isPreview()) result["uiPreview"]=true;
         if (scene && state) {
             result["camera"] = state->camera;
             result["meshEnabled"] = state->meshEnabled;

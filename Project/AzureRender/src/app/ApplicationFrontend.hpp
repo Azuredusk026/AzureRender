@@ -11,6 +11,7 @@ class AzureRenderApp;
 
 namespace azurerender {
 class GameUi;
+class GameUiPreview;
 struct SceneRendererCapabilities;
 struct RendererSceneState;
 struct CameraPickRay;
@@ -33,6 +34,7 @@ class ApplicationFrontend {
     virtual void synchronizeRuntime() {}
     virtual void invalidateAssetPreviews() {}
     virtual void bindGameUi(GameUi *) {}
+    virtual GameUiPreview* uiPreview() { return nullptr; }
     virtual bool pollSuspended() { return true; }
     virtual void beforeSurfaceWait() {}
     virtual void releaseSurfaceViews() {}

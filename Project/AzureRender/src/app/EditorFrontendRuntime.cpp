@@ -201,6 +201,9 @@ namespace azurerender {
 bool EditorFrontend::hasDocumentSession() const {return bool(app_.runOptions_.editorSession);}
 void EditorFrontend::synchronizeRuntime(){app_.synchronizeEditorRuntime();}
 void EditorFrontend::invalidateAssetPreviews(){app_.invalidatePreviews();}
+GameUiPreview* EditorFrontend::uiPreview(){
+    return state_.editorLayer ? state_.editorLayer->uiPreview() : nullptr;
+}
 void EditorFrontend::bindGameUi(GameUi* ui){if(state_.editorLayer)state_.editorLayer->setGameUi(ui);}
 bool EditorFrontend::pollSuspended(){
     if(auto* session=app_.runOptions_.editorSession.get()){

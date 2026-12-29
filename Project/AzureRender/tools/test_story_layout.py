@@ -1,0 +1,198 @@
+"""Replay viewport layout authoring on the Release editor's swapchain."""
+import argparse
+import ctypes
+import json
+import os
+from pathlib import Path
+import shutil
+
+from editor_test_host import EditorHost
+from test_editor_publish_receipt import digest, screenshot, seed_pipeline_cache
+
+
+ROLES = ("dialog", "actors", "choices", "save", "load")
+
+
+def center(box):
+    x, y, w, h = box
+    return x + w/2, y + h/2
+
+
+def exercise(host, project, receipt):
+    folder = project / "assets"
+    table = folder / "story.azluadata"
+    before = table.read_bytes()
+    others = [folder / "dialog.rml", folder / "story.azlualibs", *(folder / "chapters").glob("*.azluadata")]
+    expected = [digest(p) for p in others]
+
+    def widgets():
+        return host.workspace()["widgets"]
+
+    def stage():
+        return json.loads(host.query("render.layered2d"))
+
+    def click(target):
+        assert target in widgets(), (target, sorted(k for k in widgets() if k.startswith("story.")))
+        host.click(target)
+        receipt["clicks"].append(target)
+        assert not host.workspace()["uiErrors"], host.workspace()["uiErrors"]
+
+    def shot(label):
+        # During a gesture the pointer must stay pressed for the entire readback.
+        count = host.query("engine.screenshots")
+        host.call("screenshot", label=label)
+        host.frames()
+        assert host.query("engine.screenshots") == count + 1
+        path = host.output / f"{label}.png"
+        shutil.copyfile(host.output / "captures" / path.name, path)
+        receipt["images"][path.name] = digest(path)
+
+    def boxes():
+        return json.loads(table.read_bytes())["value"]["skin"]["layout"]["boxes"]
+
+    def history(action, snapshot):
+        click("menu.Edit")
+        click("menu." + action)
+        assert table.read_bytes() == snapshot and stage()["uiPreview"]
+
+    def drag(role, dx, dy, handle=None, label="", cancel=False):
+        prefix = "story.layout."
+        click(prefix + "select." + role)
+        scene = widgets()
+        name = prefix + ("box." + role if handle is None else "handle." + str(handle))
+        x, y = center(scene[name])
+        cx, cy = center(scene["viewport.image"])
+        old = scene[prefix + "box." + role]
+        start = [x - cx, y - cy]
+        end = [x - cx + dx, y - cy + dy]
+        sample = dict(role=role, handle=handle, start=start, end=end, original=old, cancel=cancel)
+        receipt["drags"].append(sample)
+        print("drag", role, handle, start, end, flush=True)
+
+        def mouse(point, pressed):
+            host.call("input", event=dict(action="mouse", target="viewport.image", offset=point, down=pressed))
+            host.frames(3)
+
+        original, pose = table.read_bytes(), stage()["poses"]
+        mouse(start, False)
+        mouse(start, True)
+        mouse(end, True)
+        if label:
+            shot(label + "-held")
+        draft = widgets()[prefix + "box." + role]
+        sample["held"] = draft
+        assert table.read_bytes() == original and draft != old, sample
+        preview = stage()["poses"]
+        assert (preview != pose) == (role == "actors"), (preview, pose)
+        if cancel:
+            for down in (True, False):
+                host.call("input", event=dict(action="key", key="Escape", down=down))
+                host.frames(2)
+        mouse(end, False)
+        host.frames(4)
+        committed = widgets()[prefix + "box." + role]
+        sample["released"] = committed
+        assert all(abs(a-b) < .02 for a, b in zip(old if cancel else draft, committed)), sample
+        if cancel:
+            assert table.read_bytes() == original and stage()["poses"] == pose
+            return
+        assert table.read_bytes() != original
+        sample["style"] = boxes()[role]
+        if label:
+            shot(label + "-saved")
+
+    click("tab.story-writing")
+    click("story.mode.layout")
+    host.frames()
+    now = stage()
+    assert now.get("uiPreview") and now["source"] == "preview" and now["active"], now
+    scene = widgets()
+    receipt["initial"] = {i: scene["story.layout.box." + i] for i in ROLES}
+    receipt["viewport"] = scene["viewport.image"]
+    print("layout", receipt["initial"], receipt["viewport"], flush=True)
+    shot("layout-tools")
+    click("story.layout.snap")
+    assert all("story.layout.handle." + str(i) in widgets() for i in range(8))
+    drag("actors", -120, 0, label="layout-pose")
+    moved = table.read_bytes()
+    history("Undo", before)
+    assert stage()["poses"] == now["poses"]
+    shot("layout-undo")
+    history("Redo", moved)
+    shot("layout-redo")
+    drag("actors", 78, 44, 0)
+    drag("dialog", 44, -26, 0, label="layout-panel")
+    drag("dialog", -44, -12, 3)
+    drag("choices", -42, -18, cancel=True)
+    drag("choices", -42, -18, label="layout-options")
+    drag("save", -48, -22)
+    drag("load", -48, -22)
+    final = table.read_bytes()
+    receipt["boxes"] = boxes()
+    assert set(ROLES) == set(boxes())
+    click("story.layout.reset")
+    assert "load" not in boxes()
+    history("Undo", final)
+    shot("layout-guides")
+    click("story.layout.guides")
+    assert "story.layout.box.dialog" not in widgets() and stage()["uiPreview"]
+    shot("layout-skin")
+    click("story.layout.guides")
+    click("story.layout.choices")
+    assert "story.layout.box.choices" not in widgets()
+    click("story.layout.choices")
+    assert "story.layout.box.choices" in widgets()
+    bad = json.loads(final)["value"]["skin"]["layout"]
+    bad["targets"] = {"dialog": "missing-plate"}
+    host.edit("skin-patch", field="layout", value=bad)
+    host.frames()
+    assert "story.layout.retry" in widgets() and not stage().get("uiPreview")
+    shot("layout-missing")
+    history("Undo", final)
+    click("story.mode.writing")
+    assert not stage().get("uiPreview") and stage()["source"] == "preview"
+    click("story.play-current")
+    assert stage()["source"] == "runtime" and not stage().get("uiPreview")
+    shot("layout-playing")
+    click("stop")
+    click("tab.story-writing")
+    click("story.mode.layout")
+    assert stage()["uiPreview"] and set(boxes()) == set(ROLES)
+    assert table.read_bytes() == final and expected == [digest(p) for p in others]
+    assert json.loads(final)["value"]["revision"] == json.loads(before)["value"]["revision"]
+    shutil.copyfile(table, host.output / "layout.azluadata")
+    receipt["style"] = digest(table)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--editor", type=Path, required=True)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--pipeline-cache", type=Path)
+    args = parser.parse_args()
+    ctypes.WinDLL("user32").SetProcessDPIAware()
+    source, editor = args.source.resolve(strict=True), args.editor.resolve(strict=True)
+    output = args.output.resolve()
+    assert not output.exists() and not output.is_relative_to(source)
+    os.environ["AZURERENDER_RESOURCE_ROOT"] = str(output)
+    project = output / "界面布局"
+    shutil.copytree(source, project, ignore=shutil.ignore_patterns(".azure", "__pycache__", "Translations"))
+    seed_pipeline_cache(project, args.pipeline_cache)
+    receipt = dict(passed=False, physicalInput=False, executable=digest(editor), clicks=[], drags=[], images={})
+    try:
+        with EditorHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
+            try:
+                exercise(host, project, receipt)
+            except Exception:
+                if host.process.poll() is None:
+                    screenshot(host, "layout-failure")
+                raise
+        receipt["passed"] = True
+    finally:
+        (output / "layout.json").write_bytes((json.dumps(receipt, ensure_ascii=False, indent=2) + "\n").encode())
+    print("PASS", receipt["style"], len(receipt["drags"]), len(receipt["clicks"]))
+
+
+if __name__ == "__main__":
+    main()

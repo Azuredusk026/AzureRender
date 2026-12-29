@@ -3,6 +3,7 @@
 #include "render/SceneViewPreparation.hpp"
 #include "ecs/GameComponents.hpp"
 #include "runtime/EngineSettings.hpp"
+#include "runtime/GameUiPreview.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #include <algorithm>
@@ -217,12 +218,17 @@ void AzureRenderApp::synchronizeGameUi(){
         if (frontend_->updatePresentationSync(effectiveVsync())) framebufferResized_ = true;
     }
     auto* presentation=activePresentation();auto* assets=activeAssets();const auto reference=presentation?presentation->uiDocument():std::string();
-    const auto path=assets&&!reference.empty()?assets->resolveReference(reference).generic_u8string():std::string();
     const auto* active = activeRuntime();
-    const auto revision = active ? active->sceneRevision() : 0;
+    auto* preview = !active && reference.empty() && layeredPreview_ && !layeredPreview_->ui.empty()
+        ? applicationFrontend_->uiPreview() : nullptr;
+    const auto path=preview ? layeredPreviewPath_.generic_u8string() :
+        (assets&&!reference.empty()?assets->resolveReference(reference).generic_u8string():std::string());
+    const auto revision = preview ? preview->revision() : (active ? active->sceneRevision() : 0);
     // A different level may mount the same path. Rebind its UI once so the
     // previous level's poses, post overrides and DOM do not cross the boundary.
-    if (path != gameUiPath_ || (gameUi_ && gameUi_->layers() && layeredUiRevision_ != revision)) {
+    const bool mount = path != gameUiPath_ || (gameUi_ && (gameUi_->isPreview()!=bool(preview) ||
+        (preview && gameUi_->layers()!=layeredPreview_) || (gameUi_->layers() && layeredUiRevision_!=revision)));
+    if (mount) {
         gameUi_.reset();gameUiPath_.clear();
         if(!path.empty()){
             if(!gameUiRenderer_)gameUiRenderer_=std::make_unique<azurerender::GameUiRenderer>(
@@ -232,7 +238,16 @@ void AzureRenderApp::synchronizeGameUi(){
                     if(!current)throw std::runtime_error("Game UI has no active asset database");
                     return current->resolveReference(source);
                 });
-            gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_);
+            try {
+                gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),
+                    resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_,
+                    preview ? layeredPreview_ : nullptr);
+            } catch (const std::exception& error) {
+                if (!preview) throw;
+                preview->failed(error.what());
+                applicationFrontend_->bindGameUi(nullptr);
+                return;
+            }
             if (const auto* game = activeGame()) {
                 const auto stamp = game->localDateTime();
                 gameUi_->initializeText({
@@ -269,6 +284,14 @@ void AzureRenderApp::synchronizeGameUi(){
     if(auto* scripts=activeScripts()){
         scripts->setUiHandler([this](std::string id,std::string text){if(gameUi_)gameUi_->setText(id,text);});
         scripts->setUiProvider([this]{return gameUi_.get();});
+    }
+    if (preview && gameUi_) {
+        try { preview->apply(*gameUi_,mount); }
+        catch (const std::exception& error) {
+            preview->failed(error.what());
+            gameUi_.reset();
+            gameUiPath_.clear();
+        }
     }
     applicationFrontend_->bindGameUi(gameUi_.get());
 }

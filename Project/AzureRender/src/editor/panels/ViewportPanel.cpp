@@ -268,6 +268,9 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             draw->PopClipRect();
         }
         const bool hovered=ImGui::IsItemHovered();
+        if (sampling && storyMode_ == StoryMode::Layout && storyActiveFrame_ >= ImGui::GetFrameCount()-1 &&
+            storyDocumentId_ == context_->documentId() && !session_->building() && storySnapshot_.contains("document") &&
+            imageSize.x > 0 && imageSize.y > 0) drawStoryLayoutOverlay(hovered);
         if (sampling && storyMode_ == StoryMode::Explore && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&
             storyDocumentId_ == context_->documentId() && !session_->building() && storySnapshot_.contains("document") &&
             !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
@@ -283,7 +286,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             storySnapshot_.contains("document") &&
             !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
             const auto& story = storySnapshot_.at("document");
-            const auto nodes = story.value("nodes", nlohmann::json::array());
+            const auto& nodes = story.at("nodes");
             const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& item) {
                 return item.value("id", std::string{}) == storyDraftNode_; });
             if (found != nodes.end() && found->contains("actors") && !found->at("actors").empty()) {
