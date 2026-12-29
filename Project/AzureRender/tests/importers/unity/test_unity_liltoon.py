@@ -1,0 +1,164 @@
+"""Independent Unity material fixtures for shader discovery and lossless texture binding."""
+from pathlib import Path
+from types import SimpleNamespace
+import json
+import sys
+import tempfile
+import unittest
+
+from PIL import Image
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/importers/unity"))
+from unity_material import material_slot
+from unity_mesh import Model
+from unity_source import Project
+
+
+MATERIAL = {"guid": "a" * 32, "fileID": 2100000}
+SHADER = {"guid": "b" * 32, "fileID": 4800000}
+MASKS = ("_ShadowBorderMask", "_ShadowColorTex", "_RimColorTex", "_RimShadeMask",
+         "_BacklightColorTex", "_MatCapTex", "_ReflectionColorTex", "_OutlineTex")
+SCALARS = ("_ShadowBorder", "_ShadowBlur", "_ShadowStrength", "_ShadowEnvStrength", "_ShadowReceive",
+           "_LightMinLimit", "_LightMaxLimit", "_AsUnlit", "_RimBorder", "_RimBlur", "_RimFresnelPower",
+           "_RimIndirRange", "_Shadow2ndBorder", "_Shadow3rdBlur", "_OutlineWidth")
+COLORS = ("_Color", "_ShadowColor", "_Shadow2ndColor", "_Shadow3rdColor", "_RimColor",
+          "_BacklightColor", "_MatCapColor", "_OutlineColor")
+
+
+def rgba(values):
+    return dict(zip("rgba", values))
+
+
+class LilToonTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="unity-toon-")
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.assets = self.root / "Assets"
+        self.assets.mkdir()
+        self.shader = self.asset("UnrelatedName.shader", SHADER)
+        self.material = self.asset("Swatch.mat", MATERIAL)
+        for i in (1, 2, 3):
+            path = self.asset(f"{i}.png", {"guid": str(i) * 32})
+            Image.new("RGBA", (2, 3), (i, 40, 80, 140)).save(path)
+
+    def asset(self, name, ref):
+        path = self.assets / name
+        path.with_suffix(path.suffix + ".meta").write_text("guid: " + ref["guid"])
+        return path
+
+    @staticmethod
+    def slot(i=1):
+        return {"m_Texture": {"guid": str(i) * 32, "fileID": 2800000, "type": 3},
+                "m_Scale": {"x": 1, "y": 1}, "m_Offset": {"x": 0, "y": 0}}
+
+    def compile(self, saved, name="lilToon", *, material=None, model=None):
+        self.shader.write_text('// Shader "NotReal"\n /* a comment */\n Shader "' + name + '" {\n}\n')
+        fields = {"m_Shader": SHADER, "m_Name": "Swatch", "m_SavedProperties": saved, **(material or {})}
+        self.material.write_text("--- !u!21 &2100000\n" + yaml.safe_dump({"Material": fields}))
+        project = Project(self.root)
+        compiler = SimpleNamespace(project=project, materials=[], output=self.root, sky_shell_materials=set())
+        self.model = model or Model()
+        _, (_, identity) = material_slot(compiler, self.model, MATERIAL, 0)
+        self.project, self.report = project, compiler.materials[0]
+        self.document = json.loads((self.root / f"material-{identity}.azurematerial").read_bytes())
+        self.surface = self.document["surface"]["materials"][0]
+        return self.surface["extras"].get("unityLilToon")
+
+    def test_does_not_flatten_hdr_alpha_disabled_channels_or_extensions(self):
+        floats = {key: i / 20 for i, key in enumerate(SCALARS)}
+        floats.update(_UseShadow=1, _UseRim=0, _UseBacklight=1, _UseMatCap=1, _UseOutline=1,
+                      _VendorExperimental=-.125)
+        colors = {k: [.1, .2, (i + 1) / 16, .4] for i, k in enumerate(COLORS)}
+        colors.update(_BaseColor=[.7, .8, .9, 1], _BacklightColor=[.5, 2.125, 1.5, 0])
+        src = self.compile({"m_Floats": [{k: v} for k, v in floats.items()],
+                            "m_Ints": [{"_VendorFlags": 37}],
+                            "m_Colors": [{k: rgba(v)} for k, v in colors.items()]})
+        self.assertIsNotNone(src)
+        self.assertEqual(src["floats"], floats)
+        self.assertEqual(src["integers"], {"_VendorFlags": 37})
+        self.assertEqual(src["colors"], colors)
+        self.assertEqual(self.surface["pbrMetallicRoughness"]["baseColorFactor"], colors["_Color"])
+        self.assertEqual(src["shader"]["name"], "lilToon")
+        self.assertEqual(src["shader"]["guid"], SHADER["guid"])
+        self.assertIn("Assets/UnrelatedName.shader", self.project.dependencies)
+        self.assertFalse(self.report["unsupported"])
+        self.assertEqual(self.report["profile"]["matchedBy"], "lilToon")
+
+    def test_all_bound_slots_have_original_uv_and_remapped_model_indices(self):
+        mask = dict(self.slot(2), m_Scale={"x": -.5, "y": 2}, m_Offset={"x": .7, "y": -.2})
+        saved = {"m_TexEnvs": [{"_BaseMap": self.slot(3)}, {"_MainTex": self.slot()},
+                               {"_Empty": {"m_Texture": {"fileID": 0}}},
+                               *[{key: mask} for key in MASKS], {"_Extra": self.slot(2)}]}
+        model = Model()
+        model.data.update(images=[{"uri": "first"}], textures=[{"source": 0}])
+        src = self.compile(saved, "Hidden/lilToonCutout", model=model)
+        self.assertIsNotNone(src)
+        self.assertEqual(self.surface["alphaMode"], "MASK")
+        self.assertEqual(len(self.document["textures"]), 3)
+        bindings = src["textures"]
+        self.assertEqual(set(bindings), {"_BaseMap", "_MainTex", "_Extra", *MASKS})
+        base = self.surface["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+        self.assertEqual(base, bindings["_MainTex"]["index"])
+        self.assertNotEqual(base, bindings["_BaseMap"]["index"])
+        merged = model.data["materials"][0]["extras"]["unityLilToon"]["textures"]
+        for key in MASKS:
+            slot = bindings[key]
+            self.assertEqual(slot["scale"], [-.5, 2])
+            self.assertEqual(slot["offset"], [.7, -.2])
+            self.assertEqual(slot["fileID"], "2800000")
+            self.assertEqual(slot["guid"], "2" * 32)
+            self.assertEqual(slot["source"], "Assets/2.png")
+            self.assertEqual(slot["index"], bindings["_Extra"]["index"])
+            self.assertEqual(merged[key]["index"], slot["index"] + 1)
+        self.assertEqual(self.report["scaleOffset"], {"baseColorTexture": [1, 1, 0, 0]})
+
+    def test_transparent_variants_use_the_active_shader_even_with_stale_urp_fields(self):
+        src = self.compile({"m_Floats": [{"_Surface": 0}, {"_AlphaClip": 1}],
+                            "m_Colors": [{"_Color": rgba([1, 1, 1, .2])}]}, "Hidden/lilToonTransparent")
+        self.assertIsNotNone(src)
+        self.assertEqual(self.surface["alphaMode"], "BLEND")
+        self.assertEqual(self.surface["pbrMetallicRoughness"]["baseColorFactor"][3], .2)
+
+    def test_fake_keywords_and_a_similar_name_do_not_promote_other_shaders(self):
+        for name in ("NotlilToon", "Custom/lilToonish", "Standard"):
+            with self.subTest(name=name):
+                self.assertIsNone(self.compile({"m_Floats": [{"_UseRim": 1}]}, name))
+                self.assertTrue(any(w["field"] == "m_Shader" for w in self.project.warnings))
+
+    def test_variant_overrides_do_not_erase_other_inherited_properties(self):
+        parent = {"guid": "f" * 32, "fileID": 2100000}
+        saved = {"m_Floats": [{"_UseRim": 1}, {"_LightMaxLimit": .7}],
+                 "m_TexEnvs": [{"_ShadowBorderMask": self.slot(1)}, {"_OutlineTex": self.slot(2)}]}
+        self.asset("Parent.mat", parent).write_text("--- !u!21 &2100000\n" + yaml.safe_dump(
+            {"Material": {"m_Shader": SHADER, "m_SavedProperties": saved}}))
+        record = self.compile({"m_Floats": [{"_UseRim": 0}],
+                               "m_TexEnvs": [{"_OutlineTex": {"m_Texture": {"fileID": 0}}}]},
+                              material={"m_Shader": {"fileID": 0}, "m_Parent": parent})
+        self.assertEqual(record["floats"], {"_UseRim": 0, "_LightMaxLimit": .7})
+        self.assertEqual(list(record["textures"]), ["_ShadowBorderMask"])
+        self.assertIn("Assets/Parent.mat", self.project.dependencies)
+        with self.assertRaisesRegex(ValueError, "Cyclic"):
+            self.compile({}, material={"m_Parent": MATERIAL})
+
+    def test_keeps_disabled_images_and_scalar_names_that_resemble_gltf_keys(self):
+        src = self.compile({"m_Ints": [{"index": 79}, {"texture": 2}],
+                            "m_Floats": [{"_UseBumpMap": 0}, {"_UseEmission": 0}],
+                            "m_TexEnvs": [{"_EmissionMap": self.slot(1)}, {"_BumpMap": self.slot(2)}]})
+        self.assertNotIn("normalTexture", self.surface)
+        self.assertNotIn("emissiveTexture", self.surface)
+        self.assertEqual(set(src["textures"]), {"_BumpMap", "_EmissionMap"})
+        self.assertEqual(self.model.data["materials"][0]["extras"]["unityLilToon"], src)
+
+    def test_rejects_nonfinite_values_ambiguous_fields_and_missing_assets(self):
+        for saved, error in [({"m_Floats": [{"_ShadowStrength": "NaN"}]}, "_ShadowStrength"),
+                             ({"m_Ints": [{"_Flag": "1.2"}]}, "_Flag"),
+                             ({"m_Colors": [{"_Color": rgba([1, 1, "Inf", 1])}]}, "_Color"),
+                             ({"m_Floats": [{"_UseRim": 1}, {"_UseRim": 0}]}, "_UseRim"),
+                             ({"m_TexEnvs": [{"_OutlineTex": self.slot(9)}]}, "_OutlineTex"),
+                             ({"m_TexEnvs": [{"_RimShadeMask": dict(self.slot(), m_Scale={"y": "inf"})}]},
+                              "_RimShadeMask")]:
+            with self.subTest(saved=saved), self.assertRaisesRegex(ValueError, error):
+                self.compile(saved)
+        self.assertEqual(list(self.root.glob("*.azurematerial")), [])

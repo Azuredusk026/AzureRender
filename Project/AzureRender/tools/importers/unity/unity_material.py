@@ -10,6 +10,7 @@ from hashlib import sha256
 
 from PIL import Image, ImageOps
 
+import unity_liltoon as liltoon
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
 from unity_stencil import bind_stencil
@@ -50,6 +51,12 @@ def texture_source(project, reference):
     return image_bytes(image)
 
 
+def _image_payload(raw, image):
+    if image.format in ("PNG", "JPEG"):
+        return raw, "image/png" if image.format == "PNG" else "image/jpeg"
+    return image_bytes(image.convert("RGBA")), "image/png"
+
+
 def compile_material(project, model, obj, report, reference=None):
     data = obj.data
     shader = data.get("m_Shader", {})
@@ -57,16 +64,28 @@ def compile_material(project, model, obj, report, reference=None):
     profiles = getattr(project, "material_profiles", None)
     profile, match = None, None
     sources = {}
-    if profiles:
+    toon = liltoon.material_source(project, obj)
+    if profiles and not toon:
         from unity_material_profiles import match_profile, mapped_properties
         profile, match = match_profile(profiles, reference or project.reference(obj), shader)
-    if match:
+    if toon:
+        def add_image(ref):
+            raw = texture_source(project, ref)
+            with Image.open(io.BytesIO(raw)) as image:
+                return texture(model, *_image_payload(raw, image))
+
+        try:
+            record = liltoon.extract(project, toon, add_image)
+            props = liltoon.surface_properties(toon)
+        except ValueError as error:
+            raise ValueError(f"{project.relative(obj.path)}#{obj.source_id}: {error}") from error
+        profile = {"schemaVersion": 2, "class": "generic"}
+    elif match:
         try:
             props, sources = mapped_properties(saved, match["aliases"])
         except ValueError as error:
             raise ValueError(f"{project.relative(obj.path)}#{obj.source_id}: {error}") from error
     else:
-        preserve = bool(getattr(project, "preserve_unity_properties", False))
         profile = {"schemaVersion": 2, "class": "generic"}
         # The runtime consumes standard PBR fields while the remaining values
         # are carried in the neutral unityImportProperties extension below.
@@ -138,9 +157,13 @@ def compile_material(project, model, obj, report, reference=None):
         del mapped["_Cull"]
         reject("_Cull", "unsupported-culling-mode")
     cutoff = float(use(selected(("_Cutoff", "_AlphaCutoff")), "alphaCutoff", .5))
-    if "_ALPHATEST_ON" in keywords:
-        clip = True
-    transparent = transparent or bool({"_SURFACE_TYPE_TRANSPARENT", "_ALPHABLEND_ON", "_ALPHAPREMULTIPLY_ON"}.intersection(keywords))
+    if toon:
+        mat["extras"]["unityLilToon"] = record
+    else:
+        if "_ALPHATEST_ON" in keywords:
+            clip = True
+        transparent = transparent or bool(
+            {"_SURFACE_TYPE_TRANSPARENT", "_ALPHABLEND_ON", "_ALPHAPREMULTIPLY_ON"}.intersection(keywords))
     # A custom transparent pass can serialize an inactive URP _Surface value.
     pass_blend = ("_TransparentMode" in props and not clip and not transparent
                   and pbr["baseColorFactor"][3] < 1 and float(props.get("_DstBlend", 0)) == 10
@@ -197,34 +220,35 @@ def compile_material(project, model, obj, report, reference=None):
         if target in seen:
             mapped[key] = "shadowed-alias"
             continue
-        raw = texture_source(project, ref)
-        with Image.open(io.BytesIO(raw)) as image:
-            if target == "diffuseRamp" and (image.height != 1 or image.width < 2):
-                reject(key, "expected-single-row-ramp")
-                continue
-            if target == "shadowColorLut" and (not 2 <= image.height <= 64 or image.width != image.height**2):
-                reject(key, "expected-horizontal-cube-LUT")
-                continue
-            if target == "metallicRoughnessTexture":
-                r, g, _, a = image.convert("RGBA").split()
-                r_occlusion = g if key == "_MaskMap" else Image.new("L", image.size, 255)
-                roughness = ImageOps.invert(a)
-                if key == "_MetallicGlossMap":
-                    scale_key = selected(("_GlossMapScale", "_Smoothness"))
-                    gloss_scale = float(use(scale_key, "metallicRoughnessTexture.G", 1))
-                    if not 0 <= gloss_scale <= 1:
-                        raise ValueError("Smoothness multiplier outside [0, 1]")
-                    roughness = a.point([round(255 - v * gloss_scale) for v in range(256)])
-                raw = image_bytes(Image.merge("RGB", (r_occlusion, roughness, r)))
-                mime = "image/png"
-            elif target == "occlusionTexture":
-                red = image.convert("RGB").getchannel("G")
-                raw, mime = image_bytes(red.convert("RGB")), "image/png"
-            elif image.format in ("PNG", "JPEG"):
-                mime = "image/png" if image.format == "PNG" else "image/jpeg"
-            else:
-                raw, mime = image_bytes(image.convert("RGBA")), "image/png"
-        idx = texture(model, raw, mime)
+        if toon:
+            idx = record["textures"][key]["index"]
+        else:
+            raw = texture_source(project, ref)
+            with Image.open(io.BytesIO(raw)) as image:
+                if target == "diffuseRamp" and (image.height != 1 or image.width < 2):
+                    reject(key, "expected-single-row-ramp")
+                    continue
+                if target == "shadowColorLut" and (not 2 <= image.height <= 64 or image.width != image.height**2):
+                    reject(key, "expected-horizontal-cube-LUT")
+                    continue
+                if target == "metallicRoughnessTexture":
+                    r, g, _, a = image.convert("RGBA").split()
+                    r_occlusion = g if key == "_MaskMap" else Image.new("L", image.size, 255)
+                    roughness = ImageOps.invert(a)
+                    if key == "_MetallicGlossMap":
+                        scale_key = selected(("_GlossMapScale", "_Smoothness"))
+                        gloss_scale = float(use(scale_key, "metallicRoughnessTexture.G", 1))
+                        if not 0 <= gloss_scale <= 1:
+                            raise ValueError("Smoothness multiplier outside [0, 1]")
+                        roughness = a.point([round(255 - v * gloss_scale) for v in range(256)])
+                    raw = image_bytes(Image.merge("RGB", (r_occlusion, roughness, r)))
+                    mime = "image/png"
+                elif target == "occlusionTexture":
+                    red = image.convert("RGB").getchannel("G")
+                    raw, mime = image_bytes(red.convert("RGB")), "image/png"
+                else:
+                    raw, mime = _image_payload(raw, image)
+            idx = texture(model, raw, mime)
         seen.add(target)
         mapped[key] = target
         scale = vector(env.get("m_Scale", {}), "xy", [1, 1])
@@ -278,7 +302,13 @@ def compile_material(project, model, obj, report, reference=None):
         if not supported.get(word):
             reject("keyword." + word, "shader-keyword-unsupported-or-missing-input")
     preserved = {}
-    for key in sorted(props.keys()-mapped.keys()-unsupported.keys()):
+    if toon:
+        for key, (category, value) in toon[1].items():
+            mapped.setdefault(key, "unassigned" if category == "textures" and local(value.get("m_Texture")) == "0"
+                              else "unityLilToon." + category)
+        # Some alpha inputs are synthesized from the declared shader variant.
+        mapped = {k: v for k, v in mapped.items() if k in toon[1]}
+    for key in sorted(props.keys()-mapped.keys()-unsupported.keys()) if not toon else ():
         if getattr(project, "preserve_unity_properties", False):
             # Keep source values in a neutral extension. This is data driven
             # and independent of any project or shader name.
@@ -288,12 +318,16 @@ def compile_material(project, model, obj, report, reference=None):
             reject(key, "unmapped-material-property")
     if preserved:
         mat["extras"]["unityImportProperties"] = preserved
-    report.append({"source": project.relative(obj.path), "fileID": obj.source_id, "properties": len(props),
+    report.append({"source": project.relative(obj.path), "fileID": obj.source_id,
+                   "properties": len(toon[1]) if toon else len(props),
                    "mappedCount": len(mapped), "mapped": {original(k): v for k, v in mapped.items()},
                    "unsupported": {original(k): v for k, v in unsupported.items()},
                    "preservedCount": len(preserved), "scaleOffset": transforms, "keywords": keywords,
                    "invalidKeywords": sorted(set(keyword_list(data.get("m_InvalidKeywords"))))})
-    if match:
+    if toon:
+        report[-1]["profile"] = {"matchedBy": "lilToon", "shader": record["shader"],
+                                 "textureSlots": sorted(record["textures"]), "class": profile["class"]}
+    elif match:
         report[-1]["profile"] = match
     elif getattr(project, "preserve_unity_properties", False):
         report[-1]["profile"] = {"matchedBy": "fallback", "class": "generic"}
@@ -392,7 +426,9 @@ def bind_slot(model, single, identity, slot):
                 remap(child)
         elif isinstance(value, dict):
             for key, child in value.items():
-                if key in ("index", "texture") and isinstance(child, int):
+                if key == "unityLilToon":
+                    remap(child["textures"])
+                elif key in ("index", "texture") and isinstance(child, int):
                     value[key] = indices[child]
                 else:
                     remap(child)
