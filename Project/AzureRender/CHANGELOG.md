@@ -13,6 +13,7 @@
 - [材质视图](docs/runtime/computed-material-view.md)和屏幕采样根据设备能力选择着色路径。
 - [网格视图](docs/runtime/view-renderer.md#网格视图配置)按配置组合蒙皮剔除、阴影、表面、反射和描边。播放与姿态由运行时提供快照。
 - 扩展 API 19 支持视图黑板和事件排序。[验收记录](docs/acceptance/a2-mesh-features-2026-12-30.md)覆盖深度读回、四时段和分层画面。
+- [视图常量与特性配置](docs/acceptance/a2-view-uniforms-2026-12-30.md)在扩展 API 20 分离相机、光照与八类特性缓冲。关卡版本维持 20，体积组件按视图混合七类设置。
 
 ## 2026-12-30 双足滑痕与贴地风沙
 
