@@ -4,7 +4,7 @@ from __future__ import annotations
 
 _GROUPS = {
     "Shadow": ("ShadowColor", "Shadow2ndColor", "Shadow3rdColor", "ShadowBorderColor",
-               "ShadowStrength", "ShadowEnvStrength", "ShadowBorderRange", "ShadowBorderMask",
+               "ShadowStrength", "ShadowEnvStrength", "ShadowMainStrength", "ShadowBorderRange", "ShadowBorderMask",
                *(f"Shadow{layer}{prop}" for layer in ("", "2nd", "3rd") for prop in ("Border", "Blur", "Receive"))),
     "Rim": ("RimColor", "RimColorTex", "RimBorder", "RimBlur", "RimFresnelPower", "RimDirRange",
             "RimDirStrength", "RimIndirColor", "RimIndirRange", "RimIndirBorder", "RimIndirBlur",

@@ -19,7 +19,7 @@ MATERIAL = {"guid": "a" * 32, "fileID": 2100000}
 SHADER = {"guid": "b" * 32, "fileID": 4800000}
 MASKS = ("_ShadowBorderMask", "_ShadowColorTex", "_RimColorTex", "_RimShadeMask",
          "_BacklightColorTex", "_MatCapTex", "_ReflectionColorTex", "_OutlineTex")
-SCALARS = ("_ShadowBorder", "_ShadowBlur", "_ShadowStrength", "_ShadowEnvStrength", "_ShadowReceive",
+SCALARS = ("_ShadowBorder", "_ShadowBlur", "_ShadowStrength", "_ShadowEnvStrength", "_ShadowReceive", "_ShadowMainStrength",
            "_LightMinLimit", "_LightMaxLimit", "_AsUnlit", "_RimBorder", "_RimBlur", "_RimFresnelPower",
            "_RimIndirRange", "_Shadow2ndBorder", "_Shadow3rdBlur", "_OutlineWidth")
 COLORS = ("_Color", "_ShadowColor", "_Shadow2ndColor", "_Shadow3rdColor", "_RimColor",
@@ -174,7 +174,7 @@ class LilToonTests(unittest.TestCase):
 
     def test_native_groups_follow_switches_not_dormant_values(self):
         src = self.compile({
-            "m_Floats": [{"_UseShadow": 1, "_ShadowBorder": .6, "_Shadow3rdBlur": .2,
+            "m_Floats": [{"_UseShadow": 1, "_ShadowBorder": .6, "_Shadow3rdBlur": .2, "_ShadowMainStrength": .25,
                           "_ShadowReceive": .3, "_Shadow2ndReceive": .4, "_Shadow3rdReceive": .5,
                           "_UseRim": 1, "_RimIndirRange": .8, "_RimFresnelPower": 3.5,
                           "_UseBacklight": 0, "_BacklightDirectivity": 7, "_UseOutline": 0, "_OutlineWidth": 12,
@@ -186,6 +186,7 @@ class LilToonTests(unittest.TestCase):
             "m_TexEnvs": [{key: self.slot(2)} for key in MASKS]})
         toon = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
         self.assertEqual(toon["shadowMaskScale"], [2, 3, 4])
+        self.assertEqual(toon["shadowMainStrength"], .25)
         self.assertEqual(toon["shadowMaskBias"], [-.1, -.2, -.3])
         self.assertEqual(toon["shadow2ndColor"], [.5, .7, .8, .9])
         self.assertEqual(toon["shadow3rdColor"], [.2, .3, .4, .5])

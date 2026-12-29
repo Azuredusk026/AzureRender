@@ -12,6 +12,21 @@ class Palette:
         self.entries = {}
         self.used = set()
 
+    def _bind_probe_anchor(self, renderer, mesh_index):
+        anchor = local(renderer.data.get("m_ProbeAnchor"))
+        if anchor == "0" or anchor not in self.indices or int(renderer.data.get("m_LightProbeUsage", 1)) != 1:
+            return
+        # Slot copies belong to the renderer. The shared material document stays independent of the rig.
+        data = self.model.data
+        for primitive in data["meshes"][mesh_index]["primitives"]:
+            if "material" not in primitive:
+                continue
+            extras = data["materials"][primitive["material"]].get("extras", {})
+            if "stylizedToon" in extras.get("azureRenderMaterial", {}) and "azureLightmap" not in extras:
+                node = self.indices[anchor]
+                if extras.setdefault("azureProbeAnchor", node) != node:
+                    raise ValueError("Different probe anchors require separate renderer material slots")
+
     def joint(self, key, row):
         if key not in self.indices:
             raise ValueError("Skin bone lies outside its rig: " + key)
@@ -53,6 +68,7 @@ class Palette:
                 extensions.append("AZURE_node_opacity")
             node.setdefault("extensions", {})["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": 0}
         node["mesh"] = mesh_index
+        self._bind_probe_anchor(renderer, mesh_index)
         weights = renderer.data.get("m_BlendShapeWeights", [])
         if weights and shape_names:
             if len(weights) != len(shape_names):
