@@ -644,6 +644,14 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 归档清单摘要需匹配原生回执。保留在工程包中的音源继续按归档清单核对。
 回放选用实拍时的 `--source-commit`，发布目录和原始进度保持只读。
 
+[原生入口检查](../../tests/importers/unity/entry_ui_evidence.py)使用
+[界面探针](../../tests/importers/unity/CanvasReplayProbe.cpp)直接加载 `entry.azureproject`。
+各场景共用内存存档。发布脚本负责预载和发起切换，探针核对目标就绪、场景版本和激活后的界面文档。
+房间阶段使用 `GameUi` 发送指针输入，读取原生动画片段、窗景、教学文本、语音和音乐游标。
+离线混音与 RmlUi 布局在 CPU 上执行，画面与声卡输出分别验收。
+传入 `--runtime` 和 Release 构建目录可生成记录。
+传入 `--report` 和已有报告可按当前包、探针摘要、输入和观察值复核，无需再次激活场景。
+
 ### 窗景、时段与声音
 
 [窗景编译器](../../tools/importers/unity/unity_scenery.py)用环境主表校验渲染配置的名称集合。
