@@ -151,5 +151,202 @@
       ]
     }
   ],
-  "evidence": "phase6-master-runtime.md"
+  "evidence": "phase6-master-runtime.md",
+  "pack11": {
+    "scope": "固定包 pack11 的光照与材质视觉验收",
+    "status": "needs-native-review",
+    "owner": "A2A3",
+    "basis": "顶层 status 与 items 对应原有十项运行时接口。pack11 按源材质、实际灯组、原始后期和四时段画面独立复核。visualManifest 标记取样时的清单，manifest 标记仅更新配套动画后的清单。",
+    "evidenceRoot": "build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/tmp/runtime-contract-evidence/day4",
+    "reference": "OriginalGameCapture/original-day-room-1280.png",
+    "visualManifest": "055f7c6d2d9d465ef369f8e76577eb19abecc816cb0d58a533dbe7369a553d7b",
+    "manifest": "c429d493bd6679602a96dcb34d16a7ac13f96e71db5223e57cd5ffaada3c8a8d",
+    "audit": [
+      "src11-ui-inputs.json",
+      "src11-update.json",
+      "src11-delta-i.json",
+      "src11-visual-source.json"
+    ],
+    "samples": {
+      "day": "core-src11-reading4-day.png",
+      "sunset": "core-src11-reading4-sunset.png",
+      "night": "core-src11-reading4-night.png",
+      "cloudy": "core-src11-reading4-cloudy.png",
+      "writing": "core-src11-pen-writing.png"
+    },
+    "items": [
+      {
+        "id": "directional-shadow-and-toon",
+        "need": "核对主光可见性、阴影接收偏移、探针方向与分层着色在角色和道具上的组合。",
+        "source": "Assets/App/Scenes/RoomScene.unity",
+        "materials": [
+          "mt_Outfit.mat",
+          "mt_Face.mat",
+          "mt_Hair.mat",
+          "mt_penguin.mat",
+          "mt_Chair.mat"
+        ],
+        "controls": [
+          "_AsUnlit",
+          "_LightMaxLimit",
+          "_ShadowBorderMask",
+          "_ShadowMainStrength",
+          "_ShadowReceive",
+          "_MatCapMainStrength",
+          "_MatCapEnableLighting",
+          "_RimColorTex",
+          "_ReflectionColorTex",
+          "_BackfaceForceShadow",
+          "_ApplySpecular",
+          "_ApplyReflection",
+          "_ShadowPostAO"
+        ],
+        "repro": [
+          "选择白天，保留猫耳耳机、绘本杯与片段 167。主光 9439 使用场景方向，窗框 7133 与 7176 双面投影。",
+          "固定相机 22381 对比正常画面和 shadow-visibility。逐区核查桌面、企鹅左侧、胸前、椅背与发丝。",
+          "计时器开始后等待片段 160。确认衣袖保持冷色，受光区保留乳白，发丝底色有层次，面部无截顶。",
+          "按源 lil_common_frag.hlsl 的光方向定义分别核对主光方向与探针修正后的方向。检查明暗分层和逆光中的方向差项，以及双面材质的背面强制阴影。",
+          "对 mt_Hair 执行高光和环境反射独立开关检查。对三份角色材质使用源 ShaderLab 的白色默认 MatCap，检验光照与底色乘积。空贴图不生成替代图像。"
+        ],
+        "observed": "胸前和企鹅亮区与原版的重叠率分别为 44.7% 和 43.6%。头发底色亮度为 5.5，原版为 26.6。发丝 _UseRimShade 为 0，已保留原图。三份角色材质均启用 MatCap，原始 _MatCapMainStrength 为 0.408，未指定 _MatCapTex。调度 16331 的直射可见性图中，胸前和椅背的亮暗框中位数均为 255 和 0，桌面两框均为 255。企鹅左侧可见性亮区与原版亮区重叠 76.1%。84 份原生材质中有 12 份打开首层 MatCap 且未绑定图像，ShaderLab 中的默认图为白色。9 份仅开直接高光，8 份双面材质声明背面强制阴影。源材质是否出现在每个实拍像素中仍需逐绘制核对。",
+        "evidence": [
+          "src11-origin.json",
+          "src11-work.json",
+          "src11-casters.json",
+          "src11-reading4-optics.json",
+          "src11-occlusion.json",
+          "src11-visibility.json",
+          "core-src11-visibility-concealed.png",
+          "src11-shader-inputs.json"
+        ],
+        "sourceInclude": "Assets/lilToon/Shader/Includes/lil_common_frag.hlsl",
+        "nativeFiles": [
+          "shaders/stylized_toon.glsl",
+          "shaders/stylized_toon_surface.glsl",
+          "schemas/azure_render_material.schema.json"
+        ],
+        "status": "needs-native-review"
+      },
+      {
+        "id": "point-and-scenario-shadows",
+        "need": "为点光提供六面深度和采样，随场景切换主光的硬影或软影。",
+        "source": "Assets/App/Scenes/RoomScene.unity",
+        "pointLights": [
+          9441,
+          9452,
+          9422,
+          9467
+        ],
+        "spotLights": [
+          9426,
+          9425
+        ],
+        "controls": [
+          "m_Shadows.m_Type",
+          "m_Shadows.m_Strength",
+          "m_Shadows.m_Bias",
+          "m_Shadows.m_NormalBias",
+          "m_UsePipelineSettings",
+          "m_SoftShadowQuality"
+        ],
+        "repro": [
+          "从白天切至日落、夜晚、多云，再切回白天。主光阴影类型依次为 2、2、1、2、2。",
+          "点光 9441、9452 常驻，9422 仅夜晚，9467 仅多云。检查六面接缝、活动灯采样与切换后的页回收。",
+          "日落 9426 和夜晚 9425 使用 1024 聚光投影，验证与点光并存时的采样及深度预算。"
+        ],
+        "observed": "四盏点光已导出颜色、强度、范围和阴影元数据，六面投影保留为 recordOnly。主光滤波当前全局使用 5。",
+        "evidence": [
+          "src11-casters.json",
+          "src11-reading4-shadows.json",
+          "src11-showcase-shadows.json"
+        ],
+        "status": "needs-native-review"
+      },
+      {
+        "id": "beautify-urp-order",
+        "need": "核对源色度、泛光降采样与暗角次序，保持 Volume 覆盖和原相机事件。",
+        "shader": "Hidden/Kronnect/Beautify",
+        "pathId": 120,
+        "controls": [
+          "_ColorBoost",
+          "saturate",
+          "brightness",
+          "contrast",
+          "turboMode",
+          "bloomIntensity",
+          "bloomThreshold",
+          "bloomSpread",
+          "vignettingOuterRing",
+          "vignettingInnerRing",
+          "LiftGammaGain"
+        ],
+        "repro": [
+          "相机 22381 在事件 500 处理 Beautify，随后在 550 执行 URP 调色。查验基于明度与通道差的色度放大，以及调色前按半径平方计算的暗角。",
+          "使用同一固定步、相机和读书姿态，分别保留六层泛光及用 --qa-effect bloom --qa-effect-state disabled 关闭泛光。核对窗边、台灯和胸前，检查线性阈值 1.21 和各时段散射。",
+          "对照源变体 4465、2737、2725 和 display_transform.glsl 的 adaptiveChroma。先核对 33 个中性灰，再覆盖 33³ 个线性输入，保留 HDR 输出。directWrite 使用 SwapColorBuffer，事件顺序不变。"
+        ],
+        "observed": "原生 adaptiveChroma 的色度权重与明度系数不同。暗角在调色后执行。白天窗边最高增量为 1 级，台灯为 70 级，日落窗边为 69 级。两次运行的着色器和曝光一致，Player 摘要不同。按三个编译变体隔离色度运算，在线性 RGB 的 35,937 个网格点中，白天、日落、夜晚、多云的通道平均绝对误差依次为 0.042168、0.028211、0.035635、0。",
+        "evidence": [
+          "src11-post-contract.json",
+          "src11-reading4-exposure.json",
+          "src11-control-exposure.json",
+          "src11-bloom.json",
+          "src11-chroma.json"
+        ],
+        "reference": "c * (1 + s * (1 - saturate(max(c) - min(c))) * (c - dot(c, [0.299, 0.587, 0.114])))",
+        "status": "needs-native-review"
+      },
+      {
+        "id": "atmosphere-textures-fog",
+        "need": "支持桌面天空、云和雾的独立材质、贴图及原生覆盖范围。",
+        "shaders": [
+          {
+            "name": "Distant Lands/Cozy/URP/Stylized Sky Desktop",
+            "pathId": 175,
+            "parameters": [
+              "_ZenithColor",
+              "_HorizonColor",
+              "_StarMap",
+              "_LightScatteringMap",
+              "_FilterColor"
+            ]
+          },
+          {
+            "name": "Distant Lands/Cozy/URP/Stylized Clouds (COZY Desktop)",
+            "pathId": 178,
+            "parameters": [
+              "_CumulusCoverageMultiplier",
+              "_MainCloudScale",
+              "_DetailScale",
+              "_DetailAmount",
+              "_CloudFilterColor"
+            ]
+          },
+          {
+            "name": "Distant Lands/Cozy/URP/Stylized Fog (Desktop)",
+            "pathId": 187,
+            "parameters": [
+              "_FogDensity",
+              "_FogIntensity",
+              "_FogColor1",
+              "_FogColor5",
+              "_FogVariationTexture"
+            ]
+          }
+        ],
+        "repro": [
+          "白天和多云按各自配置采样大气曲线。检查云体明暗、透光和消光，保留原来的天空、云和雾三组输入。",
+          "多云使用 Overcast Clouds、Light Storm Filter 和 Fog Light，复核累积覆盖值 2、雾密度 0.5。回到夜晚检查星点和窗框后方的叠加。"
+        ],
+        "observed": "多云的覆盖值进入当前天空接口后上限为 1。原工程雾层及贴图采样未完整复现。四个源反射图的 RGB 均为零，Player 使用程序天空。",
+        "evidence": [
+          "src11-sky-inputs.json",
+          "src11-lightmaps.json",
+          "src11-windows.json",
+          "src11-reading4-optics.json"
+        ],
+        "status": "needs-native-review"
+      }
+    ]
+  }
 }
