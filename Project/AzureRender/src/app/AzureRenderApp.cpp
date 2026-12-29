@@ -1,5 +1,6 @@
 #include "app/SceneSamplingSettings.hpp"
 #include "app/ScenePlaybackInput.hpp"
+#include "runtime/CameraTargetViews.hpp"
 #include "app/SceneUpscalingReport.hpp"
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
@@ -598,6 +599,7 @@ void AzureRenderApp::applyProjectReferenceViews(const azurerender::ProjectRefere
 void AzureRenderApp::buildRenderContext(
     azurerender::RenderContext& context,const azurerender::RenderSettings* frameSettings,
     const azurerender::scene::SceneDescription* frameScene,bool includeScene) {
+    context.resolveFeatureCameras = &azurerender::CameraTargetViews::resolveFeatureCameras;
     context.device = gpu_.info().device;
     context.physicalDevice = gpu_.info().physicalDevice;
     context.graphicsQueueFamily = gpu_.info().graphicsQueueFamily;

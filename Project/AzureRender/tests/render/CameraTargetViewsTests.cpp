@@ -53,6 +53,27 @@ void checkSource() {
     AZURE_TEST_CHECK(ScreenCameraSource::collect(effects, primary, RendererProfile::named("depth-only")).empty());
 }
 
+void checkFeatureCameras() {
+    FeatureCameraStack cameras;
+    cameras.targets = {{"mirror", 7, {}, {"source"}}, {"source", 3, {}, {}}};
+    cameras.targets.front().camera.view.position[0] = 12;
+    CameraTargetViews::resolveFeatureCameras(cameras);
+    AZURE_TEST_CHECK(cameras.targets.size() == 2 && cameras.targets[0].id == "source");
+    AZURE_TEST_CHECK(cameras.targets[1].handle == 7 && cameras.targets[1].camera.view.position[0] == 12);
+    AZURE_TEST_CHECK(cameras.base.view.position[0] == 0);
+    const auto rejected = [](FeatureCameraStack copy) {
+        try {
+            CameraTargetViews::resolveFeatureCameras(copy);
+        } catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    cameras.targets[0].dependencies = {"mirror"};
+    AZURE_TEST_CHECK(rejected(cameras));
+    cameras.targets[0].dependencies.clear();
+    cameras.targets[0].handle = 7;
+    AZURE_TEST_CHECK(rejected(cameras));
+}
+
 void checkTargets(const char* shaders) {
     rhi::NullRhi backend;
     rhi::NullCommandRecorder commands;
@@ -118,6 +139,7 @@ void checkTargets(const char* shaders) {
 int main(int argc, char** argv) try {
     AZURE_TEST_CHECK(argc == 2);
     checkSource();
+    checkFeatureCameras();
     checkTargets(argv[1]);
     return 0;
 } catch (const std::exception& error) {

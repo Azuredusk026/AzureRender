@@ -14,6 +14,8 @@ struct LoadedAsset;
 
 namespace azurerender {
 namespace rhi { struct RenderPassDesc; }
+struct RendererProfile;
+struct FeatureCameraStack;
 class SceneViewPreparation;
 class MotionVectorTarget;
 struct ScreenObjectVisibilityNumerics;
@@ -67,6 +69,10 @@ struct RenderViewContext {
     bool referenceSceneVisibilityPrograms = false;
     bool referenceSceneObjectVisibilityPrograms = false;
     std::shared_ptr<const ScreenObjectVisibilityNumerics> referenceObjectVisibilityNumerics;
+
+    // Borrowed until view closure. A null profile uses the scene default.
+    const RendererProfile* rendererProfile = nullptr;
+    void (*resolveFeatureCameras)(FeatureCameraStack&) = nullptr;
 };
 
 inline std::uint32_t sceneColorAttachmentCount(const RenderViewContext& view) noexcept {

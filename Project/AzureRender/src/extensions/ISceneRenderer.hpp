@@ -10,10 +10,12 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace azurerender {
 
 class RenderGraphBlackboard;
+class IExecutableRenderFeature;
 
 struct SceneReferenceDepthCapture {
     VkExtent2D extent{};
@@ -114,6 +116,11 @@ public:
                                     const RenderContext& context, RenderGraphBlackboard&) {
         registerPasses(graph, resources, context);
     }
+
+    // Non-null lists expose the actual scene features for joint event ordering.
+    // The view owns these instances and controls their interdependent load jobs.
+    // The pipeline only borrows them for declaration, never for a second attach.
+    virtual const std::vector<IExecutableRenderFeature*>* sceneFeatures() const noexcept { return nullptr; }
 
     // A stage-aware renderer publishes geometry and shadow inputs before later features declare their passes.
     virtual void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,

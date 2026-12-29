@@ -95,6 +95,34 @@ struct CameraTargetViews::Set {
     }
 };
 
+void CameraTargetViews::resolveFeatureCameras(FeatureCameraStack& cameras) {
+    CameraRegistry registry;
+    CameraRenderRequest base;
+    base.cameraId = "view.base";
+    base.camera = cameras.base;
+    for (const auto& input : cameras.targets) {
+        CameraRenderRequest target;
+        target.cameraId = input.id;
+        target.renderType = CameraRenderType::TargetTexture;
+        target.camera = input.camera;
+        target.targetHandle = input.handle;
+        target.dependsOn = input.dependencies;
+        registry.submit(std::move(target));
+        base.dependsOn.push_back(input.id);
+    }
+    registry.submit(std::move(base));
+    const auto stack = registry.resolve();
+    FeatureCameraStack resolved;
+    resolved.targets.reserve(cameras.targets.size());
+    for (const auto& request : stack.ordered) {
+        if (request.renderType == CameraRenderType::Base)
+            resolved.base = request.camera;
+        else
+            resolved.targets.push_back({request.cameraId, request.targetHandle, request.camera, request.dependsOn});
+    }
+    cameras = std::move(resolved);
+}
+
 CameraTargetViews::CameraTargetViews() = default;
 CameraTargetViews::~CameraTargetViews() = default;
 

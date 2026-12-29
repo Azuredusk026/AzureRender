@@ -1,5 +1,6 @@
 #pragma once
 
+#include "render/FeatureCameraStack.hpp"
 #include "render/RenderViewService.hpp"
 #include "runtime/camera/CameraRegistry.hpp"
 
@@ -29,6 +30,8 @@ public:
     using Samples = std::map<CameraId, RenderViewSample>;
     using Key = std::pair<std::string, std::string>;
 
+    // Resolve dependencies for cameras with feature-owned attachments.
+    static void resolveFeatureCameras(FeatureCameraStack& cameras);
     CameraTargetViews();
     ~CameraTargetViews();
     CameraTargetViews(const CameraTargetViews&) = delete;

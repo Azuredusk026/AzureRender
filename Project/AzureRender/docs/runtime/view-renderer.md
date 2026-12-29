@@ -32,8 +32,16 @@
 `kRendererProfile` 提供当前配置。使用多重采样时，`universal::resources` 指向多样本绘制附件，`universal::resolved` 指向解析后的单采样附件。
 场景可发布 `universal::opaqueColor`，供遮屏特性读取本视图的不透明快照。显示特性在声明结束前复制所需数据。
 
-API 18 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘制的扩展仍可实现 `registerPasses`。
+API 19 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘制的扩展仍可实现 `registerPasses`。
 迁移旧渲染器时，将播放输入移至运行时，按 `SceneFrameData::playback` 读取时间和片段，使用当前接口重新编译并注册。
+
+## 场景特性排序
+
+`ISceneRenderer::sceneFeatures` 提供当前视图持有的场景特性。视图负责分步装载、逐帧准备与卸载。
+
+调度器在声明期间借用列表，合并扩展特性，按照 `RenderPassEvent` 稳定排序。同一阶段的相同事件按场景特性顺序和扩展注册顺序声明。图资源读写和显式依赖决定执行顺序及通道裁剪。
+
+单通道场景可以保留默认的空指针返回值，由调度器按阶段调用 `registerStagePasses`。返回空列表表示该视图关闭全部场景特性。
 
 ## 目标纹理相机
 
@@ -44,6 +52,8 @@ API 18 扩展可以实现 `registerViewPasses` 消费该黑板。仅需一次绘
 关卡通过 `stage` 为资源版本准备一次场景描述，通过 `prepare` 分帧预载目标。多个目标共用每帧准备预算和主视图的网格准备缓存。相机按关卡资源版本激活。关卡切换时，服务在旧目标最后一次被队列使用的提交完成后释放它们。
 
 `ScreenCameraSource` 把屏幕失真效果的投影参数转换为视图请求。主相机的姿态、投影偏移与校准参数保持原值。通过 `RendererProfile` 关闭 `screen-glitch` 时，该来源不提交相机请求。
+
+自有附件的特性通过 `RenderViewContext::resolveFeatureCameras` 提交帧内相机栈。每个 `FeatureCameraTarget` 使用独立标识和栈内唯一的非零附件句柄。运行时注册目标纹理相机和消费所有目标的基础相机，检查相机姿态与依赖关系，按依赖顺序返回目标。特性负责将返回的句柄绑定到本帧附件，并声明图资源读写。
 
 ## 屏幕特效输入
 

@@ -4,6 +4,7 @@ add_subdirectory(src/render/features/volumetric_clouds)
 
 add_library(AzureRenderFeatures OBJECT
     "${CMAKE_CURRENT_LIST_DIR}/RenderPipeline.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderFeatureSchedule.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/atmosphere/AtmosphereFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/volumetric_clouds/VolumetricCloudsFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/WaterMediumFeature.cpp"

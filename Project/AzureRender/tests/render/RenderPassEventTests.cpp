@@ -16,7 +16,7 @@ void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
-class Scene final : public ISceneRenderer {
+class Scene : public ISceneRenderer {
 public:
     std::string_view name() const noexcept override { return "scene"; }
     SceneRendererCapabilities capabilities() const override { return {}; }
@@ -54,6 +54,33 @@ private:
     std::string id_;
     Event event_;
 };
+
+void mixedEvents() {
+    class Composite final : public Scene {
+    public:
+        const std::vector<IExecutableRenderFeature*>* sceneFeatures() const noexcept override { return &features; }
+    private:
+        Probe before{"before", Event::BeforeGbuffer};
+        Probe after{"after", Event::AfterGbuffer};
+        std::vector<IExecutableRenderFeature*> features{&after, &before};
+    };
+    ExecutableRenderFeatureRegistry registry;
+    registry.registerFactory({"external", 1, {}, {}},
+                             [] { return std::make_unique<Probe>("external", Event::Gbuffer); });
+    auto pipeline = composeRenderPipeline([] { return std::make_unique<Composite>(); }, registry,
+                                          {"scene", {"external"}});
+    RenderContext context;
+    pipeline->onLoad(context);
+    pipeline->updateFrame({});
+    RenderGraph graph;
+    SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                  graph.addResource("normal"), graph.addResource("shadow")};
+    pipeline->registerPasses(graph, resources, context);
+    const auto& passes = graph.passes();
+    check(passes.size() == 3 && passes[0].name == "before" && passes[1].name == "external" &&
+              passes[2].name == "after", "Built-in and external events must interleave without a second scene pass");
+    pipeline->onUnload(context);
+}
 
 void topology() {
     ExecutableRenderFeatureRegistry features;
@@ -119,6 +146,7 @@ void topology() {
 
 int main() try {
     topology();
+    mixedEvents();
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

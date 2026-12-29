@@ -69,6 +69,7 @@ struct RenderViewService::State {
         auto view=std::make_shared<View>();view->descriptor=descriptor;view->context=base;
         view->pipeline.configure(descriptor.profile.value_or(RendererProfile::select(descriptor.rendererId)));
         auto& context = view->context;
+        context.rendererProfile = &view->pipeline.profile();
         context.scene = descriptor.scene;
         context.renderSettings = &view->descriptor.settings;
         context.sceneWorldCoordinates = descriptor.sceneWorldCoordinates;
