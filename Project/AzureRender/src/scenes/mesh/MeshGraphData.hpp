@@ -49,6 +49,7 @@ inline constexpr RenderGraphKey<CharacterSceneBuffers> sceneBuffers{"character.s
 struct CharacterShadowOutputs {
     std::optional<CharacterResource> bounds, objectRecords, objectAtlas;
     RenderGraph::PassId shadowReady;
+    std::optional<rhi::BufferBarrierDesc> historyReadback;
 };
 struct CharacterFogOutputs {
     std::optional<CharacterResource> parameters, volume;
@@ -70,4 +71,11 @@ inline constexpr RenderGraphKey<CharacterReflectionInputs> characterReflectionIn
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> characterReflection{
     "character.filtered-reflection"};
 
+namespace mesh {
+inline std::optional<CharacterResource> optionalResource(
+    const RenderGraphBlackboard& view, RenderGraphKey<std::optional<CharacterResource>> key) {
+    if (const auto* resource = view.find(key)) return *resource;
+    return {};
+}
+}
 } // namespace azurerender

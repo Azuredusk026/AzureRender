@@ -38,8 +38,8 @@ public:
                          std::size_t firstTransparent, std::size_t transparentCount,
                          rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters,
                          bool projectedHistoryLayer = false);
-    rhi::RenderPassBeginDesc mainPassDescription(const RenderContext& context) const;
-    bool mainDepthSplitActive(const RenderContext&) const;
+    rhi::RenderPassBeginDesc mainPassDescription(const RenderContext& context, bool singlePass) const;
+    bool mainDepthSplitActive(const RenderContext&, bool singlePass) const;
 
 private:
     const mesh::MeshInventory& inventory_;
@@ -61,7 +61,7 @@ private:
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&, SceneSubmissionCounters*,
                               bool early);
 
-    SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&) const;
+    SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&, bool singlePass) const;
     std::uint32_t materialOriginFirstInstance(const AssetMaterial& material, const SceneInstanceSnapshot& snapshot,
                                               std::uint32_t first, std::uint32_t count) const;
     VkPipeline hairIntegralPipeline(const AssetMaterial&, bool mirrored, bool snapshot,

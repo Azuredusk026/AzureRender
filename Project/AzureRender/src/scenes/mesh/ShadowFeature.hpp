@@ -34,7 +34,6 @@ public:
     void onFrameSubmitted(std::uint64_t) noexcept override;
     void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
-    void recordShadowHistoryReadback(rhi::ICommandRecorder&, unsigned);
 
 private:
     const RenderDeviceContext& device_;

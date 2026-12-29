@@ -27,7 +27,7 @@
 namespace azurerender {
 using namespace internal;
 
-SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const RenderContext& context) const {
+SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const RenderContext& context, bool singlePass) const {
     return {context.scenePassDescription.get(),
             context.sceneFramebuffer,
             context.sceneDepthImage,
@@ -36,15 +36,15 @@ SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const Rend
             context.renderExtent,
             context.rasterizationSamples,
             context.depthTestEnabled,
-            surface_.singlePassOpaqueActive};
+            singlePass};
 }
 
-bool MeshDrawEncoder::mainDepthSplitActive(const RenderContext& context) const {
+bool MeshDrawEncoder::mainDepthSplitActive(const RenderContext& context, bool singlePass) const {
     return !outlineFeature_.usesLocalPass() && occlusion_.prepared(context.currentFrame) &&
-           occlusion_.active(context.currentFrame, occlusionAttachments(context));
+           occlusion_.active(context.currentFrame, occlusionAttachments(context, singlePass));
 }
 
-rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const RenderContext& context) const {
+rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const RenderContext& context, bool singlePass) const {
     std::array<VkClearValue, 3> clearValues{};
     clearValues[0].color.float32[0] = 0.035F;
     clearValues[0].color.float32[1] = 0.055F;
@@ -56,7 +56,7 @@ rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const RenderContex
     clearValues[2].color.float32[2] = 1.0F;
     clearValues[2].color.float32[3] = 0.0F;
     rhi::RenderPassBeginDesc renderPassInfo{};
-    renderPassInfo.renderPass = mainDepthSplitActive(context) ? occlusion_.colorPass() : context.sceneRenderPass;
+    renderPassInfo.renderPass = mainDepthSplitActive(context, singlePass) ? occlusion_.colorPass() : context.sceneRenderPass;
     renderPassInfo.framebuffer = context.sceneFramebuffer;
     renderPassInfo.extent = context.renderExtent;
     renderPassInfo.clearValues.assign(clearValues.begin(), clearValues.end());
@@ -131,12 +131,8 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                                           SceneSubmissionCounters* counters) {
     const bool validation = mode == DepthCoverageMode::RadianceValidation;
     const bool referenceDepth = mode == DepthCoverageMode::ReferenceDepth;
-    const bool visibilityInputs =
-        referenceDepth && SceneReferenceDepthPass::active(surface_.referenceCamera).visibility;
-    const float normalAxes =
-        visibilityInputs
-            ? static_cast<float>(referencePositionFrameCode(surface_.referenceCamera->descriptor().frame))
-            : 0.F;
+    const bool visibilityInputs = referenceDepth && snapshot.draw.referenceNormalAxes.has_value();
+    const float normalAxes = static_cast<float>(snapshot.draw.referenceNormalAxes.value_or(0));
     const bool mainPrefill = mode == DepthCoverageMode::MainPrefill;
     const bool prefill = mainPrefill || mode == DepthCoverageMode::SnapshotPrefill;
     const bool colorRequired = mode == DepthCoverageMode::SnapshotColor;

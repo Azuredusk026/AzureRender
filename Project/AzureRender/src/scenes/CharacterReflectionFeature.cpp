@@ -23,7 +23,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
     const auto& [snapshotDepth, overlayDepth, snapshotColor, gpuTransparentResource] =
         board.require(characterReflectionInputs);
     std::array<RenderGraph::ResourceId, 2> reflectionMotionResources{};
-    if (screenReflectionTemporalPrepared() && reflection_.active[context.currentFrame]) {
+    if (reflection_.screenReflectionTemporalPrepared() && reflection_.active[context.currentFrame]) {
         if (context.motionOutput) {
             if (resources.motion == UINT32_MAX || resources.motionSurfaceDepth == UINT32_MAX)
                 throw std::invalid_argument("Shared reflection motion requires imported view outputs");
@@ -42,7 +42,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
                                                            reflectionMotionFramebuffer(frozenContext->currentFrame),
                                                            frozenContext->renderExtent, draws);
             });
-        skinningFeature_.declareMotionInputs(graph, motion, context, geometry, board.require(characterOutline));
+        skinningFeature_.declareMotionInputs(graph, motion, context, geometry, mesh::optionalResource(board, characterOutline));
         graph.attachment(motion, snapshotDepth, RenderGraphUsage::DepthReadAttachment,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
         for (auto resource : reflectionMotionResources)
@@ -50,7 +50,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
     std::optional<RenderGraph::ResourceId> reflectionResource;
-    if (screenReflectionPrepared() && reflection_.active[context.currentFrame]) {
+    if (reflection_.screenReflectionPrepared() && reflection_.active[context.currentFrame]) {
         const auto slot = context.currentFrame;
         std::optional<RenderGraph::ResourceId> currentLayer;
         if (reflection_.projectedHistoryLayerPass) {
@@ -74,7 +74,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
             if (gpuTransparentResource)
                 graph.use(pass, *gpuTransparentResource, RenderGraphUsage::IndexBuffer, false);
         }
-        const auto output = screenReflectionOutput(slot);
+        const auto output = reflection_.screenReflectionOutput(slot);
         rhi::ImageBarrierDesc initial{};
         initial.image = output.image;
         reflectionResource = graph.importImage("character-filtered-reflection", initial);
@@ -91,7 +91,7 @@ void ReflectionFeature::declarePasses(RenderGraph& graph, const SceneGraphResour
         graph.use(producer, overlayDepth, RenderGraphUsage::ComputeSampled, false);
         graph.use(producer, snapshotColor, RenderGraphUsage::ComputeSampled, false);
         if (currentLayer) graph.use(producer, *currentLayer, RenderGraphUsage::ComputeSampled, false);
-        if (screenReflectionTemporalPrepared())
+        if (reflection_.screenReflectionTemporalPrepared())
             graph.use(producer, reflectionMotionResources[0], RenderGraphUsage::ComputeSampled, false);
         if (reflection_.projectedReflectionHistoryPrepared && reflectionHistoryAvailable(slot)) {
             rhi::ImageBarrierDesc previous;
@@ -141,7 +141,7 @@ void ReflectionFeature::createScreenReflectionResources(const RenderContext& con
         reflection_.preparation = "queue-without-compute";
         if (!context.computeShaders) return;
         reflection_.preparation = "depth-only-snapshot";
-        if (reflection_.surfaceFormat != VK_FORMAT_R32G32B32A32_SFLOAT) return;
+        if (surface_.surfaceFormat != VK_FORMAT_R32G32B32A32_SFLOAT) return;
         constexpr unsigned resolutionDivisor = 2;
         if (reflection_.algorithmRequest == ScreenSpaceReflectionAlgorithm::Projected) {
             if (ProjectedScreenReflectionGpu::supported(*device_.rhi, context.renderExtent,
@@ -437,14 +437,14 @@ void ReflectionFeature::recordScreenReflection(rhi::ICommandRecorder& commands, 
 }
 void ReflectionFeature::publishScreenReflectionOutput(unsigned frame) {
     if (reflection_.descriptorPublished.at(frame)) return;
-    const auto output = screenReflectionOutput(frame);
+    const auto output = reflection_.screenReflectionOutput(frame);
     SceneDescriptorWriter::publishReflection(*device_.rhi, bindings_.descriptors, frame, output.view, output.layout,
                                              surface_.opaqueSsrResolveSets.at(frame),
                                              reflection_.descriptorPublished[frame]);
 }
-ReflectionFilterOutput ReflectionFeature::screenReflectionOutput(unsigned slot) const {
-    if (reflection_.projectedReflections) return reflection_.projectedReflections->output(slot);
-    if (reflection_.screenReflections) return reflection_.screenReflections->output(slot);
+ReflectionFilterOutput mesh::ReflectionResources::screenReflectionOutput(unsigned slot) const {
+    if (projectedReflections) return projectedReflections->output(slot);
+    if (screenReflections) return screenReflections->output(slot);
     throw std::logic_error("Screen reflection output requires a prepared producer");
 }
 const char* ReflectionFeature::screenReflectionProducer(unsigned slot) const {
@@ -456,7 +456,7 @@ const char* ReflectionFeature::screenReflectionProducer(unsigned slot) const {
 }
 std::string ReflectionFeature::screenReflectionFallback(unsigned slot) const {
     if (!reflection_.shadingActive.at(slot)) return {};
-    if (!screenReflectionPrepared()) return reflection_.preparation;
+    if (!reflection_.screenReflectionPrepared()) return reflection_.preparation;
     if (reflection_.settings.at(slot).algorithm != reflection_.algorithmRequest) return "resource-rebuild-required";
     const auto& projection = reflection_.views.at(slot).projection;
     if (reflection_.projectedReflections &&

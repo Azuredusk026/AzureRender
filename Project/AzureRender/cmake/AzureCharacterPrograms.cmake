@@ -11,6 +11,11 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/mesh/GeometryPasses.cpp
     src/scenes/mesh/MotionPasses.cpp
     src/scenes/CharacterGraph.cpp
+    src/scenes/mesh/SurfacePreparation.cpp
+    src/scenes/mesh/SurfaceInputs.cpp
+    src/scenes/mesh/SurfaceSnapshot.cpp
+    src/scenes/mesh/SurfaceDraws.cpp
+    src/scenes/mesh/StaticSurfaceDraws.cpp
     src/scenes/CharacterReflectionFeature.cpp
     src/scenes/mesh/PlanarReflection.cpp
     src/scenes/CharacterShadowFeature.cpp

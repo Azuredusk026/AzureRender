@@ -104,7 +104,7 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
     reflection_.motionUvOffsets[view_.currentFrame] = {};
     reflection_.inputSubmissions[view_.currentFrame] = 0;
 
-    if (screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(frame.currentFrame));
+    if (reflection_.screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(frame.currentFrame));
     const bool lit = view_.settings && view_.settings->sceneLightingEnabled;
     auto* camera = static_cast<char*>(bindings_.uniformBuffers.at(frame.currentFrame).mapped);
     reflection_.planarView.reset();

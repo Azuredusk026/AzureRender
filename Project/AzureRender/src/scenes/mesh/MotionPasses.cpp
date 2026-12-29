@@ -78,6 +78,16 @@ void SkinningAndCullingFeature::declareMotionInputs(RenderGraph& graph, RenderGr
     }
 }
 
+void SkinningAndCullingFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph& graph,
+                                                   const SceneGraphResources& resources, const RenderContext& context,
+                                                   RenderGraphBlackboard& board) {
+    if (phase == RenderFeatureStage::ComputePrepass)
+        declarePasses(graph, resources, context, board);
+    else if (phase == RenderFeatureStage::OpaqueScene)
+        declareMotionOutput(graph, resources, context, board.require(characterGeometry),
+                            mesh::optionalResource(board, characterOutline));
+}
+
 void SkinningAndCullingFeature::declareMotionOutput(RenderGraph& graph, const SceneGraphResources& resources,
                                                     const RenderContext& context,
                                                     const CharacterGeometryBindings& geometry,

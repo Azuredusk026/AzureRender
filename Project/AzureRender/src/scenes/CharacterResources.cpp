@@ -221,7 +221,7 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     lighting_.fog.reset();
     skin_.motion.releaseTarget();
     reflectionFeature_.detach(context);
-    destroyOverlayDepth();
+    surfaces_.detach(context);
     if (device_.rhi == nullptr) {
         return;
     }

@@ -225,7 +225,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     const bool reflectionActive = screenSpaceReflectionActive(
         reflection, settings.sceneLightingEnabled, view_.qaIsolationMode, !(view_.qaEffectMode == 5 && !view_.qaEffectEnabled));
     const bool reflectionComputed =
-        reflectionFeature_.screenReflectionPrepared() && reflection.algorithm == reflection_.algorithmRequest &&
+        reflection_.screenReflectionPrepared() && reflection.algorithm == reflection_.algorithmRequest &&
         (!reflection_.projectedReflections || (view_.samplingProjectionMatrix[11] == -1 && view_.samplingProjectionMatrix[15] == 0 &&
                                     view_.samplingProjectionMatrix[10] < -1 && view_.samplingProjectionMatrix[14] < 0));
     uniform.screenReflectionWorldToClip = multiply(view_.samplingProjectionMatrix, view_.viewMatrix);

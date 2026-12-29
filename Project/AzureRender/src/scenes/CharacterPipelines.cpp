@@ -109,7 +109,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         shadows_.objectShadowPrepared, bindings_.bindlessTextures, lighting_.irradianceClipmapActive, bindings_.probeFieldActive, surface_.referenceCameraPrepared,
         bool(surface_.opaqueRadiance), bool(surface_.surfaceRadiance), bool(shadows_.history), surface_.singlePassOpaquePrepared,
         surface_.overlayDepthPass, surface_.radianceSelection.validationPass(), surface_.radianceSelection.copyPass(),
-        snapshotColorAttachmentCount(), mesh::kMaxFramesInFlight};
+        surface_.snapshotColorAttachmentCount(), mesh::kMaxFramesInFlight};
     ScenePipelineRegistry::Preparation preparation(bindings_.sampling, context, setup, sources);
     if (bindings_.sampling.needsEllipse() && (view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
         (view_.settings && (view_.settings->antiAliasing == 3 || view_.settings->antiAliasing == 4))))
@@ -169,8 +169,8 @@ void CharacterSceneRenderer::createOpaquePipelines(const PipelineBuild& build) {
     const Sampling::Shader shader(bindings_.sampling, build.registry.fragmentPath(fragment, true), Sampling::Shader::Kind::Material);
     auto snapshot = build.opaque;
     snapshot.fragmentShader = shader.get();
-    snapshot.renderPass = snapshotPass();
-    snapshot.colorAttachmentCount = snapshotColorAttachmentCount();
+    snapshot.renderPass = surface_.snapshotPass();
+    snapshot.colorAttachmentCount = surface_.snapshotColorAttachmentCount();
     snapshot.colorWriteMasks.assign(snapshot.colorAttachmentCount, 0);
     std::fill_n(snapshot.colorWriteMasks.begin(), surface_.singlePassOpaquePrepared ? 5 : 2, 0xf);
     build.registry.createOpaqueAndDepth(build.output.surfaces.opaque, build.opaque, build.output.depth.overlay, snapshot);
@@ -188,8 +188,8 @@ void CharacterSceneRenderer::createSnapshotDepthPipelines(const PipelineBuild& b
     auto desc = build.opaque;
     desc.vertexShader = vertex.get();
     desc.fragmentShader = fragment.get();
-    desc.renderPass = snapshotPass();
-    desc.colorAttachmentCount = snapshotColorAttachmentCount();
+    desc.renderPass = surface_.snapshotPass();
+    desc.colorAttachmentCount = surface_.snapshotColorAttachmentCount();
     depthChannel(desc);
     meshOnly(desc);
     auto& depth = build.output.depth;
@@ -283,8 +283,8 @@ void CharacterSceneRenderer::createOutlinePipelines(const PipelineBuild& build, 
     const Sampling::Shader fragment(bindings_.sampling, depthPath);
     auto shell = color;
     shell.fragmentShader = fragment.get();
-    shell.renderPass = snapshotPass();
-    shell.colorAttachmentCount = snapshotColorAttachmentCount();
+    shell.renderPass = surface_.snapshotPass();
+    shell.colorAttachmentCount = surface_.snapshotColorAttachmentCount();
     shell.depthTest = shell.depthWrite = true;
     shell.depthCompare = VK_COMPARE_OP_LESS;
     depthChannel(shell);
@@ -303,8 +303,8 @@ void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, con
     });
     if (refractive) {
         auto sky = build.opaque;
-        sky.renderPass = snapshotPass();
-        sky.colorAttachmentCount = snapshotColorAttachmentCount();
+        sky.renderPass = surface_.snapshotPass();
+        sky.colorAttachmentCount = surface_.snapshotColorAttachmentCount();
         sky.colorWriteMasks.assign(sky.colorAttachmentCount, 0);
         sky.colorWriteMasks[0] = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
         pending.snapshotBackground = build.registry.createBackground(sky);
@@ -321,7 +321,7 @@ void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, con
     pending.shadows.coverage = shadow.coverage;
     if (shadows_.objectShadowPrepared) {
         const auto object = build.registry.createShadows(base,
-            {shadows_.objectAtlas->renderPass(), true, referenceDemand(build.context).objects});
+            {shadows_.objectAtlas->renderPass(), true, mesh::SurfaceResources::referenceDemand(build.context).objects});
         pending.shadows.object = object.shaded;
         pending.shadows.objectDepth = object.depth;
         pending.shadows.objectCoverage = object.coverage;

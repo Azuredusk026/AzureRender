@@ -23,6 +23,7 @@ public:
           outline_(outline) {}
     std::string_view name() const noexcept override { return "outline-post"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::OpaqueScene; }
+    RenderPassEvent passEvent(RenderFeatureStage) const noexcept override { return RenderPassEvent::BeforeGbuffer; }
     bool configureProjection();
     void uploadProjection(VkDeviceSize limit);
     void attach(const RenderContext&) override;

@@ -152,8 +152,14 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
         graph.attachment(objectPass, *objectAtlasResource, RenderGraphUsage::DepthAttachment,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     }
-    board.publish(characterShadow,
-                  CharacterShadowOutputs{boundsResource, objectRecordsResource, objectAtlasResource, shadowReady});
+    CharacterShadowOutputs outputs{boundsResource, objectRecordsResource, objectAtlasResource, shadowReady, {}};
+    if (shadows_.history) {
+        const auto& inputs = shadows_.historyInputs.at(context.currentFrame);
+        outputs.historyReadback = rhi::BufferBarrierDesc{inputs.buffer, 0, inputs.size,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+            VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT};
+    }
+    board.publish(characterShadow, std::move(outputs));
     if (board.find(requestVolumeLighting) && view_.settings->sceneLightingEnabled) {
         VolumeLighting lighting;
         const auto& lights = lighting_.frameLights.lights();
@@ -500,11 +506,5 @@ void ShadowFeature::onFrameSubmitted(std::uint64_t submission) noexcept {
         shadows_.historyView.invalidate();
     shadows_.historyRecorded = false;
     shadows_.historyClear.reset();
-}
-void ShadowFeature::recordShadowHistoryReadback(rhi::ICommandRecorder& commands, unsigned slot) {
-    if (!shadows_.history) return;
-    const auto& inputs = shadows_.historyInputs.at(slot);
-    commands.bufferBarrier({inputs.buffer, 0, inputs.size, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                            VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT});
 }
 } // namespace azurerender

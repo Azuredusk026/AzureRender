@@ -41,13 +41,6 @@ public:
     void onFrameSubmitted(std::uint64_t) noexcept override;
     void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
-    bool screenReflectionTemporalPrepared() const noexcept {
-        return reflection_.reprojection || reflection_.projectedReflectionHistoryPrepared;
-    }
-    bool screenReflectionPrepared() const noexcept {
-        return reflection_.screenReflections || reflection_.projectedReflections;
-    }
-    ReflectionFilterOutput screenReflectionOutput(unsigned slot) const;
     const char* screenReflectionProducer(unsigned slot) const;
     std::string screenReflectionFallback(unsigned slot) const;
 

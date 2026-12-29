@@ -424,7 +424,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
 }
 
 void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
-    const bool referenceObjectRaster = referenceDemand(context).objects;
+    const bool referenceObjectRaster = mesh::SurfaceResources::referenceDemand(context).objects;
     enqueueLoad(
         "buffers", loadTimings_.buffersMs,
         [this, context, referenceObjectRaster] {
@@ -450,7 +450,9 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
         [this, context] {
             shadowFeature_.attach(context);
             outlineFeature_.attach(context);
-            createOverlayDepth(context);
+            surfaces_.attach(context);
+            reflectionFeature_.attach(context);
+            surfaces_.bindReflections(context);
             rebuildSceneBindings();
         },
         true);

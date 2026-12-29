@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 
 #include "scene/RenderBatching.hpp"
 #include "render/IndexedIndirect.hpp"
@@ -50,6 +51,7 @@ struct SceneDrawPolicy {
     std::uint32_t width = 0;
     bool screenReflection = false, primitiveIds = false, opaqueRadiance = false;
     bool screenRim = false, materialRim = false;
+    std::optional<std::uint32_t> referenceNormalAxes;
     std::uint32_t isolation = 0, effect = 0;
     bool effectEnabled = true;
 };

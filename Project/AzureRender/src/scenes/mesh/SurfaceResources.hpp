@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scenes/mesh/MeshProgramTypes.hpp"
+#include "render/RenderContext.hpp"
 #include "render/GpuTransparentIndexSort.hpp"
 #include "render/ReferenceCameraView.hpp"
 #include "render/ReferenceRasterFrustum.hpp"
@@ -62,6 +63,20 @@ struct SurfaceResources {
     std::vector<std::size_t> transparentIndexCountByMesh;
     std::vector<rhi::GpuBuffer> oitIndexBuffers;
     SceneSurfaceOverlays surfaceOverlays;
+    VkFormat surfaceFormat = VK_FORMAT_R32_SFLOAT;
+
+    static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
+    VkRenderPass snapshotPass() const {
+        return snapshotMultisampling ? snapshotMultisampling->renderPass()
+                                              : overlayDepthPass;
+    }
+    VkFramebuffer snapshotFramebuffer(std::uint32_t slot) const {
+        return snapshotMultisampling ? snapshotMultisampling->framebuffer(slot)
+                                              : overlayDepthFramebuffers.at(slot);
+    }
+    std::uint32_t snapshotColorAttachmentCount() const noexcept {
+        return surfaceRadiance ? 6U : (singlePassOpaquePrepared ? 5U : 2U);
+    }
 };
 
 } // namespace azurerender::mesh

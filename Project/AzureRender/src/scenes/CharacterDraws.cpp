@@ -103,7 +103,7 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
     if (opaque) {
         if (snapshot.singlePassOpaqueActive) {
             recordSinglePassOpaqueResolve(context, snapshot, commands, counters);
-        } else if (settings.sceneLightingEnabled && context.depthTestEnabled && !mainDepthSplitActive(context))
+        } else if (settings.sceneLightingEnabled && context.depthTestEnabled && !mainDepthSplitActive(context, snapshot.singlePassOpaqueActive))
             recordDepthCoverage(context, snapshot, commands, DepthCoverageMode::MainPrefill, counters);
         const bool ssrComputedForFrame = snapshot.draw.screenReflection;
         const bool screenRim = snapshot.singlePassOpaqueActive && snapshot.draw.screenRim;
@@ -141,7 +141,7 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
                 replaySurfaceOverlays |= screenRim || materialRim;
                 drawPrimitive(commands, spanMesh, primitive, primitive.firstIndex, instanceCount, firstInstance,
                               range.textureBase, range.first, counters, snapshot, false,
-                              mainDepthSplitActive(context));
+                              mainDepthSplitActive(context, snapshot.singlePassOpaqueActive));
             }
         }
     }

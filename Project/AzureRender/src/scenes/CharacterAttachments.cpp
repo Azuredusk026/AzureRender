@@ -1,4 +1,10 @@
-#include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/mesh/OpaqueAndTransparentFeature.hpp"
+#include "scenes/mesh/MeshInventory.hpp"
+#include "scenes/mesh/MeshViewData.hpp"
+#include "scenes/mesh/MeshMaterialResources.hpp"
+#include "scenes/mesh/ShadowResources.hpp"
+#include "scenes/mesh/OutlineResources.hpp"
+#include "scenes/mesh/ReflectionResources.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/DepthBarrierAspects.hpp"
 #include "render/ReferenceFmaShader.hpp"
@@ -17,7 +23,15 @@
 
 namespace azurerender {
 
-VkFormat CharacterSceneRenderer::snapshotSurfaceFormat(const RenderContext& context) const {
+SceneReferenceDepthPass::Demand mesh::SurfaceResources::referenceDemand(const RenderContext& context) {
+    return SceneReferenceDepthPass::requested(
+        {context.referenceSceneDepthPrograms, context.referenceSceneVisibilityPrograms,
+         context.referenceSceneObjectVisibilityPrograms},
+        context.renderSettings && context.renderSettings->cameraView ? &*context.renderSettings->cameraView
+                                                                     : nullptr);
+}
+
+VkFormat OpaqueAndTransparentFeature::snapshotSurfaceFormat(const RenderContext& context) const {
     const auto surfaceUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     const auto needsScreenNormal = [](const LoadedAsset& mesh) {
         return std::any_of(mesh.materials.begin(), mesh.materials.end(), [](const AssetMaterial& material) {
@@ -40,9 +54,32 @@ VkFormat CharacterSceneRenderer::snapshotSurfaceFormat(const RenderContext& cont
     return available ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R32_SFLOAT;
 }
 
-void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
+void OpaqueAndTransparentFeature::resetSorting() noexcept {
+    surface_.gpuTransparentSort.reset();
+    surface_.gpuTransparentTickets = {};
+    surface_.gpuTransparentAttempted = false;
+    surface_.gpuTransparentFallback.clear();
+}
+
+void OpaqueAndTransparentFeature::resize(const RenderContext& context) {
+    compatiblePass_ = true;
+    resetSorting();
+    surface_.radianceSelection.reset();
+    const auto previous = surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourcePassLease() : nullptr;
+    surface_.snapshotMultisampling.reset();
+    releaseSnapshotAttachments();
+    createSnapshotAttachments(context, previous);
+    if (previous && surface_.snapshotMultisampling->sourcePassLease() != previous) {
+        compatiblePass_ = false;
+        return;
+    }
+    if (surface_.singlePassOpaquePrepared) writeOpaqueSsrResolveDescriptors();
+}
+
+void OpaqueAndTransparentFeature::attach(const RenderContext& context) {
+    compatiblePass_ = true;
     view_.rasterizationSamples = context.rasterizationSamples;
-    reflection_.surfaceFormat = snapshotSurfaceFormat(context);
+    surface_.surfaceFormat = snapshotSurfaceFormat(context);
     if (surface_.surfaceRadianceCapable && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         SurfaceRadianceCache::supported(*device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight)))
         try {
@@ -81,7 +118,7 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     rhi::RenderPassDesc pass;
     pass.attachments = {{context.sceneColorFormat, VK_IMAGE_LAYOUT_UNDEFINED,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true, true, false},
-                        {reflection_.surfaceFormat, VK_IMAGE_LAYOUT_UNDEFINED,
+                        {surface_.surfaceFormat, VK_IMAGE_LAYOUT_UNDEFINED,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true, true, false},
                         {context.depthFormat, VK_IMAGE_LAYOUT_UNDEFINED,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, true, true, true}};
@@ -106,25 +143,6 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
                                       static_cast<unsigned>(mesh::kMaxFramesInFlight), context.renderExtent,
                                       context.depthFormat, context.scenePassDescription.get(), bindings_.shaderDirectory);
     }
-    reflectionFeature_.attach(context);
-    if (surface_.singlePassOpaquePrepared) {
-        createOpaqueSsrResolveDescriptors();
-        writeOpaqueSsrResolveDescriptors();
-    }
-    const auto slots = static_cast<unsigned>(mesh::kMaxFramesInFlight);
-    const auto range = context.descriptorLimits.maxStorageBufferRange;
-    if (!surface_.singlePassOpaquePrepared && surface_.opaqueRadianceCapable && reflectionFeature_.screenReflectionPrepared() &&
-        bindings_.computeSkinningEnabled && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
-        OpaqueRadianceCache::fits(context.renderExtent, slots, range)) {
-        try {
-            surface_.opaqueRadiance = std::make_unique<OpaqueRadianceCache>(
-                *device_.rhi, context.renderExtent, slots, range,
-                readBinaryFile(bindings_.shaderDirectory + "/shadow_history_clear.comp.spv"));
-        } catch (const std::exception& error) {
-            RuntimeDiagnostics::instance().info("render",
-                                                std::string("Opaque radiance storage fallback: ") + error.what());
-        }
-    }
     if (shadows_.objectShadowPrepared) {
         constexpr auto format = VK_FORMAT_R32_UINT;
         surface_.referenceObjectIdFallback =
@@ -142,7 +160,7 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
                                    VK_ACCESS_SHADER_READ_BIT});
         });
     }
-    const auto demand = referenceDemand(context);
+    const auto demand = mesh::SurfaceResources::referenceDemand(context);
     if (demand.depth) {
         const bool stencil = std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), [](const auto& mesh) {
             return SceneReferenceDepthPass::usesStencil(mesh);
@@ -153,7 +171,28 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     }
 }
 
-void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& context,
+void OpaqueAndTransparentFeature::bindReflections(const RenderContext& context) {
+    if (surface_.singlePassOpaquePrepared) {
+        createOpaqueSsrResolveDescriptors();
+        writeOpaqueSsrResolveDescriptors();
+    }
+    const auto slots = static_cast<unsigned>(mesh::kMaxFramesInFlight);
+    const auto range = context.descriptorLimits.maxStorageBufferRange;
+    if (!surface_.singlePassOpaquePrepared && surface_.opaqueRadianceCapable && reflection_.screenReflectionPrepared() &&
+        bindings_.computeSkinningEnabled && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
+        OpaqueRadianceCache::fits(context.renderExtent, slots, range)) {
+        try {
+            surface_.opaqueRadiance = std::make_unique<OpaqueRadianceCache>(
+                *device_.rhi, context.renderExtent, slots, range,
+                readBinaryFile(bindings_.shaderDirectory + "/shadow_history_clear.comp.spv"));
+        } catch (const std::exception& error) {
+            RuntimeDiagnostics::instance().info("render",
+                                                std::string("Opaque radiance storage fallback: ") + error.what());
+        }
+    }
+}
+
+void OpaqueAndTransparentFeature::createSnapshotAttachments(const RenderContext& context,
                                                         SceneMultisampling::SourcePassLease previous) {
     for (std::size_t frame = 0; frame < mesh::kMaxFramesInFlight; ++frame) {
         auto& color = surface_.opaqueColor[frame];
@@ -164,10 +203,10 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
             device_.rhi->createImageView(color.image.image, context.sceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         auto& target = surface_.overlaySceneDepth[frame];
         target.image = device_.allocator->createImage2D(
-            context.renderExtent.width, context.renderExtent.height, reflection_.surfaceFormat,
+            context.renderExtent.width, context.renderExtent.height, surface_.surfaceFormat,
             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
         target.view =
-            device_.rhi->createImageView(target.image.image, reflection_.surfaceFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            device_.rhi->createImageView(target.image.image, surface_.surfaceFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         rhi::SamplerDesc sampler;
         sampler.filter = VK_FILTER_NEAREST;
         sampler.addressU = sampler.addressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
@@ -208,8 +247,8 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
                   surface_.overlaySceneDepth[frame].image.image},
                  {surface_.opaqueColor[frame].view, surface_.overlayDepthViews[frame], surface_.overlaySceneDepth[frame].view}});
         surface_.snapshotMultisampling = std::make_unique<SceneMultisampling>(
-            *device_.rhi, *device_.allocator, context.renderExtent, context.depthFormat, reflection_.surfaceFormat,
-            reflection_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT ? SceneSecondaryResolve::MinimumDepthSample
+            *device_.rhi, *device_.allocator, context.renderExtent, context.depthFormat, surface_.surfaceFormat,
+            surface_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT ? SceneSecondaryResolve::MinimumDepthSample
                                                                       : SceneSecondaryResolve::Minimum,
             static_cast<std::uint32_t>(mesh::kMaxFramesInFlight), std::move(destinations), bindings_.shaderDirectory, true,
             context.rasterizationSamples, context.maxFramesInFlight == mesh::kMaxFramesInFlight
@@ -217,7 +256,7 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
     }
 }
 
-void CharacterSceneRenderer::releaseSnapshotAttachments() {
+void OpaqueAndTransparentFeature::releaseSnapshotAttachments() {
     surface_.staticDraws.invalidate();
     for (std::size_t i = 0; i < mesh::kMaxFramesInFlight; ++i) {
         if (surface_.overlayDepthFramebuffers[i]) device_.rhi->destroyFramebuffer(surface_.overlayDepthFramebuffers[i]);
@@ -243,7 +282,7 @@ void CharacterSceneRenderer::releaseSnapshotAttachments() {
     }
 }
 
-void CharacterSceneRenderer::createOpaqueSsrResolveDescriptors() {
+void OpaqueAndTransparentFeature::createOpaqueSsrResolveDescriptors() {
     destroyOpaqueSsrResolveDescriptors();
     const std::vector<rhi::DescriptorBindingDesc> bindings{
         {0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT},
@@ -265,7 +304,7 @@ void CharacterSceneRenderer::createOpaqueSsrResolveDescriptors() {
         surface_.opaqueSsrResolveSets[frame] = sets.at(frame);
 }
 
-void CharacterSceneRenderer::writeOpaqueSsrResolveDescriptors() {
+void OpaqueAndTransparentFeature::writeOpaqueSsrResolveDescriptors() {
     if (!surface_.singlePassOpaquePrepared) return;
     for (std::size_t frame = 0; frame < mesh::kMaxFramesInFlight; ++frame) {
         if (!surface_.opaqueSsrResolveSets[frame]) continue;
@@ -285,18 +324,18 @@ void CharacterSceneRenderer::writeOpaqueSsrResolveDescriptors() {
         device_.rhi->writeDescriptorImage({surface_.opaqueSsrResolveSets[frame], 4, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
                                     surface_.singlePassSsrAmbient[frame].view, sampler,
                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-        const VkImageView reflView = (reflectionFeature_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
-                                         ? reflectionFeature_.screenReflectionOutput(static_cast<unsigned>(frame)).view
+        const VkImageView reflView = (reflection_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
+                                         ? reflection_.screenReflectionOutput(static_cast<unsigned>(frame)).view
                                          : reflection_.fallbackView;
-        const VkImageLayout reflLayout = (reflectionFeature_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
-                                             ? reflectionFeature_.screenReflectionOutput(static_cast<unsigned>(frame)).layout
+        const VkImageLayout reflLayout = (reflection_.screenReflectionPrepared() && reflection_.descriptorPublished[frame])
+                                             ? reflection_.screenReflectionOutput(static_cast<unsigned>(frame)).layout
                                              : VK_IMAGE_LAYOUT_GENERAL;
         device_.rhi->writeDescriptorImage({surface_.opaqueSsrResolveSets[frame], 5, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, reflView,
                                     VK_NULL_HANDLE, reflLayout});
     }
 }
 
-void CharacterSceneRenderer::destroyOpaqueSsrResolveDescriptors() noexcept {
+void OpaqueAndTransparentFeature::destroyOpaqueSsrResolveDescriptors() noexcept {
     if (!device_.rhi) return;
     surface_.opaqueSsrResolveSets.fill(VK_NULL_HANDLE);
     if (surface_.opaqueSsrResolvePool) {
@@ -309,7 +348,8 @@ void CharacterSceneRenderer::destroyOpaqueSsrResolveDescriptors() noexcept {
     }
 }
 
-void CharacterSceneRenderer::destroyOverlayDepth() {
+void OpaqueAndTransparentFeature::detach(const RenderContext&) noexcept {
+    resetSorting();
     surface_.referencePass.reset();
     if (surface_.referenceObjectIdFallbackView) device_.rhi->destroyImageView(surface_.referenceObjectIdFallbackView);
     surface_.referenceObjectIdFallbackView = VK_NULL_HANDLE;

@@ -42,7 +42,13 @@ struct ReflectionResources {
     std::array<bool, kMaxFramesInFlight> descriptorPublished{}, active{}, shadingActive{};
     std::array<ReflectionTraceView, kMaxFramesInFlight> views{};
     std::array<ScreenSpaceReflectionSettings, kMaxFramesInFlight> settings{};
-    VkFormat surfaceFormat = VK_FORMAT_R32_SFLOAT;
+    bool screenReflectionTemporalPrepared() const noexcept {
+        return reprojection || projectedReflectionHistoryPrepared;
+    }
+    bool screenReflectionPrepared() const noexcept {
+        return screenReflections || projectedReflections;
+    }
+    ReflectionFilterOutput screenReflectionOutput(unsigned slot) const;
 };
 
 } // namespace azurerender::mesh

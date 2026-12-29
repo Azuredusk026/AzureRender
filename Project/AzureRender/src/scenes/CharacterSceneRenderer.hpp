@@ -67,6 +67,8 @@
 #include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionFeature.hpp"
+#include "scenes/mesh/OpaqueAndTransparentFeature.hpp"
+#include "extensions/RenderFeatureSchedule.hpp"
 #include "scenes/mesh/OutlineAndPostFeature.hpp"
 #include "scenes/mesh/MeshDrawEncoder.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
@@ -114,6 +116,7 @@ public:
     void onFrameAbandoned() noexcept override;
     std::optional<SceneReferenceDepthCapture> readReferenceSceneDepth() const override;
     void recordScene(const RenderContext& context) override;
+    const std::vector<IExecutableRenderFeature*>* sceneFeatures() const noexcept override { return &features_; }
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override;
     void registerViewPasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
@@ -140,30 +143,20 @@ private:
     mesh::OutlineResources outline_;
     mesh::SurfaceResources surface_;
 
-    void declareSurfaceInputs(RenderGraph&, const SceneGraphResources&, const RenderContext&,
-                              RenderGraphBlackboard&);
-    void declareOpaquePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
-                             RenderGraphBlackboard&);
-    struct ReferenceVisibility;
-    struct MainCounters;
-    std::optional<ReferenceVisibility> declareReferenceDepth(RenderGraph&, const CharacterGeometryBindings&,
-                                                             std::optional<CharacterResource> objectAtlas);
-    MeshDepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
-                                       CharacterResource radiance, const std::shared_ptr<MainCounters>&);
-    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const SceneGraphResources&,
-                                             const CharacterGeometryBindings&,
-                                             const std::shared_ptr<MainCounters>&);
-    void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
     SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_, outline_};
     ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
     OutlineAndPostFeature outlineFeature_{device_, view_, inventory_, bindings_, skin_, surface_, outline_};
     MeshDrawEncoder draws_{inventory_, bindings_, surface_, lighting_.fog, skin_.occlusion, outlineFeature_};
     ReflectionFeature reflectionFeature_{device_, view_, inventory_, bindings_, skin_, surface_,
                                          reflection_, skinningFeature_, draws_};
+    OpaqueAndTransparentFeature surfaces_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_,
+                                          shadows_, reflection_, outline_, skinningFeature_, outlineFeature_, draws_};
+    std::vector<IExecutableRenderFeature*> features_{&skinningFeature_, &shadowFeature_, &outlineFeature_,
+                                                     &reflectionFeature_, &surfaces_};
+    RenderFeatureSchedule schedule_;
     void invalidateTemporalHistory() noexcept;
     void releaseGraphicsPipelines() noexcept;
     struct PipelineBuild;
-    static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
     void populateGraphicsPipelines(const RenderContext&, ScenePipelineResources::View&);
     void createOpaquePipelines(const PipelineBuild&);
     void createSnapshotDepthPipelines(const PipelineBuild&);
@@ -190,32 +183,7 @@ private:
     SceneDiagnostics::LoadTimings loadTimings_;
     std::uint64_t decodedMaterialPixelBytes_ = 0;
 
-    VkRenderPass snapshotPass() const {
-        return surface_.snapshotMultisampling ? surface_.snapshotMultisampling->renderPass()
-                                              : surface_.overlayDepthPass;
-    }
-    VkFramebuffer snapshotFramebuffer(std::uint32_t slot) const {
-        return surface_.snapshotMultisampling ? surface_.snapshotMultisampling->framebuffer(slot)
-                                              : surface_.overlayDepthFramebuffers.at(slot);
-    }
-    std::uint32_t snapshotColorAttachmentCount() const noexcept {
-        return surface_.surfaceRadiance ? 6U : (surface_.singlePassOpaquePrepared ? 5U : 2U);
-    }
-    void createOpaqueSsrResolveDescriptors();
-    void writeOpaqueSsrResolveDescriptors();
-    void destroyOpaqueSsrResolveDescriptors() noexcept;
-    VkFormat snapshotSurfaceFormat(const RenderContext&) const;
-    void createSnapshotAttachments(const RenderContext&, SceneMultisampling::SourcePassLease previous = {});
-    void releaseSnapshotAttachments();
-    void createOverlayDepth(const RenderContext& context);
-    void destroyOverlayDepth();
-    bool prepareStaticDraws(const RenderContext&, std::uint64_t previous);
-
     const bool localLighting_;
-    bool prepareGpuTransparentIndices(std::size_t, const internal::Vector3&);
-
-    void prepareTransparentIndices();
-
     const mesh::GridVariant* updateIrradianceVariant(std::size_t frame);
     void createTexture();
     void createEnvironmentPrefilter();

@@ -23,6 +23,16 @@ public:
           shadows_(shadows), outline_(outline) {}
     std::string_view name() const noexcept override { return "skinning-culling"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::ComputePrepass; }
+    bool participatesIn(RenderFeatureStage phase) const noexcept override {
+        return phase == RenderFeatureStage::ComputePrepass ||
+               (phase == RenderFeatureStage::OpaqueScene && skin_.motion.enabled());
+    }
+    RenderPassEvent passEvent(RenderFeatureStage phase) const noexcept override {
+        return phase == RenderFeatureStage::ComputePrepass ? RenderPassEvent::ComputePrepass
+                                                           : RenderPassEvent::AfterGbuffer;
+    }
+    void declareStagePasses(RenderFeatureStage, RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                            RenderGraphBlackboard&) override;
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;
     // Separate load budget after the joint and vertex capacities are known.
@@ -40,13 +50,13 @@ public:
     void initializeMotion(const RenderContext&, MotionVectorTarget*);
     void prepareMotion();
     void prepareTemporalFrame(const SceneFrameData&);
-    void declareMotionOutput(RenderGraph&, const SceneGraphResources&, const RenderContext&,
-                             const CharacterGeometryBindings&, std::optional<CharacterResource> mask);
     void onFrameSubmitted(std::uint64_t) noexcept override;
     void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
 
 private:
+    void declareMotionOutput(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                             const CharacterGeometryBindings&, std::optional<CharacterResource> mask);
     const RenderDeviceContext& device_;
     mesh::MeshViewData& view_;
     const mesh::MeshInventory& inventory_;

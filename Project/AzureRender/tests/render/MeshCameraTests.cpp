@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
-#include "scenes/mesh/MeshGraphData.hpp"
+#include "scenes/mesh/MeshSurfaceGraph.hpp"
+#include "render/UniversalFrameData.hpp"
 #include "runtime/CameraTargetViews.hpp"
 #include "rhi/NullRhi.hpp"
 #include "../support/Check.hpp"
@@ -61,6 +62,12 @@ void exercise(const char* shaders) {
     settings.cameraView = camera;
     context.renderSettings = &settings;
     renderer.onLoad(context);
+    const auto* features = renderer.sceneFeatures();
+    const std::vector<std::string_view> expected{
+        "skinning-culling", "shadows", "outline-post", "reflections", "opaque-transparent"};
+    AZURE_TEST_CHECK(features && features->size() == expected.size());
+    for (std::size_t i = 0; i < expected.size(); ++i)
+        AZURE_TEST_CHECK(features->at(i) && features->at(i)->name() == expected[i]);
     SceneFrameData frame;
     frame.swapchainWidth = 160;
     frame.swapchainHeight = 120;
@@ -78,6 +85,18 @@ void exercise(const char* shaders) {
         std::string error;
         if (!graph.compile(error)) throw std::runtime_error(error);
         AZURE_TEST_CHECK(board.require(planarRadiance).has_value());
+        const auto& inputs = board.require(characterReflectionInputs);
+        AZURE_TEST_CHECK(board.require(universal::opaqueColor) == inputs.color);
+        AZURE_TEST_CHECK(inputs.depthAttachment != inputs.sampledDepth);
+        AZURE_TEST_CHECK(board.find(meshSurfaceSnapshot) && board.find(sceneBuffers));
+        const auto& passes = graph.passes();
+        const auto pass = [&](std::string_view name) {
+            auto it = std::find_if(passes.begin(), passes.end(), [&](const auto& p) { return p.name == name; });
+            AZURE_TEST_CHECK(it != passes.end());
+            return it - passes.begin();
+        };
+        AZURE_TEST_CHECK(pass("character-planar-view") < pass("character-opaque-depth"));
+        AZURE_TEST_CHECK(pass("character-opaque-depth") < pass("character-main"));
         const auto* target = board.find(planarCamera);
         AZURE_TEST_CHECK(bool(target) == enabled);
         if (enabled) {

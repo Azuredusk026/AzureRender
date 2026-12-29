@@ -22,14 +22,6 @@
 
 namespace azurerender {
 
-SceneReferenceDepthPass::Demand CharacterSceneRenderer::referenceDemand(const RenderContext& context) {
-    return SceneReferenceDepthPass::requested(
-        {context.referenceSceneDepthPrograms, context.referenceSceneVisibilityPrograms,
-         context.referenceSceneObjectVisibilityPrograms},
-        context.renderSettings && context.renderSettings->cameraView ? &*context.renderSettings->cameraView
-                                                                     : nullptr);
-}
-
 std::optional<SceneReferenceDepthCapture> CharacterSceneRenderer::readReferenceSceneDepth() const {
     return surface_.referencePass.read();
 }
@@ -113,7 +105,7 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
 
 bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     if (!shadowBinding().matches(context)) return false;
-    if (!surface_.referencePass.compatible(referenceDemand(context), context.referenceObjectVisibilityNumerics))
+    if (!surface_.referencePass.compatible(mesh::SurfaceResources::referenceDemand(context), context.referenceObjectVisibilityNumerics))
         return false;
     if (!shadows_.objectShadowPrepared &&
         std::any_of(context.scene.nodes.begin(), context.scene.nodes.end(),
@@ -158,19 +150,17 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     invalidateTemporalHistory();
     skin_.motion.releaseTarget();
-    surface_.gpuTransparentSort.reset();
-    surface_.gpuTransparentTickets = {};
-    surface_.gpuTransparentAttempted = false;
-    surface_.gpuTransparentFallback.clear();
     view_.settings = context.renderSettings;
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
     reflectionFeature_.detach(context);
-    destroyOverlayDepth();
+    surfaces_.detach(context);
     skinningFeature_.resize(context);
     shadowFeature_.resize(context);
     outlineFeature_.resize(context);
-    createOverlayDepth(context);
+    surfaces_.attach(context);
+    reflectionFeature_.attach(context);
+    surfaces_.bindReflections(context);
     rebuildSceneBindings();
     createGraphicsPipeline(context);
     skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get());
@@ -185,32 +175,23 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
         context.rasterizationSamples != view_.rasterizationSamples ||
         bool(surface_.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
         surface_.surfaceRadianceCapable || shadows_.historyCapable || surface_.referencePass.ready() ||
-        surface_.referencePass.hasObjects() || referenceDemand(context).depth || referenceDemand(context).objects ||
-        reflection_.planar || reflectionFeature_.screenReflectionPrepared() ||
+        surface_.referencePass.hasObjects() || mesh::SurfaceResources::referenceDemand(context).depth || mesh::SurfaceResources::referenceDemand(context).objects ||
+        reflection_.planar || reflection_.screenReflectionPrepared() ||
         (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
-        snapshotSurfaceFormat(context) != reflection_.surfaceFormat) {
+        surfaces_.snapshotSurfaceFormat(context) != surface_.surfaceFormat) {
         onSwapchainRecreate(context);
         return;
     }
     invalidateTemporalHistory();
     skin_.motion.releaseTarget();
-    surface_.gpuTransparentSort.reset();
-    surface_.gpuTransparentTickets = {};
-    surface_.gpuTransparentAttempted = false;
-    surface_.gpuTransparentFallback.clear();
     view_.settings = context.renderSettings;
-    surface_.radianceSelection.reset();
     skinningFeature_.resize(context);
     outlineFeature_.resize(context);
-    const auto previous = surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourcePassLease() : nullptr;
-    surface_.snapshotMultisampling.reset();
-    releaseSnapshotAttachments();
-    createSnapshotAttachments(context, previous);
-    if (previous && surface_.snapshotMultisampling->sourcePassLease() != previous) {
+    surfaces_.resize(context);
+    if (!surfaces_.compatiblePass()) {
         onSwapchainRecreate(context);
         return;
     }
-    if (surface_.singlePassOpaquePrepared) writeOpaqueSsrResolveDescriptors();
     rebuildSceneBindings();
     skinningFeature_.initializeMotion(context, reflection_.ownedMotion.get());
     RuntimeDiagnostics::instance().info(
@@ -301,16 +282,16 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
                               lighting_.irradianceClipmapActive,
                               !lighting_.irradianceVariants.empty(),
                               !lighting_.irradianceVolume.cells.empty()};
-    const auto extent = reflectionFeature_.screenReflectionPrepared() ? reflectionFeature_.screenReflectionOutput(0).extent : VkExtent2D{};
-    const Report::Reflection reflection{reflection_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT,
-                                        reflectionFeature_.screenReflectionPrepared(),
+    const auto extent = reflection_.screenReflectionPrepared() ? reflection_.screenReflectionOutput(0).extent : VkExtent2D{};
+    const Report::Reflection reflection{surface_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT,
+                                        reflection_.screenReflectionPrepared(),
                                         reflection_.active[slot],
                                         reflection_.shadingActive[slot],
                                         reflection_.projectedReflections != nullptr,
                                         reflection_.settings[slot].algorithm,
                                         reflectionFeature_.screenReflectionProducer(slot),
                                         reflectionFeature_.screenReflectionFallback(slot),
-                                        reflectionFeature_.screenReflectionTemporalPrepared(),
+                                        reflection_.screenReflectionTemporalPrepared(),
                                         reflection_.historyValid[slot],
                                         reflection_.historyPreparation,
                                         reflection_.historySubmission,
