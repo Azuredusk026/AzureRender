@@ -22,6 +22,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         storySnapshot_ = nullptr;
         storyGraphState_ = {};
         storyGraphSearch_.clear();
+        commands_.reset();
         storyChoices_.reset();
         storyVariables_.reset();
         storyCastDraft_.reset();
@@ -48,6 +49,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     bool refreshed = false;
     const auto refresh = [&] {
         storyGraph_.reset();
+        commands_.reset();
         const auto result = session_->edit("story.describe");
         if (!result) {
             // Cache a failed read for this revision. Retry explicitly or on
@@ -65,7 +67,8 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     };
     if (storySnapshot_.is_null() || storySnapshotRevision_ != source.generation()) refresh();
     if (!storyGraph_) storyGraph_ = std::make_shared<story::GraphView>(
-        storySnapshot_.contains("document") ? storySnapshot_.at("document") : storySnapshot_);
+        storySnapshot_.contains("document") ? storySnapshot_.at("document") : storySnapshot_,
+        narrative::sequence(*session_).graph() ? narrative::sequence(*session_).graph()->catalog() : nullptr);
     const auto reload = [&] {
         ImGui::BeginDisabled(!idle);
         const bool requested = ui::button("Refresh story", {ui::ButtonVariant::Default});
@@ -102,9 +105,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         else { storyError_.clear(); storySnapshotRevision_ = 0; }
     };
     const auto mutate = [&](const std::string& operation, Json request) {
-        request["operation"] = operation;
-        const auto result = session_->edit(operation == "insert" ? "story.node.insert" :
-            operation == "delete" ? "story.node.delete" : operation == "reorder" ? "story.node.reorder" : "story.node.bind-draft", request);
+        const auto result = session_->edit("story.node."+operation, std::move(request));
         if (!result) storyError_ = session_->lastError();
         else { storyError_.clear(); storySnapshotRevision_ = 0; }
     };
@@ -178,6 +179,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             storyHotspot_ = {};
             storyLayout_.reset();
             storyMode_ = page;
+            if (page == StoryMode::Explore || page == StoryMode::Layout) expanded_ = false;
             storyError_.clear();
             storyViewportPoseDrag_ = false;
             storyDraftSpeaker_.clear();
@@ -185,6 +187,13 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         }
         observeWidget(id);
     };
+    if (storyMode_ == StoryMode::Writing || storyMode_ == StoryMode::Timeline) {
+        const bool chineseUi = ui::language() == ui::Language::Chinese;
+        if (ui::button(expanded_ ? (chineseUi ? "还原" : "Restore") : (chineseUi ? "展开" : "Expand")))
+            expanded_ = !expanded_;
+        observeWidget("story.workspace.expand");
+        ImGui::SameLine();
+    }
     mode(StoryMode::Writing, "Writing", "story.mode.writing");
     ImGui::SameLine();
     mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
@@ -318,6 +327,10 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             ImGui::TextDisabled("Return to Edit with a layered 2D scene to edit the story.");
             return;
         }
+        if (current->contains("command")) {
+            ImGui::TextDisabled("Control node. Select a dialogue line to edit timing or layout.");
+            return;
+        }
         if (storyMode_ == StoryMode::Timeline) drawStoryTimeline(document, *current);
         else if (storyMode_ == StoryMode::Explore) drawStoryHotspots(document);
         else if (storyMode_ == StoryMode::Layout) drawStoryLayout(document);
@@ -333,6 +346,11 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
 
         ImGui::TableNextColumn();
         ImGui::BeginChild("story.outline");
+        if (drawCommandCatalog(*current)) {
+            ImGui::EndChild();
+            ImGui::EndTable();
+            return;
+        }
         ImGui::SeparatorText("Chapters");
         for (const auto& chapter : document.at("chapters")) {
             const auto chapterId = chapter.at("id").get<std::string>();
@@ -356,7 +374,8 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             std::string id = "node-" + std::to_string(nodes.size() + 1);
             while (std::any_of(nodes.begin(), nodes.end(), [&](const auto& item) { return item.at("id") == id; })) id += "-x";
             Json request = {{"id", id}, {"after", storyDraftNode_}, {"text", "New line"},
-                            {"preset", current->value("preset", std::string{})}, {"duration", 1.0}};
+                            {"preset", current->value("preset",document.at("presets").empty() ?
+                                std::string{} : document.at("presets").begin().key())}, {"duration", 1.0}};
             if (current->contains("speakerActor")) request["speakerActor"] = current->at("speakerActor");
             else request["speaker"] = current->value("speaker", std::string("Narrator"));
             mutate("insert", std::move(request));
@@ -399,24 +418,9 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         }
         const auto beforeGraph = storyGraphState_.selectedNode;
         ui::NodeGraphEditHooks graphHooks;
-        graphHooks.connect = [&](ui::NodeGraphId from, ui::NodeGraphId output, ui::NodeGraphId to, ui::NodeGraphId) {
-            if (from == ui::noGraphId || to == ui::noGraphId || from > nodes.size() || to > nodes.size()) return;
-            const auto source = nodes.at(from - 1).at("id").get<std::string>();
-            const auto target = nodes.at(to - 1).at("id").get<std::string>();
-            const auto& selected = nodes.at(from-1);
-            if (output == 1) {
-                static_cast<void>(session_->edit("story.node.patch", {{"node", source}, {"field", "next"},
-                    {"value", target}}, "story.graph.route"));
-                storySnapshotRevision_ = 0;
-            }
-            else if (output >= 100 && output < 612 && selected.contains("choices")) {
-                const auto choiceIndex = static_cast<std::size_t>(output - 100);
-                if (choiceIndex < selected.at("choices").size()) {
-                    session_->edit("story.node.patch", {{"node", source}, {"field", "choiceNext"},
-                        {"choice", choiceIndex}, {"value", target}}, "story.graph.choice");
-                    storySnapshotRevision_ = 0;
-                }
-            }
+        graphHooks.connect = [&](auto from,auto output,auto to,auto input) {
+            auto request=storyGraph_->connect(nodes,from,output,to,input);
+            if (!request.empty()) commandEdit("story.graph.route",std::move(request));
         };
         const auto graphArea=ImGui::GetContentRegionAvail();
         story::frameTallNode(graph,storyGraphState_,graphArea.y/dpi_);
@@ -436,6 +440,12 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         ImGui::SeparatorText("Node Inspector");
         ImGui::TextDisabled("%s",storyGraph_->section(storyGraph_->find(storyDraftNode_)).c_str());
         ImGui::Text("Node  %s", storyDraftNode_.c_str());
+        if (current->contains("command")) {
+            drawCommandInspector(*current,nodes);
+            ImGui::EndChild();
+            ImGui::EndTable();
+            return;
+        }
         if (document.contains("cast") && ImGui::BeginCombo("Speaker actor", current->value("speakerActor", "Narrator").c_str())) {
             for (const auto& actor : document.at("cast").items())
                 if (ImGui::Selectable(actor.key().c_str(), current->value("speakerActor", "") == actor.key()))

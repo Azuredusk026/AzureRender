@@ -1,5 +1,8 @@
 {
   "schemaVersion": 2,
   "libraries": ["engine:/assets_public/visual-novel/story.lua"],
-  "tables": [{"name":"story","asset":"assets:/graph.azluadata"}]
+  "tables": [
+    {"name":"story","asset":"assets:/graph.azluadata"},
+    {"name":"narrativeCommands","asset":"assets:/commands.azluadata"}
+  ]
 }

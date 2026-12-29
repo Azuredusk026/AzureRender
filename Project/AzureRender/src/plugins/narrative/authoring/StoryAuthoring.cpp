@@ -1,5 +1,6 @@
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/authoring/StoryAuthoring.hpp"
+#include "StoryCommandEdits.hpp"
 
 #include "editor/EditorSession.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
@@ -26,6 +27,8 @@ Json& choice(Json& node, const Json& parameters) {
     return node.at("choices").at(index);
 }
 
+} // namespace
+
 Json& nodeById(Json& document, const std::string& id) {
     auto& nodes = document.at("nodes");
     const auto found = std::find_if(nodes.begin(), nodes.end(),
@@ -34,6 +37,7 @@ Json& nodeById(Json& document, const std::string& id) {
     return *found;
 }
 
+namespace {
 std::size_t nodeIndex(const Json& document, const std::string& id) {
     const auto& nodes = document.at("nodes");
     const auto found = std::find_if(nodes.begin(), nodes.end(),
@@ -68,9 +72,6 @@ void editHotspot(Json& document, const Json& parameters) {
 
 void insertNode(Json& document, const Json& parameters) {
     const auto id = parameters.at("id").get<std::string>();
-    if (std::find_if(document.at("nodes").begin(), document.at("nodes").end(),
-            [&](const auto& node) { return node.value("id", std::string{}) == id; }) != document.at("nodes").end())
-        throw std::invalid_argument("Story node already exists: " + id);
     const auto& source = document.at("nodes").front();
     Json node = { {"id", id}, {"text", parameters.value("text", std::string{})},
                   {"duration", parameters.value("duration", 0.0)},
@@ -80,10 +81,20 @@ void insertNode(Json& document, const Json& parameters) {
     if (parameters.contains("theme")) node["theme"] = parameters.at("theme");
     if (parameters.contains("next")) node["next"] = parameters.at("next");
     if (parameters.contains("actors")) node["actors"] = parameters.at("actors");
+    insertRow(document,parameters,std::move(node));
+}
+} // namespace
+
+void insertRow(Json& document, const Json& parameters, Json node) {
+    const auto id = node.at("id").get<std::string>();
+    if (std::find_if(document.at("nodes").begin(), document.at("nodes").end(),
+            [&](const auto& node) { return node.value("id", std::string{}) == id; }) != document.at("nodes").end())
+        throw std::invalid_argument("Story node already exists: " + id);
     const auto after = parameters.value("after", std::string{});
+    const std::size_t offset = parameters.value("beforeAnchor",false) ? 0 : 1;
     auto& nodes = document.at("nodes");
     if (after.empty()) nodes.push_back(std::move(node));
-    else nodes.insert(nodes.begin() + static_cast<std::ptrdiff_t>(nodeIndex(document, after) + 1), std::move(node));
+    else nodes.insert(nodes.begin() + static_cast<std::ptrdiff_t>(nodeIndex(document, after) + offset), std::move(node));
 
     auto& chapters = document.at("chapters");
     Json* scene = nullptr;
@@ -111,20 +122,29 @@ void insertNode(Json& document, const Json& parameters) {
     else {
         const auto found = std::find(refs.begin(), refs.end(), after);
         if (found == refs.end()) refs.push_back(id);
-        else refs.insert(found + 1, id);
+        else refs.insert(found + static_cast<std::ptrdiff_t>(offset), id);
     }
     bumpRevision(document);
 }
 
+namespace {
 void deleteNode(Json& document, const Json& parameters) {
     const auto id = parameters.at("node").get<std::string>();
     const auto index = nodeIndex(document, id);
     if (document.at("nodes").size() <= 1) throw std::invalid_argument("A story requires one node");
+    if (document.at("nodes").at(index).contains("command"))
+        bypassCommand(document,document.at("nodes").at(index));
     const auto replacement = document.at("nodes").at(index == 0 ? 1 : index - 1).at("id").get<std::string>();
     for (auto& node : document.at("nodes")) {
-        if (node.value("next", std::string{}) == id) node["next"] = replacement;
+        if (node.value("next", std::string{}) == id) {
+            node["next"] = replacement;
+            node.erase("input");
+        }
         if (node.contains("choices")) for (auto& item : node["choices"])
-            if (item.value("next", std::string{}) == id) item["next"] = replacement;
+            if (item.value("next", std::string{}) == id) {
+                item["next"] = replacement;
+                item.erase("input");
+            }
     }
     document["nodes"].erase(document["nodes"].begin() + static_cast<std::ptrdiff_t>(index));
     for (auto& chapter : document.at("chapters")) for (auto& scene : chapter.at("scenes")) {
@@ -293,6 +313,7 @@ void patch(Json& document, const Json& parameters) {
     }
     if (field == "text" || field == "speaker" || field == "speakerActor" || field == "preset" || field == "theme" || field == "next") {
         if (!value.is_string()) throw std::invalid_argument("Story text fields require a string");
+        if (field == "next") node.erase("input");
         if (field == "next" && value == "") node.erase("next");
         else if (field == "speaker") { node["speaker"] = value; node.erase("speakerActor"); }
         else if (field == "speakerActor") { node["speakerActor"] = value; node.erase("speaker"); }
@@ -324,6 +345,7 @@ void patch(Json& document, const Json& parameters) {
         } else if (field == "choiceNext" || field == "choiceLink") {
             if (!value.is_string() || value.get<std::string>().empty()) throw std::invalid_argument("Choice target requires a string");
             selected[field == "choiceNext" ? "next" : "link"] = value;
+            selected.erase("input");
             selected.erase(field == "choiceNext" ? "link" : "next");
         } else {
             if (!value.is_object()) throw std::invalid_argument("Choice conditions require an object");
@@ -381,50 +403,60 @@ void patch(Json& document, const Json& parameters) {
 
 } // namespace
 
-Json patchNode(EditorSession& session, const Json& parameters) {
-    auto& source = narrative::source(session);
-    auto candidate = source.document();
-    const auto operation = parameters.value("operation", std::string("patch"));
-    if (operation == "insert") {
-        try { insertNode(candidate, parameters); }
-        catch (const std::exception& error) { throw std::invalid_argument(std::string("Story insert: ") + error.what()); }
-    }
-    else if (operation == "style") StoryLayout::style(candidate,parameters);
-    else if (operation == "layout") StoryLayout::edit(candidate,parameters);
-    else if (operation == "hotspot") editHotspot(candidate, parameters);
-    else if (operation == "choice") {
-        auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
-        editChoice(candidate, node, parameters);
-    }
-    else if (operation == "timeline") {
-        auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
-        editTimeline(node, parameters);
-    }
-    else if (operation == "delete") deleteNode(candidate, parameters);
-    else if (operation == "reorder") reorderNode(candidate, parameters);
-    else if (operation == "bind-draft") bindDraft(candidate, session.workbenchPresets(), session.context(), parameters);
-    else if (operation == "cast-add") castAdd(candidate, parameters);
-    else if (operation == "story.cast.copy") {
-        const auto& scene = narrative::sequence(session).scene();
-        if (!scene) throw std::invalid_argument("Open a layered scene before copying a cast actor.");
-        auto actor = copyCast(candidate, *scene, parameters);
-        castAdd(candidate, {{"actor", std::move(actor)}, {"id", parameters.at("id")}});
-    }
-    else if (operation == "story.cast.stage") {
-        auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
-        editCastPlacement(candidate, node, parameters);
-        bumpRevision(candidate);
-    }
-    else if (operation == "cast-patch") castPatch(candidate, parameters);
-    else if (operation == "cast-delete") castDelete(candidate, parameters);
-    else if (operation == "variable-set" || operation == "variable-remove")
-        editVariable(session.context(),candidate,parameters,operation=="variable-remove");
-    else if (operation == "assign") assignOnEntry(candidate,parameters);
-    else if (operation == "skin-patch") skinPatch(candidate, parameters);
-    else patch(candidate, parameters);
-    const auto revision = candidate.value("revision", 0);
-    source.write(std::move(candidate));
-    return {{"node", parameters.value("node", parameters.value("id", ""))},
-            {"operation", operation}, {"field", parameters.value("field", "")}, {"revision", revision}};
+EditRegistry::Handler authoredEdit(EditorSession& session, std::string operation, Mutation mutate) {
+    return [&session, operation=std::move(operation), mutate=std::move(mutate)](EditorContext&, const Json& args) {
+        auto& source = narrative::source(session);
+        auto candidate = source.document();
+        mutate(session,candidate,args);
+        const auto revision = candidate.value("revision",0);
+        source.write(std::move(candidate));
+        return Json{{"node",args.value("id",args.value("node",""))},
+                    {"operation",operation},{"field",args.value("field","")},{"revision",revision}};
+    };
+}
+
+EditRegistry::Handler authoringHandler(EditorSession& session, const std::string& operation) {
+    // Resolve the operation once during installation. Project command types
+    // never enter this table of host editing primitives.
+    const auto simple = [](void(*edit)(Json&,const Json&)) -> Mutation {
+        return [edit](EditorSession&,Json& doc,const Json& args){ edit(doc,args); };
+    };
+    static const std::map<std::string,Mutation> edits{
+        {"patch",simple(patch)}, {"insert",simple(insertNode)}, {"delete",simple(deleteNode)},
+        {"reorder",simple(reorderNode)}, {"style",simple(StoryLayout::style)}, {"layout",simple(StoryLayout::edit)},
+        {"hotspot",simple(editHotspot)}, {"cast-add",simple(castAdd)}, {"cast-patch",simple(castPatch)},
+        {"cast-delete",simple(castDelete)}, {"assign",simple(assignOnEntry)}, {"skin-patch",simple(skinPatch)},
+        {"timeline",[](EditorSession&,Json& doc,const Json& args) {
+            editTimeline(nodeById(doc,args.at("node")),args);
+        }},
+        {"choice",[](EditorSession&,Json& doc,const Json& args) {
+            editChoice(doc,nodeById(doc,args.at("node")),args);
+        }},
+        {"bind-draft",[](EditorSession& host,Json& doc,const Json& args) {
+            bindDraft(doc,host.workbenchPresets(),host.context(),args);
+        }},
+        {"story.cast.copy",[](EditorSession& host,Json& doc,const Json& args) {
+            const auto& scene = narrative::sequence(host).scene();
+            if (!scene) throw std::invalid_argument("Open a layered scene before copying a cast actor.");
+            auto actor = copyCast(doc,*scene,args);
+            castAdd(doc,{{"actor",std::move(actor)},{"id",args.at("id")}});
+        }},
+        {"story.cast.stage",[](EditorSession&,Json& doc,const Json& args) {
+            editCastPlacement(doc,nodeById(doc,args.at("node")),args);
+            bumpRevision(doc);
+        }},
+        {"variable-set",[](EditorSession& host,Json& doc,const Json& args) {
+            editVariable(host.context(),doc,args,false);
+        }},
+        {"variable-remove",[](EditorSession& host,Json& doc,const Json& args) {
+            editVariable(host.context(),doc,args,true);
+        }},
+        {"pose",[](EditorSession&,Json& doc,const Json& args) {
+            auto request=args;
+            request["field"]="pose";
+            patch(doc,request);
+        }}
+    };
+    return authoredEdit(session,operation,edits.at(operation));
 }
 } // namespace azurerender::story

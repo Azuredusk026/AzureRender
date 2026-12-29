@@ -16,7 +16,7 @@ using Value=std::variant<std::monostate,bool,double,std::string_view>;
 using Facts=std::vector<Value>;
 using Slots=std::map<std::string,std::size_t>;
 enum class Truth { no, maybe, yes };
-enum class Route { choice, advance, hotspot };
+enum class Route { choice, advance, hotspot, command };
 struct Edge {
     const Json* data;
     std::size_t target;
@@ -114,6 +114,8 @@ class Graph {
                 const auto prefix="choices["+std::to_string(n++)+"].";
                 connect(line.edges,choice,line.id,prefix,Route::choice);
             }
+            for (const auto& [port,target] : optional(optional(row,"command"),"routes").items())
+                connect(line.edges,target,line.id,"command.routes."+port+".",Route::command);
             if (row.contains("next") || row.contains("link")) connect(line.edges,row,line.id,"",Route::advance);
         }
         for (const auto& area : optional(story_,"hotspots")) {
@@ -170,7 +172,7 @@ class Graph {
             Facts next=values;
             if (edge.route!=Route::advance) assign(next,slots_,*edge.data);
             // An external activity can return any valid value of the declared type.
-            if (edge.data->contains("link")) std::fill(next.begin(),next.end(),Value{});
+            if (edge.route==Route::command || edge.data->contains("link")) std::fill(next.begin(),next.end(),Value{});
             join(edge.target,std::move(next));
         };
         for (const auto& edge : line.edges) traverse(edge);

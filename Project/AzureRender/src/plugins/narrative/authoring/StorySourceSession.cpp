@@ -8,6 +8,7 @@
 #include "plugins/narrative/authoring/StoryCast.hpp"
 #include "plugins/narrative/preview/LayeredSequencePreview.hpp"
 #include "runtime/IScriptRuntime.hpp"
+#include "narrative/NarrativeCommandRegistry.hpp"
 #include <future>
 #include <stdexcept>
 #include <utility>
@@ -62,7 +63,7 @@ Candidate probe(const source::Binding& binding, const Snapshot& previous, const 
                     throw std::invalid_argument("2D resource bindings changed. Reopen the project to rebuild them.");
             }
         }
-        if (files->table) result.preview.load(result.layers, source::assemble(*files));
+        if (files->table) result.preview.load(result.layers, source::assemble(*files), source::commandCatalog(*files));
     } catch (const std::exception& error) {
         result.error = error.what();
     }
@@ -110,6 +111,7 @@ struct StorySourceSession::Impl {
 
     void publish(Snapshot files, LayeredSequencePreview next, Scene scene) {
         invalidateProbe();
+        if (!accepted && files && files->commands) watch = true;
         accepted = std::move(files);
         layers = std::move(scene);
         authored = next.graph();
@@ -199,13 +201,19 @@ Json StorySourceSession::describe() {
     auto modules=Json::array();
     for (const auto& module : s.accepted->binding.modules) modules.push_back(module.reference);
     return {{"bound",true},{"path",s.accepted->binding.table.u8string()},
-            {"modules",std::move(modules)},{"document",s.authored->value()}};
+            {"modules",std::move(modules)},{"document",s.authored->value()},
+            {"commands",s.authored->catalog()->descriptors()}};
 }
 
 const Json& StorySourceSession::document() {
     impl_->ensure();
     if (!impl_->authored) throw std::invalid_argument("The project has no Story data table");
     return impl_->authored->value();
+}
+
+const narrative::NarrativeCommandRegistry& StorySourceSession::commands() {
+    document();
+    return *impl_->authored->catalog();
 }
 
 void StorySourceSession::write(Json document) {
@@ -238,7 +246,7 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     auto files = std::make_shared<source::Files>(source::distribute(*s.accepted, std::move(candidate)));
     files->layers = std::move(bytes);
     LayeredSequencePreview next;
-    next.load(std::move(layers), source::assemble(*files));
+    next.load(std::move(layers), source::assemble(*files), s.authored->catalog());
     next.resample(s.preview.cursor());
     s.replace(std::move(files), std::move(next));
     return {{"id",id},{"mapping",args.at("mapping")},{"revision",revision}};
@@ -264,7 +272,7 @@ std::function<void()> StorySourceSession::checkpoint() {
             throw std::invalid_argument("Story asset binding changed");
         if (s.accepted == target) return; // A rejected operation never published its candidate.
         LayeredSequencePreview restored;
-        restored.load(scene, source::assemble(*target));
+        restored.load(scene, source::assemble(*target), s.authored->catalog());
         restored.seek(cursor);
         s.replace(target, std::move(restored));
     };

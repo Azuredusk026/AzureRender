@@ -17,7 +17,7 @@ const char* trGraph(const char* zh, const char* en) {
 const char* issueName(const std::string& code) {
     if (ui::language()!=ui::Language::Chinese) return code.c_str();
     static const std::map<std::string,const char*> names={
-        {"unreachable","无法到达"},{"dead-end","缺少出口"},{"blocked-choice","条件恒假"},
+        {"command","指令或分支无效"},{"unreachable","无法到达"},{"dead-end","缺少出口"},{"blocked-choice","条件恒假"},
         {"uninitialized","变量没有初值"},{"unused","未使用变量"},{"write-only","只写变量"},
         {"missing-audio","音源不可用"},{"missing-asset","缺少资源"},{"conditional-exit","出口均有条件"},
         {"hidden-fallback","默认路线被遮蔽"},{"missing-target","找不到目标"},{"source","源文件校验失败"},

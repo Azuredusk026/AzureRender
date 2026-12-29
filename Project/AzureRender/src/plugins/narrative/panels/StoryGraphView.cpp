@@ -1,6 +1,9 @@
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 
+#include "narrative/NarrativeCommandRegistry.hpp"
+#include "StoryCommandWidgets.hpp"
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 namespace azurerender::story {
@@ -20,13 +23,48 @@ void frameTallNode(const ui::NodeGraphViewData& graph, ui::NodeGraphCanvasState&
 }
 
 std::string graphSpeaker(const Json& document, const Json& node) {
+    if (node.contains("command")) return node.at("command").at("type");
     if (node.contains("speaker")) return node.at("speaker").get<std::string>();
     if (node.contains("speakerActor") && document.contains("cast") && document.at("cast").contains(node.at("speakerActor")))
         return document.at("cast").at(node.at("speakerActor")).value("name",node.at("speakerActor").get<std::string>());
     return {};
 }
 
-GraphView::GraphView(const Json& document) {
+namespace {
+constexpr ui::NodeGraphId firstCommandPort=2000;
+constexpr ui::NodeGraphId firstChoicePort=100;
+const narrative::CommandSchema* command(const Json& node, const GraphView::Catalog& catalog) {
+    if (!node.contains("command")) return nullptr;
+    if (!catalog) throw std::logic_error("A command card requires a schema");
+    return &catalog->at(node.at("command").at("type"));
+}
+
+ui::NodeGraphId inputId(const Json& destination, const Json& edge, const GraphView::Catalog& catalog) {
+    const auto* target=command(destination,catalog);
+    if (!target || !edge.contains("input")) return 1;
+    const auto& port=target->input(edge.at("input"));
+    return 1+static_cast<ui::NodeGraphId>(&port-target->inputs.data());
+}
+} // namespace
+
+Json GraphView::connect(const Json& nodes, Id from, Id output, Id to, Id input) const {
+    if (!from || !to || !input || from>nodes.size() || to>nodes.size()) return {};
+    const auto& source=nodes.at(from-1);
+    const auto& target=nodes.at(to-1);
+    Json request{{"node",source.at("id")},{"next",target.at("id")},{"input","in"}};
+    if (const auto* schema=command(target,catalog_)) request["input"]=schema->inputs.at(input-1).id;
+    else if (input!=1) return {};
+    if (const auto* schema=command(source,catalog_)) {
+        if (output<firstCommandPort) return {};
+        request["output"]=schema->outputs.at(output-firstCommandPort).id;
+    } else if (output>=firstChoicePort && source.contains("choices") &&
+               output-firstChoicePort<source.at("choices").size()) {
+        request["choice"]=output-firstChoicePort;
+    } else if (output!=1) return {};
+    return request;
+}
+
+GraphView::GraphView(const Json& document, Catalog catalog) : catalog_(std::move(catalog)) {
     if (!document.contains("nodes") || !document.contains("chapters")) return;
     const auto& nodes=document.at("nodes");
     for (std::size_t i=0; i<nodes.size(); ++i) ids_.emplace(nodes[i].at("id"),static_cast<Id>(i+1));
@@ -163,8 +201,16 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
         card.badge=graphSpeaker(document,node);
         card.tone=node.contains("choices") ? ui::GraphTone::Amber : ui::GraphTone::Accent;
         if (node.value("ending",false)) { card.badge="END"; card.tone=ui::GraphTone::Violet; }
-        if (tones_.count(id)) card.tone=tones_.at(id);
-        card.inputs.push_back({1,"target"});
+        const auto* schema=command(node,catalog_);
+        if (schema) {
+            card.title=schema->title;
+            card.type=schema->category;
+            card.badge=node.at("id");
+            card.tint=commandTint(schema->rgb);
+            Id port=1;
+            for (const auto& input : schema->inputs) card.inputs.push_back({port++,input.label});
+        } else card.inputs.push_back({1,"target"});
+        if (tones_.count(id)) { card.tone=tones_.at(id); card.tint={}; }
         const auto add=[&](const Json& route, Id port, std::string label, const char* key="next") {
             auto target=route.value(key,"");
             if (route.contains("link")) {
@@ -177,15 +223,21 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
                 page.routes[id].push_back({port,dest,label});
                 const auto rank=sections_.at(dest).rank;
                 if (rank>=first && rank<last)
-                    page.graph.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i});
+                    page.graph.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i,
+                                                inputId(document.at("nodes").at(dest-1),route,catalog_)});
                 else label=target+"  /  "+label;
             }
             card.outputs.push_back({port,std::move(label)});
         };
-        if (!node.value("ending",false))
+        if (schema) {
+            Id port=firstCommandPort;
+            const auto& routes=node.at("command").at("routes");
+            for (const auto& output : schema->outputs)
+                add(routes.at(output.id),port++,output.label);
+        } else if (!node.value("ending",false))
             add(node,node.contains("link") ? 2 : 1,node.contains("link") ? "activity" : node.contains("next") ? "next" : "+ next");
         if (node.contains("choices")) {
-            Id port=100;
+            Id port=firstChoicePort;
             for (const auto& choice : node.at("choices")) {
                 auto label=choice.at("text").get<std::string>();
                 if (choice.contains("when")) label+="  if "+choice.at("when").dump();
@@ -196,7 +248,7 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
         if (document.contains("hotspots")) {
             Id port=1000;
             for (const auto& area : document.at("hotspots")) {
-                if (!area.contains("source") || area.at("source")==card.title)
+                if (!area.contains("source") || area.at("source")==node.at("id"))
                     add(area,port,"@ "+area.value("label",area.at("id").get<std::string>()),"node");
                 ++port;
             }

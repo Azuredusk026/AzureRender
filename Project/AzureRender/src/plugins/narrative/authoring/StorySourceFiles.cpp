@@ -1,6 +1,7 @@
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 
 #include "editor/EditorContext.hpp"
+#include "narrative/NarrativeCommandRegistry.hpp"
 #include "foundation/NativeFilePath.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
@@ -43,7 +44,8 @@ bool same(const Bytes& a, const Bytes& b) noexcept {
 
 bool Files::operator==(const Files& other) const noexcept {
     return binding==other.binding && same(table,other.table) && same(layers,other.layers) &&
-           same(manifest,other.manifest) && modules.size()==other.modules.size() &&
+           same(manifest,other.manifest) && same(commands,other.commands) &&
+           modules.size()==other.modules.size() &&
            std::equal(modules.begin(),modules.end(),other.modules.begin(),same);
 }
 
@@ -73,6 +75,14 @@ Binding resolve(const EditorContext& context) {
         for (const auto& table : set.tables) {
             if (table.name != "story") continue;
             result.manifest = {manifest,path};
+            for (const auto& catalog : set.tables) {
+                if (catalog.name != "narrativeCommands") continue;
+                if (!catalog.modules.empty() || catalog.asset == table.asset)
+                    throw std::invalid_argument("Expected a separate command table without chapters");
+                result.commands = {catalog.asset,mounted(context,catalog.asset)};
+                if (result.commands.path.extension() != kLuaDataExtension)
+                    throw std::invalid_argument("Invalid command table extension");
+            }
             result.reference = table.asset;
             for (const auto& file : table.modules)
                 result.modules.push_back({file,mounted(context,file)});
@@ -92,6 +102,8 @@ Files read(Binding binding, const Files* previous) {
     if (!result.binding.table.empty()) {
         result.manifest = readBytes(result.binding.manifest.path,1024*1024,previous ? previous->manifest : nullptr);
         result.table = readBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
+        if (!result.binding.commands.path.empty())
+            result.commands = readBytes(result.binding.commands.path,1024*1024,previous ? previous->commands : nullptr);
         std::size_t remaining = lua_data::moduleBudget;
         for (const auto& module : result.binding.modules) {
             const auto index=result.modules.size();
@@ -104,6 +116,15 @@ Files read(Binding binding, const Files* previous) {
     if (!result.binding.layers.empty())
         result.layers = readBytes(result.binding.layers, sceneByteLimit, previous ? previous->layers : nullptr);
     return result;
+}
+
+std::shared_ptr<const narrative::NarrativeCommandRegistry> commandCatalog(const Files& files) {
+    if (!files.commands) return {};
+    try {
+        return std::make_shared<const narrative::NarrativeCommandRegistry>(parse(*files.commands));
+    } catch (const std::exception& error) {
+        throw std::invalid_argument(files.binding.commands.reference + ": " + error.what());
+    }
 }
 
 Bytes readSkin(const fs::path& directory, const std::string& name) {

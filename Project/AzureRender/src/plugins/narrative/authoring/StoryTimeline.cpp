@@ -167,6 +167,8 @@ void sampleTimeline(const Json& story, const Json& node, double seconds, Json& r
 
 double lastTimelineKey(const Json& node) {
     double end = 0.;
+    if (node.contains("cues") && !node.at("cues").empty())
+        end = node.at("cues").back().at("time").get<double>();
     if (node.contains("audio"))
         for (const auto& cue : node.at("audio")) end = std::max(end, cue.value("start", 0.));
     if (node.contains("timeline"))
@@ -193,6 +195,12 @@ Json activeCues(const Json& node, double seconds) {
 
 Json laneKeys(const Json& node, const std::string& lane, const std::string& actor) {
     auto keys = Json::array();
+    if (cueLane(lane)) {
+        const auto type = cueType(lane);
+        if (node.contains("cues")) for (const auto& key : node.at("cues"))
+            if (key.at("type") == type) keys.push_back(key);
+        return keys;
+    }
     if (lane == "transition") {
         if (node.contains("transitionEffect")) {
             auto fx = node.at("transitionEffect");
@@ -227,13 +235,28 @@ void editTimeline(Json& node, const Json& request) {
     const auto actor = request.value("actor", "");
     const auto action = request.at("action").get<std::string>();
     require(castLane(lane) == !actor.empty(), "Actor required only for pose and expression lanes");
-    auto keys = laneKeys(node, lane, actor);
+    const bool cue = cueLane(lane);
+    auto keys = cue ? node.value("cues",Json::array()) : laneKeys(node,lane,actor);
+    if (cue && request.contains("key"))
+        require(request.at("key").at("type")==cueType(lane),"Command type does not match the selected lane");
     if (action == "add") {
         require(request.at("key").is_object(), "Missing key");
         keys.push_back(request.at("key"));
         if (castLane(lane)) keys.back()["actor"] = actor;
     } else {
-        const auto index = request.at("index").get<std::size_t>();
+        auto index = request.at("index").get<std::size_t>();
+        if (cue) {
+            // UI indices are local to a lane. Mutate in the global stream,
+            // preserving the authored order of coincident events across lanes.
+            const auto type = cueType(lane);
+            std::size_t ordinal = 0, absolute = 0;
+            for (; absolute < keys.size(); ++absolute)
+                if (keys[absolute].at("type") == type && ordinal++ == index) break;
+            index = absolute;
+            require(request.contains("expected"),"Expected the selected command key");
+            if (request.contains("key"))
+                require(request.at("expected").at("id") == request.at("key").at("id"),"Cue identity cannot change");
+        }
         require(index < keys.size(), "Key no longer present");
         if (request.contains("expected")) require(request.at("expected") == keys.at(index), "Key changed on disk");
         if (action == "remove") keys.erase(index);
@@ -246,6 +269,11 @@ void editTimeline(Json& node, const Json& request) {
     }
     for (const auto& key : keys) check(key.at("time"), 0, 86400);
     std::stable_sort(keys.begin(), keys.end(), byTime);
+    if (cue) {
+        if (keys.empty()) node.erase("cues");
+        else node["cues"] = std::move(keys);
+        return;
+    }
     if (lane == "transition" || lane == "audio") {
         for (auto& key : keys) {
             key["start"] = key.at("time");

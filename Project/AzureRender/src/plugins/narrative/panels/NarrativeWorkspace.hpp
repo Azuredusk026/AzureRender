@@ -8,7 +8,7 @@
 
 namespace azurerender {
 class GameUiPreview;
-namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct ChoiceDraft; struct VariableDraft; struct CastDraft; }
+namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct CommandDraft; struct ChoiceDraft; struct VariableDraft; struct CastDraft; }
 
 class NarrativeWorkspace final : public IEditorPanel {
 public:
@@ -30,6 +30,7 @@ private:
     std::array<float,4> imageRect_{};
     std::uint32_t viewportWidth_ = 0, viewportHeight_ = 0;
     float dpi_ = 1;
+    bool expanded_ = false;
     nlohmann::json storySnapshot_;
     std::uint64_t storySnapshotRevision_=0;
     std::string storyDraftNode_,storyDraftSpeaker_,storyDraftText_,storyDraftExpression_,storyDraftPreset_,storyDraftTheme_;
@@ -41,6 +42,10 @@ private:
     bool storyViewportPoseDrag_=false;
     float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
+    std::shared_ptr<story::CommandDraft> commands_;
+    bool commandEdit(const std::string&, nlohmann::json request);
+    bool drawCommandCatalog(const nlohmann::json& node);
+    void drawCommandInspector(const nlohmann::json& node, const nlohmann::json& nodes);
     std::shared_ptr<story::ChoiceDraft> storyChoices_;
     std::shared_ptr<story::VariableDraft> storyVariables_;
     std::shared_ptr<story::CastDraft> storyCastDraft_;
@@ -54,7 +59,7 @@ private:
         std::shared_ptr<story::TimelineAudition> audition;
         unsigned cueStarts = 0;
         bool sound = true;
-        int selected = -1;
+        int selected = -1, lanePage = 0;
         bool running = false, scrubbing = false, drag = false, preview = false, resize = false;
         double time = 0, duration = 1, mouseX = 0, start = 0, requested = -1;
         nlohmann::json original, draft;

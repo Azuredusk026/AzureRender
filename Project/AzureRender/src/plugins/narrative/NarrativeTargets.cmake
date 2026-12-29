@@ -25,6 +25,9 @@ add_library(AzureNarrativeEditor STATIC
     src/plugins/narrative/authoring/StoryStrings.cpp
     src/plugins/narrative/authoring/StorySkinCheck.cpp
     src/plugins/narrative/authoring/StoryOperations.cpp
+    src/plugins/narrative/authoring/StoryCommandEdits.cpp
+    src/plugins/narrative/panels/StoryCommandPanel.cpp
+    src/plugins/narrative/panels/StoryCommandWidgets.cpp
     src/plugins/narrative/panels/StoryGraphView.cpp
     src/plugins/narrative/panels/StoryGraphPanel.cpp
     src/plugins/narrative/panels/StoryChoicePanel.cpp
@@ -32,9 +35,10 @@ add_library(AzureNarrativeEditor STATIC
     src/plugins/narrative/panels/StoryCastPanel.cpp
     src/plugins/narrative/panels/StoryWritingPanel.cpp
     src/plugins/narrative/panels/StoryTimelinePanel.cpp
+    src/plugins/narrative/panels/StoryTimelineLanes.cpp
     src/plugins/narrative/panels/StoryHotspotPanel.cpp
     src/plugins/narrative/panels/StoryLayoutPanel.cpp
     src/plugins/narrative/panels/StoryLayoutOverlay.cpp
 )
-target_link_libraries(AzureNarrativeEditor PUBLIC AzureEditor)
+target_link_libraries(AzureNarrativeEditor PUBLIC AzureEditor AzureNarrative)
 target_compile_definitions(AzureNarrativeEditor PRIVATE AZURERENDER_HAS_IMGUI=1)

@@ -8,6 +8,7 @@
 
 namespace azurerender {
 class EditorContext;
+namespace narrative { class NarrativeCommandRegistry; }
 namespace lua_data { struct ModuleBudget; }
 struct ScriptDatasetSnapshot;
 
@@ -22,11 +23,11 @@ struct Module {
 struct Binding {
     std::filesystem::path table, layers;
     std::string reference, layersReference;
-    Module manifest;
+    Module manifest, commands;
     std::vector<Module> modules;
     bool sameRoot(const Binding& other) const noexcept {
         return table==other.table && layers==other.layers && reference==other.reference &&
-               layersReference==other.layersReference && manifest==other.manifest;
+               layersReference==other.layersReference && manifest==other.manifest && commands==other.commands;
     }
     bool operator==(const Binding& other) const noexcept {
         return sameRoot(other) && modules==other.modules;
@@ -39,7 +40,7 @@ inline constexpr std::size_t sceneByteLimit = 8 * 1024 * 1024;
 using Bytes = std::shared_ptr<const std::string>;
 struct Files {
     Binding binding;
-    Bytes table, layers, manifest;
+    Bytes table, layers, manifest, commands;
     std::vector<Bytes> modules;
     bool operator==(const Files&) const noexcept;
 };
@@ -48,6 +49,7 @@ struct Files {
 // Background probes operate only on captured physical paths and bytes.
 Binding resolve(const EditorContext&);
 Files read(Binding, const Files* previous = nullptr);
+std::shared_ptr<const narrative::NarrativeCommandRegistry> commandCatalog(const Files&);
 Bytes readSkin(const std::filesystem::path& directory, const std::string& name);
 Bytes readTable(const EditorContext&, const std::string& reference);
 nlohmann::json parse(const std::string& dataset);

@@ -4,6 +4,7 @@
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include "plugins/narrative/authoring/StoryAuthoring.hpp"
+#include "StoryCommandEdits.hpp"
 #include "plugins/narrative/authoring/StoryCast.hpp"
 #include "plugins/narrative/authoring/StoryDiagnostics.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -58,6 +59,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     // The checkpoint restores a guarded story file and cursor, not an in-memory
     // model. Saving the level refreshes the asset index but leaves this file bound.
     const SessionHistoryPolicy nodeHistory{false, true, "node", false, story::historyScope};
+    story::registerCommandEdits(registry,session);
     const Json seconds = {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}};
     registry.add({"story.source.status", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return narrative::source(session).status(); });
@@ -89,7 +91,8 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         });
 
     const Json key = object({
-        {"time", seconds}, {"actor", text(64)}, {"expression", text(64)}, {"ease", text(12)},
+        {"time", seconds}, {"id",text(96)}, {"type",text(96)},
+        {"params",{{"type","object"},{"additionalProperties",true}}}, {"actor", text(64)}, {"expression", text(64)}, {"ease", text(12)},
         {"offset", {{"type", "array"}, {"minItems", 2}, {"maxItems", 2}, {"items", {{"type", "number"}}}}},
         {"opacity", {{"type", "number"}}}, {"scale", {{"type", "number"}}},
         {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
@@ -101,33 +104,21 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.addSession({"story.layout.edit", 1, object({
             {"role", text(16)}, {"expected", priorBox}, {"value", rectangle}}, {"role", "expected"}),
             false, false, true},
-        [&session](EditorContext&, const Json& parameters) {
-            auto request = parameters;
-            request["operation"] = "layout";
-            return story::patchNode(session, request);
-        }, checkpoint, {false, false, "", false, story::historyScope});
+        story::authoringHandler(session,"layout"), checkpoint, {false, false, "", false, story::historyScope});
     const Json factor={{"type","number"},{"minimum",0},{"maximum",4}};
     registry.addSession({"story.layout.style",1,object({
             {"field",text(16)},{"expected",factor},{"value",factor}},{"field","expected","value"}),
             false,false,true},
-        [&session](EditorContext&,const Json& parameters) {
-            auto request=parameters;
-            request["operation"]="style";
-            return story::patchNode(session,request);
-        }, checkpoint, {false,false,"",false,story::historyScope});
+        story::authoringHandler(session,"style"), checkpoint, {false,false,"",false,story::historyScope});
     const Json choiceIndex={{"type","integer"},{"minimum",0},{"maximum",511}};
     const auto choice=object({
-        {"id",text(64)},{"text",text(4096)},{"next",text(256)},{"link",text(64)},
+        {"id",text(64)},{"text",text(4096)},{"next",text(256)},{"input",text(96)},{"link",text(64)},
         {"when",Json::object()},{"set",Json::object()}},{"text"});
     registry.addSession({"story.choice.edit",1,object({
             {"node",text(256)},{"action",text(12)},{"index",choiceIndex},{"to",choiceIndex},
             {"value",choice},{"expected",choice},{"destination",choice}},{"node","action","index"}),
             false,false,true},
-        [&session](EditorContext&,const Json& parameters) {
-            auto request=parameters;
-            request["operation"]="choice";
-            return story::patchNode(session,request);
-        },checkpoint,{false,false,"",false,story::historyScope});
+        story::authoringHandler(session,"choice"),checkpoint,{false,false,"",false,story::historyScope});
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
         {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},
@@ -135,71 +126,44 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.addSession({"story.hotspot.edit", 1, object({
             {"action", text(12)}, {"id", text(64)}, {"expected", region}, {"value", region}}, {"action", "id"}),
             false, false, true},
-        [&session](EditorContext&, const Json& parameters) {
-            auto request = parameters;
-            request["operation"] = "hotspot";
-            return story::patchNode(session, request);
-        }, checkpoint, {false, false, "", false, story::historyScope});
+        story::authoringHandler(session,"hotspot"), checkpoint, {false, false, "", false, story::historyScope});
     registry.addSession({"story.timeline.key", 1, object({
-            {"node", text(256)}, {"lane", text(16)}, {"actor", text(64)}, {"action", text(16)},
-            {"index", {{"type", "integer"}, {"minimum", 0}, {"maximum", 319}}},
+            {"node", text(256)}, {"lane", text(100)}, {"actor", text(64)}, {"action", text(16)},
+            {"index", {{"type", "integer"}, {"minimum", 0}, {"maximum", 511}}},
             {"time", seconds}, {"expected", key}, {"key", key}},
             {"node", "lane", "action"}), false, false, true},
-        [&session](EditorContext&, const Json& parameters) {
-            auto request = parameters;
-            request["operation"] = "timeline";
-            return story::patchNode(session, request);
-        }, checkpoint, {false, false, "", false, story::historyScope});
+        story::authoringHandler(session,"timeline"), checkpoint, {false, false, "", false, story::historyScope});
     const Json terms={{"type","object"},{"additionalProperties",true}};
     registry.addSession({"story.node.assign",1,object({
             {"node",text(256)},{"expected",terms},{"value",terms}},{"node","expected","value"}),
             false,false,true},
-        [&session](EditorContext&,const Json& args) {
-            auto request=args;
-            request["operation"]="assign";
-            return story::patchNode(session,request);
-        },checkpoint,{false,false,"",false,story::historyScope});
+        story::authoringHandler(session,"assign"),checkpoint,{false,false,"",false,story::historyScope});
     registry.addSession({"story.node.patch", 1, object({
             {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
             {"choice", choiceIndex},
             {"actor", text(64)}}, {"node", "field", "value"}), false, false, true},
-        [&session](EditorContext&, const Json& parameters) {
-            return story::patchNode(session, parameters);
-        }, checkpoint, nodeHistory);
+        story::authoringHandler(session,"patch"), checkpoint, nodeHistory);
 
-    const auto registerMutation = [&](const char* id, Json properties, Json required) {
+    const auto registerMutation = [&](const char* operation, Json properties, Json required) {
+        const auto id = std::string("story.node.") + operation;
         registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},
-            [&session, id](EditorContext&, const Json& parameters) {
-                auto request = parameters;
-                if (std::string(id) == "story.node.insert") request["operation"] = "insert";
-                else if (std::string(id) == "story.node.delete") request["operation"] = "delete";
-                else if (std::string(id) == "story.node.reorder") request["operation"] = "reorder";
-                else if (std::string(id) == "story.node.bind-draft") request["operation"] = "bind-draft";
-                return story::patchNode(session, request);
-            }, checkpoint, nodeHistory);
+            story::authoringHandler(session,operation), checkpoint, nodeHistory);
     };
-    registerMutation("story.node.insert", {
+    registerMutation("insert", {
         {"id", text(64)}, {"after", text(256)}, {"chapter", text(64)}, {"fragment", text(64)},
         {"speaker", text(256)}, {"speakerActor", text(64)}, {"text", text(65536)},
         {"preset", text(256)}, {"theme", text(64)}, {"duration", {{"type", "number"}}},
         {"next", text(256)}, {"actors", {{"type", "array"}}}}, {"id"});
-    registerMutation("story.node.delete", {{"node", text(256)}}, {"node"});
-    registerMutation("story.node.reorder", {{"node", text(256)}, {"before", text(256)}}, {"node"});
-    registerMutation("story.node.bind-draft", {{"node", text(256)}, {"draft", text(80)}, {"preset", text(256)}}, {"node", "draft"});
+    registerMutation("delete", {{"node", text(256)}}, {"node"});
+    registerMutation("reorder", {{"node", text(256)}, {"before", text(256)}}, {"node"});
+    registerMutation("bind-draft", {{"node", text(256)}, {"draft", text(80)}, {"preset", text(256)}}, {"node", "draft"});
     registry.addSession({"story.node.pose.patch", 1, object({
             {"node", text(256)}, {"actor", text(64)}, {"value", Json::object()}}, {"node", "actor", "value"}), false, false, true},
-        [&session](EditorContext&, const Json& parameters) {
-            auto request = parameters; request["field"] = "pose";
-            return story::patchNode(session, request);
-        }, checkpoint, nodeHistory);
+        story::authoringHandler(session,"pose"), checkpoint, nodeHistory);
 
     const auto registerCatalogMutation = [&](const char* id, Json properties, Json required) {
         registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},
-            [&session, id](EditorContext&, const Json& parameters) {
-                auto request = parameters;
-                request["operation"] = id;
-                return story::patchNode(session, request);
-            }, checkpoint, {false, false, "", false, story::historyScope});
+            story::authoringHandler(session,id), checkpoint, {false, false, "", false, story::historyScope});
     };
     registry.addSession({"story.cast.instance", 1, object({
         {"source", text(64)}, {"id", text(64)}, {"name", text(256)}, {"expected", terms}, {"tint", text(7)}},

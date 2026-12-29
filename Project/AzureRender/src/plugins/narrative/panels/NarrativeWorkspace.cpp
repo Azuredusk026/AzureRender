@@ -8,7 +8,19 @@ void NarrativeWorkspace::draw(PanelContext& context) {
     ui::WindowScope window("Story Writing###story-writing", session_->workspace().open("story-writing"));
     if (!window) return;
     ui_ = &context.ui();
-    drawStoryWritingPanel();
+    if (expanded_ && !session_->playing() && !session_->building()) {
+        // Leave the dock tree intact. An expanded workspace gets its own
+        // transient window so closing it restores the exact panel layout.
+        const auto* view = ImGui::GetMainViewport();
+        const auto padding = 16.F*dpi_;
+        const auto top = 72.F*dpi_;
+        ImGui::SetNextWindowPos({view->WorkPos.x+padding,view->WorkPos.y+top});
+        ImGui::SetNextWindowSize({view->WorkSize.x-2*padding,view->WorkSize.y-top-2*padding});
+        ui::WindowScope desk("Story Writing###narrative-workspace",&expanded_,
+            ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize);
+        if (desk) drawStoryWritingPanel();
+    } else drawStoryWritingPanel();
     ui_ = nullptr;
 }
 

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "commands": [
+      {
+        "id": "GiveItem", "title": "Give item", "category": "Inventory",
+        "color": "#f2ab6e", "handler": "inventory.give", "execution": "invoke",
+        "inputs": [{"id":"in"}], "outputs": [{"id":"done","label":"Given"}],
+        "parameters": [
+          {"id":"item","type":"string","label":"Item","enum":["token","key"],"default":"token"},
+          {"id":"amount","type":"integer","label":"Amount","minimum":1,"maximum":9,"default":1},
+          {"id":"silent","type":"boolean","label":"Silent","default":false}
+        ]
+      },
+      {
+        "id": "ModifyStat", "title": "Stat change", "category": "Stats",
+        "color": "#8bbdfb", "handler": "stat.add", "execution": "invoke", "timeline": true,
+        "inputs": [{"id":"in"}], "outputs": [{"id":"done"}],
+        "parameters": [
+          {"id":"stat","type":"string","label":"Stat","minBytes":1,"maxBytes":48,"default":"score"},
+          {"id":"delta","type":"number","label":"Change","minimum":-100,"maximum":100,"default":1.5}
+        ]
+      },
+      {
+        "id": "PlayMinigame", "title": "Mini game", "category": "Gameplay",
+        "color": "#c598ff", "handler": "board.play", "execution": "await",
+        "inputs": [{"id":"play","label":"Start"},{"id":"retry","label":"Retry"}],
+        "outputs": [{"id":"win","label":"Win"},{"id":"leave","label":"Leave"}],
+        "parameters": [{"id":"goal","type":"integer","label":"Goal","minimum":1,"maximum":12,"default":2}],
+        "results": [{"id":"points","type":"integer","minimum":0,"maximum":12}]
+      }
+    ]
+  }
+}

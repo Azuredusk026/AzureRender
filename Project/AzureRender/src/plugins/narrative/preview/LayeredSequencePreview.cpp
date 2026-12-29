@@ -12,9 +12,10 @@ namespace {
 using Json = nlohmann::json;
 } // namespace
 
-void LayeredSequencePreview::load(std::shared_ptr<const Layered2DScene> scene, Json value) {
+void LayeredSequencePreview::load(std::shared_ptr<const Layered2DScene> scene, Json value,
+                                  story::StoryDocument::Catalog catalog) {
     if (!scene) throw std::invalid_argument("Expected a layered sequence");
-    auto document = std::make_shared<const story::StoryDocument>(std::move(value), *scene);
+    auto document = std::make_shared<const story::StoryDocument>(std::move(value), *scene, std::move(catalog));
     *this = {};
     scene_ = std::move(scene);
     story_ = std::move(document);
@@ -25,7 +26,7 @@ void LayeredSequencePreview::reload(Json value) {
     // Validate the replacement and resample the active branch off to the side.
     // A rejected drag must leave the last good frame and its cursor intact.
     LayeredSequencePreview next;
-    next.load(scene_, std::move(value));
+    next.load(scene_, std::move(value), story_->catalog());
     next.resample(cursor_);
     *this = std::move(next);
 }

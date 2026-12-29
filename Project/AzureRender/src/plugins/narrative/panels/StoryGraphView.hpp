@@ -3,9 +3,11 @@
 #include <nlohmann/json.hpp>
 #include <array>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
+namespace azurerender::narrative { class NarrativeCommandRegistry; }
 namespace azurerender::story {
 // Per-editor presentation cache. IDs stay anchored to the source array,
 // while paging and feedback routing follow chapter/scene reading order.
@@ -18,7 +20,9 @@ public:
         Id port, target;
         std::string label;
     };
-    explicit GraphView(const Json& snapshot);
+    using Catalog=std::shared_ptr<const narrative::NarrativeCommandRegistry>;
+    explicit GraphView(const Json& snapshot, Catalog catalog = {});
+    Json connect(const Json& nodes, Id from, Id output, Id to, Id input) const;
     void setReport(Json result);
     Id find(const std::string& name) const;
     std::string section(Id id) const;
@@ -47,6 +51,7 @@ private:
         std::string chapter, scene;
         std::size_t rank;
     };
+    Catalog catalog_;
     Json report_;
     std::map<std::string,Id> ids_;
     std::map<Id,Section> sections_;

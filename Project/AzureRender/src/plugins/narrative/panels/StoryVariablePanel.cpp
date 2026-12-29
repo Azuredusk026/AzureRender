@@ -323,7 +323,7 @@ std::string NarrativeWorkspace::drawStoryVariables(const Json& doc,const Json& n
     if (s.assigning) {
         ImGui::BeginChild("onEntry",{0,height},ImGuiChildFlags_Borders);
         ImGui::BeginChild("line",{0,50*dpi_});
-        ImGui::TextWrapped("%s",node.at("text").get_ref<const std::string&>().c_str());
+        ImGui::TextWrapped("%s",node.value("text",std::string{}).c_str());
         ImGui::EndChild();
         ImGui::TextColored(theme.accent,"%s",tr("每次进入时执行一次。回退和读档恢复原值。",
                                               "Run once on entry. Returning or loading restores saved values."));

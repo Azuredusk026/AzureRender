@@ -184,7 +184,7 @@ void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float
         const auto& node=nodes.at(index-1);
         const auto& id=node.at("id").get_ref<const std::string&>();
         const auto title=id+"    /    "+graph.section(index);
-        const auto excerpt=story::graphSpeaker(doc,node)+"    "+node.at("text").get<std::string>();
+        const auto excerpt=story::graphSpeaker(doc,node)+"    "+node.value("text",std::string{});
         if (story::listItem(static_cast<int>(index),value.value("next","")==id,title,excerpt,dpi)) {
             value.erase("link");value["next"]=id;chosen=true;
         }

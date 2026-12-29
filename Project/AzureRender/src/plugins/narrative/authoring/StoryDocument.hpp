@@ -2,10 +2,12 @@
 
 #include "assets/Layered2DState.hpp"
 #include <map>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
+namespace azurerender::narrative { class NarrativeCommandRegistry; }
 namespace azurerender::story {
 
 // Immutable, validated document. The JSON stays in authored form. Derived
@@ -19,7 +21,9 @@ public:
         std::string chapter, fragment;
     };
 
-    StoryDocument(Json value, const Layered2DScene& scene);
+    using Catalog = std::shared_ptr<const narrative::NarrativeCommandRegistry>;
+    StoryDocument(Json value, const Layered2DScene& scene, Catalog catalog = {});
+    const Catalog& catalog() const noexcept { return catalog_; }
     const Json& value() const noexcept { return value_; }
     const std::vector<Node>& nodes() const noexcept { return nodes_; }
     const Json& node(const std::string& id) const;
@@ -33,6 +37,7 @@ public:
 
 private:
     Json value_;
+    Catalog catalog_;
     std::vector<Node> nodes_;
     std::vector<double> textEnds_; // Source order, independent of outline order.
     std::map<std::string, std::size_t> index_;

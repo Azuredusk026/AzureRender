@@ -23,7 +23,8 @@ public:
         bool mesh = true, particles = true;
     };
     void setDiagnostic(const std::string& message) { error_ = message; }
-    void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json story);
+    void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json value,
+              story::StoryDocument::Catalog catalog = {});
     // Replace authored data while keeping the bound layered scene and cursor.
     // The new document is validated before the published frame changes.
     void reload(nlohmann::json story);

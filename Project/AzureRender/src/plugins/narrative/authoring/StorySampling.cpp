@@ -30,6 +30,7 @@ public:
     Json rows = Json::array({Json::array({"reset"})});
     Sample(const Json& story, const Json& node, const std::vector<std::string>& layers,
            double seconds, double textEnd, const Layered2DScene* scene) : seconds_(seconds), scene_(scene) {
+        if (node.contains("command")) return; // Control nodes are side-effect free on a seek.
         const auto& preset = story.at("presets").at(node.at("preset").get<std::string>());
         for (const auto& row : preset) if (row.at(0) != "reset") add(row);
         const bool speaking = seconds + 1e-9 < textEnd;

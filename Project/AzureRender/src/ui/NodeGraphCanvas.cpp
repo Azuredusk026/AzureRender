@@ -255,7 +255,8 @@ NodeGraphLayout NodeGraphCanvas::layout(const NodeGraphViewData& data) {
             const auto& from = data.nodes[a];
             const auto& to = data.nodes[b];
             result.edges.push_back({{src.max.x, anchor(src, from.outputs, from.inputs, edge.resource)},
-                                    {dst.min.x, anchor(dst, to.inputs, to.outputs, edge.resource)}});
+                                    {dst.min.x, anchor(dst, to.inputs, to.outputs,
+                                                       edge.input == noGraphId ? edge.resource : edge.input)}});
         }
     }
     routeWires(result, data.edges);
@@ -551,7 +552,7 @@ struct Painter {
     void node(const NodeGraphNode& node, NodeGraphRect box, std::size_t i) const {
         const auto r = camera.rect(box);
         if (!camera.visible(r)) return;
-        const auto tone = graphColor(node.tone);
+        const auto tone = node.tint.w > 0 ? node.tint : graphColor(node.tone);
         const bool selected = state.selectedNode == node.id, hovered = hit.node == i;
         const bool matched = matches(node.title, state.search) || hasPort(node, noGraphId, state.search);
         const bool related = state.selectedResource != noGraphId && hasPort(node, state.selectedResource, {});

@@ -2,6 +2,8 @@
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 #include "plugins/narrative/authoring/StoryDocument.hpp"
 #include "assets/Scene2D.hpp"
+#include "narrative/CommandValidation.hpp"
+#include "narrative/NarrativeCommandRegistry.hpp"
 #include "runtime/LuaDataset.hpp"
 
 #include <algorithm>
@@ -180,7 +182,14 @@ nlohmann::json checkSources(const EditorContext& context) {
         // Also apply the normal loader's structural checks. Never publish this copy.
         const auto scene=Scene2D::parse(Json::parse(*files.layers)).layers();
         if (!scene) throw std::invalid_argument("Expected a layered 2D scene.");
-        StoryDocument validated(std::move(story),*scene);
+        auto catalog=source::commandCatalog(files);
+        if (!catalog) catalog=std::make_shared<const narrative::NarrativeCommandRegistry>();
+        const auto issues=narrative::inspectCommands(story,*catalog);
+        for (const auto& item : issues)
+            report.add("error","command",item.node,item.field,item.message);
+        if (issues.empty()) {
+            StoryDocument validated(std::move(story),*scene,std::move(catalog));
+        }
     } catch (const std::exception& error) {
         report.add("error","source","","",error.what());
     }

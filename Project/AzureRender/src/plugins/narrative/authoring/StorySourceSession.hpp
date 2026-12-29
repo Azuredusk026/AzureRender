@@ -9,6 +9,7 @@
 #include <string>
 
 namespace azurerender {
+namespace narrative { class NarrativeCommandRegistry; }
 class EditorContext;
 class EditService;
 class LayeredSequencePreview;
@@ -35,6 +36,7 @@ public:
     std::uint64_t generation() const noexcept;
     const std::string& diagnostic() const noexcept;
     const nlohmann::json& document();
+    const narrative::NarrativeCommandRegistry& commands();
     void write(nlohmann::json document);
     nlohmann::json instantiateCast(const nlohmann::json& request);
     void splitChapters();

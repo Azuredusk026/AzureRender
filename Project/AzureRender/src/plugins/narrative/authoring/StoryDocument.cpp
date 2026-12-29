@@ -4,6 +4,8 @@
 #include "plugins/narrative/authoring/StoryTimeline.hpp"
 
 #include "runtime/LuaDataset.hpp"
+#include "narrative/NarrativeCommandRegistry.hpp"
+#include "narrative/CommandValidation.hpp"
 #include "runtime/UiCaption.hpp"
 #include "runtime/Layered2DCommands.hpp"
 
@@ -82,6 +84,7 @@ void validateLanguages(const Json& config) {
 }
 
 double duration(const Json& line, double textEnd) {
+    if (line.contains("command")) return 0;
     double result = std::max({line.at("duration").get<double>(), line.value("transition", 0.), textEnd});
     if (line.contains("audio"))
         for (const auto& cue : line.at("audio"))
@@ -138,14 +141,16 @@ void checkBranches(const Json& s, const Json& line, const std::map<std::string, 
     for (const auto& c : choices) {
         const auto id = c.value("id",std::to_string(choiceIds.size()+1));
         require(key(id) && choiceIds.insert(id).second, "Invalid or duplicate choice ID");
-        fields(c, {"id", "text", "when", "set", "next", "link"});
+        fields(c, {"id", "text", "when", "set", "next", "input", "link"});
         require(label(c.at("text"), 4096), "Expected choice text");
         check(c, true);
     }
 }
 } // namespace
 
-StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(std::move(value)) {
+StoryDocument::StoryDocument(Json value, const Layered2DScene& scene, Catalog catalog)
+    : value_(std::move(value)),
+      catalog_(catalog ? std::move(catalog) : std::make_shared<const narrative::NarrativeCommandRegistry>()) {
     const auto& s = value_;
     const int version = s.value("storyVersion", 1);
     require((version == 1 || version == 2) &&
@@ -232,6 +237,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(label(line.at("id")) && index_.emplace(line.at("id").get<std::string>(), index_.size()).second,
                 "Invalid or duplicate story node");
     }
+    narrative::validateCommands(s,*catalog_);
     if (playable) require(contains(s.at("start")), "Missing story entry node");
     if (s.contains("preview")) {
         const auto& p = s.at("preview");
@@ -296,10 +302,17 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         }
     }
     for (const auto& line : lines) {
+        if (version == 2 && line.contains("command")) {
+            fields(line,{"id","command"});
+            textEnds_.push_back(0);
+            continue;
+        }
         if (version == 2)
             fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "transitionEffect", "actors",
-                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth", "movie", "ending"});
-        else require(!line.contains("timeline") && !line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
+                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth", "movie", "ending",
+                          "input", "cues"});
+        else require(!line.contains("command") && !line.contains("cues") &&
+                     !line.contains("timeline") && !line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
                      "Cast and themes require Story Document v2");
         if (line.contains("ending"))
             require(line.at("ending").is_boolean() &&

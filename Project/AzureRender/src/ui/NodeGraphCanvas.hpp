@@ -28,6 +28,7 @@ struct NodeGraphNode {
     std::string title, type, badge;
     GraphTone tone = GraphTone::Accent;
     std::vector<NodeGraphPort> inputs, outputs;
+    ImVec4 tint{}; // Use the theme tone when no alpha is supplied.
 };
 
 struct NodeGraphGroup {
@@ -41,6 +42,7 @@ struct NodeGraphEdge {
     NodeGraphId id = noGraphId, from = noGraphId, to = noGraphId, resource = noGraphId;
     GraphEdgeStyle style = GraphEdgeStyle::Explicit;
     bool feedback = false; // A return arc does not constrain the forward layout.
+    NodeGraphId input = noGraphId; // Defaults to the resource for symmetric dataflow pins.
 };
 
 struct NodeGraphViewData {
