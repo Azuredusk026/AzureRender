@@ -27,7 +27,7 @@
 
 ## 空间地址
 
-[irradiance.py](../../tools/endfield_native/irradiance.py) 提供 `world_address`。
+[irradiance.py](../../archive/endfield_native/irradiance.py) 提供 `world_address`。
 输入为游戏世界坐标 `p` 与层级 `L`。
 层级范围为 0 至 2。
 世界坐标各轴的绝对值须小于 2048。
@@ -116,7 +116,7 @@ NR4 的引擎画面验收仍按正式计划执行。
 
 ## 通用网格导出
 
-[irradiance_grid.py](../../tools/endfield_native/irradiance_grid.py) 导出 `AZIV0001`。
+[irradiance_grid.py](../../archive/endfield_native/irradiance_grid.py) 导出 `AZIV0001`。
 通用契约见[网格辐照度资源](../runtime/irradiance-volumes.md)。
 调用方显式提供文件序号与递增层级列表。
 各格依次查询列表，采用首个占用采样。

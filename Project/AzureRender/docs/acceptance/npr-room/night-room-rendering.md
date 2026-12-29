@@ -121,9 +121,9 @@ python -B -m tools.npr_room.room_relight --assets "$session/room/assets" --apply
 实拍的多云衣料偏暗，左灯下的书架暖光较弱。
 局部灯的入射方向与投影遮挡分别验收。
 
-场景标识和参数由[房间合并脚本](../../../tools/npr_room/room_relight.py)持有。
-[合并测试](../../../tools/npr_room/test_room_relight.py)覆盖冲突、回滚和重复执行。
-[探针编码](../../../tools/npr_room/original_ambient_probe.py)定义二次球谐系数布局。
+场景标识和参数由[房间合并脚本](../../../archive/npr_room/room_relight.py)持有。
+[合并测试](../../../archive/npr_room/test_room_relight.py)覆盖冲突、回滚和重复执行。
+[探针编码](../../../archive/npr_room/original_ambient_probe.py)定义二次球谐系数布局。
 [材质光照](../../../shaders/mesh.frag)负责逐灯响应和影带计算。
 [后处理](../../../shaders/inner_outline.frag)负责色阶、对比度与暗角。
 
@@ -139,7 +139,7 @@ python -B -m tools.npr_room.room_relight --assets "$session/room/assets" --apply
 ## 常态夜间灯光与道具材质
 
 带有 35 级档案的发布包使用 `room-default` 窗景与 `Night` 时段。
-[夜间装配工具](../../../tools/npr_room/room_night.py)应用于已完成房间光影合并的独立可写副本。
+[夜间装配工具](../../../archive/npr_room/room_night.py)应用于已完成房间光影合并的独立可写副本。
 在引擎目录执行以下命令。`$session` 指向待打包的会话根目录。
 
 ```powershell
@@ -216,7 +216,7 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 [正式首屏](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-review-entry/idle.png) ·
 [采样区域和误差](../../../build/runs/20261212-180556-room-night-focus-0377b4/metrics.json) ·
 [两组装配指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/repo-verification.json) ·
-[公开测试](../../../tools/npr_room/test_room_night.py)
+[公开测试](../../../archive/npr_room/test_room_night.py)
 
 ## 夜间材质与静态接触阴影试验
 
@@ -246,7 +246,7 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 
 场景影带将附加光能量并入入射照度，分段时使用主方向光的级联可见度。
 点光和聚光缺少各自的遮挡查询，调整灯色或曝光只能改变受光强度。
-[接收面计算](../../../tools/npr_room/room_shadow_receiver.py)在离线阶段读取以米为单位、Y 轴向上的世界坐标三角形和灯位。
+[接收面计算](../../../archive/npr_room/room_shadow_receiver.py)在离线阶段读取以米为单位、Y 轴向上的世界坐标三角形和灯位。
 `bake` 返回偏移后的接收面、纹理坐标和 8 位遮挡覆盖率。
 桌面上缘包含倒角和竖直侧边，重合顶点按共享法线偏移 0.35 毫米，以减少接缝。
 光源在半径 41 毫米的圆盘上取 13 个样点。投影按样点求平均，纸张采用较低的遮挡权重。
@@ -263,7 +263,7 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 [桌灯近景](../../../build/runs/20261212-180556-room-night-focus-0377b4/soft-contact-ab.png) ·
 [实机首屏](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-soft-live/idle.png) ·
 [环境光与显示变换对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/soft-contact.html) ·
-[几何与光照测试](../../../tools/npr_room/test_room_shadow_receiver.py)
+[几何与光照测试](../../../archive/npr_room/test_room_shadow_receiver.py)
 
 ### 拿杯与放回
 
@@ -273,8 +273,8 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 灯罩采样区在两批共 18 张图中的平均 RGB 均为 (207.33, 195.67, 102.65)。
 手臂未遮挡纸面的 12 张图中，纸面采样区均为 (212.19, 197.04, 137.47)。
 
-[逐帧检查工具](../../../tools/npr_room/check_pickup_trace.py)读取绘制记录，检查动作连续性、桌杯和手持杯的互斥关系、遮挡层与桌杯的同步关系。
-[合成记录测试](../../../tools/npr_room/test_check_pickup_trace.py)覆盖残影、双杯、漏帧与重复切换。
+[逐帧检查工具](../../../archive/npr_room/check_pickup_trace.py)读取绘制记录，检查动作连续性、桌杯和手持杯的互斥关系、遮挡层与桌杯的同步关系。
+[合成记录测试](../../../archive/npr_room/test_check_pickup_trace.py)覆盖残影、双杯、漏帧与重复切换。
 批次 5796 另行验证了手持杯与桌杯共用同一图案。两批证据归属光影线的独立候选会话。
 现役入口通过工程锁选择带桌面遮挡的会话，复验记录见下文。
 
@@ -285,7 +285,7 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 
 ### 夜间主镜头调色
 
-[调色工具](../../../tools/npr_room/room_night_finish.py)读取含桌面遮挡的待打包工程。
+[调色工具](../../../archive/npr_room/room_night_finish.py)读取含桌面遮挡的待打包工程。
 输入包括脸部、头发、桌板三份材质和房间关卡。
 脸部基色的绿色通道为 1，亮度倍率为 1.07。
 身体材质由锁骨与手掌共用，两处保留原有参数。
@@ -317,7 +317,7 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 ### 现役夜景回归
 
 批次 5977 按 `Room.lnk` 的播放器和工程锁摘要解析启动路径。
-[启动器](../../../tools/npr_room/launch_room_bundle.py)选择 `room-ui401/session/room-<工程锁摘要>` 下的工程。
+[启动器](../../../archive/npr_room/launch_room_bundle.py)选择 `room-ui401/session/room-<工程锁摘要>` 下的工程。
 启动前和退出后各核验 15 项文件，四项调色预览均为空。
 复验使用独立测试存档、默认窗景和夜间时段。
 
@@ -346,7 +346,7 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 
 ### 全身皮肤受光
 
-[人像调色工具](../../../tools/npr_room/room_portrait.py)默认处理皮肤和发缘。
+[人像调色工具](../../../archive/npr_room/room_portrait.py)默认处理皮肤和发缘。
 工具读取主镜头调色后的工程，识别面部诊断表和正式阴影表。
 面部与身体共享漫反射色阶和阴影表，各自保留底色纹理与剔除方式。
 外套、上衣和皮肤均逐灯计算漫反射，布料使用独立色阶。
@@ -407,18 +407,18 @@ python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room
 饮水第 4 秒的外套三角形 1589 和 626 均有朝向反转。
 
 批次 6097 的双面试验扩大了肩口亮片。正式候选保留背面剔除。
-[衣摆工具](../../../tools/npr_room/room_jacket_drape.py)负责阅读与窗边动作。
+[衣摆工具](../../../archive/npr_room/room_jacket_drape.py)负责阅读与窗边动作。
 实测持杯姿态中启用的基础形态为坐姿接触和饮水接触。
 衣袖校正保留这些形态，并在其合成结果上求解。
 
 **处理流程**
 
-[约束工具](../../../tools/npr_room/garment_orientation.py)以绑定姿态的边向量为基准。
+[约束工具](../../../archive/npr_room/garment_orientation.py)以绑定姿态的边向量为基准。
 相邻顶点用各自的蒙皮矩阵预测边的方向与长度。
 工具将初始位置和当前姿态均重合的接缝顶点联动。
 三角形的有向面积以三个顶点的平均线性变换为参照。
 
-[烘焙工具](../../../tools/npr_room/room_sleeve.py)从[配置](../../../tools/npr_room/room-sleeve.json)读取动作、骨骼与邻域半径。
+[烘焙工具](../../../archive/npr_room/room_sleeve.py)从[配置](../../../archive/npr_room/room-sleeve.json)读取动作、骨骼与邻域半径。
 当前邻域半径为 0.05 米。工具逐帧检查插值后的有向面积。
 面积低于参考值的 2% 时，工具在区间内误差最大的源采样点求解。
 结果通过逆蒙皮写入位置和法线增量，形态总数上限为 64。
@@ -435,7 +435,7 @@ python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room
 
 **实机结果**
 
-[逐帧验证](../../../tools/npr_room/verify_room_sleeve.py)覆盖饮水动作的 441 帧。
+[逐帧验证](../../../archive/npr_room/verify_room_sleeve.py)覆盖饮水动作的 441 帧。
 每帧检查 2,072 个衣袖相关三角形及 232 个接缝副本。
 用相同实机骨骼及基础形态分别计算启用和停用衣袖校正时的结果。
 相交统计按帧累加，排除共用接缝顶点的面片对。
@@ -470,17 +470,17 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [动作与杯底](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-shade-cloth/cup-analysis.json) ·
 [文件指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/shade-cloth-stage-lock.json) ·
 [轨道核对](../../../build/runs/20261212-180556-room-night-focus-0377b4/unchanged-tracks.json) ·
-[独立帆布夹具](../../../tools/npr_room/test_garment_orientation.py) ·
+[独立帆布夹具](../../../archive/npr_room/test_garment_orientation.py) ·
 [103 项回归](../../../build/runs/20261212-180556-room-night-focus-0377b4/sleeve-regression.log)
 
 ### 面部阴影诊断与刘海光带
 
 脸颊与下颌使用同一材质，两处在主镜头内落入同一阴影分段。
 统一降低阴影倍率时，两处会一起变暗。
-[阴影查找表](../../../tools/npr_room/room_source_surfaces.py)用 sRGB 坐标索引线性 RGB 响应。
+[阴影查找表](../../../archive/npr_room/room_source_surfaces.py)用 sRGB 坐标索引线性 RGB 响应。
 表中每行按蓝色切片排列，片内为红色轴，行号对应绿色轴。
 
-[人像调色工具](../../../tools/npr_room/room_portrait.py)使用每轴 32 个样点。
+[人像调色工具](../../../archive/npr_room/room_portrait.py)使用每轴 32 个样点。
 线性底色亮度在 0.49 至 0.69 之间逐渐加深阴影，在 0.75 至 0.845 之间逐渐减弱。
 红色通道从 0.935 至 1 另作平滑过渡，保护脸颊亮部。
 发缘高光的视角阈值为 0.34，光色和强度沿用主镜头设置。
@@ -499,7 +499,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [同机位交互对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/portrait-review.html) ·
 [正式播放器待机](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-portrait-live/rest.png) ·
 [实测与整合记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/portrait-handoff.md) ·
-[测试源码](../../../tools/npr_room/test_room_portrait.py)
+[测试源码](../../../archive/npr_room/test_room_portrait.py)
 
 ### 衣袖与衣摆的接触范围
 
@@ -509,15 +509,15 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 本机[分层诊断](../../../build/runs/20261212-180556-room-night-focus-0377b4/room-cause-audit.html)按同一套关节矩阵分离原始蒙皮、座面、动作接触与袖子校正。
 源姿态核验覆盖导入后的动画轨道与播放器关节，原工程布料运行时的逐顶点轨迹仍待核验。
 
-[烘焙工具](../../../tools/npr_room/room_sleeve.py)接受完成座面与衣摆处理的源外套。
+[烘焙工具](../../../archive/npr_room/room_sleeve.py)接受完成座面与衣摆处理的源外套。
 `--pose-trace` 指向连续的播放器姿态记录，`--support` 指向实际椅面网格。
 两项参数配对使用，省略两项时只执行面积约束。
-[配置](../../../tools/npr_room/room-sleeve.json)指定动作、支撑节点、骨骼组与接触形态。
+[配置](../../../archive/npr_room/room-sleeve.json)指定动作、支撑节点、骨骼组与接触形态。
 每一帧先将源关节和实机关节变换到相同坐标系，矩阵差的范数限值为 0.00001。
 采样从首个模拟步开始。轨道不连续、接触形态被其他动作共用、衣片共用活动三角形或形态超过 64 个时，工具拒绝输出。
 
 袖子和衣摆分别按三角面横穿支撑面的时刻计算权重。满权重覆盖接触前后 0.05 秒，过渡区间为 0.26 秒。
-[边长约束](../../../tools/npr_room/garment_orientation.py)对蒙皮线性变换作极分解，以 0.75 的权重保留旋转与统一缩放。
+[边长约束](../../../archive/npr_room/garment_orientation.py)对蒙皮线性变换作极分解，以 0.75 的权重保留旋转与统一缩放。
 六次邻域预测中，前四次保留 0.38 的接触位移，随后平滑边界并投影有向面积。
 独立帆布夹具覆盖镜像、缩放、分片接触、时间间隔与错误姿态。
 
@@ -539,13 +539,13 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [逐帧检查](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-light/panel-check.json) ·
 [杯底遮挡](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-light/trace-summary.json) ·
 [动作与边长核验](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-controls.json) ·
-[独立夹具](../../../tools/npr_room/test_garment_orientation.py)
+[独立夹具](../../../archive/npr_room/test_garment_orientation.py)
 
 ### 夜间全身材质
 
 原工程 `mt_Face.mat` 与 `mt_Body.mat` 的阴影边界均为 0.56。
 两者的阴影色和亮度上限也相同。
-[人像工具](../../../tools/npr_room/room_portrait.py)的 `--part full-body` 以夜间调色工程为输入。
+[人像工具](../../../archive/npr_room/room_portrait.py)的 `--part full-body` 以夜间调色工程为输入。
 该选项独立使用，输出脸部、身体、头发、衣服四份材质与身体材质依赖。
 
 脸、颈、躯干和手臂共用阴影查找表与渐变纹理。
@@ -564,7 +564,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [放杯](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-angle/placing.png) ·
 [分段合光](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-light/held.png) ·
 [文件指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-angle-stage-lock.json) ·
-[材质测试](../../../tools/npr_room/test_room_portrait.py)
+[材质测试](../../../archive/npr_room/test_room_portrait.py)
 
 ### 弯曲后的衣料法线
 
@@ -576,7 +576,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [顶点着色器](../../../shaders/mesh.vert)和[计算着色器](../../../shaders/skin.comp)按混合蒙皮矩阵变换法线。
 衣片弯曲后，邻接顶点的蒙皮矩阵各异。
 绑定姿态的法线增量经过蒙皮后，方向可能偏离变形面。
-[衣料约束](../../../tools/npr_room/garment_orientation.py)按变形后的三角形内角加权求顶点法线。
+[衣料约束](../../../archive/npr_room/garment_orientation.py)按变形后的三角形内角加权求顶点法线。
 
 求解器将法线逆变换到形态空间，并扣除当前接触形态的法线贡献。
 位移约束焊接重合接缝，法线按独立顶点索引计算，保留内衬方向。
@@ -611,7 +611,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 
 ### 衣层可见性与主光阴影
 
-[投影检查](../../../tools/npr_room/verify_room_sleeve.py)以屏幕坐标和正向相机深度为输入。
+[投影检查](../../../archive/npr_room/verify_room_sleeve.py)以屏幕坐标和正向相机深度为输入。
 调用方先按材质剔除背面，再提交不透明遮挡面。
 检查器按深度倒数裁剪交线，合并前景遮挡区间。
 逐对累计的交线长度包含亚像素线段，同一像素可重复计入。
@@ -640,7 +640,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 
 ### 衣片边界约束
 
-[衣片求解器](../../../tools/npr_room/room_sleeve.py)按所选骨骼的权重和确定活动范围。
+[衣片求解器](../../../archive/npr_room/room_sleeve.py)按所选骨骼的权重和确定活动范围。
 可选字段 `contact.fullMobilityWeight` 的取值大于 0.001 且至多为 1。
 边长预测位移乘以权重和与该值的比值，最大倍率为 1。
 缺省倍率为 1。面积约束单独求解。
@@ -732,7 +732,7 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 每盏灯以法线与入射方向点积的一半加 0.5 查表。
 原有的光源衰减、主光阴影、材质底色、剔除设置和姿态法线均保留。
 
-[生成工具](../../../tools/npr_room/room_toon_bands.py)以均匀球面方向为采样假设。
+[生成工具](../../../archive/npr_room/room_toon_bands.py)以均匀球面方向为采样假设。
 设分界为 b，点积分界为 t = 2b − 1。
 两段余弦响应的均值分别为 t² / (2 + 2t) 和 (1 + t) / 2。
 按着色器漫反射比例 0.68 换算，写入 256 项线性颜色表。
@@ -807,7 +807,7 @@ python -B -m tools.npr_room.room_toon_bands --assets $assets --apply
 
 第 7068 帧的 `m_plant` 和 `m_bookshelf` 均绑定 `mt_desktop`。
 该材质与 `mt_softbooks` 的阴影分界、宽度、强度及颜色一致。
-[专项工具](../../../tools/npr_room/room_night_style.py)为两个接收物保留同一底色图集。
+[专项工具](../../../archive/npr_room/room_night_style.py)为两个接收物保留同一底色图集。
 书脊、盆栽与咖啡机使用源帧的底色倍率和光强上限。
 
 台灯 48930 的记录类型为点光，强度 0.24，半径 1 米。
@@ -846,7 +846,7 @@ python -B -m tools.npr_room.room_toon_bands --assets $assets --apply
 取样框左上角为 (600, 326)，宽 44 像素，高 27 像素。
 框内 1188 个像素的 RGB 与 6321 完全一致。
 纸面均值为 188.7 / 171.4 / 124.2。
-候选保留 [夜间配光](../../../tools/npr_room/room_relight.py)的入窗方向。
+候选保留 [夜间配光](../../../archive/npr_room/room_relight.py)的入窗方向。
 
 对配准图第 334 至 345 行逐行定位亮度下降最快的位置。
 搜索区间为横坐标 612 至 636，亮度按 RGB 算术平均。
@@ -950,7 +950,7 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 ### 夜间运行时绑定核验
 
 正式入口的播放器摘要前缀为 `8c57a6acf815`，工程锁为 `3ea0419a29e1`。
-[核查工具](../../../tools/npr_room/room_light_audit.py)接受三个位置参数。
+[核查工具](../../../archive/npr_room/room_light_audit.py)接受三个位置参数。
 依次传入参考帧记录、正式房间关卡和已配准的静态关卡。
 工具检查七个网格的首个材质槽和对应材质文件。
 主角五个网格的源材质均启用阴影、边缘光和材质捕捉。
@@ -976,7 +976,7 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 
 ### 多级皮肤分色
 
-[色阶生成器](../../../tools/npr_room/toon_response.py)使用线性颜色和有序的角度过渡区间。
+[色阶生成器](../../../archive/npr_room/toon_response.py)使用线性颜色和有序的角度过渡区间。
 每个边界由归一化中心和宽度给出。区间须互不重叠。
 输出为 256 个样本，供逐灯漫反射查表使用。
 同一表同时用于脸、颈部、躯干和四肢。
@@ -1002,9 +1002,9 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 
 ### 发丝分色与持杯动作
 
-[夜间配方](../../../tools/npr_room/room_night_alignment.py)读取已核验的 6324 独立副本。
+[夜间配方](../../../archive/npr_room/room_night_alignment.py)读取已核验的 6324 独立副本。
 输入包含脸与身体两份材质、共用色阶表和发丝材质。
-[文件指纹](../../../tools/npr_room/room-night-alignment.json)约束输入与生成结果。
+[文件指纹](../../../archive/npr_room/room-night-alignment.json)约束输入与生成结果。
 发丝采用 `sceneBands` 汇总附加光，主光决定明暗分界。
 镜面权重为零。逐灯皮肤查表使用三级响应。
 
@@ -1021,7 +1021,7 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 
 ### 夜间桌面反光
 
-[局部照度工具](../../../tools/npr_room/local_irradiance.py)读取均匀的二阶照度体积。
+[局部照度工具](../../../archive/npr_room/local_irradiance.py)读取均匀的二阶照度体积。
 每个单元保留原有的方向系数和有效性。
 世界坐标下的常数项叠加有限半径内的漫反射近似。
 增量为线性颜色乘以距离衰减，半径边界的斜率为零。
@@ -1136,13 +1136,13 @@ python -B -m tools.npr_room.room_night_alignment --assets $assets
 
 ### 双骨关节内侧分离
 
-[折叠约束](../../../tools/npr_room/garment_fold.py)在关节角平分面两侧检测重叠。
+[折叠约束](../../../archive/npr_room/garment_fold.py)在关节角平分面两侧检测重叠。
 算法按近端和远端的穿入深度确定分界面，限制顶点沿法向移动。
 边长约束和有向面积约束共享标量位移，接缝副本共享自由度。
 顶点法线按相邻面夹角加权，再将面心法线投向有向半球。
 输入需具有有效的蒙皮矩阵和正向面片。
 
-[烘焙入口](../../../tools/npr_room/room_fold.py)读取[关节配置](../../../tools/npr_room/room-fold.json)。
+[烘焙入口](../../../archive/npr_room/room_fold.py)读取[关节配置](../../../archive/npr_room/room-fold.json)。
 版本 1 采用相邻骨骼名称、动作和采样率选择既有形变轨道。
 作用半径 0.082 米，目标间隙 0.003 米，位移上限 0.026 米。
 这些参数是约束目标，真实相交仍需用动作轨迹逐帧测量。
@@ -1169,8 +1169,8 @@ python -B -m unittest tools.npr_room.test_garment_fold tools.npr_room.test_garme
 
 ### 方向性发丝高光
 
-[发丝转换](../../../tools/npr_room/room_strands.py)以夜景校准工程为输入。
-[配方](../../../tools/npr_room/room-strands.json)使用二版发丝材质和各向异性高光。
+[发丝转换](../../../archive/npr_room/room_strands.py)以夜景校准工程为输入。
+[配方](../../../archive/npr_room/room-strands.json)使用二版发丝材质和各向异性高光。
 通用分色、镜面来源和颜色调整由各自的材质类别持有。
 6517 和 6520 的运行日志分别记录镜面来源、颜色调整与发丝类别冲突。
 转换使用发丝材质的基础色、辐亮度增益和方向性高光上限。
@@ -1190,7 +1190,7 @@ python -B -m tools.npr_room.room_strands --assets $assets --apply
 
 ### 台灯补光与遮挡
 
-[灯光转换](../../../tools/npr_room/room_local_shadows.py)使用[场景配方](../../../tools/npr_room/local-shadows.json)指定补光和接收面。
+[灯光转换](../../../archive/npr_room/room_local_shadows.py)使用[场景配方](../../../archive/npr_room/local-shadows.json)指定补光和接收面。
 补光的影响范围通过引擎的 `LightInfluenceBox` 随世界位置衰减。
 灯泡、书架和桌纸仍接收补光。肩背离开桌面时衰减加强。
 该范围限制只控制补光能量。光栅阴影通道仍由主光占用。
@@ -1201,7 +1201,7 @@ python -B -m tools.npr_room.room_strands --assets $assets --apply
 [6527 空间衰减](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-penumbra/clip-220.png)的书脊取样均值为 152.3、147.8、102.0。
 肩背取样均值为 157.0、146.2、120.5，袖口仍有直射暖光。
 
-[接触阴影工具](../../../tools/npr_room/receiver_contact.py)对水平接收面进行余弦加权半球采样。
+[接触阴影工具](../../../archive/npr_room/receiver_contact.py)对水平接收面进行余弦加权半球采样。
 每个方向按有限射线长度裁切投影三角面，重叠部分只算一次。
 采样数为 24，作用距离为 0.062 米，混合权重为 0.72。
 三组结果写入既有桌面、书本和杯底遮挡图。
@@ -1231,7 +1231,7 @@ python -B -m tools.npr_room.room_local_shadows --assets $assets --apply
 [持杯实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/held.png)覆盖第 3.883 至 3.983 秒。
 用户提供的 19:19 截图用于同机位姿态对照，动作时刻未知。
 
-[袖管检查器](../../../tools/npr_room/verify_room_sleeve.py)按动作时间对齐完整轨迹。
+[袖管检查器](../../../archive/npr_room/verify_room_sleeve.py)按动作时间对齐完整轨迹。
 `--baseline` 读取包含身体和内衫的同范围检查结果。
 检查保留逐帧重建误差、翻面、接缝和穿椅要求。
 各项相交次数、法线、应变、位移和形变开销单独判定。

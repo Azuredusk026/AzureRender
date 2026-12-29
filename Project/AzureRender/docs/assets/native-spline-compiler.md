@@ -1,6 +1,6 @@
 # 原生路径运动编译
 
-离线编译器位于 `tools/endfield_native/spline_bake.py`。
+离线编译器位于 `archive/endfield_native/spline_bake.py`。
 输入为已有读取器输出的发射器描述。
 每份描述通过容器与对象编号组成身份。
 输出保存独立周期、稳定槽位及局部运动曲线。

@@ -4,19 +4,17 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
 import zipfile
+
+from git_test_fixture import temporary_git_checkout
 
 TOOL = Path(__file__).with_name('evidence_archive.py')
 
 
 class ArchiveTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
+        self.root = self.enterContext(temporary_git_checkout())
         (self.root/'.gitignore').write_text('build/\n')
         (self.root/'src').mkdir()
         (self.root/'src/input.cpp').write_text('original\n')

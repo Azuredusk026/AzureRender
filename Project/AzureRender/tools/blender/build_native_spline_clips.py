@@ -53,7 +53,7 @@ def main():
     from native_spline_materials import create_material
     from endfield_scene_material_contract import load_catalog, reference_key
     from bake_material_channels import bake_material
-    from endfield_native.spline_bake import compile_emitters
+    from endfield_native import mesh_corners, spline_bake, vfx_profile
     from convert_material_semantics import read_asset, write_asset
 
     def load(path):
@@ -61,10 +61,10 @@ def main():
 
     manifest_path = args.probe / 'scene_manifest.json'
     inputs = [manifest_path, args.inventory, args.world, args.dependencies, Path(__file__),
-              tools / 'endfield_native/spline_bake.py', tools / 'endfield_native/vfx_profile.py',
+              Path(spline_bake.__file__), Path(vfx_profile.__file__),
               tools / 'blender/native_spline_materials.py',
               tools / 'blender/native_surface_materials.py',
-              tools / 'blender/native_mesh_frames.py',tools / 'endfield_native/mesh_corners.py',
+              tools / 'blender/native_mesh_frames.py', Path(mesh_corners.__file__),
               tools / 'blender/bake_material_channels.py']
     inputs.extend(args.extractor_src / name for name in (
         'blender_scene_materials.py', 'blender_scene_effect_layers.py',
@@ -75,7 +75,7 @@ def main():
     selected = [e for e in load(args.inventory)['emitters'] if e['identity'][0] == args.source]
     if not selected:
         raise ValueError('source selection contains no emitters')
-    clips = compile_emitters(selected, seed=args.seed, sample_rate=args.sample_rate)
+    clips = spline_bake.compile_emitters(selected, seed=args.seed, sample_rate=args.sample_rate)
     worlds = {tuple(row['identity']): row for row in load(args.world)}
     world_matrices = {tuple(clip['identity']): proper_rigid_world_matrix(
         worlds[tuple(clip['identity'])]['candidate_world_matrix_row_major'], clip['identity'])

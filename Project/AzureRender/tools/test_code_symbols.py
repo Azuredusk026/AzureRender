@@ -5,18 +5,16 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from git_test_fixture import temporary_git_checkout
 
 TOOL = Path(__file__).with_name('code_query.py')
 
 
 class SymbolTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        subprocess.run(['git','init','-q',str(self.root)],check=True)
+        self.root = self.enterContext(temporary_git_checkout())
         self.write('.gitignore','build/\n')
         self.write('src/api.hpp','namespace demo {\nstruct Widget {\n int draw(int x);\n int draw(float x);\n};\nusing MaterialDocument = Widget;\n}\n')
         self.write('src/main.cpp','#include "api.hpp"\nint demo::Widget::draw(int x) { return x; }\n')

@@ -19,7 +19,7 @@ class NativeColorGradingTests(unittest.TestCase):
             metadata=dict(complete=True,format='R16G16B16A16_FLOAT',width=4,height=2,depth=1,mip=0,slice=0,sample=0,
                 bytes=len(payload),sha256=hashlib.sha256(payload).hexdigest(),eid=17,rid='fixture-resource')
             receipt.write_text(json.dumps(dict(ok=True,data=metadata)))
-            command=[sys.executable,str(Path(__file__).parent/'endfield_native/color_grading.py'),'--captured-strip',str(source),'--capture-receipt',str(receipt),'--output',str(output)]
+            command=[sys.executable,str(Path(__file__).resolve().parents[1]/'archive/endfield_native/color_grading.py'),'--captured-strip',str(source),'--capture-receipt',str(receipt),'--output',str(output)]
             subprocess.run(command,check=True,capture_output=True)
             result=json.loads(output.with_suffix('.receipt.json').read_text(encoding='utf-8'))
             self.assertEqual(result['evidenceStatus'],'runtime-captured')
@@ -29,7 +29,7 @@ class NativeColorGradingTests(unittest.TestCase):
             self.assertEqual(json.loads(raw[12:12+length])['source']['evidence'],2)
 
     def module(self):
-        path = Path(__file__).parent / "endfield_native/color_grading.py"
+        path = Path(__file__).resolve().parents[1] / "archive/endfield_native/color_grading.py"
         self.assertTrue(path.is_file(), "Full native matrix and grading-chain candidate generator is required")
         spec=importlib.util.spec_from_file_location("native_color_grading",path)
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

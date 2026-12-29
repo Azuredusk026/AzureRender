@@ -6,9 +6,18 @@ from pathlib import Path
 import struct
 import traceback
 
-from convert_material_semantics import read_asset, write_asset
-from endfield_native.captured_spline import build_captured_emitter
-from endfield_native.spline_bake import compile_emitter
+import convert_material_semantics as materials
+from endfield_native import captured_spline, spline_bake, spline_motion
+
+
+def tool_sources():
+    # Receipts retain their logical names. Digest the actual loaded sources.
+    paths = [Path(__file__).resolve(), Path(materials.__file__).resolve()]
+    result = {p.name: p for p in paths}
+    for module in (captured_spline, spline_bake, spline_motion):
+        source = Path(module.__file__).resolve()
+        result[str(Path("endfield_native") / source.name)] = source
+    return result
 
 
 def main():
@@ -21,7 +30,7 @@ def main():
     sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
     sources = [args.input, args.inventory, args.world, args.bindings]
     fingerprints = {str(p.resolve()): sha(p) for p in sources}
-    document, tail = read_asset(args.input)
+    document, tail = materials.read_asset(args.input)
     if tail is None or len(tail) < 8 or tail[4:8] != b'BIN\0' or struct.unpack_from('<I', tail)[0] != len(tail)-8:
         raise ValueError('Expected captured GLB with one BIN chunk')
     inventory = json.loads(args.inventory.read_text(encoding='utf8'))
@@ -35,10 +44,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     report = dict(format='NativeCapturedSplineBatch/1', status='running', inputs=fingerprints,
                   seed=args.seed, sampleRate=args.sample_rate, emitters=[])
-    root = Path(__file__).resolve().parent
-    report['tools'] = {str(p.relative_to(root)): sha(p) for p in [Path(__file__),
-        root/'endfield_native/captured_spline.py', root/'endfield_native/spline_bake.py',
-        root/'endfield_native/spline_motion.py', root/'convert_material_semantics.py']}
+    report['tools'] = {name: sha(path) for name, path in tool_sources().items()}
     try:
         for binding in bindings['emitters']:
             identity = tuple(binding['identity']);emitter = emitters[identity];name = emitter['name']
@@ -46,10 +52,10 @@ def main():
                 raise ValueError('Invalid emitter output name')
             path = args.output/(name+'.glb')
             if path.exists():raise ValueError('Duplicate emitter output name')
-            clip = compile_emitter(emitter, sample_rate=args.sample_rate, seed=args.seed)
-            model, binary, receipt = build_captured_emitter(document, tail[8:], clip,
+            clip = spline_bake.compile_emitter(emitter, sample_rate=args.sample_rate, seed=args.seed)
+            model, binary, receipt = captured_spline.build_captured_emitter(document, tail[8:], clip,
                 worlds[identity]['candidate_world_matrix_row_major'], binding['templates'])
-            write_asset(path, model, struct.pack('<I4s', len(binary), b'BIN\0')+binary)
+            materials.write_asset(path, model, struct.pack('<I4s', len(binary), b'BIN\0')+binary)
             receipt.update(file=path.name, sha256=sha(path), bytes=path.stat().st_size,
                            capturedTemplates=binding['templates'], timing=clip['timing'])
             report['emitters'].append(receipt)

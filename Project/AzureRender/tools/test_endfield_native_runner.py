@@ -27,7 +27,7 @@ class ReaderRunnerTests(unittest.TestCase):
                 '"parser":vfs.parse_blc.__name__,'
                 '"result":vfs.parse_blc(b"revision5", expected_chunk_count=2)'
                 ' if vfs.parse_blc.__name__ == "parse_blc" else None}))\n')
-            command = [sys.executable, str(Path(__file__).parent /
+            command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'archive' /
                        'endfield_native/run_upstream.py'),
                        '--source-root', str(source),
                        '--dependency-root', str(dependencies),

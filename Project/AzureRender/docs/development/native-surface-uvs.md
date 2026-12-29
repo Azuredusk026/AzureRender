@@ -77,7 +77,7 @@ Lit 法线的 XY 阈值及 Z 下限在解码节点中执行。
 
 ## 场景入口
 
-`tools/endfield_native/build_scene_preview.py` 支持以下组合。
+`archive/endfield_native/build_scene_preview.py` 支持以下组合。
 命令还需提供来源、探针、清单和新输出目录。
 
 ```text

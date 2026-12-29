@@ -1,6 +1,6 @@
 # 来源纹理坐标恢复
 
-离线模块为 `tools/endfield_native/mesh_uv.py`。
+离线模块为 `archive/endfield_native/mesh_uv.py`。
 工具按明确材质槽恢复主纹理坐标。
 目标与参考均采用单个内嵌二进制的 GLB。
 资产身份及来源选择由调用方持有。
@@ -39,7 +39,7 @@
 输出目录按[产物规则](artifact-retention.md)生成。
 
 ```powershell
-python tools/endfield_native/mesh_uv.py `
+python archive/run.py endfield_native/mesh_uv.py `
   --input <动态来源.glb> --reference <冻结参考.glb> `
   --slot name:surface `
   --output <新输出.glb> --report <新报告.json>

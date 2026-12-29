@@ -7,7 +7,7 @@ import sys
 
 
 def run(player, tested_room, pipeline, output):
-    sys.path[:0] = [str(pipeline),str(pipeline/"tools/npr_room"),str(pipeline/"tools")]
+    sys.path[:0] = [str(pipeline),str(pipeline/"archive/npr_room"),str(pipeline/"tools"),str(pipeline/"tests/python")]
     from test_birthday_story_player import until
     from test_idle_face_player import OBSERVER, check_pose, payload
     from tools.npr_room.room_geometry import copy_room_asset

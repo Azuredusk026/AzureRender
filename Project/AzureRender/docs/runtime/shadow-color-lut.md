@@ -59,7 +59,7 @@ glTF 材质的 `extras.azureRenderMaterial` 接受以下配置。
 
 ## 原生导入
 
-入口为 `tools/endfield_native/shadow_lut.py`。
+入口为 `archive/endfield_native/shadow_lut.py`。
 工具读取材质关键字、开关及纹理引用。
 输入图像按来源清单校验 SHA256。
 启用关系要求 `_SHADOW_LUT_TEX` 与源开关同时成立。

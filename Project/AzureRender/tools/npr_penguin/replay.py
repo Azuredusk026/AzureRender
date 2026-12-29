@@ -13,7 +13,7 @@ def load(path):
 
 
 def run(room, pipeline, player, output, width=1280, height=720):
-    sys.path[:0] = [str(pipeline),str(pipeline/"tools/npr_room"),str(pipeline/"tools")]
+    sys.path[:0] = [str(pipeline),str(pipeline/"archive/npr_room"),str(pipeline/"tools"),str(pipeline/"tests/python")]
     from tools.npr_room.room_geometry import copy_room_asset
     from test_notes_player import playing
     from test_unlock_room_player import save

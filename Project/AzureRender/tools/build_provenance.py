@@ -8,12 +8,13 @@ import subprocess
 
 INPUT_DIRS = (
     "src", "shaders", "tools", "schemas", "assets_public", "cmake", "managed",
+    "archive/npr_room", "archive/endfield_native", "archive/blender",
     "examples/exploration", "examples/render-graph", "examples/render-only",
     "third_party/dotnet", "third_party/imgui", "third_party/ImGuizmo",
     "third_party/ImViewGuizmo", "third_party/nanosvg",
 )
 INPUT_FILES = ("CMakeLists.txt", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json",
-               "docs/plans/engine-evolution-manifest.json")
+               "docs/plans/engine-evolution-manifest.json", "archive/run.py")
 
 
 def digest(path):

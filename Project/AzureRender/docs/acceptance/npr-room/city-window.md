@@ -12,7 +12,7 @@
 
 ## 剧情期间的城市显隐
 
-[剧情窗景控制器](../../../tools/npr_room/room_story_windows.py)暂时接管可见性。
+[剧情窗景控制器](../../../archive/npr_room/room_story_windows.py)暂时接管可见性。
 第一条窗景指令在 `window-city-8472` 上发布 `azure.task-state.started`。
 环境菜单在接管期间保留玩家选择，暂停每帧对城市渲染器的写入。
 正常结束和跳过都先恢复景物与动画，再交还控制权。

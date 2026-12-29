@@ -7,12 +7,12 @@
 
 ## 清单与导入
 
-`tools/endfield_native/scene.py` 接收重复的 `--source-chunk`。
+`archive/endfield_native/scene.py` 接收重复的 `--source-chunk`。
 参数采用 VFS 中的完整相对路径。
 选择在读取块内容和解析实体之前执行。
 清单的 `selection.source_chunks` 保存选择记录。
 
-Blender 入口为 `tools/endfield_native/build_scene_preview.py`。
+Blender 入口为 `archive/endfield_native/build_scene_preview.py`。
 相同参数选择清单中的来源块。
 实体、绘制、材质和子网格保留原始身份。
 输出审计中的 `source_selection` 保存选择范围。

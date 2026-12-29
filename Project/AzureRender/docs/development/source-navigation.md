@@ -58,6 +58,7 @@
 | 编辑器与公共界面 | `src/editor/`、`src/ui/` | `AzureEditor`、`AzureUi` |
 | 应用装配与帧循环 | `src/app/`、`src/player/` | `AzureRenderHost`、`AzurePlayerHost` |
 | 自动验证服务 | `src/validation/` | `AzureValidation` |
+| 历史项目工具 | [归档索引](../../archive/README.md)、[独立运行](../../archive/run.py) | 原生资产分析与房间复验 |
 
 ## 宿主构建与运行入口
 
@@ -94,6 +95,7 @@ python tools/code_query.py search MaterialDocument --scope tests --json
 
 `--scope` 选择生产、测试、工具、说明、证据或计划。
 对应值为 `source`、`tests`、`tools`、`docs`、`evidence`、`plans`。
+查阅冻结的项目工具时使用 `--scope archive`。
 `--module` 在该范围内指定子目录。
 `private` 与 `artifacts` 范围支持明确文件路径的读取。
 

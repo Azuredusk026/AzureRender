@@ -204,7 +204,7 @@ GPU 超过 13.81 毫秒的帧数为零，两项 P95 均通过。
 
 ### 局部修正的理论上限
 
-[评分函数](../../../tools/npr_room/room_frame_metrics.py)取 11 × 11 像素的有效窗口。
+[评分函数](../../../archive/npr_room/room_frame_metrics.py)取 11 × 11 像素的有效窗口。
 全幅共 3,646,500 个窗口，其中 2,748,704 个与四个目标框没有交集。
 四个目标框为灯柱带、右墙、玻璃和天窗。
 
@@ -1443,7 +1443,7 @@ python -B tools/native_render/atrium_workshop.py $run --suite $suite
 
 ## 贴栏转镜的视线检查
 
-[贴栏路线](../../../tools/endfield_native/atrium-rail-orbit.json)在 540 帧内完成横移、绕角色转镜和后退。
+[贴栏路线](../../../archive/endfield_native/atrium-rail-orbit.json)在 540 帧内完成横移、绕角色转镜和后退。
 [调度 6532 的实测](evidence/2026-12-13/atrium-rail-sight.json)采用环廊配置 `7bfa755` 和 `3ca8b8c`。
 转镜段累计偏航 360.05°，最短镜距 2.998 米。
 相机至角色中轴线上 0.95、1.25、1.63 米高处的线段，分别有 48、3、0 帧与栏板碰撞网格相交。

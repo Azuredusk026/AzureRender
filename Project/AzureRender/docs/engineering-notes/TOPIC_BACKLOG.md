@@ -11,9 +11,9 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
-| 角色独白与动作交接 | 计时播报和独白共用动作调度，普通回应独立维护表情。 | [独白合包](../acceptance/npr-room/room-voice.md#独白与普通回应合包)、[中断测试](../../tools/npr_room/test_room_rest_voice.lua)。 |
+| 角色独白与动作交接 | 计时播报和独白共用动作调度，普通回应独立维护表情。 | [独白合包](../acceptance/npr-room/room-voice.md#独白与普通回应合包)、[中断测试](../../archive/npr_room/test_room_rest_voice.lua)。 |
 | 固定日期与模拟时间 | 日历由会话持有。离线验证指定日期，固定步、物理和动画仍按帧推进。 | [日历契约](../runtime/scripts-gameplay.md#会话日历)、[跨月跳跃](../../tools/test_script_player.py)、[实时连接](../../tools/test_live_game_state.py)。 |
-| 环境声与窗景的本地权益 | 两个菜单共用购买记录。选景保存失败时保留权益。外部读者允许原子替换存档。 | [七项扣点与重开](../acceptance/npr-room/ambient-access.md#独立预览回放)、[菜单测试](../../tools/npr_room/test_room_environment_shop.lua)、[读取方式](../../tools/save_snapshot.py)。 |
+| 环境声与窗景的本地权益 | 两个菜单共用购买记录。选景保存失败时保留权益。外部读者允许原子替换存档。 | [七项扣点与重开](../acceptance/npr-room/ambient-access.md#独立预览回放)、[菜单测试](../../archive/npr_room/test_room_environment_shop.lua)、[读取方式](../../tools/save_snapshot.py)。 |
 | 滚动列表与控件命中 | 滚动只改变可见区域。验证端点按命中层级核对控件归属，点击沿用指针按下和抬起。 | [回放协议](../runtime/editor-game-ui.md#自动验收)、[遮挡和嵌套](../../tests/GameUiTests.cpp)、[跳跃输入](../../tools/test_script_player.py)。 |
 | 房间剧情和计时交谈 | 四表复用脚本实体的装配与重载。主线按原编号核对入口、录音和已读档。点击回应服从阶段和动画事件。 | [主线入口](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)、[交谈验收](../acceptance/npr-room/room-voice.md#计时交谈装配) |
 | Lua 脚本数据表 | 版本 2 的库清单声明数据依赖。宿主按实体导入 JSON，库和入口共用同一份数据。候选加载或初始化失败时保留当前环境。 | [数据格式](../runtime/scripts-gameplay.md#lua-数据表)、[商品目录和热重载](../../tests/ScriptRuntimeTests.cpp) |
@@ -235,7 +235,7 @@
 | 固定机位的结构误差分解 | 按窗口中心归区，将全图损失分为均值项和对比度与结构项。后者保留局部均值相似度权重。 | `0607a58`。[原帧复算](../../../../../FYP-coordination/FINAL_LAUNCH/checks/3534.md)得到全图 0.811773。天窗、玻璃、右墙和中央反射合计损失 0.072121。四区外的对比度与结构损失为 0.105227。 |
 | 四项标杆交付核验 | 分别校验启动目标、运行资源、成片和报告。按完整摘要区分历史副本与独立版本。 | [本机总览](../../../../../FYP-coordination/FINAL_LAUNCH/DELIVERY_INDEX.md)列出九个入口和论文校样。[历史影片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/archive/20261214/README.md)中三部与正式片相同，三部为独立版本。根目录五部影片共 3,897 帧，逐帧解码通过。 |
 | 安装预热与空缓存冷建 | 预热文件按设备、驱动、程序、着色器和资源指纹核验。窗口激活后核对系统前台进程，首次点击时复核引擎帧率上限。每次启动测十次点击和存档恢复。 | `f5eafb3`。[首次使用与热开](../acceptance/player-startup-performance.md#正式入口与安装预热)分别为 20.735 和 20.421 秒。空缓存启动为 83.631 秒，主视图管线阶段耗时 54.097 秒，超出 25 秒目标。 |
-| 房间实录与入口版本 | 八段实录逐段核对播放器、工程锁和关卡摘要。十四次选段组成实录。入口、影片、报告和两张预览图按摘要成组回退。 | `f5eafb3`。[发布与回退](../../tools/npr_room/recording-review.md#本机发布与回退)保留原件和发布版。[成片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_1to1_report.md)共 1,419 帧，持杯界面与第 300 帧逐像素一致。开关窗段的 470 帧按每秒 24 帧重编。 |
+| 房间实录与入口版本 | 八段实录逐段核对播放器、工程锁和关卡摘要。十四次选段组成实录。入口、影片、报告和两张预览图按摘要成组回退。 | `f5eafb3`。[发布与回退](../../archive/npr_room/recording-review.md#本机发布与回退)保留原件和发布版。[成片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_1to1_report.md)共 1,419 帧，持杯界面与第 300 帧逐像素一致。开关窗段的 470 帧按每秒 24 帧重编。 |
 | 反射权重与玻璃分组透射 | 投影反射强度为 0.5，探针强度为 1。按原材质分组保持透射亮度比例，两组分别取 0.450 和 0.401。 | `0607a58`。[全图和八区复核](../acceptance/nr/atrium-render-handoff.md#反射与透射校准)中，结构相似度由 0.8033 升至 0.8118，平均绝对误差由 14.33 降至 13.57。灯柱带偏低 7.63%，玻璃偏低 30.42%。右墙由偏低 26.16% 扩大至偏低 30.12%。[正式入口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_final_report.md)对应的交互路线 GPU P95 为 9.42 毫秒，CPU P95 为 6.71 毫秒。 |
 | 海岸浅水耦合与退水 | 底床深度控制波高与浅滩透色。坡岸的短浪和涌浪使用相同的传播相位，水膜保留往返流动。以间隔三帧的光流核对岸线法向上的表观运动。 | `a00dd7c`、`9e83810`、`507b23f`。[五镜实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk/final-local.json)在两片水域各取 109 对画面。外侧与内侧的向岸纹理占比分别为 79.3% 和 69.8%。 |
 | 日面遮挡与夜空 | 按可见日面面积连续计算透射，云底与海面反射共用天空辐亮度。按视线方向分布星点，并计入地平线消光。 | `26c47b0`。[五镜成片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/03_ocean_sky_showcase_report.md)中日轮峰值的最大帧间变化为 13 色阶。暮光测得 148 个星点。[远海与浮标计时](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk-proof/performance.json)各取 480 帧，GPU P95 为 6.57 和 6.95 毫秒。[03 冻结清单](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk/freeze-03.json)记录五个入口和 1,397 项文件摘要。 |
@@ -275,13 +275,13 @@
 | 中庭反射与间接光的分区归因 | 固定帧 3534 的相机、曝光和取样边界。分区核对亮度，另记全幅相似度。辐照度乘 1.5 后，灯柱带误差从 −41.5% 收至 −9.5%，左侧地面升至 +46.7%。 | `7b7303e`、`19a3493`。[单变量诊断](../acceptance/nr/atrium-render-handoff.md)排除了镜像绑定错误。全幅结构相似度为 0.8033。[静态区域](../acceptance/nr/atrium-static.md#分区与测量)的目标为至少 0.95。 |
 | 压缩采样与层级误差 | [离线转换器](../../tools/animation/AzureOzzBake.cpp)直接用 `AnimationBuilder` 构建片段。采样后逐关节比较模型矩阵，误差超过 0.00001 时拒绝写出。 | `a4b996f`。[三套回归样本的首段测量](../history/2026-12-13-core-3c.md#实施记录)记录层级传播后的矩阵误差。 |
 | 论文图表与测量范围 | 按稿件摘要核验图表和页码。30 个完整区组覆盖 90 次运行和 90,000 帧。第 31 至 40 组依赖实机补测。 | `051476b`、`b787303`。[稿件核验](../../experiments/thesis/delivery/2026-12-13-manuscript/verification.json)记录 10 幅图和 15 张表。[原始帧复算](../../experiments/thesis/evidence/2026-12-13-manuscript/README.md)核对第 4 章 82 行数据和正文 17 处数值。 |
-| 实机录像的版本核验 | 录制时记录影片、播放器、工程清单和关卡的摘要。验收时独立核对运行版本，重压前后完整解码视频和音轨。 | `b567569`。[重压工具](../../tools/npr_room/recording-review.md)和[测试](../../tools/npr_room/test_repack_recording.py)覆盖来源错配、计数异常与输出保护。画面和声音同步另行复核。 |
+| 实机录像的版本核验 | 录制时记录影片、播放器、工程清单和关卡的摘要。验收时独立核对运行版本，重压前后完整解码视频和音轨。 | `b567569`。[重压工具](../../archive/npr_room/recording-review.md)和[测试](../../archive/npr_room/test_repack_recording.py)覆盖来源错配、计数异常与输出保护。画面和声音同步另行复核。 |
 | 近岸波高和退浪水膜 | 地形与水面共享坡向、坡度及弯曲参数。水深限制波高，湿沙带沿冲刷边界改变漫反射与粗糙度。适用范围为单一主坡向沙滩。 | `a00dd7c`。[岸线模型](../../projects/OceanCoast/shore-interface.md)及[直岸和弯岸检查](../../tests/ocean/check_beach_profile.py)覆盖 20,536 个三角形重心。水膜几何包络的最小覆盖余量为 16.78 毫米。 |
 | 骨骼求值的单一入口 | Jolt 负责角色接触。统一图提交采样计划，ozz 负责姿态混合。压缩片段由离线工具验证模型矩阵误差。 | `9161648`、`966d023`、`a4b996f`。[评估与四项回归](../history/2026-12-13-core-3c.md)列出七个足底文件的 1,597 行基线。三角色首个片段均超过压缩误差限值。 |
 | 渲染路径的配对实验 | 以同一区组的耗时比控制负载。按执行顺序分组时，手机上的中位数改变方向，负载分布也有差异。 | `2ccbdf6`、`43f5d48`、`2055a10`、`7588c10`。[顺序敏感性](../../experiments/thesis/evidence/2026-12-13-review/README.md)与[离线复核](../../experiments/thesis/delivery/2026-12-13/verification.json)覆盖 30 个完整区组。 |
 | 屈膝方向与鞋底穿插 | 关闭足底后，关键帧膝关节位置保持一致。动作屈膝平面和支撑判定分别复核。 | [历史候选验收](../history/2026-12-13-core-3c.md#足底候选验收)覆盖 216 帧与 490 帧两条路线。第三阶出现穿插的补丁已隔离。 |
 | 海天镜头与时域历史 | 每镜先运行四帧。固定机位之间以十八帧叠化过渡，淡入与淡出单独检查。 | `2160d1a`。[九镜校验](../../tests/ocean/check_sky_edit.py)与[解码记录](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/transport/final/verify.json)覆盖 1,440 帧。 |
-| 人像阴影与发缘光 | 脸部曲线与头发材质可单独验证。对照拿杯动作和灯罩、纸面、桌板、杯身取样。 | `88bfb28`。[候选工具](../../tools/npr_room/room_portrait.py)及[夜景验收](../acceptance/npr-room/night-room-rendering.md)。 |
+| 人像阴影与发缘光 | 脸部曲线与头发材质可单独验证。对照拿杯动作和灯罩、纸面、桌板、杯身取样。 | `88bfb28`。[候选工具](../../archive/npr_room/room_portrait.py)及[夜景验收](../acceptance/npr-room/night-room-rendering.md)。 |
 | 角色与相机的碰撞边界 | 角色原点可配置。Jolt 以脚底为基准，镜头按相对轨迹测量与胶囊轴段的连续净距。 | `966d023`、`7dd20b7`。[镜距判据](../runtime/third-person-animation.md)和[六组离线检查](../../tools/test_grounding_camera.py)。三个生产文件按非空行合计由 938 行减至 920 行。 |
 | 渲染和姿态共用网格 | 按关卡快照共享网格。实例只保留当前绑定，场景切换后旧快照由使用者持有至释放。 | `ebc2922`。[启动与替换测试](../../tests/ProjectStartupTests.cpp)验证未重复访问磁盘和新旧实例隔离。 |
 | 近岸浅水与迎浪碎沫 | 场景深度确定水面到底床的距离，缓坡和礁壁分别控制透色与泡沫。 | `0c1396f`。[海岸工程](../../projects/OceanCoast/shore-interface.md)、[近岸着色](../../shaders/features/ocean/ocean_shoreline.glsl)和[海天复测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/transport/final/performance.json)。 |
@@ -311,11 +311,11 @@
 | 题目 | 根因与取舍 | 实验与索引 |
 | --- | --- | --- |
 | 水线白边与海沫频谱 | 模型浅色底裙和接触深度共同造成白圈。用关闭接触的同帧对照分离贡献。风丝、孔洞和微法线共用带多级渐远纹理的采样。 | 基线 `e94bfe4`、`078ab25`。[着色器](../../shaders/features/ocean/ocean_surface.frag)、[纹理生成](../../src/render/features/ocean/FoamTexture.hpp)、[三组对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/contact-off.png)、[橡胶下缘法线折角](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/keel.png)与[连续水线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/seam-sequence.png)。 |
-| 椅子接触与衣摆垂坠 | 按实际骨架和三角面复查。开窗时后摆随躯干旋转，接触权重为零时仍会翘起。 | `c2ce516`、`da95f24`。[接触工具](../../tools/npr_room/room_seat_contact.py)、[垂坠对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion_comparison.png)与[实机回放](../../../../../FYP-coordination/FINAL_LAUNCH/demos/archive/20261214/02_congyin_motion.mp4)。 |
-| 常态光照与表面分层 | 按同姿态区域分别测纸面、衣料、肤色、发带和灯罩。区分调色截断与几何遮挡。 | `e26b4bc`、`ab781ab`、`ed5326a`。[材质装配](../../tools/npr_room/room_relight.py)与[光照记录](../acceptance/npr-room/night-room-rendering.md)。 |
+| 椅子接触与衣摆垂坠 | 按实际骨架和三角面复查。开窗时后摆随躯干旋转，接触权重为零时仍会翘起。 | `c2ce516`、`da95f24`。[接触工具](../../archive/npr_room/room_seat_contact.py)、[垂坠对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion_comparison.png)与[实机回放](../../../../../FYP-coordination/FINAL_LAUNCH/demos/archive/20261214/02_congyin_motion.mp4)。 |
+| 常态光照与表面分层 | 按同姿态区域分别测纸面、衣料、肤色、发带和灯罩。区分调色截断与几何遮挡。 | `e26b4bc`、`ab781ab`、`ed5326a`。[材质装配](../../archive/npr_room/room_relight.py)与[光照记录](../acceptance/npr-room/night-room-rendering.md)。 |
 | 动作事件与道具归属 | 第零时刻事件和首个绘制帧相差一帧。按绘制帧核对桌面与手持物的可见性，记录打断期间被拒绝的输入和回座首个有效输入。 | `da95f24`。[输入契约](../acceptance/npr-room/room-seated-actions.md)与[420 帧打断记录](../acceptance/npr-room/evidence/2026-12-12/room-seated-actions.json)。 |
-| 光源遮挡与桌面接触 | 圆盘光源多点采样，与接收面世界坐标和遮挡三角形求交。可独立显隐的物件保有各自的遮挡层。 | `4990033`。[生成工具](../../tools/npr_room/room_shadow_receiver.py)与[近处接触阴影](../acceptance/npr-room/night-room-rendering.md#桌面遮挡计算)。 |
-| 分辨率、滚动与存档 | 布局缩放后对照滚动位置、命中区域和原始曲目编号。用新进程检验写盘结果。 | `5a58191`。[实机回放](../../tools/npr_room/room_ui_replay.py)、[三档验收](../acceptance/npr-room/room-interaction-review.md)与[界面对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_hud.png)。 |
+| 光源遮挡与桌面接触 | 圆盘光源多点采样，与接收面世界坐标和遮挡三角形求交。可独立显隐的物件保有各自的遮挡层。 | `4990033`。[生成工具](../../archive/npr_room/room_shadow_receiver.py)与[近处接触阴影](../acceptance/npr-room/night-room-rendering.md#桌面遮挡计算)。 |
+| 分辨率、滚动与存档 | 布局缩放后对照滚动位置、命中区域和原始曲目编号。用新进程检验写盘结果。 | `5a58191`。[实机回放](../../archive/npr_room/room_ui_replay.py)、[三档验收](../acceptance/npr-room/room-interaction-review.md)与[界面对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_hud.png)。 |
 
 ## 作品集深度文章
 

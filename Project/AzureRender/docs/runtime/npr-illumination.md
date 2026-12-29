@@ -128,7 +128,7 @@ GPU 检查覆盖固定与索引描述符。
 
 ## 离线来源转换
 
-`tools/endfield_native/npr_lighting.py` 解释已确认的常量布局。
+`archive/endfield_native/npr_lighting.py` 解释已确认的常量布局。
 `decode_scene_settings` 接收全局行及显式环境行身份。
 输出为现有照明设置对象，坐标反射由调用参数决定。
 `decode_lighting` 另接收对象行并输出主光与光色来源。

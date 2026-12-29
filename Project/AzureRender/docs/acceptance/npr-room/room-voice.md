@@ -11,7 +11,7 @@
 ## 计时交谈装配
 
 在独立预览中，`--phase-voice` 与 `--script-tables` 一起启用。
-[交谈装配器](../../../tools/npr_room/room_phase_voice.py)使用工作 43 组和休息 51 组原声。
+[交谈装配器](../../../archive/npr_room/room_phase_voice.py)使用工作 43 组和休息 51 组原声。
 93 份音频各带一份资产清单，另有一份与房间共用。
 计时、暂停和恢复保留当前阶段的回应池。连续点击沿用当前语音。
 
@@ -20,7 +20,7 @@
 无动画回调时按源时间加 0.12 秒回退。七语均为空的第 1740 行保留声音和动作。
 三类状态字幕位于工具栏上方，并允许指针穿过。
 
-[脚本回放](../../../tools/npr_room/test_room_phase_voice.lua)执行 1,616 次交谈。
+[脚本回放](../../../archive/npr_room/test_room_phase_voice.lua)执行 1,616 次交谈。
 共记录 35 次动作回调、5 次计时回退和 8 次空字幕。
 
 任务 11767 在第二次点击时受字幕遮挡。
@@ -35,7 +35,7 @@
 ## 独白与普通回应合包
 
 在独立预览中，`--rest-voice` 依赖 `--phase-voice`。
-[装配器](../../../tools/npr_room/room_rest_voice.py)校验 61 份原声，共 1,792,389 字节。
+[装配器](../../../archive/npr_room/room_rest_voice.py)校验 61 份原声，共 1,792,389 字节。
 普通回应的 23 组和独白的七个选择池共用二十条表情轨道。
 七个身体部件使用相同的状态、时间线和分支。
 
@@ -49,7 +49,7 @@
 计时器可在发声前、播放中或收手时接管动作。
 迟到或重复的回调不会重播该句。
 
-[脚本测试](../../../tools/npr_room/test_room_rest_voice.lua)使用已装配内容和模拟音源。
+[脚本测试](../../../archive/npr_room/test_room_rest_voice.lua)使用已装配内容和模拟音源。
 七语共执行 588 次，并核对跨日、工时门槛、丢失回调及中断。
 较新存档和写入失败保留原设置。
 
@@ -149,9 +149,9 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 
 ## 跨日启动与休息交谈
 
-[闲谈装配](../../../tools/npr_room/room_smalltalk.py)使用 `--rest-voice --small-talk`。
+[闲谈装配](../../../archive/npr_room/room_smalltalk.py)使用 `--rest-voice --small-talk`。
 装配器核对 1201 至 1259 行的七组剧情，共 45 条原声、2,212,998 字节。
-七语[脚本回放](../../../tools/npr_room/test_room_smalltalk.lua)共计 49 次、315 句。
+七语[脚本回放](../../../archive/npr_room/test_room_smalltalk.lua)共计 49 次、315 句。
 抽取优先未读组，已读时排除刚结束的组，冷却为 600 秒。
 
 首次启动登记 `room-last-visit`，跨日重开可触发启动闲谈。

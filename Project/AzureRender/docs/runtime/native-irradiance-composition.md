@@ -1,6 +1,6 @@
 # 原生方向场组合
 
-原生转换入口为 `tools/endfield_native/irradiance_composition.py`。
+原生转换入口为 `archive/endfield_native/irradiance_composition.py`。
 工具组合显式提供的三层纹理采样和默认球谐系数。
 输出为世界空间的三色四维方向系数。
 原生运行参数及纹理过滤状态由调用方提供。

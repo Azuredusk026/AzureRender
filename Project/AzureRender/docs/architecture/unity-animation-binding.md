@@ -43,7 +43,7 @@
 手足目标按身体朝向和身高转换到角色空间。
 清单的 `humanoid[].goalNodes` 标识目标节点。
 骨骼遵循肌肉姿态，调用方可单独采样手足目标。
-转换器沿用[仓库中的肌肉旋转算法](../../tools/endfield_native/humanoid_muscle_remap.py)，按文本属性名选择自由度。
+转换器沿用[仓库中的肌肉旋转算法](../../archive/endfield_native/humanoid_muscle_remap.py)，按文本属性名选择自由度。
 
 [蒙皮调色板](../../tools/importers/unity/unity_skin.py)按关节和逆绑定矩阵去重。
 不同网格使用不同绑定空间时，单位变换子节点继承同一关节的姿态。

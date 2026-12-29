@@ -45,7 +45,7 @@
 ## 原生转换
 
 `decode_character_light_data` 读取三十二字节附加结构。
-入口位于 `tools/endfield_native/lighting_ecs.py`。
+入口位于 `archive/endfield_native/lighting_ecs.py`。
 结果保留四维参数、模式、专用开关和散射参数。
 结构偏移由原生访问器与结构写入程序交叉核验。
 

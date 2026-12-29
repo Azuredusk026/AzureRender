@@ -6,7 +6,7 @@
 
 ## 受光与雾体
 
-[角色展示配置](../../../tools/endfield_native/atrium-showcase-profile.json) 记录补光、五个布料槽的阴影漫反射和定妆机位。
+[角色展示配置](../../../archive/endfield_native/atrium-showcase-profile.json) 记录补光、五个布料槽的阴影漫反射和定妆机位。
 [固定背向试验](evidence/2026-12-12/atrium-render-finish.json) 记录布料取样与定向回归。
 
 [自由镜头校准工具](../../../tools/native_render/atrium_free_camera.py) 读取中庭关卡与 `captured-fog/captured-view.azfog`。
@@ -24,7 +24,7 @@ python -B tools/native_render/atrium_free_camera.py $project $showcaseLevel --sh
 
 ## 实机验收
 
-[演示路线](../../../tools/endfield_native/atrium-showcase-route.json) 包含待机、走路、跑步、转身和急停。
+[演示路线](../../../archive/endfield_native/atrium-showcase-route.json) 包含待机、走路、跑步、转身和急停。
 15 条弹簧骨链运行，最短镜距为 2.98 米。成片为 1080p、每秒 30 帧，共 300 帧，全帧解码通过。
 [结构化结果](evidence/2026-12-12/atrium-free-camera.json) 中的 A、B 分别表示解析雾基线与逐视角生成雾体的同机位取样。
 取样框按左、上、右、下排列，右侧与下侧边界均为开区间。近黑阈值为显示亮度 10 色阶。

@@ -115,7 +115,7 @@ Player 夹具验证主视口的输出编码与诊断旁路。
 编辑器夹具逐帧验证撤销、重做与运行切换。
 这些夹具验证公共契约，原生画面对照另行验收。
 
-原生候选生成器置于 `tools/endfield_native/`。
+原生候选生成器置于 `archive/endfield_native/`。
 候选使用已恢复的完整矩阵与调色链。
 CPU 参数换算与运行时常量作为待验证项记录。
 候选资源不代表当前游戏已激活的调色状态。
@@ -126,7 +126,7 @@ CPU 参数换算与运行时常量作为待验证项记录。
 输出证据值为二，半精度纹素精确展开为浮点。
 
 ```powershell
-python tools/endfield_native/color_grading.py `
+python archive/run.py endfield_native/color_grading.py `
   --captured-strip <原始条带.bin> `
   --capture-receipt <纹理导出收据.json> `
   --output <采集资源.azlut>
@@ -141,7 +141,7 @@ python tools/endfield_native/color_grading.py `
 生成结果包含输入指纹和待验证项清单。
 
 ```powershell
-python tools/endfield_native/color_grading.py `
+python archive/run.py endfield_native/color_grading.py `
   --source-shader <原生着色器证据路径> `
   --output <候选资源路径.azlut> --dimension 32
 ```

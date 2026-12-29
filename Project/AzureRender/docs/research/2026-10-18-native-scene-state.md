@@ -55,7 +55,7 @@
 非法场景索引与既有世界采样路径均有回归。
 本机索引可完整解析到文件末尾。
 
-实现位于 [irradiance.py](../../tools/endfield_native/irradiance.py)。
+实现位于 [irradiance.py](../../archive/endfield_native/irradiance.py)。
 测试位于 [索引测试](../../tools/test_endfield_native_irradiance.py)。
 证据位于运行目录的 `native-scene-state-evidence.json`。
 运行目录为：

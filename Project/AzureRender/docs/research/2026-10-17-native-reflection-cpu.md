@@ -29,7 +29,7 @@ SHA-256 为 `9aa9397a6c5ee4fa083ea379b81ff14019eeba26a76d15446318d5947fb3d2d0`�
 
 ## 输入与输出
 
-工具为 [reflection_semantics.py](../../tools/endfield_native/reflection_semantics.py)。
+工具为 [reflection_semantics.py](../../archive/endfield_native/reflection_semantics.py)。
 `pack_runtime_probe` 接收长度为 `0x130` 的字节串。
 它还要求显式传入纹理数组层与渐变系数。
 输入表示运行时结构，调用方负责验证其来源。
@@ -58,7 +58,7 @@ SHA-256 为 `9aa9397a6c5ee4fa083ea379b81ff14019eeba26a76d15446318d5947fb3d2d0`�
 
 ## 序列化参数桥接
 
-入口为 [reflection_bridge.py](../../tools/endfield_native/reflection_bridge.py)。
+入口为 [reflection_bridge.py](../../archive/endfield_native/reflection_bridge.py)。
 `decode_serialized_probe` 接收读取器的 `raw_fields`。
 `pack_serialized_probe` 另外接收数组层与渐变系数。
 它输出与运行时参考工具一致的八行常量。

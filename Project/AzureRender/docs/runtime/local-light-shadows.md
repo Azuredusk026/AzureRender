@@ -36,7 +36,7 @@
 
 ## 验证
 
-使用 [公开平面夹具](../../tools/npr_room/local_shadows/spot_lab.py)。
+使用 [公开平面夹具](../../archive/npr_room/local_shadows/spot_lab.py)。
 运行目录须独立，播放器和资源目录须来自同一构建。
 
 ```powershell
@@ -44,7 +44,7 @@ python -B -m tools.npr_room.local_shadows.spot_lab $player $resources $output
 ```
 
 调度 6554 构建播放器。调度 6560 通过[四项原生检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/native-tests.log)。
-[投影夹具](../../tools/npr_room/local_shadows/spot_lab.py)关闭投影时，两侧取样亮度均为 131.98。
+[投影夹具](../../archive/npr_room/local_shadows/spot_lab.py)关闭投影时，两侧取样亮度均为 131.98。
 右侧遮挡和左侧遮挡分别使对应区域降到零。
 中央亮度均为 152.42。该夹具独立检查三个静态位置配置。
 [室内持杯实测](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-verified/held.png)使用 1280 × 720 分辨率。
@@ -59,7 +59,7 @@ python -B -m tools.npr_room.local_shadows.spot_lab $player $resources $output
 
 ## 室内补光复验
 
-[补光工具](../../tools/npr_room/local_shadows/desk_fill.py)从独立工程读取关卡。
+[补光工具](../../archive/npr_room/local_shadows/desk_fill.py)从独立工程读取关卡。
 该次实验使用 `coupled-stage`，输入摘要见[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-lock.json)。
 输出路径须指向新文件。控制组与实验组只切换补光的投影开关。
 时段脚本负责光源启停，主灯和补光强度保持原值。
@@ -112,8 +112,8 @@ python -B -m unittest tools.npr_room.local_shadows.test_desk_fill
 
 ## 房间合并配置
 
-[房间装配工具](../../tools/npr_room/local_shadows/room_candidate.py)从正式工程读取关卡和资产锁。
-[配置](../../tools/npr_room/local-shadows.json)的 `roomCandidate` 固定输入和输出摘要。
+[房间装配工具](../../archive/npr_room/local_shadows/room_candidate.py)从正式工程读取关卡和资产锁。
+[配置](../../archive/npr_room/local-shadows.json)的 `roomCandidate` 固定输入和输出摘要。
 夜间桌面使用向下的宽角聚光灯。上方点光源照亮灯罩和人物。
 两盏灯共用补光节点，时段脚本统一控制启停。
 主灯、桌面遮挡与环境照明沿用正式工程数据。
@@ -134,7 +134,7 @@ python -B -m unittest tools.npr_room.local_shadows.test_room_candidate tools.npr
 ```
 
 工具在临时目录内生成工程锁、完整清单和运行文件。
-[发布校验](../../tools/npr_room/publish_room.py)通过后才生成候选目录。
+[发布校验](../../archive/npr_room/publish_room.py)通过后才生成候选目录。
 输入摘要、补光参数或运行资源不匹配时，装配报告错误。
 本地清单包含运行目录路径。不同目录各自生成清单和工程锁。
 

@@ -3,7 +3,7 @@
 此调查属于 NR1 原生来源同步。
 当前灯光保存在 ECS 列与序列化记录中。
 读取器按实体配对初始化块和流式块。
-入口为 [lighting_ecs.py](../../tools/endfield_native/lighting_ecs.py)。
+入口为 [lighting_ecs.py](../../archive/endfield_native/lighting_ecs.py)。
 
 ## 读取范围与结果
 

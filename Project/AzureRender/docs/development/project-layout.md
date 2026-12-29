@@ -10,6 +10,7 @@
 | 原生测试 | `tests/` 下对应模块 | 使用被测对象名加 `Tests.cpp`，在对应 CMake 测试清单登记 |
 | 着色器 | `shaders/` 下对应模块 | 小写下划线和阶段后缀，如 `scene_resolve.frag` |
 | Python 工具与测试 | `tools/` 或已有专题子目录 | 小写下划线，如 `check_project_layout.py`，测试以 `test_` 开头 |
+| 历史项目工具 | [archive/](../../archive/README.md) | 仓库工具维护者保存冻结源码、配套夹具和复验入口 |
 | 示例与工程 | `examples/`、`projects/` | 目录用小写短横线，工程文件沿用加载器约定 |
 | 共享资产 | `assets_public/`、`assets_private/` | 按分发权限分区，按用途命名。通过资源标识和挂载复用原件 |
 | 开发说明与设计 | `docs/development/`、`docs/architecture/` | 稳定主题用小写短横线，如 `project-layout.md` |

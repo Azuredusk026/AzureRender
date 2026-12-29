@@ -44,6 +44,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 视图效果 | [体积组件与视图设置](docs/architecture/volume-components.md)、[镜头混合与注册](src/runtime/VolumeComponents.cpp) |
 | 相机与输出 | [相机栈](docs/architecture/camera-stack.md)、[来源注册](src/runtime/camera/CameraRegistry.hpp)、[相机投影](docs/runtime/camera-projection-offset.md) |
 | 声明项目组件 | [反射与注册](docs/runtime/reflection.md)、[探索示例](examples/exploration/README.md) |
+| 查阅历史项目脚本 | [工具归档](archive/README.md) |
 | 管理会话服务 | [挂载顺序与生命周期](docs/architecture/runtime-services.md)、[固定步调度](src/runtime/GameRuntime.cpp) |
 | 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp) |
 | 引擎与项目 | [构建目标](docs/architecture/build-targets.md)、[系统装配](docs/runtime/system-composition.md)、[源码导航](docs/development/source-navigation.md) |

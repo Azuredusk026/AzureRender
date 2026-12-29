@@ -18,7 +18,7 @@ $materials = 'examples/endfield-atrium/production-materials'
 $privateAssets = 'assets_private/laevat_skinned/production-assets'
 $animationAssets = 'examples/endfield-atrium/production-animations'
 if (!(Test-Path $project)) {
-    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials --asset-source $privateAssets --asset-source $animationAssets
+    python archive/run.py endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials --asset-source $privateAssets --asset-source $animationAssets
 }
 $player = python D:/Projects/FYP-coordination/tools/active_release.py player
 & $player --project $project
@@ -67,13 +67,13 @@ Esc 释放鼠标，R 重新进入中庭并恢复出生点。
 `$capture` 指向本次采集的新目录。
 
 ```powershell
-$route = (Resolve-Path tools/endfield_native/atrium-control-route.json).Path
+$route = (Resolve-Path archive/endfield_native/atrium-control-route.json).Path
 $capture = "$run/replay"
 New-Item -Type Directory -Path $capture
 & $player --project $project --width 960 --height 540 --fixed-frame-step `
     --capture-fps 60 --game-actions $route --runtime-report "$capture/runtime.json" `
     --capture-frames 780 --capture-dir "$capture/frames"
-python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
+python archive/run.py endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 ```
 
 校验器要求报告按顺序包含第 1 至 780 帧，并执行 19 项输入。
@@ -109,7 +109,7 @@ python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 使用含完整中庭资产的工程作为输入，运行下列命令生成带校准物流箱的第三人称项目。
 
 ```powershell
-python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --asset-source $privateAssets --asset-source $animationAssets --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
+python archive/run.py endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --asset-source $privateAssets --asset-source $animationAssets --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
 & $player --project (Join-Path $output playable.azureproject)
 ```
 
@@ -136,7 +136,7 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --materi
 `$output` 指向新工程目录。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor
+python -B archive/run.py endfield_native/prepare_atrium_controls.py $source $output --rear-floor
 ```
 
 中央通行带使用静态盒体。
@@ -145,7 +145,7 @@ python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rea
 生成时核对地板资源和父级变换。
 
 后向路线从出生点按住后退和冲刺，穿过接缝后停步。
-[路线输入](../../tools/endfield_native/atrium-rear-floor-route.json)使用 60 Hz 定步，共 720 帧。
+[路线输入](../../archive/endfield_native/atrium-rear-floor-route.json)使用 60 Hz 定步，共 720 帧。
 用 `verify_atrium_rear_floor.py` 检查 Player 运行报告。
 验收覆盖下穿、自动重开和终点接地。
 
@@ -163,11 +163,11 @@ python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rea
 联合工程生成时使用 `--rear-wall` 接入后门廊静态网格。该选项可与 `--rear-floor` 和 `--rail-contact` 一同使用。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall
+python -B archive/run.py endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall
 ```
 
 刚体引用现场已挂载的 3224 三角形墙体资源。根节点使用捕获坐标系换算后的变换，中央开口和门槛沿用网格轮廓。
-[短路线输入](../../tools/endfield_native/atrium-rear-wall-route.json)以 60 Hz 定步回放 145 帧。墙面检测使用 X＝±5.25 米的迎面路线与 Z＝32.6913 米的迎面墙面。
+[短路线输入](../../archive/endfield_native/atrium-rear-wall-route.json)以 60 Hz 定步回放 145 帧。墙面检测使用 X＝±5.25 米的迎面路线与 Z＝32.6913 米的迎面墙面。
 
 RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 中，RTX 左右两侧和 Intel 左侧的胶囊均在墙前 27.3 毫米接地停稳。RTX 短路线穿过中央开口，停在 Z＝33.462 米。
 批次 3840 回放 720 帧原中央路线，角色在 Z＝40.624 米接地停稳，下穿地面及关卡重开均为零。
@@ -185,7 +185,7 @@ RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 
 两者沿用关卡中门架的父层级。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output
+python -B archive/run.py endfield_native/prepare_atrium_controls.py $source $output
 ```
 
 三条固定输入以 60 Hz 回放 145 帧。右侧和前缘路线从现有地面起步，胶囊与可见柱面的净距由 `verify_atrium_portal_pillar.py` 逐帧核对。绕柱路线沿 X＝8.25 米的外侧地面通过门架。
@@ -206,14 +206,14 @@ RTX 绕柱路线在 Z＝27.903 米接地停稳。五条通过的回放均为零�
 联合生成命令可同时使用 `--rear-floor`。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rail-contact
+python -B archive/run.py endfield_native/prepare_atrium_controls.py $source $output --rail-contact
 ```
 
 栏基的连续阻挡面沿用现有碰撞网格的水平轮廓。
 底边和顶边高度分别为 1.01 米和 1.90 米。
 镜头探测球半径为 0.14 米。
 
-[贴栏路线](../../tools/endfield_native/atrium-rail-orbit.json)包含 540 帧和 187 项输入。
+[贴栏路线](../../archive/endfield_native/atrium-rail-orbit.json)包含 540 帧和 187 项输入。
 路线覆盖斜向冲栏、沿栏移动、近障绕镜和后退。
 验收核对角色接地、胶囊间距和镜头近裁剪面。
 
@@ -450,7 +450,7 @@ GPU 帧 P95 依次为 36.63、31.98 和 36.91 毫秒。
 在 AzureRender 根目录执行以下命令复建工程。目标路径指向新的输出目录。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py `
+python -B archive/run.py endfield_native/prepare_atrium_controls.py `
   assets_private/physics-authored-structure/atrium/playable.azureproject `
   assets_private/atrium-joint-production-rebuild `
   --asset-source examples/endfield-atrium/production-animations `

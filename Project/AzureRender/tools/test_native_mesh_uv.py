@@ -134,7 +134,7 @@ class MeshUvTests(unittest.TestCase):
             root=Path(folder);source=root/'input.glb';reference=root/'reference.glb';output=root/'output.glb';report=root/'report.json'
             tail=lambda b:struct.pack('<II',len(b),0x004e4942)+b
             write_asset(source,doc,tail(binary));write_asset(reference,doc,tail(ref_binary));original=source.read_bytes()
-            command=[sys.executable,str(Path(__file__).parent/'endfield_native/mesh_uv.py'),'--input',str(source),'--reference',str(reference),'--slot','name:surface','--output',str(output),'--report',str(report)]
+            command=[sys.executable,str(Path(__file__).resolve().parents[1]/'archive/run.py'),'endfield_native/mesh_uv.py','--input',str(source),'--reference',str(reference),'--slot','name:surface','--output',str(output),'--report',str(report)]
             result=subprocess.run(command,capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)
             restored,restored_tail=read_asset(output);self.assertEqual(read_uv(restored,restored_tail[8:]),expected)
@@ -147,7 +147,7 @@ class MeshUvTests(unittest.TestCase):
         with temporary_folder() as folder:
             root=Path(folder);source=root/'input.glb';reference=root/'reference.glb';output=root/'output.glb';report=root/'report.json';tail=struct.pack('<II',len(binary),0x004e4942)+binary
             write_asset(source,doc,tail);write_asset(reference,bad,tail)
-            result=subprocess.run([sys.executable,str(Path(__file__).parent/'endfield_native/mesh_uv.py'),'--input',str(source),'--reference',str(reference),'--slot','name:surface','--output',str(output),'--report',str(report)],capture_output=True)
+            result=subprocess.run([sys.executable,str(Path(__file__).resolve().parents[1]/'archive/run.py'),'endfield_native/mesh_uv.py','--input',str(source),'--reference',str(reference),'--slot','name:surface','--output',str(output),'--report',str(report)],capture_output=True)
             self.assertNotEqual(result.returncode,0);self.assertFalse(output.exists());self.assertFalse(report.exists())
 
     def test_format_and_enum_types_are_explicit(self):

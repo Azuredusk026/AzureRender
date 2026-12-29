@@ -13,8 +13,14 @@ def digest(path):
 
 def state(program, script, plan, settings):
     program = Path(program).resolve()
-    tools = Path(script).resolve().parent
-    files = {program, Path(script).resolve(), Path(__file__).resolve(), tools / "gpu_capture_batch.py"}
+    helper = Path(__file__).resolve()
+    suite = Path(script).resolve()
+    engine = helper.parents[1]
+    roots = (suite.parent, helper.parent, engine / "archive", engine / "tests/python")
+    files = {program, suite, helper, helper.with_name("gpu_capture_batch.py")}
+    local_batch = suite.with_name("gpu_capture_batch.py")
+    if local_batch.is_file():
+        files.add(local_batch)
     files.update(program.parent.glob("*.dll"))
     files.update((program.parent / "shaders").rglob("*.spv"))
     for module in list(sys.modules.values()):
@@ -22,7 +28,7 @@ def state(program, script, plan, settings):
         if not value:
             continue
         path = Path(value)
-        if path.suffix == ".py" and (path.is_relative_to(tools) or path.parent.name == "tools" or "tools" in path.parts):
+        if path.suffix == ".py" and any(path.is_relative_to(root) for root in roots):
             files.add(path.resolve())
     keys = ("VK_LOADER_DRIVERS_SELECT", "VK_INSTANCE_LAYERS", "VK_LAYER_VALIDATE_SYNC",
             "AZURERENDER_RESOURCE_ROOT", "AZURERENDER_RECORDING_MODE", "DOTNET_ROOT")

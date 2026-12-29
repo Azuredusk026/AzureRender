@@ -9,7 +9,7 @@ import time
 
 
 def run(player, pipeline, room, output, with_heroine=False):
-    sys.path[:0]=[str(pipeline),str(pipeline/"tools/npr_room"),str(pipeline/"tools")]
+    sys.path[:0]=[str(pipeline),str(pipeline/"archive/npr_room"),str(pipeline/"tools"),str(pipeline/"tests/python")]
     from tools.npr_room.room_geometry import copy_room_asset
     from tools.npr_room.story_chapters import lua_value
     from test_notes_player import playing

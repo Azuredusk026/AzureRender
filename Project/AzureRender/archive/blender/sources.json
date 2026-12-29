@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "cde297405d1e2a3ed3e3d916308663dbf5b5d6fc",
+  "directory": "tools/blender",
+  "files": {
+    "bake_material_channels.py": "f4ae06d13795ee0bf54720176b07d96525dc6342915deba223f078b19a963e63",
+    "export_scene_exchange.py": "686f3aeab6ba0175126c1ca27e86ed3bfb2eba919145d7bfcec2f42f09b65d91",
+    "native_mesh_frames.py": "9efca6bb83d469b2a633fedeaa58499ca23fc4b0817c2435a8802df35b72ca3d",
+    "native_mesh_uvs.py": "01c04974afc76a6224dd351817a49f7f25ae59ee701c6fb7b13fa1a960b76a27",
+    "native_surface_colors.py": "c2d615128fac42d89d9b0fb216595c740a15f18697b6aba5644a69bf5eb1e95d",
+    "native_surface_materials.py": "80677cda65bd98d300ed5e92aadd06d52df9293fb47e9318c5386636a8d6be0b"
+  }
+}

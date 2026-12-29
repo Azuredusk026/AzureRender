@@ -174,7 +174,7 @@ Bloom 算法、采样策略和共享参数由本项目实现。
 上游原创源码采用 MIT 许可。
 外部源码与发行包由本机任务目录持有。
 
-`tools/endfield_native/lighting.py` 参考灯光字段映射。
+`archive/endfield_native/lighting.py` 参考灯光字段映射。
 对应上游文件为 `src/extractor_core/lights.py`。
 适配覆盖原始块读取、字段校验和当前版本布局。
 配对校验及来源指纹调用固定版本的上游接口。

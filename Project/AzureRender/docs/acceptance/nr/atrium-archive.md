@@ -70,7 +70,7 @@ foreach ($column in 'gpu_ms','cpu_work_ms') {
 
 ## 演示路线与原片
 
-[演示输入](../../../tools/endfield_native/atrium-showcase-route.json)与运行包的 `showcase-route.json` 逐字节一致。
+[演示输入](../../../archive/endfield_native/atrium-showcase-route.json)与运行包的 `showcase-route.json` 逐字节一致。
 运行包的 `segment.py` 将包内文件作为 `--game-actions` 参数。
 15 个事件控制聚焦、按键及镜头滚轮，最后一个事件位于输入帧 280。
 每段均以每秒 30 帧执行完整的 300 帧输入。

@@ -9,7 +9,9 @@ from unittest.mock import patch
 
 @contextmanager
 def temporary_git_checkout():
-    with tempfile.TemporaryDirectory() as directory:
+    fixtures = Path(__file__).resolve().parents[1] / "build/maintenance/tests"
+    fixtures.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=fixtures) as directory:
         root = Path(directory)
         checkout = root / "checkout"
         checkout.mkdir()

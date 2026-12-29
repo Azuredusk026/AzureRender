@@ -34,7 +34,7 @@
 支撑三角形前两点构成接触边，第三点给出朝向。
 每帧输出活动约束数、最大残余量和活动点的位移。
 
-[室内工具](../../tools/npr_room/cloth/bake_panels.py)从[配方](../../tools/npr_room/cloth/panels.json)读取网格指纹和衣片种子。
+[室内工具](../../archive/npr_room/cloth/bake_panels.py)从[配方](../../archive/npr_room/cloth/panels.json)读取网格指纹和衣片种子。
 工具沿三角形邻接关系扩展衣片，按绑定位置合并接缝副本。
 每帧将接触位移变换回绑定空间，再投影到既有形变轨道。
 轨道超出位移范围时，对同一顶点的各个系数等比缩放。
@@ -93,15 +93,15 @@ python -B -m tools.npr_room.verify_room_sleeve $candidate $trace $report --clip 
 顶点 1076 和 1840 对应同一焊点，分别影响面 1777 和 3002。
 [邻面检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/inspect-edge.py)按形变权重的峰值帧统计接缝两侧的相交。
 
-[边接触配方](../../tools/npr_room/cloth/edge_panels.json)使用[补光工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-stage/project.azureproject)的资产。
+[边接触配方](../../archive/npr_room/cloth/edge_panels.json)使用[补光工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-stage/project.azureproject)的资产。
 输入为调度 6571 的固定步长姿态 `cup-trace-filtered/pose-frames.jsonl`。
 同期的[动作摘要](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/trace-summary.json)记录持杯状态与帧数。
 支撑面采用内衫，外套参与求解。内衫在这组输入中固定。
-[轨道测试](../../tools/npr_room/cloth/test_panel_tracks.py)覆盖位移、接缝和异常输入。
+[轨道测试](../../archive/npr_room/cloth/test_panel_tracks.py)覆盖位移、接缝和异常输入。
 
 ```powershell
 python -B -m unittest tools.npr_room.cloth.test_panel_tracks
-python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --recipe tools/npr_room/cloth/edge_panels.json
+python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --recipe archive/npr_room/cloth/edge_panels.json
 ```
 
 调度 6574 通过[原生双向与固定支撑测试](../../tests/cloth/PanelContactTests.cpp)。
@@ -137,12 +137,12 @@ python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --rec
 
 ## 袖口截面检查
 
-[开口检查工具](../../tools/npr_room/cloth/opening.py)用绑定空间位置合并接缝副本。
+[开口检查工具](../../archive/npr_room/cloth/opening.py)用绑定空间位置合并接缝副本。
 `boundary` 从种子顶点查找仅有一个邻面的闭合边环。
 `section` 用最小二乘平面截取身体网格。
 截面有多个连通分量时，采用距边环中心最近的截点所属轮廓。
 
-[独立测试](../../tools/npr_room/cloth/test_opening.py)覆盖分离接缝、多截面和非闭合输入。
+[独立测试](../../archive/npr_room/cloth/test_opening.py)覆盖分离接缝、多截面和非闭合输入。
 [房间专项回归](../../build/runs/20261214-133116-room-native-contacts-dacbc8/final-room-142.log)通过 142 项测试。
 [室内复验脚本](../../build/runs/20261214-133116-room-native-contacts-dacbc8/crosssection.py)以外套顶点 1891 为种子，检查 14 条边。
 [截面记录](../../build/runs/20261214-133116-room-native-contacts-dacbc8/wrist-section.json)使用米制坐标，均得到 24 条相连线段。
@@ -225,7 +225,7 @@ python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --rec
 [动作复算](../../build/runs/20261214-133116-room-native-contacts-dacbc8/interval-check.json)记录 1570 次翻面和 1367 次法线反向。
 按原始边长计算的平均绝对应变为 0.1422564，候选未通过。
 
-[应变下界工具](../../tools/npr_room/cloth/strain_bound.py)按帧计算各受检边的向量区间。
+[应变下界工具](../../archive/npr_room/cloth/strain_bound.py)按帧计算各受检边的向量区间。
 每个端点的每个分量均可独立保留零至全部位移。
 向量区间到原点的最近与最远距离给出边长范围。
 以原始边长到该范围的距离除以原始边长，得到应变下界。
@@ -244,7 +244,7 @@ python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --rec
 
 [全程检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/joint-check.json)记录 1865 次翻面、108165 对次自交。
 活动范围变化使受检边从 474 条扩展到 562 条。
-[固定边集复核](../../tools/npr_room/cloth/strain_bound.py)的 `compare_strain` 接收同一组原始边和绑定坐标。
+[固定边集复核](../../archive/npr_room/cloth/strain_bound.py)的 `compare_strain` 接收同一组原始边和绑定坐标。
 两组输入须按相同时间和顶点顺序排列。
 
 [6571 轨迹](../../build/runs/20261214-133116-room-native-contacts-dacbc8/original-filtered-joint.json)与[6578 轨迹](../../build/runs/20261214-133116-room-native-contacts-dacbc8/original-edge-joint.json)均以原始 474 条边复算。

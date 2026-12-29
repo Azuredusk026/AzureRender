@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "npr_room"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "archive/npr_room"))
 from test_original_music_player import fixture, digest, write
 from test_notes_player import playing
 

@@ -10,10 +10,10 @@
 
 | 功能 | 触发条件与处理 | 源码 |
 | --- | --- | --- |
-| 曲库 | 剧情解锁会改变列表长度。滚动行按曲目编号绑定，筛选可见项后沿用原播放顺序和存档。第 35 项《Without You》要求完成 `main_32`。 | [曲库组装](../../../tools/npr_room/room_music_browser.py)、[列表样式](../../../examples/npr-room/assets/music-browser.rcss) |
-| 时钟与日历 | 空闲时可切换番茄钟和正计时，运行时显示结束操作。日历位于侧栏，图集选择器须命中 `#opening-room-facilities` 下的控件。 | [面板组装](../../../tools/npr_room/room_utility_panels.py) |
+| 曲库 | 剧情解锁会改变列表长度。滚动行按曲目编号绑定，筛选可见项后沿用原播放顺序和存档。第 35 项《Without You》要求完成 `main_32`。 | [曲库组装](../../../archive/npr_room/room_music_browser.py)、[列表样式](../../../examples/npr-room/assets/music-browser.rcss) |
+| 时钟与日历 | 空闲时可切换番茄钟和正计时，运行时显示结束操作。日历位于侧栏，图集选择器须命中 `#opening-room-facilities` 下的控件。 | [面板组装](../../../archive/npr_room/room_utility_panels.py) |
 | 环境与窗景 | 29 项按编号分为四组。组装时检查缺项和重号，运行时按剧情、积分与日期判定可用性。环境面板位于左侧，语音字幕在菜单打开时上移并透传点击，避免与右侧功能栏和选项争用输入。 | [分组数据](../../../examples/npr-room/assets/room-window-sections.json)、[面板样式](../../../examples/npr-room/assets/room-utility-panels.rcss) |
-| 图形与常规设置 | 帧率、窗口大小和垂直同步在图形页操作。面板读取运行时状态并提供帧率复位。 | [面板组装](../../../tools/npr_room/room_utility_panels.py) |
+| 图形与常规设置 | 帧率、窗口大小和垂直同步在图形页操作。面板读取运行时状态并提供帧率复位。 | [面板组装](../../../archive/npr_room/room_utility_panels.py) |
 | 语言 | 笔记、待办、日历、窗景和设置根据选定语言更新。 | [窗景词条](../../../examples/npr-room/assets/room-window-labels.lua) |
 
 ## 回放与测试
@@ -28,7 +28,7 @@ python -B -m tools.npr_room.test_room_music_browser --lua $lua
 python -B tools/npr_room/test_pomodoro_runtime.py --lua $lua
 ```
 
-[时间表](../../../examples/npr-room/tests/room-ui-routes.json)提供 `ui`、`sky`、`chair`、`window`、`props` 五条路线。[回放编译器](../../../tools/npr_room/room_ui_replay.py)保留原按键，只在回放副本里为尚无按键的界面动作分配空闲键。事件由 [Player 回放读取器](../../../src/runtime/GameInputReplay.hpp)处理，等待房间加载后按每秒 24 帧发送按下和释放。入口、加载和过渡的实际耗时会影响采集帧数。
+[时间表](../../../examples/npr-room/tests/room-ui-routes.json)提供 `ui`、`sky`、`chair`、`window`、`props` 五条路线。[回放编译器](../../../archive/npr_room/room_ui_replay.py)保留原按键，只在回放副本里为尚无按键的界面动作分配空闲键。事件由 [Player 回放读取器](../../../src/runtime/GameInputReplay.hpp)处理，等待房间加载后按每秒 24 帧发送按下和释放。入口、加载和过渡的实际耗时会影响采集帧数。
 
 通过调度器启动 Player，指定副本内的 `project.azureproject` 和 `--game-actions` 对应的 `actions.json`，使用 `--fixed-frame-step --capture-fps 24`，资源根目录指向安装目录下的 `session/resources`。为 `--save-root` 准备独立演示档。界面路线需要已解锁的曲库、主线回看记录、两篇笔记和含任务的清单。录制时同时指定 `--capture-dir` 和 `--capture-frames`。回放仅描述输入，机位和存档由采集任务提供。
 
@@ -55,7 +55,7 @@ python -B -m tools.npr_room.room_environment_grid "$run/ui-room" "$assets" "$run
 python -B -m tools.npr_room.test_room_environment_grid --lua $lua
 ```
 
-[图标映射](../../../examples/npr-room/assets/environment-icons.json)保留目录编号。环境声编号跳过 5 和 6，解锁条件仍取自原目录。[面板组装器](../../../tools/npr_room/room_environment_grid.py)将名称、锁定标记和图标分别放入按钮子节点，文字刷新只替换名称。两个列表分别接收滚轮，紫色标记选中项，绿色标记正在播放的声音。锁定项展示剧情或积分条件。
+[图标映射](../../../examples/npr-room/assets/environment-icons.json)保留目录编号。环境声编号跳过 5 和 6，解锁条件仍取自原目录。[面板组装器](../../../archive/npr_room/room_environment_grid.py)将名称、锁定标记和图标分别放入按钮子节点，文字刷新只替换名称。两个列表分别接收滚轮，紫色标记选中项，绿色标记正在播放的声音。锁定项展示剧情或积分条件。
 
 [预设控制器](../../../examples/npr-room/assets/environment-presets.lua)按参考场景中的五个按钮分配独立存档槽。选择“保存”后点编号写入窗景、时段、各声源的音量和静音状态，直接点编号恢复。读取时复查解锁条件，失败时尝试恢复已写入的窗景与时段。跨槽写入缺少进程中断时的原子性。参考实现的覆盖确认、未保存提示和切换动效仍有差异。
 
@@ -71,7 +71,7 @@ python -B -m tools.npr_room.test_room_environment_grid --lua $lua
 
 800p 首测停在资源加载阶段，1080p 首测在过渡页提交至首条材质日志之间间隔 119.74 秒。两次超时均发生在界面就绪前。六次复测从首条日志到房间提交为 47.41 至 53.94 秒。日志可定位超时阶段，缺少足以判断机器负载或存储争用的同期数据。
 
-`night-latency/results.json` 记录安装版在 720p、60 帧上限下的窗口测试。每种状态采样六组，每组等待 30 帧。单帧平均耗时的组间中位数分别为待机 18.27 毫秒、曲库 17.69 毫秒、笔记 18.15 毫秒、环境面板 17.71 毫秒、计时 17.82 毫秒。八次窗景切换的输入回执用时 16.83 至 34.20 毫秒。[存档测试](../../../tools/npr_room/test_story_player.py)每 250 毫秒检查一次，读到目标存档的时间包含检查间隔。实机接缝检查仍发现回座、转笔、喝水和读书等片段的姿态跳变，需单独验证动作过渡。
+`night-latency/results.json` 记录安装版在 720p、60 帧上限下的窗口测试。每种状态采样六组，每组等待 30 帧。单帧平均耗时的组间中位数分别为待机 18.27 毫秒、曲库 17.69 毫秒、笔记 18.15 毫秒、环境面板 17.71 毫秒、计时 17.82 毫秒。八次窗景切换的输入回执用时 16.83 至 34.20 毫秒。[存档测试](../../../archive/npr_room/test_story_player.py)每 250 毫秒检查一次，读到目标存档的时间包含检查间隔。实机接缝检查仍发现回座、转笔、喝水和读书等片段的姿态跳变，需单独验证动作过渡。
 
 ## 第 32 章特效核查
 
@@ -81,7 +81,7 @@ python -B -m tools.npr_room.test_room_environment_grid --lua $lua
 
 ## 动画接口与文章选题
 
-[动作组装](../../../tools/npr_room/room_seated_actions.py)将动作表接入现有输入与角色控制。空闲且没有对话时，F5 至 F10 依次触发窗扇、离座、喝水、读书、转笔和凝视。通用动画图可按以下边界接管。
+[动作组装](../../../archive/npr_room/room_seated_actions.py)将动作表接入现有输入与角色控制。空闲且没有对话时，F5 至 F10 依次触发窗扇、离座、喝水、读书、转笔和凝视。通用动画图可按以下边界接管。
 
 - 状态节点接管 `setHeroineState`、`seatedBusy` 的进入、打断、混合和结束恢复。
 - 事件轨接管 `seatedChairEvent` 与 `batch.dispatch(event)` 的起始帧去重，统一角色、转椅、窗扇和手持物的时序。

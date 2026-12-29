@@ -7,7 +7,7 @@ import time
 
 
 def run(output, tested_room, pipeline, player):
-    sys.path[:0] = [str(pipeline),str(pipeline/"tools/npr_room"),str(pipeline/"tools")]
+    sys.path[:0] = [str(pipeline),str(pipeline/"archive/npr_room"),str(pipeline/"tools"),str(pipeline/"tests/python")]
     from test_notes_player import playing
     from test_unlock_room_player import save
     from test_smalltalk_player import payload

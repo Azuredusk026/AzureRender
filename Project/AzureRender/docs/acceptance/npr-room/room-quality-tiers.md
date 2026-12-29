@@ -41,7 +41,7 @@
 
 ## 本机画质预览
 
-[本机启动工具](../../../tools/npr_room/room_quality_preview.py)使用独立的项目标识、播放器、静态资源、管线缓存和存档。
+[本机启动工具](../../../archive/npr_room/room_quality_preview.py)使用独立的项目标识、播放器、静态资源、管线缓存和存档。
 预览初始为平衡档和 100%。
 在房间设置的图形页选择档位，保存后重启生效。
 缩放在运行中生效，界面使用窗口原始分辨率。
@@ -256,7 +256,7 @@ $digest = "f7d21f5888a6dfe37df91eb6ce04d8c81a0f1cf2d26d46e43124262c85efafe2"
 同名文件内容不符、未知路径、重定向、已有存档目录和已发布版本均拒绝续传。
 
 9657 从安装目录校验播放器、资源和房间，确认空档使用平衡档。
-[本机工具测试](../../../tools/npr_room/test_room_quality_preview.py)覆盖输入一致性、文件独立性、损坏保留和中断恢复。
+[本机工具测试](../../../archive/npr_room/test_room_quality_preview.py)覆盖输入一致性、文件独立性、损坏保留和中断恢复。
 
 ### 按次选择光照计算频率
 
@@ -316,7 +316,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 ## 主线与后日谈
 
 独立预览的 `prepare` 命令接受 `--main-story-source <原工程导出目录>`。
-[装配器](../../../tools/npr_room/room_main_story.py)按原作 `MainScenario` 编号排列主线第 1 至 33 章和三段后日谈。
+[装配器](../../../archive/npr_room/room_main_story.py)按原作 `MainScenario` 编号排列主线第 1 至 33 章和三段后日谈。
 同时选择绘本时，两个来源参数指向同一份本地工程。各章节按原有等级门槛及完成记录开放。
 教学占用首个回看入口。原有回看操作 34 保留第一段后日谈，新操作 35 对应主线第 33 章。
 
@@ -339,7 +339,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 新增 38 段原声共 1,590,179 字节，逐项核对摘要、声道、采样率和音频末页位置。
 原生解码报告共 6,112,904 个采样帧，采样率 48 kHz。与两节绘本合并后项目清单包含 3,556 个文件。
 
-[Lua 夹具](../../../tools/npr_room/test_room_main_story.lua)通过房间脚本的真实选择、字幕和动作逻辑，
+[Lua 夹具](../../../archive/npr_room/test_room_main_story.lua)通过房间脚本的真实选择、字幕和动作逻辑，
 用内存档案复核七种语言下主线编号 33 至 36 的首读、拒写、重试和分页回看。
 合计 56 次阅读、714 次语音请求和 518 次身体状态切换。音频回调走源时长回退。
 包含绘本的脚本为 1,031,588 字节。单独装配主线的脚本为 988,912 字节。
@@ -348,7 +348,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 ### 主线入口与回看
 
 独立预览的 `prepare` 命令可同时指定 `--main-story-source` 和 `--script-tables`。
-[装配器](../../../tools/npr_room/room_script_data.py)把四类数据绑定到计时实体。
+[装配器](../../../archive/npr_room/room_script_data.py)把四类数据绑定到计时实体。
 主线、计时播报、点击回应和工后选项各有独立的 [Lua 数据表](../../runtime/scripts-gameplay.md#lua-数据表)。
 装配时核对源脚本片段、语音身份和项目内引用。
 
@@ -393,7 +393,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 
 独立预览的 `prepare` 命令在主线来源参数之外接受
 `--script-tables --environment-shop --extra-story`。
-[装配器](../../../tools/npr_room/room_extra_story.py)核对三组购买条件、音乐、临时布置和窗景。
+[装配器](../../../archive/npr_room/room_extra_story.py)核对三组购买条件、音乐、临时布置和窗景。
 主线可读时优先进入主线。其余时刻，入口按源表顺序选择已购且未读的附加剧情。
 
 房间沿用[积分账本](ambient-access.md#窗景与环境声共用积分)。
@@ -407,7 +407,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 | `extra_02` | 城市 | 1163 至 1187 | 16 | 11883 |
 | `extra_03` | 极光 | 1188 至 1200 | 9 | 11887 |
 
-[七语脚本测试](../../../tools/npr_room/test_room_extra_story.lua)逐行核对 53 条指令。
+[七语脚本测试](../../../archive/npr_room/test_room_extra_story.lua)逐行核对 53 条指令。
 首读和回看合计 42 次，覆盖 504 次语音请求及进度拒写后的重试。
 36 条录音共 1,505,563 字节。脚本和成品包分别验证。
 
@@ -426,14 +426,14 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 
 ### 剧情窗景与时段
 
-启用 `--main-story-source` 的独立装配通过[窗景模块](../../../tools/npr_room/room_story_windows.py)处理 `ChangeWindowView`。
+启用 `--main-story-source` 的独立装配通过[窗景模块](../../../archive/npr_room/room_story_windows.py)处理 `ChangeWindowView`。
 模块在项目清单中登记 `storyWindows`，核验房间已有的窗景目录、规则、动画轨道和四个时段节点。
 `ScenarioReader` 和 `WindowViewService` 定义指令语义。对白脚本负责发布时段请求，房间时钟负责切换天空、灯光组和后处理。
 白天、黄昏、夜间和多云只响应启用指令。独立景物按指令显示或隐藏，动画轨道随之播放或停放。
 绘本演出期间优先使用绘本的时段。剧情结束或跳过后，房间时钟按既有设置接管，独立景物恢复原有可见性和动画状态。
 剧情指令只影响当前演出，玩家的窗景和天气档案保持不变。
 
-[窗景脚本测试](../../../tools/npr_room/test_room_story_windows.lua)用内存组件和存档驱动两个实际项目脚本。
+[窗景脚本测试](../../../archive/npr_room/test_room_story_windows.lua)用内存组件和存档驱动两个实际项目脚本。
 教学和 36 段剧情共 49 次指令，其中 34 次启用时段、1 次停用时段、14 次控制独立景物。
 连续两遍共 98 次，夹具同时核对雨景动画、绘本优先级、多次结束和档案恢复，天气写入为零。
 合并两节绘本的 `pomodoro.lua` 长 1,040,309 字节，装配器执行 1 MiB 的脚本大小检查。
@@ -541,7 +541,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 9579 和 9584 额外采样了进程列表，早先各轮仅有缓存及设备负载观测。
 `capture` 通道即使在关闭读回时也记录帧末时间戳，工具按命令、输出和计时文件核验采集状态。
 
-下列命令核对九轮统计收据。完整采集目录可用[计时工具](../../../tools/npr_room/room_quality_benchmark.py)按上表顺序复算。
+下列命令核对九轮统计收据。完整采集目录可用[计时工具](../../../archive/npr_room/room_quality_benchmark.py)按上表顺序复算。
 
 ```powershell
 Read-RoomQualityEvidence "20261220-012447-room-tier-lab-6cc425/timing-v1.json" -ShowText
@@ -559,8 +559,8 @@ Read-RoomQualityEvidence "20261220-012447-room-tier-lab-6cc425/timing-v1.json" -
 各列直接使用本帧的原始计时计算，合计值与各列中位数之和可以不同。
 单样点没有多样点合并。四项合计只覆盖指定绘制和合并阶段，完整 GPU 帧耗时见上表。
 
-原始计时与各文件摘要由[复算工具](../../../tools/npr_room/room_quality_benchmark.py)交叉检查。
-量化统计、回退拒绝、读回开销和比较分组的合成样本见[单元测试](../../../tools/npr_room/test_room_quality_benchmark.py)。
+原始计时与各文件摘要由[复算工具](../../../archive/npr_room/room_quality_benchmark.py)交叉检查。
+量化统计、回退拒绝、读回开销和比较分组的合成样本见[单元测试](../../../archive/npr_room/test_room_quality_benchmark.py)。
 
 ## 固定样点数的光照对照
 
@@ -581,7 +581,7 @@ Read-RoomQualityEvidence "20261220-012447-room-tier-lab-6cc425/timing-v1.json" -
 
 ### 共享光照逐帧对照
 
-[画面对照工具](../../../tools/npr_room/room_quality_pixels.py)核对高档、多样点主视图、原生 1280×720 输出的成对记录。
+[画面对照工具](../../../archive/npr_room/room_quality_pixels.py)核对高档、多样点主视图、原生 1280×720 输出的成对记录。
 同组固定实际样点数、主光、镜头、存档、输入、程序、驱动和安装清单。
 验证层须启用同步检查，卸载后图像和缓冲区计数归零。
 工具检查每组两次独立启动的九帧 PNG 摘要和透明通道，按原始位置比较所有像素。
@@ -607,7 +607,7 @@ Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff4.json"
 
 两样点首帧的眼镜边缘坐标 (657, 275) 在逐样点路径为 (237, 243, 244)，共享路径为 (81, 56, 70)。
 两组的眼镜边缘都出现局部高光差异。需要保留逐样点高光时，保持共享光照关闭。
-[单元测试](../../../tools/npr_room/test_room_quality_pixels.py)覆盖双向误差、相邻帧变化、透明通道、丢帧、错误机位与不同样点的拒绝条件。
+[单元测试](../../../archive/npr_room/test_room_quality_pixels.py)覆盖双向误差、相邻帧变化、透明通道、丢帧、错误机位与不同样点的拒绝条件。
 
 ### 单样点和缩放对照
 
@@ -660,7 +660,7 @@ Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff50.json"
     --recovery "D:/Unity/Unity Project/Recovery"
 ```
 
-[核对工具](../../../tools/npr_room/room_quality_reference.py)读取原作的质量设置、渲染管线、渲染器、脚本、相机组件与诊断日志。
+[核对工具](../../../archive/npr_room/room_quality_reference.py)读取原作的质量设置、渲染管线、渲染器、脚本、相机组件与诊断日志。
 程序不启动原作，不访问玩家存档。
 配置表的顺序来自 `GraphicQualityLevel.cs` 和 `SettingService.cs`。
 原作脚本将低、中、高映射至 0、1、2。桌面初始设置为高档和 100%，移动初始设置为中档和 70%。

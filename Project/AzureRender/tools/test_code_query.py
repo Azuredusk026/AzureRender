@@ -5,18 +5,16 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
+
+from git_test_fixture import temporary_git_checkout
 
 TOOL = Path(__file__).with_name('code_query.py')
 
 
 class QueryTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
+        self.root = self.enterContext(temporary_git_checkout())
         self.write('.gitignore', 'build/\nassets_private/\n*.ignored\n')
         self.write('src/a.cpp', 'int RenderGraph = 1;\n// 中文定义\n')
         self.write('shaders/a.frag', '// RenderGraph\n')
@@ -51,6 +49,15 @@ class QueryTests(unittest.TestCase):
         code, data, _ = self.query('search', 'needle', '--module', 'src/render')
         self.assertEqual(code, 0)
         self.assertEqual([r['path'] for r in data['results']], ['src/render/new.cpp'])
+
+    def test_archive_has_an_independent_search_scope(self):
+        self.write("tools/live.py", "# visible")
+        self.write("archive/old.py", "# visible")
+        for scope, expected in (("tools", "tools/live.py"), ("archive", "archive/old.py")):
+            with self.subTest(scope=scope):
+                code, data, _ = self.query("search", "visible", "--scope", scope)
+                self.assertEqual(code, 0)
+                self.assertEqual([r["path"] for r in data["results"]], [expected])
 
     def test_evidence_and_ignored_files_need_explicit_scope(self):
         code, data, _ = self.query('search', 'RenderGraph', '--scope', 'evidence')

@@ -73,6 +73,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 中庭交互与风格化角色 | [中庭计划](plans/2026-12-20-atrium-rendering.md)、[中庭验收](acceptance/nr/atrium-motion-and-lighting.md) |
 | 论文三路径基准 | [论文实验入口](../experiments/thesis/README.md)、[实验状态](../experiments/thesis/docs/status.md) |
 | 源码检索与目录规范 | [源码导航](development/source-navigation.md)、[目录与命名](development/project-layout.md) |
+| 查找冻结的项目工具 | [归档索引与复验](../archive/README.md) |
 
 ## 5. 历史计划与阶段记录
 

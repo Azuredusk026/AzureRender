@@ -42,9 +42,9 @@
 按 **Y** 切换窗的就绪状态。房间启动时，窗处于锁定状态。
 按 **I** 请求检查。椅子状态符合条件且窗已就绪时，标记短暂显示。
 
-[房间装配工具](../../tools/npr_room/build_room_inspection.py) 接收源工程和椅子、窗的节点标识。
+[房间装配工具](../../archive/npr_room/build_room_inspection.py) 接收源工程和椅子、窗的节点标识。
 工具在源工程同目录生成检查入口和 `inspection` 挂载。
-[Player 回放工具](../../tools/npr_room/test_room_inspection_player.py) 检查启动顺序、动作时序与标记显隐。
+[Player 回放工具](../../archive/npr_room/test_room_inspection_player.py) 检查启动顺序、动作时序与标记显隐。
 
 椅子条件读取场景中已有的动画状态。
 窗节点的就绪状态由房间检查脚本管理。
@@ -91,4 +91,4 @@
 
 装配工具通过 `--rain-study` 生成 `room-weather-study.azureproject`。
 两种工程共用雨幕资源生成函数与输入脚本。
-[天气回放工具](../../tools/npr_room/test_room_window_rain_player.py)支持正式房间和独立天气工程。
+[天气回放工具](../../archive/npr_room/test_room_window_rain_player.py)支持正式房间和独立天气工程。
