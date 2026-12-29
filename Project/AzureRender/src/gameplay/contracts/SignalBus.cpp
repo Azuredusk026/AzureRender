@@ -60,15 +60,19 @@ void SignalBus::append(Queue& rows,std::size_t& bytes,const std::string& recipie
 }
 
 void SignalBus::publish(Signal signal) {
+    if (!tryPublish(std::move(signal))) throw std::length_error("Signal bus is full");
+}
+
+bool SignalBus::tryPublish(Signal signal) {
     const auto& subscribers = validate(signal).subscribers;
-    if (deliveries_.size()+subscribers.size() > maxDeliveries)
-        throw std::length_error("Signal delivery count exceeded");
     auto data = std::make_shared<const Signal>(std::move(signal));
     Queue rows;
-    auto next = bytes_;
-    for (const auto& recipient : subscribers) append(rows,next,recipient,data);
+    std::size_t bytes = 0;
+    for (const auto& recipient : subscribers) append(rows,bytes,recipient,data);
+    if (deliveries_.size()+rows.size() > maxDeliveries || bytes > maxBytes-bytes_) return false;
     deliveries_.splice(deliveries_.end(),rows);
-    bytes_ = next;
+    bytes_ += bytes;
+    return true;
 }
 
 const Signal* SignalBus::front(const std::string& subscriber) const {

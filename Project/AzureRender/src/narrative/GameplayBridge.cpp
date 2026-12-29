@@ -47,21 +47,23 @@ void GameplayBridge::write(const std::string& module,const Json& patch) {
     player_.blackboard().write(patch);
 }
 
-void GameplayBridge::invoke(const Request& action) {
+bool GameplayBridge::tryInvoke(const Request& action) {
     const auto& route = bindings_->endpoint(action.schema.handler);
     if (route.native) {
         auto result = route.native(action,player_.blackboard());
         player_.complete(action,result.output,std::move(result.fields),result.writes);
-        return;
+        return true;
     }
     // Validate the destination and all entry assignments before making
     // an event visible. A full queue leaves the current call pending.
     auto next = player_;
     next.complete(*next.request(),action.schema.outputs.front().id,Json::object());
-    if (!route.signal.empty())
-        signals_.publish({route.signal,GameplayBindings::director,action.parameters});
-    else calls_.publish({action.schema.id,action.input,action.parameters});
+    const bool delivered = route.signal.empty()
+        ? calls_.tryPublish({action.schema.id,action.input,action.parameters})
+        : signals_.tryPublish({route.signal,GameplayBindings::director,action.parameters});
+    if (!delivered) return false;
     player_ = std::move(next);
+    return true;
 }
 
 GameplayBridge::Suspension GameplayBridge::suspend(const Request& action) const {
@@ -75,9 +77,8 @@ std::size_t GameplayBridge::drain(std::size_t remaining) {
     // interruption must also settle an already accepted reply before saving.
     while (const auto action = player_.request()) {
         if (action->schema.execution == Execution::Invoke) {
-            if (!remaining) break;
+            if (!remaining || !tryInvoke(*action)) break;
             --remaining;
-            invoke(*action);
             continue;
         }
         const auto it = pending_.find(action->activation);

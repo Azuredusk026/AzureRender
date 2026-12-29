@@ -22,6 +22,27 @@ SignalBus makeBus() {
     return bus;
 }
 
+void byteCapacity() {
+    SignalBus bus;
+    const TypedFields schema(Json::parse(R"([{"id":"text","type":"string","maxBytes":4096}])"),false);
+    bus.declare("text",schema);
+    bus.subscribe("text","hud");
+    const Signal note{"text","source",{{"text",std::string(4096,'x')}}};
+    for (unsigned i=0;i<513 && bus.tryPublish(note);++i) {}
+    const auto count=bus.pending();
+    check(count>100 && count<150,"Byte budget did not limit the outstanding deliveries");
+    bus.acknowledge("hud");
+    check(bus.tryPublish(note) && bus.pending()==count,"Byte budget was not reclaimed");
+
+    // An indivisible broadcast that cannot fit even on an empty bus is a
+    // permanent contract error. Asking the caller to retry it would stall.
+    SignalBus fanout;
+    fanout.declare("text",schema);
+    for (int i=0;i<128;++i) fanout.subscribe("text","view"+std::to_string(i));
+    reject([&]{(void)fanout.tryPublish(note);},"Impossible fan-out requested a retry");
+    check(!fanout.pending(),"Partial oversized fan-out");
+}
+
 void exercise() {
     auto bus = makeBus();
     reject([&]{bus.declare("pickup",{});},"Overwrote a contract");
@@ -53,15 +74,18 @@ void exercise() {
     auto bounded = makeBus();
     for (int i=0;i<511;++i) bounded.publish({"exit","actor",Json::object()});
     reject([&]{bounded.publish({"pickup","actor",{{"count",2}}});},"Overflow admitted");
+    check(!bounded.tryPublish({"pickup","actor",{{"count",2}}}),"Partial admission to a busy bus");
+    reject([&]{(void)bounded.tryPublish({"pickup","actor",{{"count",0}}});},"A busy bus hid invalid data");
     check(!bounded.front("store") && bounded.pending()==511,"Partial multicast");
     bounded.acknowledge("dialogue");
-    bounded.publish({"pickup","actor",{{"count",5}}});
+    check(bounded.tryPublish({"pickup","actor",{{"count",5}}}),"Retry failed after acknowledgement");
     check(bounded.pending()==512 && bounded.front("store")->fields.at("count")==5,"Failed to reclaim a slot");
 }
 } // namespace
 
 int main() try {
     exercise();
+    byteCapacity();
     std::cout<<"Signal contracts, FIFO fan-out, budgets and snapshot isolation passed\n";
     return 0;
 } catch(const std::exception& error) {

@@ -96,6 +96,51 @@ void budget() {
           "Queued work was lost at the step boundary");
 }
 
+// Two valid lines can publish more than the recipient can accept. Stop on
+// the first undelivered cue, checkpoint there and resume at consumer speed.
+void slowConsumer(bool broadcast) {
+    auto catalog=std::make_shared<const NarrativeCommandRegistry>(Json::parse(R"({
+      "version":1,"commands":[
+        {"id":"Notify","handler":"item","execution":"invoke","timeline":true,
+         "color":"#112233","category":"Game","inputs":[{"id":"in"}],"outputs":[{"id":"ok"}],
+         "parameters":[{"id":"serial","type":"integer","default":0}]}
+      ]})"));
+    auto data=Json::parse(R"({
+      "storyVersion":2,"id":"slow","revision":1,"start":"one","variables":{},
+      "nodes":[{"id":"one","text":"A","duration":1,"next":"two"},
+               {"id":"two","text":"B","duration":1,"ending":true}]
+    })");
+    unsigned serial=0;
+    for (auto& line : data["nodes"])
+        for (unsigned i=0; i<300; ++i,++serial)
+            line["cues"].push_back({{"id","item"+std::to_string(i)},{"type","Notify"},
+                                    {"params",{{"serial",serial}}},{"time",line["id"]=="one" ? 1 : 0}});
+    auto book=std::make_shared<const NarrativeProgram>(data,std::move(catalog));
+    auto config=Json::parse(broadcast ? R"({
+        "version":1,"modules":[{"id":"hud","node":"screen","subscribe":["award"]}],
+        "signals":[{"id":"award","handler":"item","fields":[{"id":"serial","type":"integer"}]}]
+    })" : R"({"version":1,"modules":[{"id":"hud","node":"screen","handlers":["item"]}]})");
+    GameplayBridge game(book,config);
+    for (unsigned i=0;i<8;++i) game.step({i ? 0. : 1.,true});
+    const auto full=game.save();
+    check(full.at(broadcast ? "signals" : "invocations").size()==512,"Unexpected queue size");
+    check(game.player().current().id=="two" && game.player().cursor().consumed==212,"Incorrect blocked cue");
+    game.step({1,true});
+    check(game.save()==full,"Advanced under backpressure");
+    game.restore(full);
+    auto consume=[&](unsigned expected) {
+        auto next=broadcast ? game.receive("hud") : game.takeInvocation("hud");
+        check(next && next->fields.at("serial")==expected,"Skipped or repeated a queued notification");
+    };
+    for (unsigned i=0;i<88;++i) {
+        consume(i);
+        if ((i+1)%8==0) game.step({0.016});
+    }
+    check(game.player().cursor().consumed==300 && game.player().canAdvance(),"Producer never resumed");
+    for (unsigned i=88;i<600;++i) consume(i);
+    check(!game.receive("hud") && !game.takeInvocation("hud"),"Unexpected delivery after resume");
+}
+
 void exercise() {
     const auto book = program();
     const auto config = routes();
@@ -198,6 +243,8 @@ void exercise() {
 int main() try {
     exercise();
     budget();
+    slowConsumer(false);
+    slowConsumer(true);
     std::cout << "Gameplay invoke, typed updates, await interruption, branch, signal and restore passed\n";
     return 0;
 } catch (const std::exception& error) {

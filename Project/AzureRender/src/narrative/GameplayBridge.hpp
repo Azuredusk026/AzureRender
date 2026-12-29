@@ -49,7 +49,7 @@ private:
     std::shared_ptr<const GameplayBindings> bindings_;
     gameplay::SignalBus signals_, calls_;
     Pending pending_;
-    void invoke(const Request&);
+    [[nodiscard]] bool tryInvoke(const Request&);
     static constexpr std::size_t MaxInvocations = 64;
     std::size_t drain(std::size_t remaining = MaxInvocations);
     bool dispatchSignal();

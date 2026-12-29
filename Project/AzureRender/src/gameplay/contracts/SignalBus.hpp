@@ -22,6 +22,9 @@ public:
     void declare(const std::string& topic, TypedFields fields);
     void subscribe(const std::string& topic,const std::string& subscriber);
     void unsubscribe(const std::string& topic,const std::string& subscriber);
+    // False means this entire delivery can be retried after the inboxes
+    // drain. Invalid messages and permanently oversized fan-out still throw.
+    [[nodiscard]] bool tryPublish(Signal);
     void publish(Signal);
     const Signal* front(const std::string& subscriber) const;
     void acknowledge(const std::string& subscriber);
