@@ -4,6 +4,9 @@
 
 #ifdef AZURERENDER_HAS_IMGUI
 #include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstdio>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,6 +20,8 @@ struct CastDraft {
     std::uint64_t generation=0;
     std::string node, actor, from, expression, id, name, search, message;
     Json plan, mapping, placements;
+    bool fresh=false;
+    std::string tint;
     float x=0, y=0;
 
     const Json* placed(const std::string& key) const {
@@ -43,8 +48,12 @@ struct CastDraft {
         }
         from=placements.empty() ? "" : placements.front().at("actor").get<std::string>();
         auto result=session.edit("story.cast.plan",{{"source",key}});
-        plan=std::move(result.value);
-        if (!result) message=session.lastError();
+        tint.clear();
+        if (!result) { message=session.lastError(); plan=nullptr; fresh=false; }
+        else {
+            plan=std::move(result.value);
+            fresh=!plan.at("canCopy").get<bool>();
+        }
     }
     bool submit(const Json& cast,EditorSession& session) {
         const auto save=[&](const char* op,const Json& args) {
@@ -52,9 +61,15 @@ struct CastDraft {
             message=session.lastError();
             return false;
         };
-        if (mode==Mode::Copy)
-            return save("story.cast.copy",{{"source",actor},{"expected",cast.at(actor)},{"id",id},
-                                           {"name",name},{"mapping",mapping}});
+        if (mode==Mode::Copy) {
+            Json copy={{"source",actor},{"expected",cast.at(actor)},{"id",id},{"name",name}};
+            if (fresh) {
+                if (!tint.empty()) copy["tint"]=tint;
+                return save("story.cast.instance",copy);
+            }
+            copy["mapping"]=mapping;
+            return save("story.cast.copy",copy);
+        }
         if (mode==Mode::Expression)
             return save("story.node.patch",{{"node",node},{"field","expression"},{"actor",actor},{"value",expression}});
         Json args={{"node",node},{"id",actor},{"expected",placements}};
@@ -107,11 +122,66 @@ void drawRoster(Draft& s,const Json& cast,EditorSession& session,float dpi,Obser
     ImGui::EndChild();
 }
 
+bool tintValue(const std::string& text,float* rgb=nullptr) {
+    if (text.empty()) return true;
+    if (text.size()!=7 || text.front()!='#') return false;
+    unsigned value=0;
+    const auto end=text.data()+text.size();
+    const auto result=std::from_chars(text.data()+1,end,value,16);
+    if (result.ec!=std::errc{} || result.ptr!=end) return false;
+    if (rgb) for (int i=0;i<3;++i) rgb[i]=float((value>>(16-8*i))&255u)/255.F;
+    return true;
+}
+
+template<class Observe>
+void drawNewLayers(Draft& s,Observe observe) {
+    const auto& plan=s.plan;
+    const auto theme=ui::ThemeTokens::dark();
+    const auto meter=[](unsigned current,unsigned extra,unsigned limit,const char* name) {
+        const auto text=std::string(name)+"    "+std::to_string(current)+" + "+std::to_string(extra)+
+                        "    /    "+std::to_string(limit);
+        ImGui::ProgressBar(float(current+extra)/float(limit),{-1,0},text.c_str());
+    };
+    ImGui::TextWrapped("%s",tr("复制精灵并沿用图片、法线和差分。场景与角色库一起保存，可一步撤销。",
+                                 "Copy sprites using the same images, normals and variants. Undo scene and cast together."));
+    meter(plan.at("items"),static_cast<unsigned>(plan.at("requirements").size()),plan.at("itemLimit"),tr("图层","Layers"));
+    meter(plan.at("bindings"),plan.at("extraBindings"),plan.at("bindingLimit"),tr("图像绑定","Image bindings"));
+    if (!plan.at("canInstance").get<bool>()) {
+        ImGui::TextColored(theme.warning,"%s",tr("仅支持精灵组，请核对图层、绑定和角色容量。",
+                                                "Check sprite type and available layer, binding and cast capacity."));
+        return;
+    }
+    ImGui::Separator();
+    ImGui::TextUnformatted(tr("整组色调（可选）","Group tint (optional)"));
+    float rgb[]{1.F,1.F,1.F};
+    tintValue(s.tint,rgb);
+    if (ImGui::ColorEdit3("##tint-picker",rgb,ImGuiColorEditFlags_NoInputs|ImGuiColorEditFlags_NoLabel)) {
+        char hex[8];
+        const auto channel=[](float v){return static_cast<unsigned>(std::lround(std::clamp(v,0.F,1.F)*255.F));};
+        std::snprintf(hex,sizeof(hex),"#%02x%02x%02x",channel(rgb[0]),channel(rgb[1]),channel(rgb[2]));
+        s.tint=hex;
+    }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.44F);
+    ui::inputText("##hex",s.tint);
+    observe("tint");
+    ImGui::SameLine();
+    if (ui::button(tr("保留原色","Original tints"))) s.tint.clear();
+    observe("clearTint");
+    ImGui::TextDisabled("%s",tr("点击色块或输入 #RRGGBB。留空沿用每层原色。",
+                                  "Pick a color or enter #RRGGBB. Leave empty to keep per-layer tints."));
+}
+
 template<class Observe>
 void drawMapping(Draft& s,Observe observe) {
     const auto theme=ui::ThemeTokens::dark();
     if (!s.plan.is_object() || !s.plan.contains("requirements")) return;
-    const bool fits=s.plan.at("canCopy");
+    if (ui::button(tr("新建独立图层","New layers"),{Kind::Toolbar,s.fresh})) { s.fresh=true; s.message.clear(); }
+    observe("fresh");
+    ImGui::SameLine();
+    if (ui::button(tr("分配已有图层","Map existing"),{Kind::Toolbar,!s.fresh})) { s.fresh=false; s.message.clear(); }
+    observe("existing");
+    const bool fits=s.fresh || s.plan.at("canCopy").get<bool>();
     if (fits) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.36F);
         ui::inputText(tr("新标识","New ID"),s.id);
@@ -120,13 +190,14 @@ void drawMapping(Draft& s,Observe observe) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.7F);
         ui::inputText(tr("姓名","Name"),s.name);
         observe("copy.name");
+        if (s.fresh) { drawNewLayers(s,observe); return; }
         ImGui::TextWrapped("%s",tr("核对图片和差分顺序。所选图层将由新角色独占。",
                                      "Check artwork and variant order. The new actor will own these layers."));
     } else {
         ImGui::TextColored(theme.warning,"%s",tr("当前场景没有足够的独立图层或角色名额。",
                                                   "Insufficient free sprite layers or cast capacity."));
-        ImGui::TextWrapped("%s",tr("请在分层场景中准备独立的精灵层，按原顺序配置差分后重开工程。",
-                                     "Prepare separate sprites with matching variants in the scene, then reopen the project."));
+        ImGui::TextWrapped("%s",tr("使用「新建独立图层」复用图片，或准备另一组有对应差分的精灵。",
+                                     "Create new layers to reuse artwork or provide separate sprites with matching variants."));
     }
     ImGui::Separator();
     for (const auto& layer : s.plan.at("requirements")) {
@@ -229,13 +300,15 @@ void drawAction(Draft& s,const Json& cast,float dpi,Observe observe) {
 
 const char* warning(const Draft& s,const Json& cast) {
     if (s.mode==Mode::Copy) {
-        if (!s.plan.is_object() || !s.plan.value("canCopy",false)) return tr("请核对场景图层和角色数量。","Check sprite and cast capacity.");
+        if (!s.plan.is_object() || !s.plan.value(s.fresh ? "canInstance" : "canCopy",false))
+            return tr("请核对场景图层和角色数量。","Check sprite and cast capacity.");
         if (s.id.empty() || s.id.size()>64 || s.id.find_first_not_of(
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=std::string::npos || cast.contains(s.id))
             return tr("请输入未占用的标识，可用 1 至 64 个字母、数字、下划线或连字符。",
                       "Choose an unused ID of 1 to 64 ASCII letters, digits, underscores or hyphens.");
         if (s.name.empty() || s.name.size()>256) return tr("请输入姓名，最多 256 字节。","Enter a name of up to 256 bytes.");
-        if (s.mapping.size()!=s.plan.at("requirements").size()) return tr("请为每层选择独立精灵。","Map each layer to a unique sprite.");
+        if (s.fresh && !tintValue(s.tint)) return tr("请输入 #RRGGBB 色值或留空。","Use #RRGGBB or leave the tint empty.");
+        if (!s.fresh && s.mapping.size()!=s.plan.at("requirements").size()) return tr("请为每层选择独立精灵。","Map each layer to a unique sprite.");
     }
     if (s.mode==Mode::Expression && s.placed(s.actor)->at("expression")==s.expression)
         return tr("请选择另一种表情。","Choose a different expression.");

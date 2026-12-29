@@ -22,11 +22,12 @@ def reserve_sprites(scene):
     write(scene, data)
 
 
-def exercise(host, home, proof, stock):
+def exercise(host, home, proof, stock, instance):
     assets = home/"assets"
     main, chapter, scene = assets/"story.azluadata", assets/"chapters/night.azluadata", assets/"lookout.azure2d"
     files = {p: digest(p) for p in assets.rglob("*") if p.is_file() and p.suffix != ".azmeta"}
-    before = (main.read_bytes(), chapter.read_bytes())
+    before = (main.read_bytes(), chapter.read_bytes(), scene.read_bytes())
+    initial_art, initial_book = read(scene), read(main)["value"]
 
     def click(key):
         key = key if key.startswith(("menu.", "tab.")) else "story.cast." + key
@@ -53,7 +54,7 @@ def exercise(host, home, proof, stock):
         assert "story.cast.apply" not in host.workspace()["widgets"], "Cast edit did not close"
 
     def contents():
-        return main.read_bytes(), chapter.read_bytes()
+        return main.read_bytes(), chapter.read_bytes(), scene.read_bytes()
 
     def history(action, expected):
         click("menu.Edit")
@@ -77,6 +78,7 @@ def exercise(host, home, proof, stock):
     select("lin")
     click("copy")
     if stock:
+        click("existing")
         assert not plan["canCopy"]
         click("apply")
         assert "story.cast.apply" in host.workspace()["widgets"]
@@ -84,27 +86,55 @@ def exercise(host, home, proof, stock):
         click("cancel")
         assert all(digest(p) == expected for p, expected in files.items())
         return
-    assert plan["canCopy"]
+    if instance:
+        assert not plan["canCopy"] and plan["canInstance"] and plan["extraBindings"] == 6
+        click("fresh")
+    else:
+        assert plan["canCopy"]
     enter("id", "lin")
     enter("copy.name", "岚")
     click("apply")
     assert contents() == before
     enter("id", "lan")
-    for source, dest in MAPPING.items():
-        click("map." + source)
-        click("map." + source + "." + dest)
-    shot("cast-mapping")
+    if instance:
+        enter("tint", "invalid")
+        click("apply")
+        assert contents() == before
+        enter("tint", "#a2bdff")
+        shot("cast-instance")
+    else:
+        for source, dest in MAPPING.items():
+            click("map." + source)
+            click("map." + source + "." + dest)
+        shot("cast-mapping")
     submit()
     copied = contents()
     assert copied[1] == before[1]
     cast = read(main)["value"]["cast"]
     original, replica = cast["lin"], cast["lan"]
-    assert replica["name"] == "岚" and replica["layers"] == list(MAPPING.values())
+    mapping = dict(zip(original["layers"], replica["layers"], strict=True))
+    assert replica["name"] == "岚" and len(set(mapping.values())) == 3
+    assert original == initial_book["cast"]["lin"]
+    if instance:
+        assert not set(mapping).intersection(mapping.values())
+        items = initial_art["items"]
+        items.extend([dict(item, id=mapping[item["id"]], color="#a2bdff") for item in items if item["id"] in mapping])
+        assert read(scene) == initial_art
+        for rows in initial_book["presets"].values():
+            rows.extend([[row[0], mapping[row[1]], *row[2:]] for row in rows
+                         if row[0] in ("motion", "deform") and row[1] in mapping])
+        assert initial_book["presets"] == read(main)["value"]["presets"]
+        proof["mapping"] = mapping
+    else:
+        assert mapping == MAPPING
     assert replica["mouth"] == original["mouth"] and replica["blink"] == original["blink"]
     for key, face in original["expressions"].items():
-        assert replica["expressions"][key] == {MAPPING[k]: v for k, v in face.items()}
+        assert replica["expressions"][key] == {mapping[k]: v for k, v in face.items()}
     assert not host.edit("story.cast.plan", source="lin")["canCopy"]
     history("undo", before)
+    if instance:
+        shot("cast-reverted")
+        assert host.edit("story.cast.plan", source="lin") == plan
     history("redo", copied)
     initial = line()
     select("lan")
@@ -138,13 +168,15 @@ def exercise(host, home, proof, stock):
     history("undo", final)
     history("undo", duo)
     history("redo", final)
-    assert all(digest(p) == expected for p, expected in files.items() if p not in (main, chapter))
+    changed = {main, chapter, scene} if instance else {main, chapter}
+    assert all(digest(p) == expected for p, expected in files.items() if p not in changed)
+    assert scene.read_bytes() == copied[2]
     assert host.edit("workbench.sequence")["node"] == "call"
     proof["viewport"] = host.workspace()["image"]
     shot("cast-pair")
     assert host.edit("story.check")["errors"] == 0
     proof.update(main=digest(main), sheet=digest(chapter), scene=digest(scene), actors=expected,
-                 protected=len(files)-2, revision=read(main)["value"]["revision"], copy=replica)
+                 protected=len(files)-len(changed), revision=read(main)["value"]["revision"], copy=replica)
 
 
 def main():
@@ -153,7 +185,9 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pipeline-cache", type=Path)
-    parser.add_argument("--stock", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--stock", action="store_true")
+    modes.add_argument("--instance", action="store_true", help="Create the sprites through the native UI")
     args = parser.parse_args()
     ctypes.WinDLL("user32").SetProcessDPIAware()
     editor = args.editor.resolve(strict=True)
@@ -163,18 +197,34 @@ def main():
     os.environ["AZURERENDER_RESOURCE_ROOT"] = str(output)
     home = output/"双人创作"
     shutil.copytree(source, home, ignore=shutil.ignore_patterns(".azure", "__pycache__", "Translations", "*.azmeta"))
-    if not args.stock:
+    if not args.stock and not args.instance:
         reserve_sprites(home/"assets/lookout.azure2d")
     seed_pipeline_cache(home, args.pipeline_cache)
     proof = dict(editor=digest(editor), actions=[], pictures={}, passed=False, physicalInput=False)
     try:
         with EditorHost(editor, home/"project.azureproject", output, startup_timeout=65) as host:
             try:
-                exercise(host, home, proof, args.stock)
+                exercise(host, home, proof, args.stock, args.instance)
             except Exception:
                 if host.process.poll() is None:
                     screenshot(host, "cast-failure")
                 raise
+        if args.instance:
+            with EditorHost(editor, home/"project.azureproject", output/"reopened", startup_timeout=65) as host:
+                host.click("tab.story-writing")
+                fill(host, "story.graph.search", "call")
+                assert host.edit("workbench.sequence")["node"] == "call"
+                doc = host.edit("story.describe")["document"]
+                assert doc["cast"]["lan"] == proof["copy"]
+                assert next(n for n in doc["nodes"] if n["id"] == "call")["actors"] == proof["actors"]
+                assert host.edit("story.check")["errors"] == 0
+                for key, file in (("main", "story.azluadata"), ("sheet", "chapters/night.azluadata"),
+                                  ("scene", "lookout.azure2d")):
+                    assert digest(home/"assets"/file) == proof[key]
+                image = screenshot(host, "cast-reopened")
+                shutil.copyfile(image, output/image.name)
+                proof["pictures"]["cast-reopened"] = digest(image)
+                proof["reopened"] = host.workspace()["image"]
         proof["passed"] = True
     finally:
         write(output/"cast.json", proof)

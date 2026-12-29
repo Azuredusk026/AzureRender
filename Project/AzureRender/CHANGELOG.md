@@ -2,6 +2,7 @@
 
 ## 2026-12-29 剧本创作与玩家界面
 
+- [新增独立图层](docs/runtime/story-cast.md#新增独立图层)同步写入场景和角色库。可检查剩余容量、设置色调并一步撤销。
 - [角色与立绘](docs/runtime/story-cast.md)支持按图层复制、双人站位、换角和移出。表情编辑跟随选中角色。
 - [剧本变量](docs/runtime/story-variables.md)支持三种初值、进入节点时的赋值和跨章节引用定位。删除前核对已挂载译文。
 - [选项编辑](docs/runtime/story-choices.md)支持查找去向、复制和移动。移动和删除时保留其余选项的翻译键。
