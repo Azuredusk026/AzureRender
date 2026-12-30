@@ -48,9 +48,9 @@ def open_panel(host):
     return workspace
 
 
-def screenshot(host, label):
+def screenshot(host, label, *, keep_pointer=False):
     """Capture the editor's actual swapchain, including the dock and status bar."""
-    if not label.startswith("template-"):
+    if not keep_pointer and not label.startswith("template-"):
         # Move off the button so a delayed tooltip cannot cover the receipt.
         host.call("input", event=dict(action="mouse", target="build", down=False, offset=[140, 0]))
         host.frames()

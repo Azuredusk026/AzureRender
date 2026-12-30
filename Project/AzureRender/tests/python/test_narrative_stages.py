@@ -11,7 +11,7 @@ from fixtures.player_session import playing
 from test_editor_plugins import copy_project
 from editor_test_host import EditorHost
 from test_editor_publish_receipt import digest, screenshot
-from test_story_source_reload import changed_pixels
+from test_story_source_reload import changed_pixels, wait_source
 
 
 def pixels(path, box):
@@ -45,6 +45,17 @@ def camera(mode, current, close):
     assert keys == expected, current
 
 
+def capture(host, label, which, receipt, *, keep_pointer=False):
+    workspace = host.workspace()
+    assert not workspace["uiErrors"], workspace
+    rect = workspace["image"]
+    x, y, w, h = (round(rect[k]) for k in ("x", "y", "width", "height"))
+    box = x + 10, y + 55, x + w - 10, y + h - 10
+    name = screenshot(host, label + "-" + which, keep_pointer=keep_pointer)
+    receipt.setdefault("captures", {})[which] = {"file": name.name, "sha256": digest(name), "bounds": box}
+    return pixels(name, box)
+
+
 def edit(binary, project, mode, out, receipt):
     source = project.parent / "assets/shared.azluadata"
     original = source.read_bytes()
@@ -66,14 +77,7 @@ def edit(binary, project, mode, out, receipt):
             return state["current"]
 
         def snap(which):
-            workspace = host.workspace()
-            assert not workspace["uiErrors"], workspace
-            rect = workspace["image"]
-            x, y, w, h = (round(rect[k]) for k in ("x", "y", "width", "height"))
-            box = x + 10, y + 55, x + w - 10, y + h - 10
-            name = screenshot(host, label + "-" + which)
-            receipt.setdefault("captures", {})[which] = {"file": name.name, "sha256": digest(name), "bounds": box}
-            return pixels(name, box)
+            return capture(host, label, which, receipt)
 
         host.click("story.mode.timeline")
         first = seek("wide", 0)
@@ -129,6 +133,10 @@ def edit(binary, project, mode, out, receipt):
         moved = json.loads(source.read_bytes())["value"]["nodes"][1]["cues"][2]
         assert moved == dict(command, time=receipt["drag"]), moved
         assert len(seek("close", .75)["actions"]) == 2
+        inspector = host.workspace()["storyTimeline"]
+        assert inspector["lane"] == "cue:Play" and inspector["seconds"] == .75, inspector
+        assert inspector["selectedSeconds"] == moved["time"], inspector
+        receipt["selection"] = {"cursor": inspector["seconds"], "key": inspector["selectedSeconds"]}
         retimed = snap("retimed")
         # workbench.sequence.seek records a separate cursor transaction.
         # Its inverse must preserve the retimed key and restore the release point.
@@ -167,10 +175,26 @@ def legacy_base(assets):
     source.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def play(binary, project, mode, out, receipt):
+def checkpoint(profile):
+    slots = list(profile.glob("project-*/save-narrative2-*.json"))
+    assert len(slots) == 1, slots
+    payload = json.loads(slots[0].read_bytes())["payload"]
+    assert payload["version"] == 2 and payload["scope"] == dict(
+        director="director", program="positions", slot="manual"), payload
+    state = payload["checkpoint"]
+    assert not state["work"] and not state["signals"] and not state["invocations"], state
+    story = state["story"]
+    frame, = story["frames"]
+    assert set(frame) == {"position", "time", "consumed", "payload", "prelude"}
+    assert frame["position"]["node"] == "close" and frame["time"] >= .75, frame
+    return dict(slot=slots[0].name, sha256=digest(slots[0]), seconds=frame["time"])
+
+
+def play(binary, project, mode, out, receipt, *, profile=None, previous=None, save=False):
     level = "assets:/" + mode + ".azurelevel"
     client = []
-    with playing(binary, project, binary.parent, out / "profile", out / "player", level_reference=level,
+    profile = profile or out / "profile"
+    with playing(binary, project, binary.parent, profile, out / "player", level_reference=level,
                  on_ready=lambda _, call: client.append(call), expected_audio_starts=0,
                  startup_timeout=65) as (click, press, _, snap):
         call = client[0]
@@ -191,7 +215,12 @@ def play(binary, project, mode, out, receipt):
 
         first = sample()
         wide = snap("wide.png")
-        click("vn-next")
+        if previous:
+            assert checkpoint(profile) == previous
+            click("vn-load")
+            receipt["loaded"] = previous
+        else:
+            click("vn-next")
         deadline = time.monotonic() + 12
         while True:
             call("wait-frames", frames=4)
@@ -221,6 +250,15 @@ def play(binary, project, mode, out, receipt):
                        bounds=bounds, changed=changed_pixels(pixels(wide, bounds), pixels(detail, bounds)))
         assert receipt["changed"] > 500, receipt
         receipt["overlay"] = overlay(wide, detail)
+        if previous:
+            assert checkpoint(profile) == previous, "Load rewrote the source checkpoint"
+        if save:
+            click("vn-save")
+            call("wait-frames", frames=5)
+            receipt["saved"] = checkpoint(profile)
+            if previous:
+                assert receipt["saved"]["slot"] == previous["slot"]
+                assert receipt["saved"]["seconds"] > previous["seconds"]
         click("vn-next")
         after = sample()
         assert after["revision"] == first["revision"] and after["camera"] == first["camera"], after
@@ -228,6 +266,130 @@ def play(binary, project, mode, out, receipt):
             assert after["cube"] == first["cube"], after
         snap("end.png")
     assert "No font face defined" not in (out / "player/stderr.log").read_text(encoding="utf-8")
+
+
+def tabs(binary, project, mode, out, receipt):
+    """Two open levels share the graph on disk and keep independent cursors."""
+    other = "space" if mode == "flat" else "flat"
+    source = project.parent / "assets/shared.azluadata"
+    original = source.read_bytes()
+    key = json.loads(original)["value"]["nodes"][1]["cues"][2]
+    levels = {name: source.parent / (name + ".azurelevel") for name in (mode, other)}
+    baseline = {name: digest(file) for name, file in levels.items()}
+    label = "stage-" + uuid.uuid4().hex[:10]
+    with EditorHost(binary, project, out / "editor", startup_timeout=73) as host:
+        host.click("tab.story-writing")
+        host.click("story.mode.timeline")
+
+        def sample(name, seconds):
+            host.edit("workbench.sequence.seek", node="close", seconds=seconds)
+            host.frames(5)
+            state = host.edit("workbench.sequence")
+            assert not state["error"] and state["seconds"] == seconds and state["node"] == "close", state
+            assert Path(host.edit("story.describe")["path"]).samefile(source)
+            camera(name, state["current"], True)
+            return state["current"]
+
+        def activate(name):
+            host.click("document.tab." + name + ".azurelevel")
+            host.frames(5)
+            state = host.workspace()
+            assert len(state["documents"]) == 2 and state["document"]["documentId"] == ids[name]
+            assert not state["uiErrors"] and state["plugins"] == ["narrative"], state["uiErrors"]
+
+        def reload_after(before):
+            status = wait_source(host, lambda row: row["generation"] > before["generation"])
+            assert status["watching"] and not status["diagnostic"] and status["rejected"] == before["rejected"], status
+            assert host.edit("story.check")["errors"] == 0
+            return status
+
+        # Keep the pointer down while switching documents through the real
+        # document command. Only the abandoned sample should be discarded.
+        accepted = sample(mode, key["time"])
+        ids = {mode: host.workspace()["document"]["documentId"]}
+        lane = "story.timeline.cue:Play"
+        width = host.workspace()["widgets"][lane + ".lane"][2]
+        for part, dx, pressed in ((".0", 0, False), (".0", 0, True), (".lane", .4 * width, True)):
+            host.call("input", event=dict(action="mouse", target=lane + part, offset=[dx, 0], down=pressed))
+            host.frames(3)
+        pending = host.edit("workbench.sequence")
+        assert abs(pending["seconds"] - .9) < .012 and source.read_bytes() == original, pending
+        assert pending["current"]["actions"][-1]["time"] == pending["seconds"]
+        capture(host, label, "held", receipt, keep_pointer=True)
+        assert host.edit("workbench.sequence") == pending and source.read_bytes() == original
+        host.edit("document.open", path="assets:/" + levels[other].name)
+        host.frames(8)
+        host.call("input", event=dict(action="mouse", target="viewport.image", offset=[0, 0], down=False))
+        host.frames(3)
+        ids[other] = host.workspace()["document"]["documentId"]
+        assert ids[mode] != ids[other]
+        assert source.read_bytes() == original, "Changing document committed the unfinished drag"
+        second = sample(other, .75)
+        before = host.edit("story.source.status")
+        detail = capture(host, label, "before", receipt)
+
+        activate(mode)
+        returned = host.edit("workbench.sequence")
+        assert returned["seconds"] == key["time"] and returned["current"] == accepted, returned
+        assert source.read_bytes() == original
+        first = sample(mode, .5)
+        activate(other)
+        assert host.edit("workbench.sequence")["current"] == second
+        activate(mode)
+        assert host.edit("workbench.sequence")["seconds"] == .5
+        assert host.edit("workbench.sequence")["current"] == first
+        host.edit("story.timeline.key", node="close", lane="cue:Play", action="move", index=0,
+                  time=.9, expected=key)
+        changed = digest(source)
+        assert changed != receipt["graph"]
+        host.frames(5)
+        capture(host, label, "edited", receipt)
+
+        activate(other)
+        moved = reload_after(before)
+        state = host.edit("workbench.sequence")
+        assert state["seconds"] == .75 and len(state["current"]["actions"]) == 2, state
+        retimed = capture(host, label, "reloaded", receipt)
+        activate(mode)
+        host.click("menu.Edit")
+        host.click("menu.Undo")
+        assert source.read_bytes() == original
+        assert host.edit("workbench.sequence")["current"] == first
+        activate(other)
+        restored = reload_after(moved)
+        assert host.edit("workbench.sequence")["current"] == second
+        same = capture(host, label, "restored", receipt)
+        motion = changed_pixels(detail, retimed)
+        drift = changed_pixels(detail, same)
+        assert motion > 250 and drift < max(24, motion // 100), (motion, drift)
+        assert {name: digest(file) for name, file in levels.items()} == baseline
+        receipt.update(changed=motion, motion=motion, drift=drift, edited=changed, tabs={
+            "documents": ids, "levels": baseline, "times": {mode: .5, other: .75},
+            "interruptedDrag": [pending["seconds"], returned["seconds"]],
+            "generations": [row["generation"] for row in (before, moved, restored)]})
+
+
+def exchange(binary, project, mode, out, receipt):
+    """Only the startup scene changes between independent Player sessions."""
+    other = "space" if mode == "flat" else "flat"
+    manifest = project.read_bytes()
+    descriptor = json.loads(manifest)
+    sessions = receipt["exchange"] = []
+    previous = None
+    for index, stage in enumerate([mode, other, mode]):
+        folder = out / f"step-{index}-{stage}"
+        folder.mkdir()
+        descriptor["startupScene"] = "assets:/" + stage + ".azurelevel"
+        project.write_text(json.dumps(descriptor, indent=2), encoding="utf-8")
+        record = {"mode": stage, "presets": False, "folder": folder.name}
+        play(binary, project, stage, folder, record, profile=out / "common",
+             previous=previous, save=index < 2)
+        assert digest(project.parent / "assets/shared.azluadata") == receipt["graph"]
+        assert digest(project.parent / "assets/actions.azluadata") == receipt["commands"]
+        sessions.append(record)
+        previous = record.get("saved")
+    assert project.read_bytes() == manifest
+    receipt["changed"] = sum(row["changed"] for row in sessions)
 
 
 def main():
@@ -238,7 +400,13 @@ def main():
     parser.add_argument("--mode", choices=("flat", "space"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--presets", action="store_true", help="Combine a v2 layered preset and stage cues")
+    parser.add_argument("--exchange", action="store_true", help="Save, change stage, resume, then return")
+    parser.add_argument("--tabs", action="store_true", help="Retiming and hot reload across open level tabs")
     args = parser.parse_args()
+    if args.tabs and (args.host != "editor" or args.presets):
+        parser.error("--tabs requires the shared graph in the editor")
+    if args.exchange and (args.host != "player" or args.presets):
+        parser.error("--exchange requires the shared graph in Player")
     if args.presets and args.mode != "flat":
         parser.error("--presets needs --mode flat")
     out = args.output.resolve()
@@ -253,7 +421,8 @@ def main():
     receipt = {"host": args.host, "mode": args.mode, "binary": digest(binary), "presets": args.presets,
                "graph": digest(project.parent / "assets/shared.azluadata"),
                "commands": digest(project.parent / "assets/actions.azluadata")}
-    {"editor": edit, "player": play}[args.host](binary, project, args.mode, out, receipt)
+    run = {"editor": tabs if args.tabs else edit, "player": exchange if args.exchange else play}[args.host]
+    run(binary, project, args.mode, out, receipt)
     assert digest(binary) == receipt["binary"]
     (out / "stages.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print(args.host, args.mode, "checked", receipt["changed"], "scene pixels")

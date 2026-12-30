@@ -66,6 +66,27 @@
 两种绑定共用 `dialog.rml` 的台词和前进按钮。
 [舞台契约](../../docs/architecture/narrative-stages.md)说明映射与采样单位。
 
+### 双文档预览
+
+在资源浏览器依次打开 `flat.azurelevel` 和 `space.azurelevel`。
+两个文档使用同一份剧本，在各自时间轴上选择 `close`。
+将二维游标停在 0.5 秒，将三维游标停在 0.75 秒。
+在二维时间轴把 `Play` 键移到 0.9 秒。
+切回三维文档，自动重载后方块应回到动作前的位置。
+回到二维文档撤销，三维文档重载后恢复原位。
+两个文档分别保留自己的机位与游标。
+
+### 跨舞台读档
+
+1. 在二维场景进入 `Close`，等方块移动完后点 `Save`，退出 Player。
+2. 只把 `startupScene` 改成 `assets:/space.azurelevel`。
+   重新启动后点 `Load`，检查三维机位和方块动作，再次保存并退出。
+3. 换回 `assets:/flat.azurelevel` 重新启动并读档，检查矩形位移和缩放。
+
+三次启动保留同一个项目标识、导演名、图、指令表和存档目录。
+快照记录剧情游标和本地时钟，各舞台按当前绑定重建画面。
+[验证工具](../../tests/python/test_narrative_stages.py)的 `--host player --mode flat --exchange` 覆盖上述步骤。
+
 `plugins` 决定编辑器工作区。
 `runtime.systems` 的 `narrative` 项指定运行时导演节点。
 玩家实例可直接从启动场景加载绑定。
@@ -99,7 +120,7 @@ C# 项目把 [GameplayModule.cs](../../managed/Narrative/GameplayModule.cs) 和
 [运行系统](../../docs/architecture/narrative-runtime.md)列出通道与参数。
 待办状态以 `progress` 存入导演，读档后由 `poll` 取回新票据。
 
-在引擎目录运行 `tools/test_narrative_gameplay.py`。
+在引擎目录运行 `tests/python/test_narrative_gameplay.py`。
 `--binary` 指向 Release Player，`--output` 指向新的受管诊断目录。
 `--backend lua` 验证默认工程。`--backend coreclr` 使用 .NET 9 SDK。
 后者在测试副本中编译示例脚本并替换两份脚本绑定。
