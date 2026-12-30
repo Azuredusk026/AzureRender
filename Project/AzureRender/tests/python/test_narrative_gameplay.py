@@ -33,7 +33,11 @@ def use_coreclr(project, descriptor, out, artifacts, dotnet):
     sources = sorted((project.parent / "managed").glob("*.cs"))
     library = engine_paths.ROOT / "managed/Narrative"
     sources += [library / "GameplayModule.cs", library / "GameplayFrame.cs"]
-    managed_project(csproj, "Narrative.Sample", sources, reference=compiled / "Azure.Engine.dll")
+    # Each replay uses a fresh directory. Give the same sources and generated
+    # files stable compiler paths so their debug metadata can be compared.
+    properties = {"Deterministic": "true", "PathMap": f"{out}=/_/project,{library}=/_/library"}
+    managed_project(csproj, "Narrative.Sample", sources, properties=properties,
+                    reference=compiled / "Azure.Engine.dll")
     subprocess.run([dotnet, "build", str(csproj), "-c", "Release", "-o", str(compiled),
                     "--nologo", "-p:NuGetAudit=false", "-p:UseSharedCompilation=false"],
                    check=True, cwd=csproj.parent)
@@ -53,7 +57,9 @@ def use_coreclr(project, descriptor, out, artifacts, dotnet):
         encode(assets / (name + ".azscript"), dict(schemaVersion=1, type="Narrative.Sample." + name,
                                                  assembly="assets:/compiled/Narrative.Sample.dll"))
     encode(level, document)
-    return digest(compiled / "Narrative.Sample.dll")
+    assembly = compiled / "Narrative.Sample.dll"
+    assert str(out).encode("utf-8") not in assembly.read_bytes(), "Absolute replay directory in assembly"
+    return digest(assembly)
 
 
 @contextmanager
@@ -211,6 +217,8 @@ def compare(other, current):
     assert reference["slot"] == current["slot"] and reference["backend"] != current["backend"]
     if current["resumeBackend"] != current["backend"]:
         assert (reference["backend"], reference["resumeBackend"]) == (current["resumeBackend"], current["backend"])
+        assert reference["assembly"] == current["assembly"], "Managed gameplay builds differ"
+        assert reference["bindings"] == current["bindings"], "Managed engine bindings differ"
     assert set(reference["images"]) == set(current["images"])
 
     # Non-suspended dialogue runs at the Player's presentation rate. A
@@ -262,6 +270,7 @@ def main():
     if "coreclr" in (args.backend, evidence["resumeBackend"]):
         artifacts = args.artifacts.resolve() if args.artifacts else resources / "managed/coreclr"
         evidence["assembly"] = use_coreclr(project, descriptor, out, artifacts, args.dotnet)
+        evidence["bindings"] = digest(assets / "compiled/Azure.Engine.dll")
         modules["coreclr"] = (json.dumps(descriptor, indent=2).encode("utf-8"), level.read_bytes())
 
     def activate(backend):
