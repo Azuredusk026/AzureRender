@@ -154,7 +154,8 @@
   "evidence": "phase6-master-runtime.md",
   "pack11": {
     "scope": "固定包 pack11 的光照与材质视觉验收",
-    "status": "native-capture-verified",
+    "status": "visual-review-open",
+    "approved": false,
     "nativeReview": {
       "record": "docs/acceptance/a2-source-response-2026-12-30.md",
       "evidenceRoot": "build/runs/20261230-062630-a2-source-response-b61461",
@@ -178,24 +179,262 @@
       "basis": "同源派生样本按固定读书动作复核四个时段。保留本页固定包原始观测。原生实拍通过仅表示所列控制条件成立，原图的动作相位、暗部色彩、日落辉光和星群分布仍有差异。"
     },
     "owner": "A2A3",
-    "basis": "顶层 status 与 items 对应原有十项运行时接口。pack11 按源材质、实际灯组、原始后期和四时段画面独立复核。visualManifest 标记取样时的清单，manifest 标记仅更新配套动画后的清单。",
+    "basis": "顶层十项对应原有运行时接口。pack11.items 保留原生分量的复核范围，nativeReview 对应原生独立样本。fixedReview 对应同一清单和同一包内播放器的实拍。原图逐区验收仍有差异，pendingNative 记录复验条件。",
     "evidenceRoot": "build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/tmp/runtime-contract-evidence/day4",
     "reference": "OriginalGameCapture/original-day-room-1280.png",
-    "visualManifest": "055f7c6d2d9d465ef369f8e76577eb19abecc816cb0d58a533dbe7369a553d7b",
-    "manifest": "c429d493bd6679602a96dcb34d16a7ac13f96e71db5223e57cd5ffaada3c8a8d",
+    "visualManifest": "56022bf6d26a4e9c76d4db2e21c7d272e31d284427c1c4c39db3f14fa8ab8984",
+    "manifest": "56022bf6d26a4e9c76d4db2e21c7d272e31d284427c1c4c39db3f14fa8ab8984",
     "audit": [
-      "src11-ui-inputs.json",
-      "src11-update.json",
-      "src11-delta-i.json",
-      "src11-visual-source.json"
+      "native11-raw-materials-s.json",
+      "native11-source-s.json",
+      "native11-delta-s.json",
+      "native11-verified-package.json",
+      "native11-verified-sources.json",
+      "native11-integrity.json",
+      "native11-builds.json",
+      "native11-browser.json"
     ],
     "samples": {
-      "day": "core-src11-reading4-day.png",
-      "sunset": "core-src11-reading4-sunset.png",
-      "night": "core-src11-reading4-night.png",
-      "cloudy": "core-src11-reading4-cloudy.png",
-      "writing": "core-src11-pen-writing.png"
+      "day": "core-native11-reading4-day.png",
+      "sunset": "core-native11-reading4-sunset.png",
+      "night": "core-native11-reading4-night.png",
+      "cloudy": "core-native11-reading4-cloudy.png",
+      "writing": "core-native11-pen-writing.png",
+      "sakura": "core-native11-weather-live-sakura.png"
     },
+    "history": {
+      "visualManifest": "055f7c6d2d9d465ef369f8e76577eb19abecc816cb0d58a533dbe7369a553d7b",
+      "manifest": "c429d493bd6679602a96dcb34d16a7ac13f96e71db5223e57cd5ffaada3c8a8d",
+      "audit": [
+        "src11-ui-inputs.json",
+        "src11-update.json",
+        "src11-delta-i.json",
+        "src11-visual-source.json"
+      ],
+      "samples": {
+        "day": "core-src11-reading4-day.png",
+        "sunset": "core-src11-reading4-sunset.png",
+        "night": "core-src11-reading4-night.png",
+        "cloudy": "core-src11-reading4-cloudy.png",
+        "writing": "core-src11-pen-writing.png"
+      },
+      "review": "tmp/native11-first-page.html",
+      "receipt": "tmp/native11-first-package.json"
+    },
+    "fixedReview": {
+      "player": "491110fb3c329b31f71c39c64485c323e0209e596e0bdd5716fcc063979d473a",
+      "shaders": "ba51784834d4d059c408d1db742f6bfb04c9bb37d6b86d27d762578eb42d8df4",
+      "review": "../../../FINAL-REVIEW.html",
+      "nativeSource": "635ab097c",
+      "importer": "63bba8cb3",
+      "regression": "03d176098",
+      "screen": "源图坐标按含窗口边框的图像定位，客户区为 [1,29,855,509)。实拍按客户区宽高映射。泛光开关对照直接取 1280 × 720 的同坐标区域。",
+      "verified": [
+        "99 项装饰、29 种窗景、28 条环境声和 603 章可读内容默认开放。旧档保留等级、点数、工时和阅读进度。",
+        "按原片段的开窗终帧装配。白天四条窗框暗带中心横向误差最大为原图 2.13 像素。主光滤波核为 5、5、1、5，四盏点光每盏六面硬影，两盏聚光各一面软影。",
+        "白天胸前暗部偏暖像素从 94.46% 降至 0.31%，右袖从 97.76% 降至零。四时段界面均未新增 8 × 8 纯黑块。"
+      ],
+      "evidence": [
+        "native11-replay-windows.json",
+        "native11-registration.json",
+        "native11-reading4-shadows.json",
+        "native11-chroma.json",
+        "native11-hud-alpha.json",
+        "native11-work.json",
+        "native11-reading4-optics.json"
+      ],
+      "buildScope": "固定包使用 nativeReview.release。nativeReview.supplement 另测峰值降采样，播放器与泛光着色器已变更。该独立样本的结果单列。",
+      "captures": {
+        "reading": 16852,
+        "bloom": 16866,
+        "writing": 16871,
+        "weather": 16883,
+        "actor": 16892,
+        "entry": 16902,
+        "visibility": 16910,
+        "rim": 16919,
+        "showcase": 16929
+      },
+      "diagnosis": {
+        "bloom": "native11-bloom.json",
+        "shadow": "native11-visibility.json",
+        "rim": "native11-rim.json"
+      },
+      "visual": "衣服暗面的大片黄色已消除。胸前受光偏暖、发丝暗部过深，白天窗边泛光弱，多云和樱花夜偏暗。",
+      "browser": 16946,
+      "integrity": 16946
+    },
+    "pendingNative": [
+      {
+        "id": "character-light-response",
+        "owner": "A2A3",
+        "source": [
+          "Assets/Material/mt_Hair.mat",
+          "Assets/Material/mt_Outfit.mat",
+          "Assets/Material/mt_Face.mat"
+        ],
+        "controls": [
+          "_LightMaxLimit",
+          "_ShadowBorderMask",
+          "_ShadowColor",
+          "_ShadowReceive",
+          "_MatCapMainStrength",
+          "_RimColorTex",
+          "_RimShadeMask",
+          "_BacklightColorTex",
+          "_ReflectionColorTex",
+          "_BacklightColor",
+          "_BacklightViewStrength",
+          "_BacklightBorder",
+          "_BacklightBlur",
+          "_BacklightReceiveShadow",
+          "_BacklightMainStrength",
+          "_BacklightDirectivity"
+        ],
+        "repro": "固定白天开窗阅读，与同一片段、相机、曝光的主光可见性和边缘光分量比对。核对材质、光照探针、泛光前线性颜色和 LiftGammaGain 黑位。",
+        "observed": "发丝暗区 [528,181,555,211) 亮度中位数 6.63，原图 26.59。脸颊 [552,262,573,271) 亮度 134.23，原图 146.77。胸口亮部 RGB 中位数为 [225,207,158]，原图为 [215,213,167]。",
+        "accept": "发丝保留蓝紫亮边和暗部层次，脸颊保留肤色且无高光截断。衣料暗部为冷灰紫，亮带恢复乳白。按原图亮部阈值分别复核桌面、企鹅、胸口和头枕。胸口亮带中心当前向左偏 7.1 像素，交并比 51.4%。",
+        "evidence": [
+          "native11-chroma.json",
+          "native11-work.json",
+          "native11-source-limits.json",
+          "native11-visibility.json",
+          "native11-rim.json"
+        ],
+        "visibility": "调度 16910。主光可见性显示值最低通道达到 128 的比例，胸前亮区为 94.96%，胸前阴影、右袖和脸颊均为 0%。发丝暗区为 2.72%，边缘取样区为 100%。",
+        "rim": "调度 16919。原生边缘光与逆光之和放大三倍，最大通道高于 8 的发丝边缘像素为 111 / 132，发丝暗区为 9 / 1,800。胸前亮区 RGB 中位数为 [115,105,76]。需分开核对源逆光材质、主光与色阶贡献。"
+      },
+      {
+        "id": "aperture-bloom-response",
+        "owner": "A2A3",
+        "source": [
+          "Assets/MonoBehaviour/Volume_day.asset",
+          "Assets/MonoBehaviour/Beautify.asset",
+          "Assets/MonoBehaviour/Volume_sunset.asset",
+          "Assets/MonoBehaviour/Beautify_0.asset"
+        ],
+        "controls": [
+          "turboMode",
+          "bloomThreshold",
+          "bloomIntensity",
+          "bloomSpread",
+          "brightness",
+          "saturate",
+          "LiftGammaGain"
+        ],
+        "repro": "相机事件 500 在 550 前，源阈值 1.1。白天强度和扩散为 0.3、0.357，日落为 0.15、0.807。用同一动作的开关泛光对照核查阈值前峰值、逐层亮度和最终每通道响应。",
+        "observed": "窗格 [259,52,716,336) 内有 129,788 个像素。白天增幅至多 1 级，日落有 34,231 个像素至少一个通道增加超过 4 级。",
+        "accept": "以原图对照白天窗边柔光和日落窗框、企鹅边缘的色相。复核是否保留桌面与头枕的冷暗部。",
+        "evidence": [
+          "native11-bloom.json",
+          "native11-reading4-exposure.json"
+        ],
+        "followUp": "参见 nativeReview.supplement 对应的 open21/halo.json。独立样本的日落窗区计数为 34,135，胸前颜色变化不超过 1 级。下次比较需绑定同一播放器和着色器。"
+      },
+      {
+        "id": "cloudy-and-night-sky-response",
+        "owner": "A2A3",
+        "source": [
+          "Assets/Resources/profiles/weather profiles/Dense Clouds.asset",
+          "Assets/Resources/profiles/fx/cloud fx/Overcast Clouds.asset",
+          "Assets/Resources/profiles/fx/filter fx/Light Storm Filter.asset",
+          "Assets/Resources/profiles/fx/cloud fx/Fog Light.asset",
+          "Assets/MonoBehaviour/Beautify_2.asset"
+        ],
+        "controls": [
+          "cumulusCoverage",
+          "filterColor",
+          "filterSaturation",
+          "cloudFilter",
+          "sunFilter",
+          "fogDensity",
+          "brightness",
+          "saturate"
+        ],
+        "repro": "多云使用源云量 2、雾密度 0.5、亮度 0.63 和饱和度 0。保留天空与云层独立网格。按天气滤色、雾、后期的顺序核查输出，夜晚另核对星图和银河的采样坐标。",
+        "observed": "多云 [281,50,397,112) 和 [210,185,284,237) 两区亮度分别比原图低 55.2 和 65.2 级。大雨、雷雨左上窗格也偏暗。夜间星点可见，分布偏集中。",
+        "accept": "多云天空、云层、雨窗与原图分区对照。复核四时段室内暗部和夜间星群分布，保持四时段的源光强与色阶。",
+        "evidence": [
+          "native11-reading4-optics.json",
+          "native11-source-limits.json",
+          "native11-frequency.json",
+          "native11-sky-contract.json"
+        ]
+      },
+      {
+        "id": "environment-shader-graphs",
+        "owner": "A2A3",
+        "source": [
+          "Assets/StreamingAssets/Recovery/original-shaders.bundle"
+        ],
+        "program": "2022.3.62f2 / D3D11 / fragment 3",
+        "materials": [
+          {
+            "mesh": "mesh-7888",
+            "source": "Assets/Material/mt_env_sakura_tree.mat",
+            "shader": "Shader Graphs/EnvUnlit",
+            "fileID": 200,
+            "controls": [
+              "_MainTex",
+              "_Emission",
+              "_Color",
+              "_MainLightColor",
+              "_SunColorMultiply",
+              "_AlphaToMaskAvailable"
+            ],
+            "parameter": "_SunColorMultiply = 0.7"
+          },
+          {
+            "mesh": "mesh-8381",
+            "source": "Assets/Material/mt_env_sakura.mat",
+            "shader": "Shader Graphs/TreeShader",
+            "fileID": 204,
+            "controls": [
+              "_MainTex",
+              "_MainLightColor",
+              "_SunlightScaler",
+              "_Fade",
+              "_ProjectionParams",
+              "_ScaledScreenParams",
+              "_ScreenParams",
+              "_AlphaToMaskAvailable"
+            ],
+            "parameter": "_SunlightScaler = 1，_Fade = 1，_Cutoff = 0.5"
+          }
+        ],
+        "repro": "原工程两个片元程序均读取主光并执行 discard。固定包目前按通用材质导入。请提供接收主光的环境材质及屏幕空间裁剪接口，导入器据此映射源字段。",
+        "observed": "樱花夜树冠 [500,66,573,130) 的亮度中位数为 85.29，原图为 201.28。需区分主光、纹理、裁剪和后期贡献。",
+        "accept": "在樱花夜核对主光开关和屏幕空间覆盖率。对照 original-sakura-night-room-1280.png 检查枝叶亮度和花瓣轮廓，同时检查窗框遮挡。",
+        "evidence": [
+          "native11-graph-limits.json",
+          "native11-source-limits.json",
+          "core-native11-weather-live-sakura.png"
+        ]
+      },
+      {
+        "id": "renderer-emission-curves",
+        "owner": "A2A3",
+        "source": [
+          "Assets/AnimationClip/RGB_Gaming.anim",
+          "Assets/Material/mt_Headphone_cat.mat",
+          "Assets/Scripts/Assembly-CSharp/Bulbul/DecorationModelChangerHeadphone.cs",
+          "Assets/AnimatorController/m_Headphone_cat.controller"
+        ],
+        "controls": [
+          "material._EmissionColor.r",
+          "material._EmissionColor.g",
+          "material._EmissionColor.b",
+          "material._EmissionColor.a"
+        ],
+        "repro": "沿源换装表的 ModelObj、Renderer 和 Animator 定位目标。场景对象 384 初始未激活，选用对应的耳机时由 Apply 启用。源片段循环 5 秒，RGB 每通道 7 键。",
+        "observed": "独立网格 mesh-7260 的片段缺少颜色轨道。角色候选槽 157 至 160 使用静态发光材质。原图的对象启用状态和相位未知。",
+        "accept": "支持渲染器实例材质的动画属性绑定。核对源对象开关、循环边界、插值和换装后的作用域。未激活对象不得影响其他渲染器。",
+        "evidence": [
+          "native11-source-limits.json"
+        ],
+        "nativeEvidence": "animation21-binding.json"
+      }
+    ],
     "items": [
       {
         "id": "directional-shadow-and-toon",
