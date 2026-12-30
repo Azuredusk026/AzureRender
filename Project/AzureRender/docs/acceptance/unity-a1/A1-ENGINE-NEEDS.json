@@ -321,6 +321,14 @@
           "withActiveMasks": 7,
           "scope": "仅核对源程序与固定资产。双面头发屏蔽背面逆光并保留边缘光，身体同时屏蔽两项。原图观感仍需实拍复核。",
           "report": "docs/acceptance/a2-toon-emission-2026-12-30.md"
+        },
+        "indirectSourceAudit": {
+          "report": "docs/acceptance/a2-room-indirect-2026-12-30.md",
+          "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
+          "scope": "四时段各一盏有效主光，坐姿头发探针有效。源 Toon 不透明前向通道有球谐参数，每时段另有 43 个运行时 Toon 节点使用光照图。副本仅切换其间接光输入，待固定镜头对照。",
+          "probeGrid": [69, 14, 23],
+          "sourcePrograms": {"vertex": 10, "fragment": 36},
+          "comparisonInputs": {"changed": 172, "total": 6343}
         }
       },
       {
