@@ -4,6 +4,7 @@
 #include "resources/BinaryFile.hpp"
 #include "support/VulkanComputeFixture.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iomanip>
@@ -60,7 +61,7 @@ int main(int argc,char** argv)try{
         ViewFogGpu fog(backend,binding,identity,2,readBinaryFile(argv[1]));
 
         rhi::GpuBuffer input{},output{};
-        VkDescriptorSetLayout descriptors{};
+        std::array<VkDescriptorSetLayout,2> layouts{};
         VkDescriptorPool pool{};
         VkPipelineLayout layout{};
         VkShaderModule shader{};
@@ -70,7 +71,7 @@ int main(int argc,char** argv)try{
             if(shader)backend.destroyShaderModule(shader);
             if(layout)backend.destroyPipelineLayout(layout);
             if(pool)backend.destroyDescriptorPool(pool);
-            if(descriptors)backend.destroyDescriptorSetLayout(descriptors);
+            for(auto set:layouts)if(set)backend.destroyDescriptorSetLayout(set);
             host.allocator.destroyBuffer(input);
             host.allocator.destroyBuffer(output);
         });
@@ -79,22 +80,24 @@ int main(int argc,char** argv)try{
         output=host.allocator.createBuffer(positions.size()*sizeof(Sample),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
         std::memcpy(input.mapped,positions.data(),std::size_t(input.size));
         host.allocator.flush(input,0,input.size);
-        descriptors=backend.createDescriptorSetLayout({
+        // The oracle owns set 0. The view shader reads the current frame from set 1.
+        layouts[0]=backend.createDescriptorSetLayout({
             {1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
-            {2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
+            {2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
+        layouts[1]=backend.createDescriptorSetLayout({
             {34,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
             {35,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
         rhi::DescriptorPoolDesc description;
-        description.maxSets=2;
-        description.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,2},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,6}};
+        description.maxSets=3;
+        description.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,2},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,4}};
         pool=backend.createDescriptorPool(description);
-        const auto sets=backend.allocateDescriptorSets(pool,descriptors,2);
-        for(unsigned slot=0;slot<2;++slot){
-            fog.writeDescriptors(sets[slot],slot,34,35);
-            backend.writeDescriptorBuffer({sets[slot],1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,input.buffer,input.size});
-            backend.writeDescriptorBuffer({sets[slot],2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,output.buffer,output.size});
-        }
-        layout=backend.createPipelineLayout(descriptors,nullptr);
+        const auto samples=backend.allocateDescriptorSets(pool,layouts[0],1).front();
+        backend.writeDescriptorBuffer({samples,1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,input.buffer,input.size});
+        backend.writeDescriptorBuffer({samples,2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,output.buffer,output.size});
+        const auto views=backend.allocateDescriptorSets(pool,layouts[1],2);
+        for(unsigned slot=0;slot<views.size();++slot)
+            fog.writeDescriptors(views[slot],slot,34,35);
+        layout=backend.createPipelineLayoutForSets(layouts.data(),2,nullptr);
         shader=backend.createShaderModule(readBinaryFile(argv[2]));
         pipeline=backend.createComputePipeline({shader,layout});
 
@@ -132,7 +135,8 @@ int main(int argc,char** argv)try{
                 throw std::runtime_error("Generated volumes require distinct in-flight images");
             const auto sample=graph.addCommandPass("fog-volume-oracle",[&](rhi::ICommandRecorder& commands){
                 commands.bindComputePipeline(pipeline);
-                commands.bindComputeDescriptorSet(layout,sets[slot]);
+                const VkDescriptorSet sets[]{samples,views[slot]};
+                commands.bindComputeDescriptorSets(layout,sets,2);
                 commands.dispatch(static_cast<unsigned>(positions.size()),1,1);
                 commands.bufferBarrier({output.buffer,0,output.size,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                     VK_PIPELINE_STAGE_HOST_BIT,VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
