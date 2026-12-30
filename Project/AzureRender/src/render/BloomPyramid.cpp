@@ -27,6 +27,14 @@ std::uint32_t extractionFlags(BloomExtraction signal, bool wide, float knee) {
     }
     throw std::invalid_argument("Unknown bloom extraction signal");
 }
+
+std::uint32_t reductionFlags(BloomReduction mode) {
+    switch (mode) {
+    case BloomReduction::Spatial: return 0U;
+    case BloomReduction::Karis: return 4U;
+    }
+    throw std::invalid_argument("Unknown bloom reduction mode");
+}
 } // namespace
 
 VkExtent2D BloomLayout::extent(unsigned level) const {
@@ -134,13 +142,15 @@ void BloomPyramid::release() noexcept {
 }
 
 BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index, RenderGraph::ResourceId source,
-                                            float threshold, float softKnee, BloomExtraction signal) const {
+                                            float threshold, float softKnee, BloomExtraction signal,
+                                            BloomReduction reduction) const {
     const auto& slot = slots_.at(index);
     if (!std::isfinite(softKnee) || softKnee < 0.F || softKnee > 1.F ||
         !std::isfinite(threshold) || threshold < 0.F || graph.imageView(source) != slot.source ||
         graph.image(source) == slot.image.image)
         throw std::invalid_argument("Invalid bloom extraction parameters or source image");
     const auto extraction = extractionFlags(signal, wide_, softKnee);
+    const auto weighting = reductionFlags(reduction);
     Inputs inputs;
     auto previous = source;
     for (unsigned level = 0; level < layout_.levels; ++level) {
@@ -151,7 +161,7 @@ BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index, 
         const auto name = "bloom-level-" + std::to_string(level);
         const auto output = graph.importImage(name, image, target.view);
         const auto size = layout_.extent(level);
-        const Parameters values{threshold, level == 0 ? extraction : (wide_ ? 2U : 0U)};
+        const Parameters values{threshold, weighting | (level == 0 ? extraction : (wide_ ? 2U : 0U))};
         const auto pass = graph.addCommandPass(name, [this, size, values, set = target.set](
             rhi::ICommandRecorder& commands) {
             commands.pushConstants(layoutHandle_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &values, sizeof(values));

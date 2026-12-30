@@ -56,8 +56,9 @@ public:
         const auto& bloom = settings.bloom;
         // Match the scene-linear local fallback, including isolated bloom views.
         const auto signal = settings.grade.sceneLinear ? BloomExtraction::PerChannel : BloomExtraction::FilterDefault;
+        const auto reduction = settings.grade.sceneLinear ? BloomReduction::Karis : BloomReduction::Spatial;
         const auto inputs = pyramid->schedule(graph, context.imageIndex, board.require(universal::resolved).color,
-                                              bloom.threshold, bloom.softKnee, signal);
+                                              bloom.threshold, bloom.softKnee, signal, reduction);
         scope.status.appliedLevels = inputs.count;
         board.publish(bloomInputs, inputs);
     }

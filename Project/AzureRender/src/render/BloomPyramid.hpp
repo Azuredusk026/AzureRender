@@ -29,6 +29,9 @@ struct BloomLayout {
 // A view may select its bright-pass signal independently of the blur kernel.
 // FilterDefault preserves the established tent / wide extraction pairing.
 enum class BloomExtraction { FilterDefault, PerChannel, Peak };
+// Reweight spatial taps by the peak radiance before thresholding.
+// Alpha in the private pyramid carries the peak, never surface opacity.
+enum class BloomReduction { Spatial, Karis };
 
 // The source view and every output mip are bound once for each swapchain
 // image. Only the threshold, strength and choice of path vary per frame.
@@ -52,7 +55,8 @@ public:
     [[nodiscard]] VkSampler sampler() const { return linear_; }
     [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot, RenderGraph::ResourceId source,
                                   float threshold, float softKnee = 0.F,
-                                  BloomExtraction signal = BloomExtraction::FilterDefault) const;
+                                  BloomExtraction signal = BloomExtraction::FilterDefault,
+                                  BloomReduction reduction = BloomReduction::Spatial) const;
 private:
     struct Level {
         VkImageView view{};

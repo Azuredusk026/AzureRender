@@ -24,15 +24,53 @@ std::vector<float> signal(VkExtent2D size, unsigned slot) {
     std::vector<float> values;
     for (unsigned y = 0; y < size.height; ++y) {
         for (unsigned x = 0; x < size.width; ++x) {
-            const float pulse = (x + 1 == size.width && y + 1 == size.height) ? 4.F : 0.F;
+            const bool impulse = size.width == 65 && x / 2 == 10 && y / 2 == 10;
+            const bool corner = x + 1 == size.width && y + 1 == size.height;
+            const float pulse = impulse ? 50.F : (corner ? 4.F : 0.F);
             values.insert(values.end(), {slot ? 2.F : 0.F, pulse, float((x * 31 + y * 7 + slot) % 23) / 8.F, 1.F});
         }
     }
     return values;
 }
 
+// Independent scalar oracle. Accumulate all four channels, including the
+// weighted peak itself, separately from the normalising weight.
+Pixel weightedReference(const Pixel* image, VkExtent2D size, unsigned x, unsigned y, bool wide) {
+    Pixel result{};
+    float total = 0.F;
+    const auto sample = [&](float dx, float dy, float weight) {
+        const float u = 2.F * x + .5F + dx, v = 2.F * y + .5F + dy;
+        const int i = int(std::floor(u)), j = int(std::floor(v));
+        Pixel tap{};
+        for (int b : {j, j + 1}) {
+            for (int a : {i, i + 1}) {
+                const auto row = std::clamp(b, 0, int(size.height) - 1);
+                const auto col = std::clamp(a, 0, int(size.width) - 1);
+                const float contribution = (1.F - std::abs(u - a)) * (1.F - std::abs(v - b));
+                for (unsigned c = 0; c < 4; ++c)
+                    tap[c] += image[row * size.width + col][c] * contribution;
+            }
+        }
+        weight /= 1.F + tap[3];
+        total += weight;
+        for (unsigned c = 0; c < 4; ++c) result[c] += weight * tap[c];
+    };
+    for (float a : {-1.F, 1.F}) {
+        if (wide) {
+            sample(a * 2.F, 0.F, 3.F);
+            sample(0.F, a * 2.F, 3.F);
+        }
+        for (float b : {-1.F, 1.F}) {
+            sample(a * .75F, b * .75F, 4.F);
+            if (wide) sample(a * 2.F, b * 2.F, 1.F);
+        }
+    }
+    for (auto& component : result) component /= total;
+    return result;
+}
+
 std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout& layout, float threshold,
-                             bool wide, bool peakWeighted) {
+                             bool wide, bool peakWeighted, bool karis) {
     std::vector<Pixel> result;
     VkExtent2D prior = layout.source;
     std::size_t start = 0;
@@ -41,7 +79,11 @@ std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout&
         const std::size_t next = result.size();
         for (unsigned y = 0; y < size.height; ++y) {
             for (unsigned x = 0; x < size.width; ++x) {
-                Pixel pixel{0.F, 0.F, 0.F, 1.F};
+                if (karis && level) {
+                    result.push_back(weightedReference(result.data() + start, prior, x, y, wide));
+                    continue;
+                }
+                Pixel pixel{0.F, 0.F, 0.F, karis ? 0.F : 1.F};
                 // Evaluate the separable tent on scalar samples without using the device's bilinear filter.
                 constexpr float kernel[] = {1.F / 8, 3.F / 8, 3.F / 8, 1.F / 8};
                 const int radius = !level ? 0 : wide ? 2 : 1;
@@ -61,6 +103,7 @@ std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout&
                             for (unsigned c = 0; c < 3; ++c) pixel[c] += result.at(start + index)[c] * weight;
                         } else {
                             const float peak = std::max({input[index*4], input[index*4+1], input[index*4+2]});
+                            if (karis) pixel[3] += .25F * peak;
                             for (unsigned c = 0; c < 3; ++c) {
                                 const float value = input.at(index * 4 + c);
                                 const auto excess = peakWeighted ? value * (1.F - threshold / std::max(peak, threshold))
@@ -146,12 +189,14 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
         float threshold;
         BloomExtraction signal;
         bool peakWeighted;
+        BloomReduction reduction = BloomReduction::Spatial;
     };
     std::vector<Case> cases{{.25F, BloomExtraction::FilterDefault, wide}};
     // Toggle the signal on the same pyramid. Keep the previous kernel and
     // verify the result again after restoring the original view profile.
     if (size.width == 65) {
         cases.push_back({1.5F, wide ? BloomExtraction::PerChannel : BloomExtraction::Peak, !wide});
+        cases.push_back({1.5F, BloomExtraction::PerChannel, false, BloomReduction::Karis});
     }
     cases.push_back({1.5F, BloomExtraction::FilterDefault, wide});
     for (const auto& probe : cases) {
@@ -164,7 +209,8 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
                 hdr.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
                 hdr.dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
                 const auto source = graph.importImage("source", hdr, sources[slot]->view);
-                const auto chain = pyramid.schedule(graph, slot, source, probe.threshold, 0.F, probe.signal);
+                const auto chain = pyramid.schedule(graph, slot, source, probe.threshold, 0.F,
+                                                    probe.signal, probe.reduction);
                 const auto pass = graph.addCommandPass("readback", [&](rhi::ICommandRecorder& cmd) {
                     readback.record(cmd, slot, shape);
                 });
@@ -177,22 +223,35 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
             }
         });
         for (unsigned slot = 0; slot < 2; ++slot) {
-            const auto expected = reference(inputs[slot], shape, probe.threshold, wide, probe.peakWeighted);
+            const bool karis = probe.reduction == BloomReduction::Karis;
+            const auto expected = reference(inputs[slot], shape, probe.threshold, wide, probe.peakWeighted, karis);
             auto& buffer = readback.results[slot];
             require(expected.size() * sizeof(Pixel) == buffer.size, "Missing level or invalid readback size");
             host.allocator.invalidate(buffer, 0, buffer.size);
+            const auto baseCount = shape.base.width * shape.base.height;
+            float pulse = 0.F;
             for (std::size_t i = 0; i < expected.size(); ++i) {
                 Pixel actual{};
                 std::memcpy(&actual, static_cast<const char*>(buffer.mapped) + i * sizeof(Pixel), sizeof(Pixel));
+                if (i >= baseCount) pulse = std::max(pulse, actual[1]);
                 for (unsigned c = 0; c < 4; ++c) {
                     const float target = expected[i][c];
                     const float error = std::abs(actual[c] - target);
-                    // Inputs are multiples of one eighth. Extraction, constant fields and alpha are exactly representable.
-                    const bool exact = c == 3 || (!probe.peakWeighted && (i < shape.base.width * shape.base.height || c == 0));
+                    // The peak-weighted mean is rounded once per half-float level.
+                    const bool exact = (c == 3 && !karis) ||
+                        (!probe.peakWeighted && (i < baseCount || (c == 0 && !karis)));
                     require(std::isfinite(actual[c]) && error <= (exact ? 0.F : .005F * std::max(1.F, target)),
                             "Unexpected bloom reduction or clipped edge");
                     peak = std::max(peak, error);
                 }
+            }
+            if (karis) {
+                const auto spatial = reference(inputs[slot], shape, probe.threshold, wide, false, false);
+                float control = 0.F;
+                for (std::size_t i = baseCount; i < spatial.size(); ++i) control = std::max(control, spatial[i][1]);
+                require(pulse > 0.F && pulse < control, "Range filter did not suppress an isolated impulse");
+                std::cout << "peak-weighted taps: wide=" << wide << " slot=" << slot
+                          << " pulse=" << pulse << " spatial=" << control << '\n';
             }
             pixels += expected.size();
         }
