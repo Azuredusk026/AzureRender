@@ -9,6 +9,7 @@
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #include "validation/ValidationService.hpp"
+#include <filesystem>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui_impl_glfw.h>
 #endif
@@ -48,9 +49,9 @@ void EditorFrontend::validationReady() {
         });
     }
 void EditorFrontend::configureAutomation() {
-        const auto& path=app_.runOptions_.editorActionsPath;
-        if(!path.empty())state_.editorAutomation=std::make_unique<EditorAutomation>(path);
-    }
+    const auto& path = app_.runOptions_.editorActionsPath;
+    if (!path.empty()) state_.editorAutomation = std::make_unique<EditorAutomation>(std::filesystem::u8path(path));
+}
 bool EditorFrontend::automationComplete() const {return !state_.editorAutomation||state_.editorAutomation->complete();}
 bool EditorFrontend::shouldClose() {
         auto* session=app_.runOptions_.editorSession.get();

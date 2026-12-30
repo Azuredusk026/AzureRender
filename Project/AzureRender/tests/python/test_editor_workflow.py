@@ -1,6 +1,7 @@
 """Exercise production commands in the actual Vulkan editor host."""
 import argparse
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -14,20 +15,28 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="azure_editor_") as folder:
         root = pathlib.Path(folder)
+        env = dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root / "config"))
         shutil.copytree(args.project.resolve().parent, root / "game")
         good_script=(root / "game/assets/player.lua").read_text(encoding="utf-8").replace("local autoplay = false","local autoplay = true")
         (root / "game/assets/player.lua").write_text(good_script,encoding="utf-8")
+        # The native host receives UTF-8 arguments even when Windows uses a legacy code page.
+        cadence_task = root / "启动视图 帧步进.json"
+        cadence_entry = [str(args.executable.resolve()), "--editor-close-policy", "save",
+                         "--editor-project", str(root / "game/project.azureproject"),
+                         "--editor-actions", str(cadence_task)]
+        missing = subprocess.run(cadence_entry + ["--smoke-frames", "1"], cwd=root, env=env,
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        assert missing.returncode != 0 and "Cannot open editor actions file" in missing.stderr, missing.stderr
+        assert cadence_task.name in missing.stderr, missing.stderr
         # Nine running frames must yield nine fixed steps, independent of views.
-        cadence_task = root / "cadence-actions.json"
         cadence_task.write_text(json.dumps([
             {"frame": 2, "command": "play"},
             {"frame": 11, "command": "pause"},
             {"frame": 12, "command": "stop"},
         ]), encoding="utf-8")
         cadence_report = root / "cadence-report.json"
-        cadence = subprocess.run([str(args.executable.resolve()), "--editor-close-policy", "save", "--editor-project", str(root / "game/project.azureproject"),
-            "--editor-actions", str(cadence_task), "--runtime-report", str(cadence_report),
-            "--fixed-frame-step", "--smoke-frames", "13"], cwd=root, capture_output=True,
+        cadence = subprocess.run(cadence_entry + ["--runtime-report", str(cadence_report),
+            "--fixed-frame-step", "--smoke-frames", "13"], cwd=root, env=env, capture_output=True,
             text=True, encoding="utf-8", errors="replace", timeout=90)
         assert cadence.returncode == 0, cadence.stdout + cadence.stderr
         cadence_data = json.loads(cadence_report.read_text(encoding="utf-8"))
@@ -64,7 +73,7 @@ def main():
         report = root / "report.json"
         process = subprocess.run([str(args.executable.resolve()), "--editor-close-policy", "save", "--editor-project", str(root / "game/project.azureproject"),
             "--editor-actions", str(task), "--runtime-report", str(report), "--fixed-frame-step", "--smoke-frames", "32"],
-            cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+            cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
         if process.returncode:
             raise AssertionError(process.stdout + process.stderr)
         data = json.loads(report.read_text(encoding="utf-8"))

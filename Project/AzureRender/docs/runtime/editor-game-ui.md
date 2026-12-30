@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-12-23
+> 更新日期：2026-12-31
 > 适用范围：Windows 编辑器与 Player
 > 源码入口：`src/editor/`、`src/runtime/PresentationRuntime.*`、`src/render/GameUiRenderer.*`
 
@@ -184,7 +184,10 @@ Player 验证端点的 `game-ui` 输入域支持按元素标识点击可见交�
 [跳跃列表](../../tests/python/test_script_player.py)在滚动后检查角色着地，再点击按钮并核对离地与高度变化。
 房间批次 11828 通过同一输入域完成窗景购买和取消。
 
-`--editor-actions <json>` 执行按帧排序的生产编辑命令。`--runtime-report <json>` 输出操作耗时、运行步数、切关、错误恢复、动画帧与界面绘制统计。
+`--editor-actions <json>` 执行按帧排序的生产编辑命令。
+Windows 宿主按 UTF-8 解析命令行路径，文件名可包含中文和空格。相对路径以启动工作目录为基准。
+动作文件无法打开时，诊断中包含请求的文件路径。
+`--runtime-report <json>` 输出操作耗时、运行步数、切关、错误恢复、动画帧与界面绘制统计。
 
 ```powershell
 python tests/python/test_editor_workflow.py --executable build/ninja-msvc-debug/AzureRender.exe --project assets_public/gameplay/project.azureproject

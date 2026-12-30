@@ -3,8 +3,20 @@
 #include <chrono>
 #include <fstream>
 #include <set>
+#include <stdexcept>
 namespace azurerender {
-EditorAutomation::EditorAutomation(const std::filesystem::path& file){std::ifstream input(file);input>>actions_;if(!actions_.is_array())throw std::invalid_argument("Editor actions must be an array");std::uint64_t previous=0;for(const auto& action:actions_){auto frame=action.at("frame").get<std::uint64_t>();if(frame<previous)throw std::invalid_argument("Editor actions must be ordered by frame");previous=frame;}}
+EditorAutomation::EditorAutomation(const std::filesystem::path& file) {
+    std::ifstream input(file);
+    if (!input) throw std::runtime_error("Cannot open editor actions file: " + file.u8string());
+    input >> actions_;
+    if (!actions_.is_array()) throw std::invalid_argument("Editor actions must be an array");
+    std::uint64_t previous = 0;
+    for (const auto& action : actions_) {
+        const auto frame = action.at("frame").get<std::uint64_t>();
+        if (frame < previous) throw std::invalid_argument("Editor actions must be ordered by frame");
+        previous = frame;
+    }
+}
 bool EditorAutomation::needsObservations() const { return std::any_of(actions_.begin(),actions_.end(),[](const auto& action){return action.at("command")=="wait-until"||action.at("command")=="assert-query";}); }
 void EditorAutomation::advance(std::uint64_t frame,EditorSession& session){
     session.pollBuild();
