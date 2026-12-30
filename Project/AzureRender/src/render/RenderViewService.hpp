@@ -59,6 +59,7 @@ public:
     VkImageView sample(RenderViewHandle,std::uint64_t submission);
     std::optional<RenderViewSample> sampleForGraph(RenderViewHandle,RenderGraph&,std::uint64_t submission);
     void release(RenderViewHandle);
+    std::uint64_t lastUseSubmission(RenderViewHandle) const;
     nlohmann::json describe(RenderViewHandle) const;
     std::vector<unsigned char> readPixels(RenderViewHandle);
     void clear();

@@ -1,5 +1,7 @@
 #include "render/RenderViewService.hpp"
 #include "rhi/NullRhi.hpp"
+#include <array>
+#include <cmath>
 #include <iostream>
 using namespace azurerender;
 struct Probe {
@@ -9,23 +11,36 @@ struct Probe {
     bool failUpdate=false,failDeclaration=false;
     bool clearStencil=false;
     unsigned preparationSlices=0;
+    unsigned loads=0,unloads=0;
+    bool retainedFrame=false,recordingBound=false;
     decltype(RenderContext::preparedMeshes) expectedMeshes=nullptr;
     std::shared_ptr<const scene::SceneDescription> scene;
     CameraViewDescriptor camera;
+    std::optional<CameraViewDescriptor> recordedCamera;
+    float recordedNear = 0, recordedFar = 0, recordedShadowDistance = 0;
 };
 class ProbeRenderer final:public ISceneRenderer {
 public:
     explicit ProbeRenderer(std::shared_ptr<Probe> p):p_(std::move(p)){}
     std::string_view name()const noexcept override{return "submission-probe";}
     SceneRendererCapabilities capabilities()const override{return {false,false,{"Beauty"}};}
+    static bool borrowedFrame(const RenderContext& c) {
+        return c.commands || c.commandBuffer || c.submissionCounters || c.localReadReport ||
+               c.timestampQueryPool || c.gpuTimingEnabled;
+    }
     void onLoad(const RenderContext& context)override{
+        ++p_->loads;
+        p_->retainedFrame |= borrowedFrame(context);
         if(!context.scenePassDescription||context.scenePassDescription->depthAttachment!=1
             ||!context.sceneDepthImage||!context.sceneDepthView||!context.sceneColorImages[0]
             ||!context.sceneColorImages[1]||!context.sceneColorImages[2])throw std::logic_error("Independent view borrowed targets incomplete");
         source_=context.scenePassDescription;depth_=context.sceneDepthImage;
         p_->clearStencil=source_->attachments.at(source_->depthAttachment).clearStencil;
     }
-    void onUnload(const RenderContext&)override{}
+    void onUnload(const RenderContext& context) override {
+        ++p_->unloads;
+        p_->retainedFrame |= borrowedFrame(context);
+    }
     bool prepareLoad(const RenderContext& context,double budgetMs)override{
         if(context.preparedMeshes!=p_->expectedMeshes||budgetMs!=4.0)
             throw std::logic_error("Deferred view must borrow the caller's prepared meshes for each slice");
@@ -40,10 +55,15 @@ public:
     }
     void registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources,
                             const RenderContext& context, RenderGraphBlackboard& board) override {
+        p_->recordingBound = context.commands && context.commandBuffer;
         ISceneRenderer::registerViewPasses(graph, resources, context, board);
         if (p_->failDeclaration) throw std::runtime_error("Injected view declaration failure");
     }
     void recordScene(const RenderContext& context)override{
+        p_->recordedCamera = context.renderSettings->cameraView;
+        p_->recordedNear = context.renderSettings->cameraNear;
+        p_->recordedFar = context.renderSettings->cameraFar;
+        p_->recordedShadowDistance = context.renderSettings->shadowDistance;
         if(context.preparedMeshes)throw std::logic_error("Recording retained a borrowed mesh cache");
         if(context.scenePassDescription!=source_||context.sceneDepthImage!=depth_)throw std::logic_error("Borrowed view target identity changed during recording");
         ++p_->recordings;if(p_->fail)throw std::runtime_error("Injected recording failure");
@@ -222,6 +242,54 @@ void checkViewSamples(RenderContext base, rhi::NullRhi& backend) {
     backend.supportedSamples=originalSamples;
     backend.sampleShadingSupported=originalShading;
 }
+void checkCachedReaders(RenderContext base) {
+    auto probe = std::make_shared<Probe>();
+    unsigned waits = 0;
+    RenderViewService views(base, [&](const auto&) { return std::make_unique<ProbeRenderer>(probe); },
+                            [&] { ++waits; }, 1);
+    RenderViewDescriptor descriptor;
+    descriptor.rendererId = "probe";
+    const auto handle = views.create(descriptor);
+    SceneFrameData frame;
+    views.request(handle);
+    {
+        RenderGraph first;
+        views.schedule(first, frame, base, 1);
+        std::string error;
+        if (!first.compile(error)) throw std::runtime_error(error);
+        first.execute(base.commands);
+        checkSubmission(views.submitted(1), "Cache source must be submitted");
+        views.complete(1);
+    }
+    // A host may see the preview before it declares its own graph.
+    checkSubmission(views.sample(handle, 2) && views.cancel(2) && !views.cancel(2),
+                    "An early reader must be cancelable exactly once");
+    checkSubmission(views.lastUseSubmission(handle) == 1 &&
+                    views.describe(handle).at("lastUseSubmission") == 1, "Early reader rollback");
+    checkSubmission(views.sample(handle, 2) != VK_NULL_HANDLE, "Retry the canceled UI read");
+    checkSubmission(views.lastUseSubmission(handle) == 2, "Capture must include the latest sampled use");
+    RenderGraph cached;
+    views.schedule(cached, frame, base, 2);
+    checkSubmission(cached.passes().empty(), "Cached sampling must not schedule a draw");
+    bool skipped = false;
+    try { views.schedule(cached, frame, base, 3); }
+    catch (const std::logic_error&) { skipped = true; }
+    checkSubmission(skipped && views.submitted(2), "A scheduled reader cannot be silently superseded");
+    views.complete(2);
+
+    RenderGraph readers;
+    views.schedule(readers, frame, base, 3);
+    checkSubmission(views.sampleForGraph(handle, readers, 3).has_value(), "Cached graph read");
+    bool overlapped = false;
+    try { (void)views.sample(handle, 4); }
+    catch (const std::logic_error&) { overlapped = true; }
+    checkSubmission(overlapped && views.describe(handle).at("lastUseSubmission") == 3,
+                    "Overlapping read changed the rollback point");
+    views.release(handle);
+    checkSubmission(views.cancel(3) && probe->unloads == 1 && !waits, "Retired reader waited on a canceled serial");
+    views.release(views.create(descriptor));
+}
+
 void checkRetirement(RenderContext base) {
     unsigned waits = 0;
     for (unsigned state = 0; state != 4; ++state) {
@@ -247,6 +315,16 @@ void checkRetirement(RenderContext base) {
                     views.schedule(cached, frame, base, 2);
                     checkSubmission(views.sampleForGraph(handle, cached, 2).has_value(), "Static view reader");
                     checkSubmission(views.cancel(2), "Cancel static view reader");
+                    RenderGraph retried;
+                    views.schedule(retried, frame, base, 2);
+                    checkSubmission(views.sampleForGraph(handle, retried, 2) && views.submitted(2),
+                                    "A canceled static reader must allow a retry with the same ticket");
+                    checkSubmission(!views.cancel(2) && !views.submitted(2), "A resolved reader cannot be resolved again");
+                    bool duplicate = false;
+                    try { views.schedule(retried, frame, base, 2); }
+                    catch (const std::invalid_argument&) { duplicate = true; }
+                    checkSubmission(duplicate, "An accepted serial cannot be reused");
+                    views.complete(2);
                     views.resize(handle, {96, 64});
                     checkSubmission(!views.sampleForGraph(handle, cached, 3), "New target needs a first render");
                 }
@@ -254,6 +332,69 @@ void checkRetirement(RenderContext base) {
             }
         }
         checkSubmission(waits == (state > 1 ? state - 1 : 0), "Only unfinished view readers may require waiting");
+    }
+}
+
+// A graph owns references to a camera beyond cancellation, never the host's
+// transient recorder. Only the current submission may borrow its frame state.
+void checkRecordingLifetime(RenderContext base) {
+    SceneSubmissionCounters counters;
+    rhi::LocalReadReport report{};
+    base.commandBuffer = reinterpret_cast<VkCommandBuffer>(42);
+    base.submissionCounters = &counters;
+    base.localReadReport = &report;
+    base.gpuTimingEnabled = true;
+    base.timestampQueryPool = reinterpret_cast<VkQueryPool>(43);
+    enum class Exit { Submit, Cancel, Update, Declare, Execute };
+    for (const auto path : {Exit::Submit, Exit::Cancel, Exit::Update, Exit::Declare, Exit::Execute}) {
+        unsigned drains = 0;
+        auto probe = std::make_shared<Probe>();
+        RenderViewService views(base, [&](const auto&) { return std::make_unique<ProbeRenderer>(probe); },
+                                [&] { ++drains; });
+        RenderViewDescriptor desc;
+        desc.rendererId = "probe";
+        desc.useFrameScene = true;
+        const auto handle = views.create(desc);
+        checkSubmission(probe->loads == 1 && !probe->retainedFrame, "A new view inherited primary frame bindings");
+        views.request(handle);
+        probe->failUpdate = path == Exit::Update;
+        probe->failDeclaration = path == Exit::Declare;
+        probe->fail = path == Exit::Execute;
+        std::weak_ptr<const scene::SceneDescription> snapshot;
+        {
+            SceneFrameData frame;
+            frame.sceneSnapshot = std::make_shared<const scene::SceneDescription>();
+            snapshot = frame.sceneSnapshot;
+            RenderGraph graph;
+            bool rejected = false;
+            try {
+                views.schedule(graph, frame, base, 1);
+                checkSubmission(probe->recordingBound, "Missing recorder during view declaration");
+                views.setScheduledCommandBuffer(reinterpret_cast<VkCommandBuffer>(44));
+                if (path != Exit::Cancel) {
+                    std::string error;
+                    if (!graph.compile(error)) throw std::logic_error(error);
+                    graph.execute(base.commands);
+                }
+            } catch (const std::runtime_error& error) {
+                if (std::string(error.what()).find("Injected ") != 0) throw;
+                rejected = true;
+            }
+            checkSubmission(rejected == (probe->fail || probe->failUpdate || probe->failDeclaration),
+                            "Missing injected failure");
+            if (path == Exit::Submit) {
+                checkSubmission(views.submitted(1), "Missing submission");
+                views.complete(1);
+            } else if (path == Exit::Execute || path == Exit::Cancel) {
+                checkSubmission(views.cancel(1), "Missing recording cancellation");
+            }
+            checkSubmission(probe->commits + probe->cancels == 1, "A recording was resolved twice or lost");
+        }
+        probe->scene.reset();
+        checkSubmission(snapshot.expired(), "Frame snapshot remained pinned by an idle view");
+        views.release(handle);
+        checkSubmission(probe->unloads == 1 && !probe->retainedFrame && !drains,
+                        "Unload retained recording state or drained a retired view");
     }
 }
 
@@ -292,27 +433,136 @@ void checkPartialScheduling(RenderContext& base, bool duringUpdate) {
                             !probes[2]->cancels, "Roll back each started camera once, including the one that threw");
             checkSubmission(!views.cancel(serial), "An outer cancellation must not notify cameras twice");
             inject = false;
+            // Monotonic clients can advance. A queue which counts only accepted
+            // frames retries its last rejected serial without a hole.
+            const auto retrySerial = attempt ? serial : serial + 1;
             RenderGraph retry;
             for (auto handle : handles) {
                 const auto state = views.describe(handle);
                 checkSubmission(state.at("renderCount") == attempt && state.at("submittedRenderCount") == attempt &&
                                 state.at("lastRenderSubmission") == serial - 1, "Restore the previous submission");
-                checkSubmission(views.sampleForGraph(handle, retry, serial + 1).has_value() == (attempt != 0),
+                checkSubmission(views.sampleForGraph(handle, retry, retrySerial).has_value() == (attempt != 0),
                                 "A rejected batch may only expose its last committed output");
             }
-            views.schedule(retry, frame, base, serial + 1);
+            views.schedule(retry, frame, base, retrySerial);
             std::string error;
             if (!retry.compile(error)) throw std::runtime_error(error);
             retry.execute(base.commands);
-            checkSubmission(views.submitted(serial + 1), "Every requested camera must retry after a rejected batch");
+            checkSubmission(views.submitted(retrySerial), "Every requested camera must retry after a rejected batch");
             for (const auto& probe : probes)
-                checkSubmission(probe->serial == serial + 1 && probe->commits == attempt + 1 &&
+                checkSubmission(probe->serial == retrySerial && probe->commits == attempt + 1 &&
                                 probe->recordings == attempt + 1, "No partial commit or duplicate recording");
-            views.complete(serial + 1);
+            views.complete(retrySerial);
         }
         for (auto handle : handles) views.release(handle);
     }
     checkSubmission(!waits, "Rejected candidates require no device wait");
+}
+
+void checkCanceledRelease(RenderContext base) {
+    auto probe = std::make_shared<Probe>();
+    unsigned waits = 0;
+    RenderViewService views(base, [&](const auto&) { return std::make_unique<ProbeRenderer>(probe); },
+                            [&] { ++waits; }, 1);
+    RenderViewDescriptor desc;
+    desc.rendererId = "probe";
+    const auto a = views.create(desc);
+    views.request(a);
+    SceneFrameData frame;
+    {
+        RenderGraph discarded;
+        views.schedule(discarded, frame, base, 1);
+        views.release(a);
+        checkSubmission(views.cancel(1) && !probe->unloads, "Graph lost a released camera before discard");
+    }
+    checkSubmission(probe->unloads == 1 && !waits, "An abandoned camera waited for a nonexistent fence");
+    const auto b = views.create(desc);
+    checkSubmission(a != b, "Recycling a canceled view must preserve handle generations");
+    views.release(b);
+}
+
+// A view may be edited once its passes are declared. The recorded
+// projection belongs to that graph, even across a resize or a rejected edit.
+void checkCameraFreeze(const RenderContext& base) {
+    auto probe = std::make_shared<Probe>();
+    RenderViewService service(base, [&](const auto&) { return std::make_unique<ProbeRenderer>(probe); }, [] {});
+    RenderViewDescriptor desc;
+    desc.rendererId = "probe";
+    const auto handle = service.create(desc);
+    SceneFrameData frame;
+    CameraViewDescriptor initial;
+    initial.fov = .86F;
+    initial.nearPlane = .5F;
+    initial.farPlane = 85;
+    service.setCamera(handle, initial);
+    RenderGraph first;
+    service.schedule(first, frame, base, 1);
+    auto next = initial;
+    next.projection = CameraProjectionKind::Orthographic;
+    next.orthoHeight = 2;
+    next.fov = .63F;
+    next.nearPlane = .25F;
+    next.farPlane = 35;
+    next.projectionOffsetX = .2F;
+    service.setCamera(handle, next);
+    next.position = {1, 2, 4};
+    next.target = {1, 2, 0};
+    service.setCamera(handle, next.position, next.target);
+    auto invalid = next;
+    invalid.position[0] = 6;
+    invalid.nearPlane = 0;
+    bool rejected = false;
+    try { service.setCamera(handle, invalid); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    service.resize(handle, {64, 96});
+
+    const auto execute = [&](RenderGraph& graph, std::uint64_t serial, const CameraViewDescriptor& camera,
+                             float shadowDistance) {
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        graph.execute(base.commands);
+        const auto& recorded = probe->recordedCamera;
+        checkSubmission(recorded && recorded->projection == camera.projection &&
+                            recorded->position == camera.position && recorded->target == camera.target &&
+                            recorded->fov == camera.fov && recorded->orthoHeight == camera.orthoHeight &&
+                            recorded->projectionOffsetX == camera.projectionOffsetX &&
+                            recorded->nearPlane == camera.nearPlane && recorded->farPlane == camera.farPlane &&
+                            probe->recordedNear == camera.nearPlane && probe->recordedFar == camera.farPlane &&
+                            probe->recordedShadowDistance == shadowDistance &&
+                            probe->camera.position == camera.position && probe->camera.fov == camera.fov,
+                        "A queued camera edit changed an earlier frame or was lost during resize");
+        checkSubmission(service.submitted(serial), "Offscreen camera did not submit");
+        service.complete(serial);
+    };
+    execute(first, 1, initial, 85);
+    checkSubmission(rejected, "Invalid projection must fail before replacing the next camera");
+    RenderGraph second;
+    service.schedule(second, frame, base, 2);
+    execute(second, 2, next, 35);
+    checkSubmission(probe->loads == 2 && probe->recordings == 2, "Cameras or targets were recreated early");
+    next.farPlane = 160;
+    service.setCamera(handle, next);
+    RenderGraph third;
+    service.schedule(third, frame, base, 3);
+    execute(third, 3, next, desc.settings.shadowDistance);
+    service.release(handle);
+
+    desc.settings.shadowDistance = 2;
+    desc.settings.shadow.cascadeFractions.two = std::array<float, 1>{.5F};
+    const auto clipped = service.create(desc);
+    next.nearPlane = 3;
+    next.farPlane = 103;
+    service.setCamera(clipped, next);
+    auto narrow = next;
+    narrow.farPlane = std::nextafter(narrow.nearPlane, 4.F);
+    rejected = false;
+    try { service.setCamera(clipped, narrow); } catch (const std::invalid_argument&) { rejected = true; }
+    checkSubmission(rejected, "A collapsed cascade replaced the valid lens");
+    RenderGraph fourth;
+    service.schedule(fourth, frame, base, 4);
+    execute(fourth, 4, next, 3.1F);
+    service.release(clipped);
+    std::cout << "Offscreen shadow coverage clipped, restored and rejected collapsed cascades\n";
 }
 
 int main(int argc,char** argv)try{
@@ -321,6 +571,10 @@ int main(int argc,char** argv)try{
     base.rhi=&rhi;base.allocator=&rhi.allocator();base.device=reinterpret_cast<VkDevice>(1);base.commands=&commands;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.shaderDirectory=argv[1];
+    checkRecordingLifetime(base);
+    checkCameraFreeze(base);
+    checkCanceledRelease(base);
+    checkCachedReaders(base);
     checkRetirement(base);
     checkPartialScheduling(base, true);
     checkPartialScheduling(base, false);

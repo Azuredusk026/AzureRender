@@ -1,6 +1,6 @@
 #include "render/RenderViewService.hpp"
-#include "render/OffscreenSurface.hpp"
-#include "render/ViewRenderer.hpp"
+#include "render/OffscreenSubmission.hpp"
+#include "render/OffscreenView.hpp"
 #include "DepthBarrierAspects.hpp"
 #include <algorithm>
 #include <cmath>
@@ -15,72 +15,36 @@ void validateExtent(VkExtent2D extent){
     if(!extent.width || !extent.height || extent.width>4096 || extent.height>4096)
         throw std::invalid_argument("Render view extent must be within 1..4096");
 }
-void validateCamera(const std::array<float,3>& position,const std::array<float,3>& target){
-    float length=0;
-    for(std::size_t i=0;i<3;++i){
-        if(!std::isfinite(position[i]) || !std::isfinite(target[i]))throw std::invalid_argument("Render view camera must be finite");
-        const float delta=position[i]-target[i];length+=delta*delta;
-    }
-    if(length<1e-8F || !std::isfinite(length))throw std::invalid_argument("Render view camera requires a direction");
-}
-struct View {
-    RenderViewDescriptor descriptor;
-    ViewRenderer pipeline;
-    RenderContext context;
-    SceneFrameData frame;
-    std::unique_ptr<ISceneRenderer> renderer;
-    OffscreenSurface surface;
-    std::uint64_t lastUse=0,renderCount=0;
-    std::uint64_t lastRenderSubmission=0,submittedRenderCount=0;
-    std::uint64_t outputSubmission=0, sampledSubmission=0, beforeSample=0;
-    RenderGraph::ResourceId outputResource=UINT32_MAX;
-    bool requested=false,loaded=false;
-    VkExtent2D pendingExtent{};
-    // The view owns the context and camera snapshot borrowed by graph callbacks.
-    ViewFrameInput stage(const SceneFrameData& source, const RenderContext& recording, std::size_t index) {
-        context.commandBuffer = recording.commandBuffer;
-        context.commands = recording.commands;
-        context.currentFrame = recording.currentFrame;
-        context.imageIndex = 0;
-        frame = source;
-        frame.renderSettings = &descriptor.settings;
-        frame.currentFrame = recording.currentFrame;
-        frame.cameraOverride = true;
-        frame.camera = {};
-        frame.camera.source = RenderCameraSource::SceneView;
-        auto& camera = frame.camera.view;
-        camera.position = descriptor.cameraPosition;
-        camera.target = descriptor.cameraTarget;
-        camera.nearPlane = descriptor.settings.cameraNear;
-        camera.farPlane = descriptor.settings.cameraFar;
-        if (auto& authored = descriptor.settings.cameraView) {
-            authored->position = camera.position;
-            authored->target = camera.target;
-            camera = *authored;
-        }
-        frame.sceneSnapshot = descriptor.useFrameScene && source.sceneSnapshot
-            ? source.sceneSnapshot : std::make_shared<const scene::SceneDescription>(descriptor.scene);
-        std::copy(camera.position.begin(), camera.position.end(), frame.cameraPosition);
-        std::copy(camera.target.begin(), camera.target.end(), frame.cameraTarget);
-        frame.swapchainWidth = context.renderExtent.width;
-        frame.swapchainHeight = context.renderExtent.height;
-        frame.projectionExtent = descriptor.extent;
-        return {frame, context, *surface.targets, renderer.get(), surface.sampling.multisample(),
-                surface.sampling.temporal(), index, std::nullopt, nullptr, surface.output.get()};
-    }
-    ~View() {
-        if (renderer) {
-            try { renderer->onUnload(context); } catch (...) {}
-        }
-    }
-};
+using View = detail::OffscreenView;
 }
 struct RenderViewService::State {
+    // The graph may outlive cancellation. Its final pass releases the view
+    // after all dependencies have recorded, independently of GPU retirement.
+    struct GraphLease {
+        std::shared_ptr<View> owner;
+    };
     struct Pending {
         std::shared_ptr<View> view;
-        std::shared_ptr<bool> recorded;
+        std::shared_ptr<GraphLease> graph;
         std::uint64_t previousUse, previousCount;
-        ViewFrameInput input; // Borrows only the view held above.
+        ViewFrameInput input;
+
+        Pending(const std::shared_ptr<View>& target, const SceneFrameData& frame,
+                const RenderContext& recording, std::size_t index)
+            : view(target), graph(std::make_shared<GraphLease>(GraphLease{target})),
+              previousUse(target->lastUse), previousCount(target->renderCount),
+              input(target->stage(frame, recording, index)) {
+            input.context.commandBuffer = recording.commandBuffer;
+            input.context.commands = recording.commands;
+        }
+        Pending(Pending&&) noexcept = default;
+        ~Pending() {
+            if (!view) return;
+            input.context.commands = nullptr;
+            input.context.commandBuffer = VK_NULL_HANDLE;
+            view->frame.sceneSnapshot.reset();
+            view->frame.animations.clear();
+        }
     };
     struct Slot{std::uint32_t generation=1;std::shared_ptr<View> view;};
     RenderContext base;
@@ -90,9 +54,19 @@ struct RenderViewService::State {
     std::vector<Slot> slots;
     std::vector<std::shared_ptr<View>> retired;
     std::vector<Pending> pending;
-    std::uint64_t lastSubmitted=0,lastCanceled=0;
-    std::uint64_t completed=0,lastScheduled=0;
-    std::thread::id owner=std::this_thread::get_id();
+    detail::OffscreenSubmission candidate;
+    std::uint64_t completed = 0;
+    std::thread::id owner = std::this_thread::get_id();
+
+    bool scheduled(std::uint64_t serial) const noexcept {
+        return owner == std::this_thread::get_id() && candidate.ready(serial);
+    }
+
+    void collectRetired() noexcept {
+        retired.erase(std::remove_if(retired.begin(), retired.end(),
+                                     [this](const auto& view) { return view->lastUse <= completed; }),
+                      retired.end());
+    }
     void check() const{if(owner!=std::this_thread::get_id())throw std::logic_error("Render views require their owner thread");}
     Slot& slot(RenderViewHandle handle){
         check();const auto index=static_cast<std::uint32_t>(handle);
@@ -101,22 +75,9 @@ struct RenderViewService::State {
         return slots[index];
     }
     std::shared_ptr<View> make(const RenderViewDescriptor& descriptor,bool deferLoad=false){
-        validateExtent(descriptor.extent);validateCamera(descriptor.cameraPosition,descriptor.cameraTarget);
-        validateRenderSettings(descriptor.settings);
-        auto view=std::make_shared<View>();view->descriptor=descriptor;view->context=base;
-        view->pipeline.configure(descriptor.profile.value_or(RendererProfile::select(descriptor.rendererId)));
+        validateExtent(descriptor.extent);
+        auto view = std::make_shared<View>(descriptor, base);
         auto& context = view->context;
-        context.rendererProfile = &view->pipeline.profile();
-        context.scene = descriptor.scene;
-        context.renderSettings = &view->descriptor.settings;
-        context.sceneWorldCoordinates = descriptor.sceneWorldCoordinates;
-        context.displayMaskEnabled = true;
-        context.gpuTimingEnabled = false;
-        context.timestampQueryPool = VK_NULL_HANDLE;
-        context.submissionCounters = nullptr;
-        context.currentFrame = context.imageIndex = 0;
-        context.qaInstanceCount = 1;
-        context.preparedMeshes = nullptr;
         if (descriptor.featureIds) {
             if (!pipelineFactory) throw std::invalid_argument("Render view has no executable pipeline factory");
             view->renderer = pipelineFactory(descriptor.rendererId, *descriptor.featureIds);
@@ -134,9 +95,7 @@ struct RenderViewService::State {
     void applyResize(Slot& slot) {
         const auto& view = slot.view;
         if (!view || !view->loaded || !view->pendingExtent.width || view->lastUse > completed) return;
-        auto descriptor = view->descriptor;
-        descriptor.extent = view->pendingExtent;
-        auto replacement = make(descriptor);
+        auto replacement = make(view->resized());
         replacement->requested = true;
         replacement->renderCount = view->renderCount;
         replacement->submittedRenderCount = view->submittedRenderCount;
@@ -153,6 +112,12 @@ RenderViewService::RenderViewService(RenderContext base,Factory factory,std::fun
     :state_(std::make_unique<State>()){
     if(!base.rhi || !base.allocator || !factory || !waitIdle || capacity==0 || capacity>3)
         throw std::invalid_argument("Render view service requires allocation, lifecycle and 1..3 slots");
+    // Device and view properties survive. Primary attachments, recorder,
+    // per-frame counters and load-only caches belong to their caller.
+    static_cast<RenderFrameBindings&>(base) = {};
+    base.preparedMeshes = nullptr;
+    base.sceneViewPreparation = nullptr;
+    base.rendererProfile = nullptr;
     state_->base=std::move(base);state_->factory=std::move(factory);state_->waitIdle=std::move(waitIdle);state_->slots.resize(capacity);
     state_->pipelineFactory = std::move(pipelineFactory);
     state_->pending.reserve(capacity);
@@ -209,69 +174,62 @@ void RenderViewService::resize(RenderViewHandle handle,VkExtent2D extent){
     view.requested = true;
     state_->applyResize(slot);
 }
-void RenderViewService::setCamera(RenderViewHandle handle,const std::array<float,3>& position,const std::array<float,3>& target){
-    validateCamera(position,target);auto& view=*state_->slot(handle).view;
-    view.descriptor.cameraPosition=position;view.descriptor.cameraTarget=target;view.requested=true;
+void RenderViewService::setCamera(RenderViewHandle handle, const std::array<float,3>& position,
+                                  const std::array<float,3>& target) {
+    state_->slot(handle).view->setPose(position, target);
 }
-void RenderViewService::setCamera(RenderViewHandle handle,const CameraViewDescriptor& camera){
-    setCamera(handle,camera.position,camera.target);
-    auto& settings=state_->slot(handle).view->descriptor.settings;
-    settings.cameraView=camera;
-    settings.cameraNear=camera.nearPlane;
-    settings.cameraFar=camera.farPlane;
+void RenderViewService::setCamera(RenderViewHandle handle, const CameraViewDescriptor& camera) {
+    state_->slot(handle).view->setCamera(camera);
 }
 void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,const RenderContext& recording,std::uint64_t submission){
     state_->check();
-    if(!state_->pending.empty())throw std::logic_error("Render views await submission or cancellation");
-    if(submission==0 || submission<=state_->completed || submission<=state_->lastScheduled)
-        throw std::invalid_argument("Render view scheduling requires an increasing pending submission");
-    state_->lastScheduled = submission;
+    state_->candidate.begin(submission, state_->completed);
     try {
         for (std::size_t index = 0; index < state_->slots.size(); ++index) {
             auto view = state_->slots[index].view;
             if (!view || !view->loaded || !view->requested || view->pendingExtent.width) continue;
 
             // Register ownership before the first callback that can prepare history.
-            auto input = view->stage(frame, recording, index);
-            const auto recorded = std::make_shared<bool>(false);
-            state_->pending.push_back({view, recorded, view->lastUse, view->renderCount, input});
+            const auto& pending = state_->pending.emplace_back(view, frame, recording, index);
+            const auto& input = pending.input;
+            // A camera edit during an extension callback belongs to the next frame.
+            view->lastUse = std::max(view->lastUse, submission);
+            view->requested = false;
             view->renderer->updateFrame(input.frame);
             const auto firstPass = graph.passes().size();
             const auto result = view->pipeline.renderFrame(input, graph);
             view->outputResource = result.output;
             view->outputSubmission = submission;
 
-            // Keep resources alive until all recording callbacks and workers finish.
-            const auto lease = std::make_shared<std::shared_ptr<View>>(view);
-            const auto owner = graph.addPass("view-owner-" + std::to_string(index), [lease, recorded] {
-                *recorded = true;
-                lease->reset();
-            });
+            const auto owner = graph.addPass("view-owner-" + std::to_string(index),
+                                             [lease = pending.graph] { lease->owner.reset(); });
             for (auto pass = firstPass; pass < owner; ++pass)
                 graph.dependsOn(owner, static_cast<RenderGraph::PassId>(pass));
-            view->lastUse = std::max(view->lastUse, submission);
-            view->requested = false;
             ++view->renderCount;
         }
+        state_->candidate.declared(!state_->pending.empty());
     } catch (...) {
+        state_->candidate.declared(!state_->pending.empty());
         cancel(submission);
         throw;
     }
 }
 bool RenderViewService::submitted(std::uint64_t submission) noexcept {
-    if(state_->owner!=std::this_thread::get_id()||!submission||submission!=state_->lastScheduled
-        ||submission<=state_->lastSubmitted||submission<=state_->lastCanceled)return false;
-    for(const auto& pending:state_->pending)if(!*pending.recorded)return false;
-    for(const auto& pending:state_->pending) {
+    if (!state_->scheduled(submission)) return false;
+    for (const auto& pending : state_->pending)
+        if (pending.graph->owner) return false;
+    state_->candidate.submitted();
+    for (const auto& pending : state_->pending) {
         pending.view->pipeline.submitted(pending.input, submission);
         pending.view->lastRenderSubmission=submission;++pending.view->submittedRenderCount;
     }
-    state_->pending.clear();state_->lastSubmitted=submission;return true;
+    state_->pending.clear();
+    return true;
 }
 bool RenderViewService::cancel(std::uint64_t submission) noexcept {
-    if(state_->owner!=std::this_thread::get_id()||!submission||submission!=state_->lastScheduled
-        ||submission<=state_->lastSubmitted||submission<=state_->lastCanceled)return false;
-    for(const auto& pending:state_->pending) {
+    if (!state_->scheduled(submission)) return false;
+    state_->candidate.canceled();
+    for (const auto& pending : state_->pending) {
         auto& view = *pending.view;
         view.pipeline.abandoned(pending.input);
         view.requested = true;
@@ -286,17 +244,23 @@ bool RenderViewService::cancel(std::uint64_t submission) noexcept {
     };
     for (const auto& slot : state_->slots) restore(slot.view);
     for (const auto& view : state_->retired) restore(view);
-    state_->pending.clear();state_->lastCanceled=submission;return true;
+    state_->pending.clear();
+    // Views released during declaration may now lack any outstanding GPU reader.
+    state_->collectRetired();
+    return true;
 }
 void RenderViewService::complete(std::uint64_t submission){
-    state_->check();state_->completed=std::max(state_->completed,submission);
+    state_->check();
+    state_->completed = std::max(state_->completed, submission);
+    state_->candidate.complete(state_->completed);
     for (auto& slot : state_->slots) state_->applyResize(slot);
-    auto& retired=state_->retired;retired.erase(std::remove_if(retired.begin(),retired.end(),[&](const auto& view){return view->lastUse<=state_->completed;}),retired.end());
+    state_->collectRetired();
 }
 VkImageView RenderViewService::sample(RenderViewHandle handle,std::uint64_t submission){
     auto& view=*state_->slot(handle).view;
     if(!view.renderCount || submission==0 || submission<=state_->completed)throw std::invalid_argument("Render view sampling requires a rendered output and pending submission");
     if (view.pendingExtent.width || !view.outputSubmission) return VK_NULL_HANDLE;
+    state_->candidate.sampled(submission);
     if (view.lastUse < submission) {
         view.sampledSubmission = submission;
         view.beforeSample = view.lastUse;
@@ -330,6 +294,9 @@ void RenderViewService::release(RenderViewHandle handle){
     if(slot.view->lastUse>state_->completed)state_->retired.push_back(slot.view);
     slot.view.reset();++slot.generation;
 }
+std::uint64_t RenderViewService::lastUseSubmission(RenderViewHandle handle) const {
+    return state_->slot(handle).view->lastUse;
+}
 nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
     const auto& view = *state_->slot(handle).view;
     const auto* msaa = view.surface.sampling.multisample();
@@ -339,7 +306,7 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
         {"sceneExtent",{view.context.renderExtent.width,view.context.renderExtent.height}},{"antiAliasing",view.descriptor.settings.antiAliasing},
         {"frameExtent",{view.frame.swapchainWidth,view.frame.swapchainHeight}},
         {"projectionExtent",{view.frame.projectionExtent.width,view.frame.projectionExtent.height}},
-        {"renderCameraPosition",view.frame.camera.view.position},{"renderCameraTarget",view.frame.camera.view.target},{"cameraPosition",view.descriptor.cameraPosition},{"cameraTarget",view.descriptor.cameraTarget},
+        {"renderCameraPosition",view.frame.camera.view.position},{"renderCameraTarget",view.frame.camera.view.target},{"cameraPosition",view.camera().position},{"cameraTarget",view.camera().target},
         {"renderCount",view.renderCount},{"colorImage",reinterpret_cast<std::uintptr_t>(view.surface.targets->at(0).color.image)},
         {"lastRenderSubmission",view.lastRenderSubmission},{"submittedRenderCount",view.submittedRenderCount},
         {"sceneAttachmentFormats",{view.context.sceneColorFormat,view.context.depthFormat,view.context.normalFormat}},
