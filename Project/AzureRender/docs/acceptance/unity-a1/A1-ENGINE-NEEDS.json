@@ -331,7 +331,14 @@
         "indirectSourceAudit": {
           "report": "docs/acceptance/a2-room-indirect-2026-12-30.md",
           "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
-          "scope": "四时段各一盏有效主光，坐姿头发探针有效。源 Toon 不透明前向通道有球谐参数，每时段另有 43 个运行时 Toon 节点使用光照图。副本仅切换其间接光输入，待固定镜头对照。",
+          "scope": "四时段各一盏有效主光，坐姿头发探针有效。源 Toon 不透明前向通道有球谐参数，每时段另有 43 个运行时 Toon 节点使用光照图。副本仅切换其间接光输入。",
+          "indirectReplay": {
+            "task": 17186,
+            "report": "build/runs/20261230-232154-a2-toon-indirect-9a2450/indirect37/probe-response.json",
+            "sha256": "0268713759b9015da494b65af757792cb5a28f1d8ea5466b34deaca2053ad3e5",
+            "grid": "indirect37/probe-grid.json",
+            "scope": "85 帧路由一致。四张人物可见截图中，超过 16 级的变化全部落在 20 个测区之外。脸、发、衣料和桌面亮带测区逐像素相同。"
+          },
           "probeGrid": [69, 14, 23],
           "sourcePrograms": {"vertex": 10, "fragment": 36},
           "scenarioSwitch": {"report": "switch40.json", "coefficientsPerPeriod": 8127, "stableToonObjects": 43, "matchedEndpoints": 4},
