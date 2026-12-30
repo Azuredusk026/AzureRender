@@ -1,26 +1,14 @@
 """Trace UV multiply factors to named atmosphere samples in an optional Unity shader bundle."""
 from pathlib import Path
-import json
 import math
 import re
-import subprocess
-import sys
+
+from unity_shader_program import inspect_program, literal
 
 
 def _lanes(token):
     match = re.fullmatch(r"(r\d+)(?:\.([xyzw]+))?", token)
     return [(match[1], c) for c in (match[2] or "xyzw")] if match else []
-
-
-def _literal(token):
-    if token.startswith("l(") and token.endswith(")"):
-        try:
-            values = list(map(float, token[2:-1].split(",")))
-        except ValueError:
-            return None
-        if len(values) in (1, 4):
-            return values * 4 if len(values) == 1 else values
-    return None
 
 
 def frequencies(lines, textures, colors):
@@ -40,9 +28,9 @@ def frequencies(lines, textures, colors):
         if op in ("mul", "mad") and len(args) >= 2:
             a, b = args[:2]
             if a.startswith(("r", "v")):
-                factors = _literal(b)
+                factors = literal(b)
             elif b.startswith(("r", "v")):
-                factors = _literal(a)
+                factors = literal(a)
             for const, value in ((a, b), (b, a)):
                 name = colors.get(const.partition(".")[0], "")
                 tint = re.search(r"_GalaxyColor([123])$", name)
@@ -71,15 +59,6 @@ def frequencies(lines, textures, colors):
     if not all(math.isfinite(x) and .01 <= x <= 64 for x in values):
         raise ValueError("Invalid sky texture frequencies")
     return {"starTiling": values[0], "galaxyTiling": values[1:]}
-
-
-def inspect_program(raw, name, limit):
-    worker = Path(__file__).with_name("unity_shader_program.py")
-    result = subprocess.run([sys.executable, "-B", str(worker), name, str(limit)],
-                            input=raw, capture_output=True, timeout=30)
-    if result.returncode:
-        raise ValueError("Failed to read Unity sky program: " + result.stderr.decode(errors="replace")[-640:])
-    return json.loads(result.stdout)
 
 
 class SkyPrograms:

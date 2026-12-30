@@ -1,12 +1,32 @@
-"""Isolated, read-only reflection of Unity D3D11 pixel programs. No bytecode is published."""
+"""Isolated, read-only reflection of Unity D3D11 programs. No bytecode is published."""
 from hashlib import sha256
 import ctypes
 import json
 import struct
+import subprocess
 import sys
 
 
-def bindings(names, parameters):
+def inspect_program(raw, name, limit, kind="sky"):
+    result = subprocess.run([sys.executable, "-B", __file__, name, str(limit), kind],
+                            input=raw, capture_output=True, timeout=30)
+    if result.returncode:
+        raise ValueError(f"Failed to read Unity {kind} program: " + result.stderr.decode(errors="replace")[-640:])
+    return json.loads(result.stdout)
+
+
+def literal(token):
+    if token.startswith("l(") and token.endswith(")"):
+        try:
+            values = list(map(float, token[2:-1].split(",")))
+        except ValueError:
+            return None
+        if len(values) in (1, 4):
+            return values * 4 if len(values) == 1 else values
+    return None
+
+
+def bindings(names, parameters, *, packed=False):
     symbols = {index: name for name, index in names}
     textures = {"t" + str(q["m_Index"]): symbols[q["m_NameIndex"]] for q in parameters["m_TextureParams"]}
     slots = {q["m_NameIndex"]: q["m_Index"] for q in parameters["m_ConstantBufferBindings"]}
@@ -17,8 +37,12 @@ def bindings(names, parameters):
             continue
         for field in cb["m_VectorParams"]:
             index, channel = divmod(field["m_Index"], 16)
-            if not channel:
+            size = field.get("m_Dim", 1)
+            if not channel and (not packed or size >= 3):
                 colors[f"cb{slot}[{index}]"] = symbols[field["m_NameIndex"]]
+            if packed and size == 1 and not channel % 4:
+                lane = "xyzw"[channel // 4]
+                colors[f"cb{slot}[{index}].{lane}"] = symbols[field["m_NameIndex"]]
     return textures, colors
 
 
@@ -60,10 +84,9 @@ def _instructions(code):
         release(blob)
 
 
-def _parameters(tree, limit):
-    from UnityPy.enums import ShaderCompilerPlatform, ShaderGpuProgramType
+def _body(tree, limit):
+    from UnityPy.enums import ShaderCompilerPlatform
     from lz4.block import decompress
-    from unity_sky_program import frequencies
     platform = tree["platforms"].index(ShaderCompilerPlatform.kShaderCompPlatformD3D11)
     starts, sizes, plain = (tree[k][platform] for k in ("offsets", "compressedLengths", "decompressedLengths"))
     if not len(starts) == len(sizes) == len(plain) == 1 or not 0 < plain[0] <= limit:
@@ -74,6 +97,12 @@ def _parameters(tree, limit):
     body = decompress(raw[starts[0]:starts[0] + sizes[0]], uncompressed_size=plain[0])
     if len(body) != plain[0]:
         raise ValueError("Incomplete Unity shader program")
+    return body
+
+
+def _parameters(tree, body):
+    from UnityPy.enums import ShaderGpuProgramType
+    from unity_sky_program import frequencies
     allowed = (ShaderGpuProgramType.kShaderGpuProgramDX11PixelSM40, ShaderGpuProgramType.kShaderGpuProgramDX11PixelSM50)
     variants = {}
     for sub in tree["m_ParsedForm"]["m_SubShaders"]:
@@ -94,19 +123,30 @@ def _parameters(tree, limit):
     return {"variants": sorted(variants), "parameters": next(iter(variants.values()))}
 
 
-def inspect_bundle(raw, name, limit):
+def inspect_bundle(raw, name, limit, kind="sky"):
     import UnityPy
     env = UnityPy.load(raw)
     matches = [key for key in env.container.keys() if key.casefold() == name.casefold()]
+    if kind == "environment" and not matches:
+        return None
     if len(matches) != 1:
-        raise ValueError("Missing or ambiguous sky program in the Unity asset bundle")
+        raise ValueError("Missing or ambiguous shader program in the Unity asset bundle")
     obj = env.container[matches[0]].deref()
     if obj.type.name != "Shader" or not 0 < obj.byte_size <= limit:
         raise ValueError("Expected a Unity Shader asset")
     tree = obj.read_typetree()
     if tree["m_ParsedForm"]["m_Name"] != name:
         raise ValueError("Mismatched Unity shader declaration")
-    return dict(_parameters(tree, limit), fileID=str(obj.path_id), rawSha256=sha256(obj.get_raw_data()).hexdigest(),
+    if kind == "environment":
+        from unity_environment_program import parameters
+        info = parameters(tree, _body(tree, limit))
+        if not info:
+            return None
+    elif kind == "sky":
+        info = _parameters(tree, _body(tree, limit))
+    else:
+        raise ValueError("Unsupported Unity shader reflection target")
+    return dict(info, fileID=str(obj.path_id), rawSha256=sha256(obj.get_raw_data()).hexdigest(),
                 unity=obj.assets_file.unity_version, reader=UnityPy.__version__)
 
 
@@ -118,4 +158,4 @@ if __name__ == "__main__":
     payload = sys.stdin.buffer.read(limit + 1)
     if not payload.startswith(b"UnityFS\0") or len(payload) > limit:
         raise ValueError("Invalid UnityFS input")
-    print(json.dumps(inspect_bundle(payload, sys.argv[1], limit)))
+    print(json.dumps(inspect_bundle(payload, sys.argv[1], limit, *sys.argv[3:])))

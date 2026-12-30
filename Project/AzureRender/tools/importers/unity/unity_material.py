@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 
 import unity_liltoon as liltoon
 import unity_stylized_toon as stylized
+from unity_environment_surface import surface as environment_surface
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
 from unity_stencil import bind_stencil
@@ -69,12 +70,19 @@ def compile_material(project, model, obj, report, reference=None):
     if profiles and not toon:
         from unity_material_profiles import match_profile, mapped_properties
         profile, match = match_profile(profiles, reference or project.reference(obj), shader)
-    if toon:
-        def add_image(ref):
-            raw = texture_source(project, ref)
-            with Image.open(io.BytesIO(raw)) as image:
-                return texture(model, *_image_payload(raw, image))
 
+    def add_image(ref):
+        raw = texture_source(project, ref)
+        with Image.open(io.BytesIO(raw)) as image:
+            return texture(model, *_image_payload(raw, image))
+
+    if not toon and not match:
+        surface = environment_surface(project, obj, add_image, report)
+        if surface:
+            mats = model.data.setdefault("materials", [])
+            mats.append(surface)
+            return len(mats) - 1
+    if toon:
         try:
             record = liltoon.extract(project, toon, add_image)
             props = liltoon.surface_properties(toon)

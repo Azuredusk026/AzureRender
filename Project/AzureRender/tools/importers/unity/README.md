@@ -168,13 +168,20 @@ Unity 的 [HumanPose](https://docs.unity3d.com/cn/6000.0/ScriptReference/HumanPo
 
 大型固定包可在完整装配命令附加 `--defer-inventory`。装配成功后清单标记为 `inventoryPending`，使用相同的位置参数执行 `--finish-inventory`，按项目标识登记产物与摘要，再执行完整性校验并启动。普通导入一次完成装配与登记。
 
-### 已编译的天空程序
+### 已编译的天空与环境程序
 
-当星图和银河的平铺系数保存在 D3D11 像素程序中时，可在 `sourceLighting.shaderBundle` 指定 `Assets/` 下的 UnityFS 资源包。此项使用 Windows 系统的 `d3dcompiler_47.dll`，导入环境执行 `python -m pip install UnityPy==1.26.2 lz4==4.4.5`。普通材质、场景和未指定资源包的天空导入使用原有依赖。
+当星图和银河的平铺系数或环境材质的光照算法保存在 D3D11 程序中时，可在 `sourceLighting.shaderBundle` 指定 `Assets/` 下的 UnityFS 资源包。此项使用 Windows 系统的 `d3dcompiler_47.dll`，导入环境执行 `python -m pip install UnityPy==1.26.2 lz4==4.4.5`。未指定资源包时使用原有依赖。
 
 单独的只读进程按 ShaderLab 声明解析 Unity 的着色器对象，读取默认像素变体与绑定表，追踪星图和银河各色层的采样坐标。四个系数由贴图名称、颜色常量和指令操作数确定。支持单段 D3D11 像素程序。缺失绑定、变体分歧或输入越界会使显式请求的导入停止。
 
 报告的 `skyLayers.skyMesh.program` 保存源文件、对象摘要、变体索引和数值。运行包只消费这些数值，不携带编译器依赖或字节码。独立夹具见 [test_unity_sky_program.py](../../../tests/importers/unity/test_unity_sky_program.py)。
+
+环境材质由 `unity_environment_program` 联合检查默认顶点和片元变体。带有主光控制量的 Shader Graph 只有在采样坐标、颜色来源、主光运算和裁剪同时吻合时才生成 `environmentUnlit`。其余材质沿用常规导入。当前支持两种表达式。
+
+- 顶点着色表面使用 UV0 底图、顶点色、白色与归一化主光的插值和 `_Color` 向量。按原程序阈值裁剪底图透明度，独立叠加 `_Emission` 纹理。
+- 有序裁剪表面使用 UV0 底图和主光与其单位向量的插值。线性倍率取自两支运算的共同常数，裁剪检查 4 × 4 Bayer 表及索引，再从 `_Fade` 读取透明度倍率。
+
+`materials[].profile.program` 记录资源包、着色器名称、对象摘要、变体和输入符号。`unityImportProperties` 保留未参与运算的序列化属性。刷新材质时核对程序包路径与内容摘要。独立夹具见 [test_unity_environment_program.py](../../../tests/importers/unity/test_unity_environment_program.py)。
 
 ## 窗景材质与装备重建
 

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from unity_bound_materials import _document
+from unity_environment_program import bundle_source
 from unity_material import bind_slot, compile_material, sidecar, surface_document
 from unity_mesh import Model
 from unity_source import external, local, write_json
@@ -194,13 +195,14 @@ def bind_baked_slots(compiler, report, level):
 
 def _producer():
     parents = ("unity_surface_refresh", "unity_material", "unity_shaderlab", "unity_liltoon", "unity_stylized_toon",
-               "unity_toon_lighting", "unity_stencil", "unity_material_profiles", "unity_animation", "unity_skin")
+               "unity_toon_lighting", "unity_stencil", "unity_material_profiles", "unity_animation", "unity_skin",
+               "unity_environment_program", "unity_environment_surface", "unity_shader_program", "unity_sky_program")
     return sha256(b"".join(Path(__file__).with_name(k + ".py").read_bytes() for k in parents)).hexdigest()
 
 
 def _current(compiler, report, producer):
     saved = report.get("sourceMaterials", {})
-    if saved.get("producer") != producer:
+    if saved.get("producer") != producer or saved.get("shaderBundle") != bundle_source(compiler.project):
         return False
     project = compiler.project
     for key, digest in saved["inputs"].items():
@@ -217,6 +219,8 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
     project, root = compiler.project, compiler.output
     project.material_profiles = {}
     project.preserve_unity_properties = True
+    if hasattr(compiler, "runtime_config"):
+        project.runtime_config = compiler.runtime_config
     producer = _producer()
     if _current(compiler, report, producer):
         compiler.refreshed_materials = {Path(row["asset"]).stem.removeprefix("material-")
@@ -234,6 +238,8 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
     summary = {"producer": producer, "models": len(targets), "materials": len(rows), "images": len(images),
                "inputs": dict(project.dependencies), "published": sorted([p.name for p in updates] + list(images)),
                "bakedSlots": {k: sorted(v) for k, v in sorted(baked.items()) if v}}
+    if bundle_source(project):
+        summary["shaderBundle"] = bundle_source(project)
     if dry_run:
         return summary
     outputs = report["outputs"]
