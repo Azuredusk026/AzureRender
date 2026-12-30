@@ -150,7 +150,7 @@ if(WIN32)
 endif()
 
 add_custom_target(AzureScriptBindingCheck
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_script_bindings.py" --check
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/generate_script_bindings.py" --check
     VERBATIM)
 add_library(AzureScriptingHost STATIC
     src/scripting/BindingDescriptor.cpp
@@ -169,9 +169,9 @@ if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
     file(GLOB_RECURSE AZURE_MANAGED_INPUTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/managed/*.cs" "${CMAKE_CURRENT_SOURCE_DIR}/managed/*.json" "${CMAKE_CURRENT_SOURCE_DIR}/managed/*.csproj")
     set(AZURE_MANAGED_OUTPUT "${CMAKE_BINARY_DIR}/managed")
     add_custom_command(OUTPUT "${AZURE_MANAGED_OUTPUT}/complete.stamp"
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_managed_scripts.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/build_managed_scripts.py"
                 --output "${AZURE_MANAGED_OUTPUT}" --dotnet "${AZURE_DOTNET_EXECUTABLE}"
-        DEPENDS ${AZURE_MANAGED_INPUTS} schemas/script_bindings.json tools/build_managed_scripts.py
+        DEPENDS ${AZURE_MANAGED_INPUTS} schemas/script_bindings.json tools/cli/release/build_managed_scripts.py
         VERBATIM)
     add_custom_target(AzureManagedArtifacts DEPENDS "${AZURE_MANAGED_OUTPUT}/complete.stamp")
     add_library(AzureManagedScripting STATIC src/scripting/dotnet/ManagedModule.cpp src/scripting/dotnet/ManagedScriptRuntime.cpp src/scripting/dotnet/ManagedScriptingModule.cpp)

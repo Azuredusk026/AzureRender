@@ -22,7 +22,7 @@ python tools/cli/assets/prepare_character.py --input "<原始 GLB>" `
 验收先复制二进制、运行库和着色器，形成独立捕获目录。`qa-inputs.json` 记录源码、编译产物和工具链缓存哈希。每轮验收记录素材、二进制和着色器哈希。
 
 ```powershell
-python tools/freeze_qa_runtime.py `
+python tools/cli/release/freeze_qa_runtime.py `
   --executable build/ninja-msvc-release/AzureRender.exe `
   --output build/qa/runtime
 ```

@@ -3,7 +3,7 @@ install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/contracts/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/contracts")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/engine-evolution-manifest.json"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/write_engine_contracts.py"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/write_engine_contracts.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/engine-delivery.md"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
@@ -212,9 +212,9 @@ if(BUILD_TESTING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
             --cmake "${CMAKE_COMMAND}" --build "${CMAKE_CURRENT_BINARY_DIR}"
             --config "$<CONFIG>" --data-dir "${CMAKE_INSTALL_DATADIR}" ${azure_notice_ports})
 endif()
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_game.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_delivery.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_public_assets.py"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/build_game.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/game_delivery.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/game_public_assets.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/ai_bridge.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
@@ -297,7 +297,7 @@ install(FILES docs/runtime/asset-exchange.md DESTINATION "${CMAKE_INSTALL_DATADI
 if(WIN32)
     install(TARGETS AzureGameLauncher RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" AZURE_INSTALL_PYTHON_EXECUTABLE)
-    install(CODE "execute_process(COMMAND \"${AZURE_INSTALL_PYTHON_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/tools/install_python_runtime.py\" --destination \"\${CMAKE_INSTALL_PREFIX}/share/AzureRender/tools/python\" COMMAND_ERROR_IS_FATAL ANY)")
+    install(CODE "execute_process(COMMAND \"${AZURE_INSTALL_PYTHON_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/install_python_runtime.py\" --destination \"\${CMAKE_INSTALL_PREFIX}/share/AzureRender/tools/python\" COMMAND_ERROR_IS_FATAL ANY)")
 endif()
 
 install(DIRECTORY assets_public/brand DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/assets_public")
@@ -306,7 +306,7 @@ if(WIN32)
     install(CODE "
         set(example_share \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}/AzureRender\")
         execute_process(COMMAND \"${AZURE_INSTALL_PYTHON_EXECUTABLE}\" -B
-            \"${CMAKE_CURRENT_SOURCE_DIR}/tools/game_public_assets.py\" --catalog \"\${example_share}\"
+            \"${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/game_public_assets.py\" --catalog \"\${example_share}\"
             COMMAND_ERROR_IS_FATAL ANY)
         list(APPEND CMAKE_INSTALL_MANIFEST_FILES \"\${example_share}/tools/public-examples.json\")
     ")

@@ -8,7 +8,7 @@
 ## 核对源码包
 
 发布记录提供压缩包的 SHA-256。先核对下载文件的摘要，再解压并进入源码包根目录。
-随包的[校验工具](../../tools/package_source_review.py)只需要 Python 标准库。
+随包的[校验工具](../../tools/cli/release/package_source_review.py)只需要 Python 标准库。
 下例假设压缩包在上一级目录，文件名为 `AzureRender.zip`。
 
 ```powershell

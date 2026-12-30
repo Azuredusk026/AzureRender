@@ -1,5 +1,5 @@
 add_custom_target(AzureEngineContracts ALL
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/write_engine_contracts.py"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/write_engine_contracts.py"
         --source "${CMAKE_CURRENT_SOURCE_DIR}"
         --manifest "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/engine-evolution-manifest.json"
         --output "${CMAKE_CURRENT_BINARY_DIR}/contracts"
@@ -11,7 +11,7 @@ if(BUILD_TESTING)
     add_test(NAME AzureTools.EngineContracts COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_engine_contracts.py")
     add_test(NAME AzureEngine.ContractsSnapshot COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/write_engine_contracts.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/cli/release/write_engine_contracts.py"
         --verify --output "${CMAKE_CURRENT_BINARY_DIR}/contracts")
     set(AZURE_EVOLUTION_COVERAGE_BUILD_DIR "" CACHE PATH
         "Additional configuration of this source tree with all historical test features enabled")

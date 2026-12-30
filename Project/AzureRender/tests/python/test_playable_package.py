@@ -109,6 +109,23 @@ QUEST_FILES = ('install.log', 'editor.json', 'editor.log', 'entry.log', 'cycles.
 CYCLE_FILES = ('cycles.log', 'cycles.json', 'cycles.csv', 'cycles.runtime.json')
 
 
+def source_digests():
+    """Resume only against the modules that actually published and exercised the game."""
+    from cli.assets import create_playable_project, create_third_person_project
+    from cli.release import game_delivery, game_public_assets
+    import project_data
+    import run_playable_long_run
+    import run_playable_performance
+    import test_level_cycles
+    import test_playable_player
+
+    sources = (engine_paths, build_game, game_delivery, game_public_assets,
+               project_data, create_playable_project, create_third_person_project,
+               run_playable_long_run, run_playable_performance, test_level_cycles, test_playable_player)
+    paths = [Path(__file__), *(Path(module.__file__) for module in sources)]
+    return {file.name: build_game.digest(file) for file in paths}
+
+
 def checkpoint(stage, identity, evidence, cycle_root=None):
     """Bind each completed process to its exact package, inputs and outputs."""
     files = QUEST_FILES if stage == 'quest' else QUEST_FILES + CYCLE_FILES + ('quest-proof.json',)
@@ -154,9 +171,7 @@ def run(build_dir, editor, output, evidence):
         identity = dict(build=str(build_dir.resolve()), editor=str(editor.resolve()), output=str(output),
                         evidence=str(evidence), path=env['PATH'], editorHash=build_game.digest(editor),
                         manifest=build_game.digest(output / 'game_manifest.json'),
-                        tools={name: build_game.digest((engine_paths.TESTS if name.startswith('test_') else engine_paths.TOOLS) / name) for name in
-                               ('test_playable_package.py', 'test_level_cycles.py', 'test_playable_player.py',
-                                'build_game.py', 'run_playable_long_run.py', 'run_playable_performance.py')})
+                        tools=source_digests())
         if stage in ('cycles', 'verify'):
             previous = resume('quest' if stage == 'cycles' else 'cycles', identity, evidence, digest)
         with relocated(output, root) as moved:

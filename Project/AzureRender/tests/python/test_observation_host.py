@@ -95,7 +95,7 @@ def run(executable, output, workflow):
         edit('preview.stop', {})
         call('assert', name='editor.playing', equals=False)
         # Use the developer entry for control discovery under the same session token.
-        result = subprocess.run([sys.executable, str((engine_paths.TOOLS / 'azure.py')), 'describe', '--endpoint', str(endpoint_file),
+        result = subprocess.run([sys.executable, str((engine_paths.TOOLS / 'cli/release/azure.py')), 'describe', '--endpoint', str(endpoint_file),
                                  '--token-env', 'AZURE_OBSERVATION_TEST_TOKEN', '--json'], env=env, capture_output=True, text=True, timeout=10)
         assert result.returncode == 0, result.stderr
         process.wait(timeout=120)

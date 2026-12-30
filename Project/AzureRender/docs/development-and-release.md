@@ -286,7 +286,7 @@ GitHub Actions 在 Pull Request 中执行严格构建，在 `main` 分支构建�
 ## Windows 游戏发布
 
 游戏项目通过发布面板或安装树内的 `tools/build_game.py` 构建。
-Release x64 安装树包含构建所需的 Python、发布工具和[交付模块](../tools/game_delivery.py)。
+Release x64 安装树包含构建所需的 Python、发布工具和[交付模块](../tools/cli/release/game_delivery.py)。
 运行包包含 Player、DLL、项目资源、字体、着色器、许可证和哈希清单。
 发布工具支持独立启动自检、便携 ZIP 和同一项目的成对替换。
 

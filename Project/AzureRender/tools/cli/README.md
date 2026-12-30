@@ -29,9 +29,23 @@ python -B tools/cli/maintenance/code_query.py search CameraRegistry --scope test
 共用工作区的验证遵循[调度流程](../../docs/development-workflow.md)。
 产物与收据遵循[维护规则](../skills/azurerender-artifact-maintenance/SKILL.md)。
 
+## 发布
+
+[发布命令](release/)负责构建输入登记、脚本绑定、运行库装配、打包和校验。
+[安装规则](../../cmake/AzureInstallation.cmake)将独立脚本直接安装到 `share/AzureRender/tools/`。
+项目发布工具与同级模块共同部署。安装环境支持隔离解释器。
+[源码复核包](release/package_source_review.py)包含独立验证命令及其 Python 入口。
+
+```powershell
+python -B tools/cli/release/azure.py --help
+python -B tools/build_game.py --help
+python -B tools/package_source_review.py --help
+```
+
 ## 模块与入口
 
-引擎工具把 `tools/` 作为模块搜索根。调用方使用 `cli.assets` 包。
+引擎工具把 `tools/` 作为模块搜索根。
+调用方按职责从 `cli.assets`、`cli.release` 或 `cli.maintenance` 导入模块。
 命令行脚本支持独立启动，包内依赖使用相对导入。
 [旧入口转发](__init__.py)支持已发布命令和现有外部导入。
 转发器按名称解析实现，模块导入复用同一实例。

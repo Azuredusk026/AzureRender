@@ -97,7 +97,7 @@ python -B $queue run --owner $owner --task workbench-pack --run $name --kind bui
 python -B tools/package_render_workbench.py verify
 ```
 
-[打包工具](../../tools/package_render_workbench.py)在任务的 `tmp/` 内组装候选包。
+[打包工具](../../tools/cli/release/package_render_workbench.py)在任务的 `tmp/` 内组装候选包。
 它在安装与复制前分别检查磁盘预算。
 `RuntimeShaders` 和 `AzureNotices` 由当前构建的 CMake 安装入口提供。
 工具核对编辑器及运行库、着色器、许可和项目输入后发布目录。
@@ -130,7 +130,7 @@ $candidate = Join-Path $run 'npr-workbench'
 python -B $queue run --owner $owner --task study-assessor --run $name --kind build --estimate 120 --timeout 145 --command python -B tools/study_launcher.py --package $candidate --run $run --reviewer-authorized
 ```
 
-[打包工具](../../tools/study_launcher.py)输出 `$run/Study.exe` 和本机验收记录 `$run/assessor-copy.json`。
+[打包工具](../../tools/cli/release/study_launcher.py)输出 `$run/Study.exe` 和本机验收记录 `$run/assessor-copy.json`。
 只交付单个 EXE，可按课程要求改名。文件包含清单内的引擎、依赖、着色器、授权素材、许可声明与评审说明。
 开发脚本、缓存、终端记录、未登记的用户文件和抓图留在本机。
 

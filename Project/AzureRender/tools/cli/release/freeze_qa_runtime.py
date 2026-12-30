@@ -3,7 +3,13 @@ import argparse
 import json
 from pathlib import Path
 import shutil
-from build_provenance import describe
+
+if not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    __package__ = "cli.release"
+
+from .build_provenance import describe
 
 
 def freeze(executable, output):
@@ -17,7 +23,7 @@ def freeze(executable, output):
     for library in executable.parent.glob("*.dll"):
         shutil.copy2(library, output / library.name)
     shutil.copytree(executable.parent / "shaders", output / "shaders")
-    source = Path(__file__).resolve().parents[1]
+    source = Path(__file__).resolve().parents[3]
     products = [p for p in sorted(output.rglob("*")) if p.is_file()]
     manifest = describe(source, products)
     manifest["originExecutable"] = str(executable)

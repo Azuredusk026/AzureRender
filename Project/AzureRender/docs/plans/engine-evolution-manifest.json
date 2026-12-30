@@ -1103,7 +1103,10 @@
           "control"
         ],
         "interfaceFiles": [
-          "tools/azure.py"
+          "tools/azure.py",
+          "tools/cli/__init__.py",
+          "tools/cli/release/__init__.py",
+          "tools/cli/release/azure.py"
         ],
         "tests": [
           "AzureTools.Cli",

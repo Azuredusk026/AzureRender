@@ -155,5 +155,81 @@ class ToolCommandTests(unittest.TestCase):
             self.assertEqual(asset.read_bytes(), b"kept")
 
 
+    def test_public_imports_share_each_canonical_module(self):
+        # Discover pairs so a new compatibility entry gets the same check.
+        probe = """from importlib import import_module
+from pathlib import Path
+import json
+import sys
+tools = Path(sys.argv[1])
+sys.path[:0] = [str(tools), str(tools.parent)]
+pairs = {}
+for source in sorted((tools / 'cli').glob('*/*.py')):
+    if source.name == '__init__.py' or not (tools / source.name).is_file():
+        continue
+    stem = source.stem
+    legacy = import_module(stem)
+    qualified = import_module('tools.' + stem)
+    module = import_module('cli.' + source.parent.name + '.' + stem)
+    if legacy is not module or qualified is not module or Path(module.__file__).resolve() != source:
+        raise RuntimeError('Mismatched public command ' + stem)
+    pairs[stem] = source.parent.name
+print(json.dumps(pairs))
+"""
+        pairs = json.loads(self.isolated("-c", probe, str(TOOLS)))
+        self.assertEqual(set(pairs.values()), {"assets", "release", "maintenance"})
+        for name in ("build_game", "azure", "artifact_cleanup", "shared_resources", "compile_shader_module"):
+            self.assertIn(name, pairs)
+
+    def test_release_command(self):
+        for command in ("build_game", "package_source_review", "azure", "write_engine_contracts",
+                        "render_character_delivery", "encode_character_video", "study_launcher"):
+            with self.subTest(command=command):
+                self.check_command("release", command)
+
+        import build_game
+        import game_delivery
+        import game_public_assets
+        from cli.release import build_game as builder
+        from cli.release import game_delivery as delivery
+        from cli.release import study_launcher
+        self.assertEqual(study_launcher.SOURCE, TOOLS / "StudyLauncher.cs")
+        self.assertTrue(study_launcher.SOURCE.is_file())
+        self.assertIs(build_game, builder)
+        self.assertIs(game_delivery, delivery)
+        self.assertIs(builder.Progress, delivery.Progress)
+        self.assertIs(builder.BuildCancelled, delivery.BuildCancelled)
+        self.assertIs(game_public_assets.walk_files, delivery.walk_files)
+
+    def test_package_checkpoint_records_implementations(self):
+        from hashlib import sha256
+        from test_playable_package import source_digests
+        recorded = source_digests()
+        for name in ("build_game.py", "game_delivery.py", "game_public_assets.py"):
+            source = TOOLS / "cli/release" / name
+            self.assertEqual(recorded[name], sha256(source.read_bytes()).hexdigest())
+            self.assertNotEqual(recorded[name], sha256((TOOLS / name).read_bytes()).hexdigest())
+        for name in ("create_playable_project", "create_third_person_project"):
+            generator = TOOLS / "cli/assets" / (name + ".py")
+            self.assertEqual(recorded[generator.name], sha256(generator.read_bytes()).hexdigest())
+        self.assertEqual(recorded["project_data.py"], sha256((TOOLS / "project_data.py").read_bytes()).hexdigest())
+
+    def test_installed_assembly(self):
+        import shutil
+        share = self.cwd / "share/AzureRender"
+        installed = share / "tools"
+        installed.mkdir(parents=True)
+        for name in ("build_game", "game_delivery", "game_public_assets", "write_engine_contracts"):
+            shutil.copyfile(TOOLS / "cli/release" / (name + ".py"), installed / (name + ".py"))
+        self.assertIn("usage:", self.isolated(installed / "build_game.py", "--help"))
+        self.assertIn("usage:", self.isolated(installed / "write_engine_contracts.py", "--help"))
+        sample = share / "assets_public" / "sample"
+        sample.mkdir(parents=True)
+        (sample / "project.azureproject").write_text("{}", encoding="utf8")
+        self.isolated(installed / "game_public_assets.py", "--catalog", share)
+        catalog = json.loads((installed / "public-examples.json").read_text(encoding="utf8"))
+        self.assertEqual(catalog["roots"], ["sample"])
+
+
 if __name__ == "__main__":
     unittest.main()

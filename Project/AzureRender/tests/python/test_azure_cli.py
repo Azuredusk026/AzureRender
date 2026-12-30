@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-CLI = engine_paths.TOOLS / 'azure.py'
+CLI = engine_paths.TOOLS / 'cli/release/azure.py'
 spec = importlib.util.spec_from_file_location('azure_cli', CLI)
 azure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(azure)
@@ -61,7 +61,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(help_result.returncode, 0)
 
     def test_child_environment_and_argument_forwarding(self):
-        build, config = azure.preset(CLI.parent.parent, 'msvc-debug')
+        self.assertEqual(azure.SOURCE, engine_paths.ROOT)
+        build, config = azure.preset(engine_paths.ROOT, 'msvc-debug')
         command = azure.runtime_command(build, config, 'AzurePlayer', ['--project', 'project with spaces/project.azureproject'])
         self.assertEqual(command[-2:], ['--project', 'project with spaces/project.azureproject'])
         with self.assertRaises(ValueError):
@@ -72,6 +73,10 @@ class CliTests(unittest.TestCase):
         result = subprocess.run([sys.executable, str(CLI), 'describe', '--json'], env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)['schemaVersion'], 1)
+        public = subprocess.run([sys.executable, "-I", "-B", str(engine_paths.TOOLS / "azure.py"),
+                                 "describe", "--json"], env=env, capture_output=True, text=True)
+        self.assertEqual(public.returncode, 0, public.stderr)
+        self.assertEqual(json.loads(public.stdout), json.loads(result.stdout))
 
 
 if __name__ == '__main__':
