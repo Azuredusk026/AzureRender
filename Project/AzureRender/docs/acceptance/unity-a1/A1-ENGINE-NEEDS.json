@@ -154,7 +154,7 @@
   "evidence": "phase6-master-runtime.md",
   "pack11": {
     "scope": "固定包 pack11 的光照与材质视觉验收",
-    "status": "native-capture-pending",
+    "status": "native-capture-in-progress",
     "nativeReview": {
       "record": "docs/acceptance/a2-source-response-2026-12-30.md",
       "evidenceRoot": "build/runs/20261230-062630-a2-source-response-b61461",
@@ -269,8 +269,15 @@
           "src11-showcase-shadows.json"
         ],
         "nativeCommit": "1d843bae2",
-        "nativeContracts": [16593, 16608],
-        "status": "native-contract-verified"
+        "nativeContracts": [16593, 16608, 16629, 16659],
+        "nativeCapture": {
+          "task": 16668,
+          "release": "source-player-3-snapshot/release.json",
+          "record": "movie13b/shadow-check.json",
+          "commits": ["e28644a4f", "7ac37f6e6"],
+          "scope": "同源派生样本，两轮切换共 66 帧。逐段核验活动灯、页号、滤波、六面与聚光投影，深度图集 16 MiB。"
+        },
+        "status": "native-capture-verified"
       },
       {
         "id": "beautify-urp-order",
