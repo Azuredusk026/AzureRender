@@ -381,6 +381,17 @@
           "sunset": { "density": 0.82, "intensity": 1 },
           "night": { "density": 1.31, "intensity": 1 },
           "cloudy": { "density": 1.965, "intensity": 1.5 }
+        },
+        "domeGeometryAudit": {
+          "scope": "CPU 坐标核查。四时段共用源网格与相机枢轴，偏移图的原生实拍另行验收。",
+          "reference": "docs/acceptance/a2-dome-weather-2026-12-30.md#网格采样",
+          "evidence": "20261230-213959-a2-sky-coordinates-af54f4/tails28b.json",
+          "sha256": "5364416e35ee3d67d622fb9c76095c8d8e6febe35102b3e81d3a1721a0ebf215",
+          "center": [15, 0, 0],
+          "skyRadius": 1386.002322,
+          "cloudRadius": 1149.438770,
+          "rays": 11550,
+          "constraint": "星图外环按 2048 宽和 4 次平铺折算，1024² 偏移图仍有 17 条射线跨接缝插值误差超过 10 个纹素。"
         }
       },
       {
