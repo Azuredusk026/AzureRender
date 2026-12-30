@@ -116,6 +116,7 @@ class Bone:
     signs: np.ndarray
     minimum: np.ndarray
     maximum: np.ndarray
+    midpoint: np.ndarray | None = None
 
     @classmethod
     def read(cls, node, axis, rest, description):
@@ -127,9 +128,16 @@ class Bone:
             return cls(node, rest, quat({}), np.ones(3), np.radians(vector(limit["m_Min"], "xyz")),
                        np.radians(vector(limit["m_Max"], "xyz")))
         limit = axis["m_Limit"]
-        return cls(node, quat(axis["m_PreQ"]), inverse(quat(axis["m_PostQ"])),
+        length = float(axis.get("m_Length", 0))
+        if not math.isfinite(length) or length < 0:
+            raise ValueError("Invalid Avatar axis m_Length")
+        post = quat(axis["m_PostQ"])
+        # The segment runs along the muscle frame's X axis. Transform its
+        # midpoint to joint-local space before applying the animated pose.
+        midpoint = rotate(post, np.array([length/2, 0, 0])) if length else None
+        return cls(node, quat(axis["m_PreQ"]), inverse(post),
                    np.array(vector(axis["m_Sgn"], "xyz")), np.array(vector(limit["m_Min"], "xyz")),
-                   np.array(vector(limit["m_Max"], "xyz")))
+                   np.array(vector(limit["m_Max"], "xyz")), midpoint)
 
 
 def read_bones(data, model, paths):
@@ -290,8 +298,12 @@ class AvatarRig:
             raise ValueError("Invalid Avatar human scale")
         self.nodes = model.data["nodes"]
         self.parents = {child: i for i, n in enumerate(self.nodes) for child in n.get("children", [])}
-        self.masses = {self.bones[k].node: float(m) for k, m in zip(body_order(human), human.get("m_HumanBoneMass", []))
-                       if k in self.bones and float(m) > 0}
+        weights = list(map(float, human.get("m_HumanBoneMass", [])))
+        if not math.isfinite(sum(weights)) or any(weight < 0 for weight in weights):
+            raise ValueError("Invalid Avatar m_HumanBoneMass")
+        self.masses = {self.bones[k].node: m for k, m in zip(body_order(human), weights) if k in self.bones and m}
+        self.midpoints = {b.node: b.midpoint for b in self.bones.values()
+                          if b.node in self.masses and b.midpoint is not None}
         self.report = {"source": compiler.project.relative(source.path), "animator": animator.source_id,
                        "fileID": source.source_id, "humanScale": self.scale,
                        "bones": {k: b.node for k, b in self.bones.items()}, "clips": 0,
@@ -338,7 +350,10 @@ class AvatarRig:
         rotations[hips] = unit(multiply(inverse(parent_q), multiply(delta, orientation[hips])))
         centre = positions[hips]
         if self.masses:
-            centre = sum(m*positions[i] for i, m in self.masses.items())/sum(self.masses.values())
+            moment = sum(m*positions[i] for i, m in self.masses.items())
+            for i, offset in self.midpoints.items():
+                moment = moment + self.masses[i]*rotate(orientation[i], scales[i]*offset)
+            centre = moment/sum(self.masses.values())
         target = components(curves, times, "RootT", centre/self.scale)*self.scale
         world = target - rotate(delta, centre-positions[hips])
         return hips, rotate(inverse(parent_q), world-parent_t)/parent_s, target, target_q
