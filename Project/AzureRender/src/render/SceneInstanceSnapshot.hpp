@@ -82,7 +82,7 @@ struct SceneInstanceSnapshot final {
                             bool color, Emit&& emit) const {
         forEachPrimitiveOpacityRun(nodeWorldOpacities, node, first, count, [&](const PrimitiveOpacityRun& run) {
             if (color) emissionGains.forEach(slot, run, emit);
-            else emit(run, 1.F);
+            else emit(run, MaterialEmissionValue{});
         });
     }
 

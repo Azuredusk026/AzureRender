@@ -80,8 +80,8 @@ void checkEmissionRuns() {
     using Rows = std::vector<std::array<float, 4>>;
     const auto capture = [&](unsigned slot, bool color) {
         Rows rows;
-        frame.forEachMaterialRun(0, slot, 1, 8, color, [&](const auto& run, float gain) {
-            rows.push_back({float(run.firstInstance), float(run.instanceCount), run.opacity, gain});
+        frame.forEachMaterialRun(0, slot, 1, 8, color, [&](const auto& run, const auto& emission) {
+            rows.push_back({float(run.firstInstance), float(run.instanceCount), run.opacity, emission.gain});
         });
         return rows;
     };
@@ -93,6 +93,22 @@ void checkEmissionRuns() {
     frame.nodeWorldOpacities.clear();
     if (capture(4, true) != Rows{{1, 1, 1, 1}, {2, 1, 1, 4}, {3, 6, 1, 1}})
         throw std::runtime_error("Emission requires no separate opacity track");
+    gains.bind(3, 6, 1.F, std::array{1.F, 0.F, 0.F});
+    gains.bind(4, 6, 1.F, std::array{1.F, 0.F, 0.F});
+    gains.bind(5, 6, 1.F, std::array{0.F, 0.F, 1.F});
+    Rows tints;
+    frame.forEachMaterialRun(0, 6, 1, 8, true, [&](const auto& run, const auto& emission) {
+        const auto rgb = emission.tint.value_or(std::array{1.F, 1.F, 1.F});
+        tints.push_back({float(run.firstInstance), float(run.instanceCount), rgb[0], rgb[2]});
+    });
+    if (tints != Rows{{1, 2, 1, 1}, {3, 2, 1, 0}, {5, 1, 0, 1}, {6, 3, 1, 1}} ||
+        capture(6, false) != Rows{{1, 8, 1, 1}})
+        throw std::runtime_error("Only adjacent matching colors share a beauty draw and depth stays batched");
+    for (float bad : {-.1F, 1.1F, std::numeric_limits<float>::quiet_NaN()}) {
+        try { gains.bind(7, 6, 1.F, std::array{0.F, bad, 0.F}); }
+        catch (const std::invalid_argument&) { continue; }
+        throw std::runtime_error("Invalid tint accepted");
+    }
     const auto rejectBind = [&](unsigned slot, float gain) {
         try {
             gains.bind(2, slot, gain);
@@ -129,7 +145,7 @@ void checkPublication() {
     source.nodeWorldOpacities[0][0] = 0;
     source.emissionGains = {};
     float frozenGain = 0.F;
-    frozen->forEachMaterialRun(0, 2, 0, 1, true, [&](const auto&, float gain) { frozenGain = gain; });
+    frozen->forEachMaterialRun(0, 2, 0, 1, true, [&](const auto&, const auto& e) { frozenGain = e.gain; });
     buffers.outlineMaskTiles[0] = 9;
     buffers.vertexColors[7] = VK_NULL_HANDLE;
     if (frozenGain != .75F || frozen->instances.data() != instanceStorage || frozen->instances[0].meshKey != 7 ||

@@ -15,7 +15,40 @@ from PIL import Image
 from test_stylized_toon_gpu import build, read, write
 
 
-def configure(folder):
+def renderer_rows(folder, gltf):
+    # Four copies of the very same renderer share textures and material slots.
+    color = "azure.material-emission"
+    transform = "azure.transform"
+    renderable = "azure.renderable"
+
+    def component(kind, **data):
+        return dict(type=kind, version=1, data=data)
+
+    def emission(**data):
+        return component(color, slot="lamp", **data)
+
+    extras = gltf["materials"][0]["extras"]
+    extras["azureSlotId"] = "lamp"
+    track = extras["azureRenderMaterial"]["stylizedToon"]["emissionColorTrack"]
+    track.update(binding="renderer", restColor=[1, .5, 0])
+    level = read(folder / "level.azurelevel")
+    nodes = level["nodes"]
+    first = next(n for n in nodes if n["id"] == "plane")
+    first.setdefault("components", {})[color] = emission(playColorTrack=True)
+    for row in range(1, 4):
+        parts = {transform: component(transform, translation=[0, -2 * row, 0])}
+        if row == 2:
+            parts[color] = emission(gain=.25)
+        nodes.append(dict(id=f"copy-{row}", resourceId=first["resourceId"], components=parts))
+    nodes.append(dict(id="controller", components={
+        color: emission(targetNode="copy-1", playColorTrack=True, trackStartSeconds=.125)}))
+    nodes.append(dict(id="hidden", resourceId=first["resourceId"], components={
+        renderable: component(renderable, visible=False),
+        color: emission(targetNode="copy-3", playColorTrack=True, gain=0)}))
+    write(folder / "level.azurelevel", level)
+
+
+def configure(folder, instances=False):
     build(folder, baked=True)
     gltf = read(folder / "plane.gltf")
     tracks = [
@@ -33,10 +66,12 @@ def configure(folder):
         if "emissiveTexture" not in material:
             material["emissiveFactor"] = [1, 1, 1]
         material["extras"]["azureRenderMaterial"]["stylizedToon"]["emissionColorTrack"] = track
+    if instances:
+        renderer_rows(folder, gltf)
     write(folder / "plane.gltf", gltf)
 
 
-def expected(frame):
+def expected(frame, instances=False):
     # The game interpolates poses one 60 Hz simulation step behind its accumulated time.
     seconds = max(0, frame / 16 - 1 / 60)
     a = min(1, seconds * 4)
@@ -46,11 +81,17 @@ def expected(frame):
     # Simplified Hermite polynomial for slopes 4 and 2 over one quarter second.
     blue = .25 * (t + .5 * t * t - .5 * t**3)
     encoded = 12.92 * blue if blue <= .0031308 else 1.055 * blue**(1 / 2.4) - .055
-    return np.array([[v * 255 for v in tint], step, [0, 0, encoded * 255], [188, 137, 137]])
+    row = [[v * 255 for v in tint], step, [0, 0, encoded * 255], [188, 137, 137]]
+    if not instances:
+        return np.array(row)
+    shift = min(1, (seconds - .125) * 4)
+    rest = [255, 127.5, 0]
+    second = rest if seconds < .125 else [255 * (1 - shift), 255 * shift, 127.5]
+    return np.array(row + [second, *row[1:]] + [[137, 65, 0], *row[1:]] + [rest, *row[1:]])
 
 
-def run(player, output, fixed):
-    configure(output)
+def run(player, output, fixed, instances=False):
+    configure(output, instances)
     command = [str(player), "--project", str(output / "lab.azureproject"), "--headless",
                "--width", "256", "--height", "256", "--fixed-frame-step", "--capture-fps", "16",
                "--capture-dir", str(output / "frames"), "--capture-frames", "6",
@@ -73,8 +114,10 @@ def run(player, output, fixed):
         frame = output / "frames" / f"frame_{i:06d}.png"
         rgb = np.asarray(Image.open(frame).convert("RGB"))
         assert rgb.shape == (256, 256, 3)
-        colors = np.stack([rgb[29:35, x-3:x+3] for x in (32, 96, 160, 224)])
-        target = expected(i)
+        centers = (32, 96, 160, 224)
+        rows = centers if instances else centers[:1]
+        colors = np.stack([rgb[y-3:y+3, x-3:x+3] for y in rows for x in centers])
+        target = expected(i, instances)
         error = float(np.max(np.abs(colors - target[:, None, None, :])))
         samples.append(dict(frame=i, sha256=hashlib.sha256(frame.read_bytes()).hexdigest(),
                             expected=target.tolist(), observed=colors[:, 3, 3].tolist(), error=error))
@@ -83,7 +126,7 @@ def run(player, output, fixed):
                                        steps=report["fixedSteps"], samples=samples, maximum=worst))
     assert report["fixedSteps"] == 18
     assert math.isfinite(worst) and worst <= 2, samples
-    print(f"Verified 24 patches including loop, offset, sRGB and UV1. Peak error {worst:.3f}")
+    print(f"Verified {sum(len(s['observed']) for s in samples)} patches. Peak error {worst:.3f}")
 
 
 if __name__ == "__main__":
@@ -91,5 +134,6 @@ if __name__ == "__main__":
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fixed", action="store_true")
+    parser.add_argument("--instances", action="store_true")
     options = parser.parse_args()
-    run(options.player.resolve(), options.output.resolve(), options.fixed)
+    run(options.player.resolve(), options.output.resolve(), options.fixed, options.instances)

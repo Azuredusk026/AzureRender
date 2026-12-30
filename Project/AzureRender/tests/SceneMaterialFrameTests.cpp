@@ -86,9 +86,13 @@ void verifyEmissionFrame() {
     const Json settings{{"interpolation", "linear"}, {"colorSpace", "linear"}, {"loop", true},
                         {"keys", Json::array({Json{{"time", 0}, {"value", {1, 0, .25}}},
                                               Json{{"time", 1}, {"value", {0, 1, .75}}}})}};
-    auto make = [&](double offset, bool receive) {
+    auto make = [&](double offset, bool receive, bool renderer = false) {
         auto input = settings;
         input["offsetSeconds"] = offset;
+        if (renderer) {
+            input["binding"] = "renderer";
+            input["restColor"] = {.75, .125, 1};
+        }
         auto profile = std::make_shared<StylizedToon>();
         profile->receiveLocalShadows = receive;
         profile->emissionColorTrack = std::make_shared<const ToonEmissionTrack>(
@@ -103,6 +107,7 @@ void verifyEmissionFrame() {
     std::vector<AssetMaterial> first(3), second(2);
     first[0].stylizedToon = std::make_shared<StylizedToon>();
     first[1] = make(0, false);
+    first[2] = make(0, false, true);
     second[1] = make(.5, true);
     SceneEmissionTracks bindings;
     bindings.append(0, first);
@@ -118,6 +123,36 @@ void verifyEmissionFrame() {
     AZURE_TEST_CHECK((current.styleParameters == StylizedToon::Color{.75F, .25F, .375F, 0}));
     AZURE_TEST_CHECK(current.emissiveStrength == 2 && current.materialFeatures == unchanged.materialFeatures);
     AZURE_TEST_CHECK(current.indexAndSelection == 2 && second[1].emissiveStrength == 2);
+    const auto& shared = first[2];
+    const auto idle = StylizedToon::Color{.75F, .125F, 1.F, 0.F};
+    auto draw = later.push(shared, 2);
+    AZURE_TEST_CHECK(draw.styleParameters == idle);
+    scene::MaterialEmission control;
+    control.gain = .75F;
+    control.trackStartSeconds = 10.F;
+    const auto render = [&](const AssetMaterial& material, MaterialPushConstants& push, double t) {
+        push.applyEmission(material, {control.gain, instanceEmission(material, control, t)});
+    };
+    render(shared, draw, 10.25);
+    AZURE_TEST_CHECK(draw.styleParameters == idle && draw.emissiveStrength == 1.5F);
+    control.playColorTrack = true;
+    render(shared, draw, 9.75);
+    AZURE_TEST_CHECK(draw.styleParameters == idle);
+    render(shared, draw, 10.25);
+    AZURE_TEST_CHECK(draw.styleParameters == current.styleParameters && draw.emissiveStrength == 1.5F);
+    control.trackStartSeconds = 10.25F;
+    render(shared, draw, 10.25);
+    AZURE_TEST_CHECK(draw.styleParameters == unchanged.styleParameters);
+    draw.applyEmission(shared, {});
+    AZURE_TEST_CHECK(draw.styleParameters == idle && draw.emissiveStrength == 2.F);
+    auto global = current;
+    render(first[1], global, 10.25);
+    AZURE_TEST_CHECK(global.styleParameters == current.styleParameters && global.emissiveStrength == 1.5F);
+    control.trackStartSeconds = -1.F;
+    bool badClock = false;
+    try { (void)instanceEmission(shared, control, 10.25); }
+    catch (const std::invalid_argument&) { badClock = true; }
+    AZURE_TEST_CHECK(badClock);
     bool duplicate = false;
     try { bindings.append(3, second); }
     catch (const std::logic_error&) { duplicate = true; }

@@ -223,7 +223,7 @@ void MeshDrawEncoder::drawPrimitive(rhi::ICommandRecorder& commands, const Loade
                                     SceneSubmissionCounters* counters, const SceneInstanceSnapshot& snapshot,
                                     bool snapshotSurfaceOverlay, bool allowConservative,
                                     bool projectedHistoryLayer) {
-    const auto recordRun = [&](const PrimitiveOpacityRun& run, float emissionGain) {
+    const auto recordRun = [&](const PrimitiveOpacityRun& run, const MaterialEmissionValue& emission) {
         if (run.opacity == 0) return;
         const auto firstInstance = run.firstInstance;
         const auto instanceCount = run.instanceCount;
@@ -311,7 +311,7 @@ void MeshDrawEncoder::drawPrimitive(rhi::ICommandRecorder& commands, const Loade
         const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot.singlePassOpaqueActive;
         auto materialConstants =
             snapshot.draw.material.push(material, globalMaterialBase + primitive.materialIndex);
-        materialConstants.emissiveStrength *= emissionGain;
+        materialConstants.applyEmission(material, emission);
         if (const auto wave = RefractionOscillation::from(material); wave.angularSpeed != 0.F) {
             wave.apply(materialConstants.styleParameters, snapshot.draw.timeSeconds);
         }

@@ -12,5 +12,8 @@ struct MaterialEmission {
     std::string targetNode;
     std::string slot;
     float gain = 1.F;
+    bool playColorTrack = false;
+    // Presentation clock origin for the current instance or outfit.
+    float trackStartSeconds = 0.F;
 };
 } // namespace azurerender::scene

@@ -40,6 +40,7 @@ void checkEmissionPublication() {
     game.renderScene(frame, cache);
     const auto before = frame.nodes.front().renderComponents;
     AZURE_TEST_CHECK(before->get<Control>()->gain == 0.F);
+    AZURE_TEST_CHECK(!before->get<Control>()->playColorTrack && before->get<Control>()->trackStartSeconds == 0.F);
     world.tryGet<Control>(entity)->gain = .75F;
     game.renderScene(frame, cache);
     const auto updated = frame.nodes.front().renderComponents;
@@ -48,6 +49,17 @@ void checkEmissionPublication() {
     AZURE_TEST_CHECK(game.renderScene().nodes.front().renderComponents->get<Control>()->gain == .75F);
     game.renderScene(frame, cache);
     AZURE_TEST_CHECK(frame.nodes.front().renderComponents == updated);
+    world.tryGet<Control>(entity)->playColorTrack = true;
+    game.renderScene(frame, cache);
+    const auto enabled = frame.nodes.front().renderComponents;
+    AZURE_TEST_CHECK(enabled != updated && enabled->get<Control>()->playColorTrack &&
+                     !updated->get<Control>()->playColorTrack);
+    world.tryGet<Control>(entity)->trackStartSeconds = 12.5F;
+    game.renderScene(frame, cache);
+    const auto shifted = frame.nodes.front().renderComponents;
+    AZURE_TEST_CHECK(shifted != enabled && enabled->get<Control>()->trackStartSeconds == 0.F);
+    AZURE_TEST_CHECK(shifted->envelopes.at(Control::kTypeId).at("data").at("trackStartSeconds") == 12.5F);
+    AZURE_TEST_CHECK(shifted->get<Control>()->playColorTrack && shifted->get<Control>()->gain == .75F);
     world.tryGet<Control>(entity)->gain = 0.F;
     game.renderScene(frame, cache);
     AZURE_TEST_CHECK(frame.nodes.front().renderComponents->get<Control>()->gain == 0.F);

@@ -107,7 +107,10 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
         Emission::kTypeId, 1,
         {field("slot", "材质槽", &Emission::slot, 0, 0),
          field("targetNode", "目标节点", &Emission::targetNode, 0, 0),
-         field("gain", "发光倍率", &Emission::gain, 0, Emission::kMaxGain)}));
+         field("gain", "发光倍率", &Emission::gain, 0, Emission::kMaxGain),
+         field("playColorTrack", "播放发光颜色", &Emission::playColorTrack, 0, 1),
+         field("trackStartSeconds", "颜色动画起点", &Emission::trackStartSeconds, 0,
+               (std::numeric_limits<float>::max)(), "s")}));
     registry.setPresentation(Emission::kTypeId, {"材质槽发光", "呈现"});
     registry.addValidation(Emission::kTypeId, [](const Json& data) {
         if (data.at("slot").get_ref<const std::string&>().size() > 256 ||

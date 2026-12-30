@@ -9,6 +9,7 @@
 
 ## 2026-12-30 源材质与光照
 
+- [实例发光](docs/runtime/stylized-toon-material.md#自发光颜色动画)支持同槽共享曲线，通过材质指定静止颜色，按渲染实例设置播放起点和亮度倍率。
 - [自发光颜色动画](docs/runtime/stylized-toon-material.md#自发光颜色动画)支持按材质槽采样阶跃、线性或三次曲线，保留原有遮罩、亮度和实例控制。
 - [材质响应](docs/runtime/stylized-toon-material.md)区分探针取光与色阶方向，支持白色默认 MatCap、背面阴影和直接高光独立控制。
 - [局部光](docs/runtime/local-light-shadows.md)共用八页投影图集。风格化材质可独立选择是否接收局部遮挡。点光与聚光按时段启用，采集报告记录每组已提交的视图。

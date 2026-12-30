@@ -149,9 +149,9 @@ void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output 
     auto& policy = snapshot.draw;
     policy.material = data_.view.materialFrame(data_.geometry.motion.enabled());
     policy.timeSeconds = static_cast<float>(frame.timeSeconds);
+    const double presentation = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
     if (!data_.view.features.depthOnly)
-        policy.material.emission = data_.inventory.emissionTracks.sample(
-            frame.simulationPresentationSeconds.value_or(frame.timeSeconds));
+        policy.material.emission = data_.inventory.emissionTracks.sample(presentation);
     policy.samples = data_.view.rasterizationSamples;
     policy.width = data_.view.renderWidth;
     policy.screenReflection = data_.reflection.active[data_.view.currentFrame];
@@ -201,6 +201,8 @@ void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output 
         const auto* control =
             node.renderComponents ? node.renderComponents->get<scene::MaterialEmission>() : nullptr;
         if (!control || control->slot.empty()) continue;
+        // Pure control nodes have no renderable. A hidden renderer cannot drive a live color track.
+        if (control->playColorTrack && !node.resourceId.empty() && !node.visible) continue;
         const auto& target = control->targetNode.empty() ? node.id : control->targetNode;
         for (const auto& instance : data_.geometry.sceneInstances) {
             if (instance.nodeId != target) continue;
@@ -217,7 +219,9 @@ void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output 
                                                 control->slot);
                 index = static_cast<std::uint32_t>(named - ids.begin());
             }
-            snapshot.emissionGains.bind(instance.sourceIndex, index, control->gain);
+            const auto tint = data_.view.features.depthOnly ? std::nullopt
+                : instanceEmission(materials.at(index), *control, presentation);
+            snapshot.emissionGains.bind(instance.sourceIndex, index, control->gain, tint);
         }
     }
     if (data_.view.features.outline) features_.outline.publishMask(snapshot.buffers);

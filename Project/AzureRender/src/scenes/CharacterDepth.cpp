@@ -247,7 +247,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                 }
                 material.hairParameters = {normalMode, hair.surfaceNormalScale, hair.tangentSign, normalAxes};
             }
-            float lastGain = -1.F;
+            MaterialEmissionValue lastEmission{-1.F};
             mesh::MorphPushConstants morph{};
             morph.weights = snapshot.settings.morphWeights;
             morph.textureBaseIndex = textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
@@ -256,15 +256,15 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
             VkPipeline boundPrefill = VK_NULL_HANDLE;
             snapshot.forEachMaterialRun(
                 primitive.nodeIndex, primitive.materialIndex, first, count, colorRequired,
-                [&](const PrimitiveOpacityRun& run, float gain) {
+                [&](const PrimitiveOpacityRun& run, const MaterialEmissionValue& emission) {
                     if (run.opacity == 0 || (validation && run.opacity != 1.F)) return;
-                    if (lastGain != gain) {
-                        material.emissiveStrength = m.emissiveStrength * gain;
+                    if (!(lastEmission == emission)) {
+                        material.applyEmission(m, emission);
                         commands.pushConstants(bindings_.graphics.view().layout,
                                                VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                                &material, sizeof(material));
                         if (counters) ++counters->pushConstantUpdates;
-                        lastGain = gain;
+                        lastEmission = emission;
                     }
                     if (prefill) {
                         const auto facing = m.doubleSided ? 2 : mirrored ? 1 : 0;

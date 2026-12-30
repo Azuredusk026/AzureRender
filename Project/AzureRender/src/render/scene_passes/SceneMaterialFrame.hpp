@@ -1,6 +1,7 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
 #include "assets/StylizedToon.hpp"
+#include "render/MaterialEmissionRuns.hpp"
 #include "render/MaterialSampling.hpp"
 #include "render/scene_passes/SceneEmission.hpp"
 
@@ -54,6 +55,14 @@ struct MaterialPushConstants {
         }
     }
 
+    void applyEmission(const AssetMaterial& material, const MaterialEmissionValue& value) noexcept {
+        emissiveStrength = material.emissiveStrength * value.gain;
+        if (rendererEmission(material)) {
+            const auto& tint = value.tint ? *value.tint : material.stylizedToon->emissionColorTrack->restColor();
+            std::copy(tint.begin(), tint.end(), styleParameters.begin());
+        }
+    }
+
     void select() noexcept { indexAndSelection |= 1U; }
 };
 static_assert(std::is_standard_layout_v<MaterialPushConstants> && std::is_trivially_copyable_v<MaterialPushConstants>);
@@ -84,7 +93,9 @@ struct SceneMaterialFrame {
     MaterialPushConstants push(const AssetMaterial& material, std::size_t index) const noexcept {
         MaterialPushConstants result(material, index);
         result.materialFeatures = features(material);
-        if (material.stylizedToon && material.stylizedToon->emissionColorTrack) {
+        if (rendererEmission(material)) {
+            result.applyEmission(material, {});
+        } else if (material.stylizedToon && material.stylizedToon->emissionColorTrack) {
             const auto color = emission.at(index);
             std::copy(color.begin(), color.end(), result.styleParameters.begin());
         }

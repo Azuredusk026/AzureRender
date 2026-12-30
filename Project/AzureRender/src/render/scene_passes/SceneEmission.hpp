@@ -3,14 +3,33 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/StylizedToon.hpp"
 #include "assets/ToonEmissionTrack.hpp"
+#include "scene/MaterialEmission.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
 namespace azurerender {
+
+inline bool rendererEmission(const AssetMaterial& material) noexcept {
+    const auto& toon = material.stylizedToon;
+    return toon && toon->emissionColorTrack &&
+           toon->emissionColorTrack->binding() == ToonEmissionTrack::Binding::Renderer;
+}
+
+inline std::optional<ToonEmissionTrack::Color> instanceEmission(
+    const AssetMaterial& material, const scene::MaterialEmission& control, double seconds) {
+    if (!control.playColorTrack || !rendererEmission(material)) return std::nullopt;
+    const double origin = control.trackStartSeconds;
+    if (!std::isfinite(seconds) || !std::isfinite(origin) || origin < 0.)
+        throw std::invalid_argument("Invalid emission clock");
+    if (seconds < origin) return std::nullopt;
+    return material.stylizedToon->emissionColorTrack->sample(seconds - origin);
+}
 
 // Sorted global material slots. A snapshot owns only the sampled linear colors.
 struct SceneEmissionFrame {
@@ -34,7 +53,7 @@ public:
     void append(std::size_t first, const std::vector<AssetMaterial>& materials) {
         for (std::size_t i = 0; i < materials.size(); ++i) {
             const auto& toon = materials[i].stylizedToon;
-            if (!toon || !toon->emissionColorTrack) continue;
+            if (!toon || !toon->emissionColorTrack || rendererEmission(materials[i])) continue;
             const auto slot = first + i;
             if (slot < first || (!bindings_.empty() && bindings_.back().slot >= slot))
                 throw std::logic_error("Unordered material emission slots");

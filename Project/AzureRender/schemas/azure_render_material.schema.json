@@ -1039,6 +1039,8 @@
         "colorSpace": {"enum": ["linear", "srgb"]},
         "interpolation": {"enum": ["step", "linear", "cubicSpline"]},
         "loop": {"type": "boolean"},
+        "restColor": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/toonUnit"}},
+        "binding": {"enum": ["material", "renderer"], "default": "material"},
         "offsetSeconds": {"type": "number", "minimum": -86400, "maximum": 86400, "default": 0},
         "keys": {
           "type": "array", "minItems": 2, "maxItems": 256,
@@ -1047,6 +1049,9 @@
             {"allOf": [{"$ref": "#/$defs/emissionKey"}, {"properties": {"time": {"const": 0}}}]}
           ]
         }
+      },
+      "dependentSchemas": {
+        "restColor": {"required": ["binding"], "properties": {"binding": {"const": "renderer"}}}
       },
       "if": {"properties": {"interpolation": {"const": "cubicSpline"}}},
       "then": {"properties": {"keys": {"items": {"required": ["inSlope", "outSlope"]}}}},

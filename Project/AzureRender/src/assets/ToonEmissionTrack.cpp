@@ -56,19 +56,34 @@ AnimationCurve parseCurve(const Json& input) {
 }
 } // namespace
 
-ToonEmissionTrack::ToonEmissionTrack(AnimationCurve curve, bool srgb, bool loop, double offset)
-    : duration_(curve.times.back()), offset_(offset), srgb_(srgb), loop_(loop), curve_(std::move(curve)) {}
+ToonEmissionTrack::ToonEmissionTrack(AnimationCurve curve, bool srgb, bool loop, double offset, Binding binding)
+    : duration_(curve.times.back()), offset_(offset), srgb_(srgb), loop_(loop), binding_(binding),
+      curve_(std::move(curve)) {}
 
 ToonEmissionTrack ToonEmissionTrack::read(const Json& input, const std::string& context) {
     const auto prefix = context + " stylizedToon.emissionColorTrack: ";
     try {
-        if (!input.is_object() || input.size() != 4 + input.count("offsetSeconds"))
+        if (!input.is_object() || input.size() != 4 + input.count("offsetSeconds") +
+                                                  input.count("binding") + input.count("restColor"))
             throw std::invalid_argument("unexpected track fields");
+        const auto binding = input.value("binding", std::string("material"));
+        if (binding != "material" && binding != "renderer")
+            throw std::invalid_argument("unknown binding");
         const auto& space = input.at("colorSpace");
         if (space != "srgb" && space != "linear") throw std::invalid_argument("unknown color space");
         if (!input.at("loop").is_boolean()) throw std::invalid_argument("expected boolean loop flag");
         const auto offset = input.contains("offsetSeconds") ? number(input.at("offsetSeconds"), -86400, 86400) : 0.;
-        return ToonEmissionTrack(parseCurve(input), space == "srgb", input.at("loop").get<bool>(), offset);
+        ToonEmissionTrack track(parseCurve(input), space == "srgb", input.at("loop").get<bool>(), offset,
+                                binding == "renderer" ? Binding::Renderer : Binding::Material);
+        if (auto it = input.find("restColor"); it != input.end()) {
+            if (track.binding_ != Binding::Renderer || !it->is_array() || it->size() != 3)
+                throw std::invalid_argument("restColor expects renderer binding and an RGB triple");
+            StylizedToon::Color value{};
+            for (unsigned i = 0; i != 3; ++i) value[i] = static_cast<float>(number(it->at(i), 0, 1));
+            if (track.srgb_) value = toonLinearColor(value);
+            std::copy_n(value.begin(), 3, track.rest_.begin());
+        }
+        return track;
     } catch (const Json::exception& e) {
         throw std::invalid_argument(prefix + e.what());
     } catch (const std::invalid_argument& e) {

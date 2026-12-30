@@ -60,7 +60,8 @@ void GameRuntime::renderScene(SceneDocument& scene, RuntimeSceneSnapshotCache& s
 
 void GameRuntime::interpolateScene(SceneDocument& scene) const {
     synchronizeControl<scene::MaterialEmission>(runtime_, scene, [](const auto& a, const auto& b) {
-        return a.gain == b.gain && a.slot == b.slot && a.targetNode == b.targetNode;
+        return a.gain == b.gain && a.slot == b.slot && a.targetNode == b.targetNode &&
+               a.playColorTrack == b.playColorTrack && a.trackStartSeconds == b.trackStartSeconds;
     });
     synchronizeControl<scene::MeshStrands>(runtime_, scene, std::equal_to<scene::MeshStrands>{});
     const float alpha = renderAlpha();
