@@ -153,6 +153,26 @@ def check_focus(executable, root):
     assert dynamic['dpi']==1.5 and all(p['docked'] for key,p in dynamic['panels'].items() if p['open'])
 
 
+def check_compact_restore(executable, root):
+    # Keep an ordinary authoring layout, including its bottom asset dock.
+    wide = launch(executable, root, 'wide-layout', (1920, 1080), 1.25, [
+        dict(frame=10, action='click', target='menu.View'),
+        dict(frame=15, action='click', target='panel.environment'),
+    ], capture=False)
+    compact = launch(executable, root, 'compact-restore', (1280, 720), 1.5,
+                     [dict(frame=12, action='click', target='environment.library')],
+                     config=root/'wide-layout/config', capture=False)
+    for name in ('assets', 'console', 'environment', 'viewport', 'outliner', 'inspector'):
+        assert wide['panels'][name]['open'], name
+        panel = compact['panels'][name]
+        assert panel['open'] and panel['docked'], (name, panel)
+    bottom = compact['panels']['assets']['rect']
+    view = compact['image']
+    assert bottom[1] >= view['y'] + view['height'] - 1 and bottom[3] >= 85 * compact['dpi']
+    assert 'environment.asset.pine_attic' in compact['widgets']
+    assert not compact['dirty']
+
+
 def check_reset(executable, root):
     config = root / 'controls/config'
     reset=launch(executable,root,'reset',(1920,1080),1,[dict(frame=25,action='click',target='menu.View'),dict(frame=29,action='click',target='menu.Reset Layout')],capture=False,config=config)
@@ -200,7 +220,8 @@ def main(executable, root):
                        panelPersistence=True, corruptionRecovery=True, iniIntegrity=True)
     if 'focus' in groups:
         check_focus(executable, root)
-        summary.update(textFocusProtection=True, dynamicDpi=True)
+        check_compact_restore(executable, root)
+        summary.update(textFocusProtection=True, dynamicDpi=True, compactRestore=True)
     if 'controls' in groups:
         # Corruption recovery, reopening and layout reset share the same preferences.
         check_reset(executable, root)

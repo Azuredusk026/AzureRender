@@ -104,6 +104,26 @@ void ImGuiEditorLayer::injectUiEvents() {
         }catch(const std::exception& error){uiErrors_.push_back({{"frame",uiFrame_},{"action",action},{"error",error.what()}});}
     }
 }
+#ifdef IMGUI_HAS_DOCK
+namespace {
+// Keep the split tree and tabs. Recover space only from a sibling that
+// exceeds its compact minimum. Vertical adjustments apply to lower docks.
+void fitViewportDock(ImGuiDockNode* child, ImGuiAxis axis, float missing, float siblingMinimum) {
+    while (missing > 0.F && child->ParentNode) {
+        auto* parent = child->ParentNode;
+        const bool leading = parent->ChildNodes[0] == child;
+        if (parent->SplitAxis == axis && (axis == ImGuiAxis_X || leading)) {
+            auto* sibling = parent->ChildNodes[leading ? 1 : 0];
+            const float reclaimed = std::min(missing, std::max(0.F, sibling->SizeRef[axis] - siblingMinimum));
+            sibling->SizeRef[axis] -= reclaimed;
+            child->SizeRef[axis] += reclaimed;
+            missing -= reclaimed;
+        }
+        child = parent;
+    }
+}
+} // namespace
+#endif
 void ImGuiEditorLayer::drawWorkspace() {
     const auto* vp=ImGui::GetMainViewport();const auto layout=EditorWorkspace::layout(vp->Size.x,vp->Size.y,dpi_,session_->settings().get("editor.compact").get<bool>());
     const auto hostPos=ImVec2(vp->Pos.x,vp->Pos.y+layout.menu+layout.toolbar);
@@ -165,20 +185,21 @@ void ImGuiEditorLayer::drawWorkspace() {
         dockingLayoutInitialized_=true;
         workspaceRebuildRequested_=false;
     }
-    // Preserve panel/tab placement while giving a restored compact viewport room.
-    if(layout.compact&&!ImGui::IsMouseDown(ImGuiMouseButton_Left)){
-        const auto* viewport=ImGui::FindWindowByName(ui::tr("场景###viewport"));
-        if(viewport&&viewport->DockNode&&viewport->DockNode->ID!=dockspace){
-            auto* child=viewport->DockNode;
-            float missing=480*dpi_+2*ui::UiMetrics::fromScale(dpi_).padding+4*dpi_-child->Size.x;
-            while(missing>0&&child->ParentNode){
-                auto* parent=child->ParentNode;
-                if(parent->SplitAxis==ImGuiAxis_X){
-                    auto* sibling=parent->ChildNodes[parent->ChildNodes[0]==child?1:0];
-                    const float reclaimed=std::min(missing,std::max(0.F,sibling->SizeRef.x-160*dpi_));
-                    sibling->SizeRef.x-=reclaimed;child->SizeRef.x+=reclaimed;missing-=reclaimed;
-                }
-                child=parent;
+    if (layout.compact && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const auto* viewport = ImGui::FindWindowByName(ui::tr("场景###viewport"));
+        auto* node = viewport ? viewport->DockNode : nullptr;
+        if (node && node->ID != dockspace) {
+            const float width = 484.F * dpi_ + 2.F * ui::UiMetrics::fromScale(dpi_).padding;
+            fitViewportDock(node, ImGuiAxis_X, width - node->Size.x, 160.F * dpi_);
+            // Use the measured content height before aspect fitting. A letterboxed
+            // image or a fixed-resolution study must not move the splitters.
+            const float scale = ImGui::GetIO().DisplayFramebufferScale.y;
+            if (!workbench && !projectLayout && !session_->study().active() && scale > 0.F &&
+                node->VisibleWindow == viewport && resizeStableFrames_ > 0 && resizeCandidateHeight_ > 0) {
+                constexpr float minimumImageHeight = 270.F;
+                const float available = static_cast<float>(resizeCandidateHeight_) / scale;
+                // Allow for the final fractional pixel when fitting the image.
+                fitViewportDock(node, ImGuiAxis_Y, minimumImageHeight + 1.F - available, layout.bottom);
             }
         }
     }
