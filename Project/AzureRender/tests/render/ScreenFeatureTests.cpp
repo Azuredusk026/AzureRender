@@ -1,3 +1,4 @@
+#include "assets/Layered2DState.hpp"
 #include "render/features/screen_effects/DisplayBindings.hpp"
 #include "render/features/screen_effects/ScreenComposition.hpp"
 #include "render/RenderSettings.hpp"
@@ -144,7 +145,8 @@ public:
     unsigned commits = 0, cancellations = 0;
     void onFrameSubmitted(std::uint64_t serial) noexcept override { lastCommit = serial; ++commits; }
     void onFrameAbandoned() noexcept override { ++cancellations; }
-    std::string_view name() const noexcept override { return "opaque-producer"; }
+    std::string_view rendererId = "opaque-producer";
+    std::string_view name() const noexcept override { return rendererId; }
     SceneRendererCapabilities capabilities() const override { return {false, false, {"Beauty"}}; }
     void onLoad(const RenderContext&) override {}
     void onUnload(const RenderContext&) override {}
@@ -330,6 +332,40 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     record(true, false);
     require(bloom.appliedLevels == 3, "Failed to re-enter the prepared bloom profile");
     renderer.closeScreen();
+
+    ViewRenderer automatic;
+    automatic.openScreen(context, targets, config);
+    input.scene = &source;
+    screen.effects = {};
+    screen.bloom = DisplayPipelines::Bloom::Disabled;
+    source.rendererId = "pathtracing";
+    automatic.prepareFrame(input);
+    require(automatic.profile().id == "pathtracing" && !automatic.profile().enables("screen-glitch"),
+            "Path tracing selected an incompatible secondary camera");
+    bool rejected = false;
+    try { automatic.configure({"minimal", {"display"}}); } catch (const std::logic_error&) { rejected = true; }
+    require(rejected && automatic.profile().id == "pathtracing", "Replaced a pending profile");
+    rejected = false;
+    try { automatic.openScreen(context, targets, config); } catch (const std::logic_error&) { rejected = true; }
+    require(rejected, "Replaced pending attachments");
+    automatic.abandoned(input);
+    // Exercise layer precedence without requesting any texture uploads.
+    settings.diagnosticView = 1;
+    screen.layers = std::make_shared<Layered2DScene>();
+    automatic.prepareFrame(input);
+    require(automatic.profile().id == "layered-2d", "Layered screen profile not selected");
+    automatic.abandoned(input);
+    screen.layers.reset();
+    settings.diagnosticView = 0;
+    source.rendererId = "opaque-producer";
+    automatic.prepareFrame(input);
+    require(automatic.profile().id == "standard-3d", "Screen did not return to standard 3D");
+    automatic.abandoned(input);
+    automatic.configure({"minimal", {"display"}});
+    automatic.prepareFrame(input);
+    require(automatic.profile().id == "minimal", "Overrode explicit feature selection");
+    automatic.abandoned(input);
+    automatic.closeScreen();
     backend.destroyRenderPass(pass);
     backend.destroySampler(sampler);
     const auto acquired = layoutCount("createDescriptorSetLayout") - initialLayouts;

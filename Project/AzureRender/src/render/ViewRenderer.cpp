@@ -27,6 +27,7 @@ SceneGraphResources importTargets(RenderGraph& graph, const ViewFrameInput& inpu
 }
 } // namespace
 
+ViewRenderer::ViewRenderer() : profile_(RendererProfile::named("standard-3d")) {}
 ViewRenderer::ViewRenderer(RendererProfile profile) { configure(std::move(profile)); }
 
 ViewRenderer::~ViewRenderer() = default;
@@ -35,6 +36,7 @@ ViewRenderer& ViewRenderer::operator=(ViewRenderer&&) noexcept = default;
 
 void ViewRenderer::openScreen(const RenderContext& context, const RenderTargetPool& targets,
                               const ScreenConfiguration& config) {
+    if (screen_ && screen_->pending()) throw std::logic_error("Cannot replace an active screen generation");
     screen_ = std::make_unique<ScreenFeatures>(context, targets, config, profile_);
 }
 
@@ -48,6 +50,16 @@ const ScreenStatus& ViewRenderer::screenStatus() const noexcept {
 void ViewRenderer::prepareFrame(const ViewFrameInput& input) {
     if (!input.screen) return;
     if (!screen_) throw std::logic_error("No screen generation attached to this view");
+    if (automatic_) {
+        const auto id = input.scene ? input.scene->name() : std::string_view{};
+        const auto& selected = RendererProfile::select(id, input.screen->layers != nullptr);
+        if (selected.id != profile_.id) {
+            RendererProfile next = selected;
+            screen_->prepare(next, input);
+            profile_ = std::move(next);
+            return;
+        }
+    }
     screen_->prepare(profile_, input);
 }
 
@@ -64,8 +76,10 @@ void ViewRenderer::abandoned(const ViewFrameInput& input) noexcept {
 }
 
 void ViewRenderer::configure(RendererProfile profile) {
+    if (screen_ && screen_->pending()) throw std::logic_error("Cannot change an active screen profile");
     profile.validate();
     profile_ = std::move(profile);
+    automatic_ = false;
 }
 
 RenderedView ViewRenderer::renderFrame(const ViewFrameInput& input, RenderGraph& graph) {

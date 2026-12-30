@@ -10,6 +10,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [视图配置](docs/runtime/view-renderer.md#配置选择)在帧准备时选择特性集合，显式配置保持固定，图声明期间禁止切换。
 - [离屏相机](docs/runtime/view-renderer.md#提交与失败恢复)按图保留镜头。撤销的候选支持同号重试并释放没有在途读者的槽位。
 - [相机附件](docs/runtime/view-renderer.md#光栅通道和阴影图集)按图像槽创建帧缓冲，按相机持有独立的方向光图集。
 - [场景渲染器](docs/runtime/view-renderer.md#视图黑板)接口版本更新至 23。采样器边界色进入 RHI 与纹理缓存键。C++ 扩展须重新编译。

@@ -40,7 +40,10 @@ struct RenderedView {
 // The caller retains the scene, context and frame targets until the graph retires.
 class ViewRenderer final {
 public:
-    explicit ViewRenderer(RendererProfile profile = RendererProfile::named("standard-3d"));
+    // Default screen views follow the scene and layer inputs. Supplying a
+    // profile, either here or via configure(), fixes the feature selection.
+    ViewRenderer();
+    explicit ViewRenderer(RendererProfile profile);
     ~ViewRenderer();
     ViewRenderer(ViewRenderer&&) noexcept;
     ViewRenderer& operator=(ViewRenderer&&) noexcept;
@@ -57,6 +60,7 @@ public:
 
 private:
     RendererProfile profile_;
+    bool automatic_ = true;
     std::unique_ptr<ScreenFeatures> screen_;
 };
 } // namespace azurerender

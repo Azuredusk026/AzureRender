@@ -82,6 +82,7 @@ public:
     ScreenFeatures(const ScreenFeatures&) = delete;
     ScreenFeatures& operator=(const ScreenFeatures&) = delete;
     const ScreenStatus& status() const noexcept;
+    bool pending() const noexcept;
     void prepare(const RendererProfile&, const ViewFrameInput&);
     std::size_t declare(RenderGraph&, const ViewFrameInput&, const RenderedView&, RenderGraphBlackboard&);
     void submitted(std::uint64_t) noexcept;

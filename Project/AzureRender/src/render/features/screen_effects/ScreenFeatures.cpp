@@ -69,6 +69,7 @@ ScreenFeatures::ScreenFeatures(const RenderContext& context, const RenderTargetP
 }
 ScreenFeatures::~ScreenFeatures() { abandoned(); }
 const ScreenStatus& ScreenFeatures::status() const noexcept { return impl_->scope.status; }
+bool ScreenFeatures::pending() const noexcept { return impl_->scope.view != nullptr; }
 
 void ScreenFeatures::prepare(const RendererProfile& profile, const ViewFrameInput& view) {
     auto& s = impl_->scope;
