@@ -234,7 +234,8 @@ class EquipmentSources(unittest.TestCase):
 class EquipmentSurfaces(unittest.TestCase):
     def test_two_main_emission_pairs_share_geometry_but_not_materials(self):
         with TemporaryDirectory() as root:
-            compiler = Struct(output=Path(root), project=object())
+            project = Struct(resolve=lambda ref: Path(root) / (ref["guid"] + ".png"))
+            compiler = Struct(output=Path(root), project=project)
             mat = {"guid": "a"*32, "fileID": "1"}
             template = {"surface": {"materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
                                                     "emissiveFactor": [.4, .3, .2]}],

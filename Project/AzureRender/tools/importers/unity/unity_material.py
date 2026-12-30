@@ -16,7 +16,7 @@ from unity_environment_surface import surface as environment_surface
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
 from unity_stencil import bind_stencil
-from unity_texture_sampling import image_key, source_sampling
+from unity_texture_sampling import image_key, image_registry, source_sampling
 
 
 def image_bytes(image):
@@ -432,9 +432,7 @@ def material_slot(compiler, model, reference, slot, *, environment=False):
         source["doubleSided"] = True
     if "materialStencil" in source["extras"]["azureRenderMaterial"]:
         compiler.material_stencil = True
-    if not hasattr(compiler, "_unity_image_settings"):
-        compiler._unity_image_settings = {}
-    registry = compiler._unity_image_settings
+    registry = image_registry(compiler)
     document, files = surface_document(single, registry)
     for index, (name, image_id, raw) in enumerate(files):
         path = compiler.output / name

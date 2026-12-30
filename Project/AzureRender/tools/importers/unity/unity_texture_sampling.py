@@ -67,6 +67,13 @@ def source_sampling(project, reference):
     return sampling_options(meta.get("textureSettings", {}), enabled)
 
 
+def image_registry(compiler):
+    """Share the view identities across renderer materials and equipment in one import."""
+    if not hasattr(compiler, "_unity_image_settings"):
+        compiler._unity_image_settings = {}
+    return compiler._unity_image_settings
+
+
 def image_key(fingerprint, suffix, settings, registry):
     """Keep the original content key, separating incompatible uses of identical encoded bytes."""
     name = "image-" + fingerprint[:20] + suffix

@@ -9,6 +9,8 @@ import uuid
 from unity_material import ensure_material, sidecar, texture_source
 from unity_mesh import Model, mesh
 from unity_source import external, local, write_json
+from unity_surface_refresh import queue_variant_image
+from unity_texture_sampling import image_key, image_registry, source_sampling
 
 
 def read(path):
@@ -27,11 +29,27 @@ def material_key(reference):
     return _id("material", _ref(reference))
 
 
+def variant_image(compiler, ref):
+    """Resolve a material substitution with the same sampler identity as its renderer."""
+    raw = texture_source(compiler.project, ref)
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        suffix = ".png"
+    elif raw.startswith(b"\xff\xd8"):
+        suffix = ".jpg"
+    else:
+        raise ValueError("Equipment texture requires PNG or JPEG")
+    sampling = source_sampling(compiler.project, ref)
+    name, digest = image_key(hashlib.sha256(raw).hexdigest(), suffix, sampling, image_registry(compiler))
+    identity = _id("image", digest)
+    queue_variant_image(compiler, name, identity, raw)
+    return identity, digest
+
+
 def placeholder(index):
     return {"name": "unity-slot-" + str(index), "extras": {"azureSlotId": "unity-slot-" + str(index)}}
 
 
-def _assign(doc, data, key, asset):
+def assign_image(doc, data, key, asset):
     textures = doc["surface"].setdefault("textures", [])
     images = doc["textures"]
     if key in data:
@@ -65,23 +83,7 @@ class SurfaceLibrary:
     def image(self, ref):
         key = _ref(ref)
         if key not in self.images:
-            raw = texture_source(self.compiler.project, ref)
-            digest = hashlib.sha256(raw).hexdigest()
-            if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-                suffix = ".png"
-            elif raw.startswith(b"\xff\xd8"):
-                suffix = ".jpg"
-            else:
-                raise ValueError("Equipment texture requires PNG or JPEG")
-            path = self.root / ("image-" + digest[:20] + suffix)
-            identity = _id("image", digest)
-            if path.is_file():
-                if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-                    raise ValueError("Conflicting equipment texture")
-            else:
-                path.write_bytes(raw)
-                sidecar(path, identity)
-            self.images[key] = identity
+            self.images[key], _ = variant_image(self.compiler, ref)
         return self.images[key]
 
     def material(self, values, track=None):
@@ -97,9 +99,9 @@ class SurfaceLibrary:
             return self.materials[key]
         doc = read(ensure_material(self.compiler, ref, identity))
         surface = doc["surface"]["materials"][0]
-        changed = _assign(doc, surface["pbrMetallicRoughness"], "baseColorTexture", main)
+        changed = assign_image(doc, surface["pbrMetallicRoughness"], "baseColorTexture", main)
         if extra:
-            changed |= _assign(doc, surface, "emissiveTexture", extra)
+            changed |= assign_image(doc, surface, "emissiveTexture", extra)
         if track:
             from unity_emission_animation import apply_track
             changed |= apply_track(surface, track)

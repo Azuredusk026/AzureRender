@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ from unity_material import bind_slot, compile_material, sidecar, surface_documen
 from unity_mesh import Model
 from unity_source import external, local, write_json
 from unity_stylized_toon import baked_identity, bind_baked, for_lightmap
+from unity_texture_sampling import image_registry
 
 
 def _file(root, name, suffix):
@@ -78,7 +80,9 @@ def _sampling_edits(root, report, registry):
     """Validate every existing sidecar before updating any material or image."""
     previous = {name: options for row in report["materials"]
                 for name, options in row.get("imageSamplers", {}).items()}
-    previous.update(report.get("sourceMaterials", {}).get("samplers", {}))
+    published = report.get("sourceMaterials", {})
+    previous.update(published.get("variantSamplers", {}))
+    previous.update(published.get("samplers", {}))
     edits = {}
     for name, requested in registry.items():
         meta = _file(root, name + ".azmeta", ".azmeta")
@@ -101,6 +105,50 @@ def _sampling_edits(root, report, registry):
             settings.pop("texture", None)
         edits[meta] = dict(data, settings=settings)
     return edits
+
+
+def _write_images(root, outputs, images, registry, edits):
+    for name, (identity, raw) in images.items():
+        target = root / name
+        meta = root / (name + ".azmeta")
+        if not target.exists():
+            target.write_bytes(raw)
+            sidecar(target, identity, registry[name])
+        elif meta in edits:
+            write_json(meta, edits[meta])
+        outputs["assets/" + name] = sha256(raw).hexdigest()
+        outputs["assets/" + name + ".azmeta"] = sha256(meta.read_bytes()).hexdigest()
+
+
+@contextmanager
+def variant_images(compiler, report):
+    """Validate all image views from static and animated variants before publishing them."""
+    images = compiler._unity_variant_images = {}
+    try:
+        yield
+    finally:
+        del compiler._unity_variant_images
+    registry = image_registry(compiler)
+    views = {name: registry[name] for name in sorted(images)}
+    edits = _sampling_edits(compiler.output, report, views)
+    _write_images(compiler.output, report["outputs"], images, views, edits)
+    source = report.get("sourceMaterials")
+    if source is not None:
+        options = {k: v for k, v in views.items() if v and k not in source.get("samplers", {})}
+        if options:
+            source["variantSamplers"] = options
+        else:
+            source.pop("variantSamplers", None)
+
+
+def queue_variant_image(compiler, name, identity, raw):
+    """Standalone library clients publish a single image through the same checks."""
+    file = [(name, identity, raw)]
+    if hasattr(compiler, "_unity_variant_images"):
+        _plan_images(compiler.output, file, compiler._unity_variant_images)
+    else:
+        with variant_images(compiler, {"materials": [], "outputs": {}}):
+            _plan_images(compiler.output, file, compiler._unity_variant_images)
 
 
 def _models(root, report):
@@ -279,18 +327,15 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
                "bakedSlots": {k: sorted(v) for k, v in sorted(baked.items()) if v}}
     if bundle_source(project):
         summary["shaderBundle"] = bundle_source(project)
+    # A split refresh has not yet visited the equipment master. Retain ownership
+    # of its image settings until variant_images validates the new substitutions.
+    previous = report.get("sourceMaterials", {}).get("variantSamplers")
+    if previous:
+        summary["variantSamplers"] = previous
     if dry_run:
         return summary
     outputs = report["outputs"]
-    for name, (identity, raw) in images.items():
-        target = root / name
-        if not target.exists():
-            target.write_bytes(raw)
-            sidecar(target, identity, registry[name])
-        elif (meta := target.with_suffix(target.suffix + ".azmeta")) in sampling_edits:
-            write_json(meta, sampling_edits[meta])
-        outputs["assets/" + name] = sha256(raw).hexdigest()
-        outputs["assets/" + name + ".azmeta"] = sha256((root / (name + ".azmeta")).read_bytes()).hexdigest()
+    _write_images(root, outputs, images, registry, sampling_edits)
     for path, doc in updates.items():
         write_json(path, doc)
         outputs["assets/" + path.name] = sha256(path.read_bytes()).hexdigest()

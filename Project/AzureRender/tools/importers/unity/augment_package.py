@@ -346,7 +346,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     tracks = bind_tracks(compiler, bindings, levels.values(), previous_tracks)
     if tracks:
         runtime_adapters["materialTracks"] = tracks
-    outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
+    from unity_surface_refresh import variant_images
+    with variant_images(compiler, report):
+        outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
     if outfits:
         runtime_adapters["outfits"] = outfits
     if source_refresh:

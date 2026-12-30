@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import hashlib
 import json
 from pathlib import Path
 import re
 import uuid
 
-from unity_material import ensure_material, sidecar, texture_source
+from unity_equipment_assets import assign_image, variant_image
+from unity_material import ensure_material, sidecar
 from unity_activity import attach_prop, initial_clip
 from unity_rig_choices import add_choice_layer, mount_surface
 from unity_source import local, write_json
@@ -39,28 +39,10 @@ def _skin_material(compiler, data):
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, key))
     assets = compiler.output
     template = _read(ensure_material(compiler, reference, identity))
-    texture = data["MainTex"]
-    raw = texture_source(compiler.project, texture)
-    digest = hashlib.sha256(raw).hexdigest()
-    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-        suffix = ".png"
-    elif raw.startswith(b"\xff\xd8"):
-        suffix = ".jpg"
-    else:
-        raise ValueError("Skin texture requires a PNG or JPEG")
-    image = assets / ("image-" + digest[:20] + suffix)
-    image_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:image:" + digest))
-    if not image.is_file():
-        image.write_bytes(raw)
-        sidecar(image, image_id)
-    elif hashlib.sha256(image.read_bytes()).hexdigest() != digest:
-        raise ValueError("Conflicting skin texture")
+    image_id, digest = variant_image(compiler, data["MainTex"])
     material = template["surface"]["materials"][0]
-    index = material["pbrMetallicRoughness"]["baseColorTexture"]["index"]
-    slot = str(template["surface"]["textures"][index]["source"])
-    if template["textures"][slot]["asset"] == image_id:
+    if not assign_image(template, material["pbrMetallicRoughness"], "baseColorTexture", image_id):
         return identity
-    template["textures"][slot]["asset"] = image_id
     skin = str(uuid.uuid5(uuid.NAMESPACE_URL, key + ":skin:" + digest))
     path = assets / ("material-" + skin + ".azurematerial")
     write_json(path, template)
