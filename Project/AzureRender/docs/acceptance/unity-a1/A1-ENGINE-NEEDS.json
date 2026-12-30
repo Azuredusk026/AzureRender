@@ -502,7 +502,16 @@
         "evidence": [
           "native11-source-limits.json"
         ],
-        "nativeEvidence": "animation21-binding.json"
+        "nativeEvidence": "animation21-binding.json",
+        "rendererReplay": {
+          "commit": "76614f009",
+          "contract": "docs/runtime/stylized-toon-material.md",
+          "record": "docs/acceptance/a2-toon-emission-2026-12-30.md",
+          "report": "build/runs/20261230-193440-a2-instance-light-b137d3/source-player-14-verified.json",
+          "sha256": "772b5310516106fa12cc76d0e3413aab4f1ec11872e3d5032912b400e231ed14",
+          "scope": "实例模式和隐藏控制节点通过两组 96 色块。启动前四图与同纹理静止色相同，启动后五图与材质曲线相同。旧预乘材质有四个像素偏差大于两级。默认场景九图与视觉小说十七图保持一致。",
+          "integration": "换装时按目标实例和材质槽设置 playColorTrack 与 trackStartSeconds。A1 固定包的装备可见性、切换脚本及原图相位另行核对。"
+        }
       }
     ],
     "items": [
