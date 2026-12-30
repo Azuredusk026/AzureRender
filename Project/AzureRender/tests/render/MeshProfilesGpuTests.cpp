@@ -109,9 +109,17 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
     auto components = std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(scene::SkyLayer::kTypeId, sky);
     desc.scene.nodes.at(0).renderComponents = components;
-    std::array<Pixels, 8> captures{};
-    for (int layer = 0; layer < 8; ++layer) {
-        if (layer == 4 || layer == 5) {
+    constexpr int layers = 12;
+    std::array<Pixels, layers> captures{};
+    for (int layer = 0; layer < layers; ++layer) {
+        if (layer == 9) desc.settings.cameraView->farPlane = desc.settings.cameraFar = 36.F;
+        if (layer == 4 || layer == 5 || layer == 10) {
+            if (layer == 10) {
+                sky.cloudLighting = 1;
+                sky.cloudHighlightColor = {1, 0, 0};
+                sky.cloudLightDirection = {0, 0, 1};
+                sky.cloudSunHighlightFalloff = 1;
+            }
             sky.gradientMix = layer == 4 ? 1.F : 0.F;
             sky.horizonColor = {};
             sky.zenithColor = {1, 0, 0};
@@ -176,11 +184,29 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
         for (unsigned layer : {6, 7})
             AZURE_TEST_CHECK(captures[layer][i][0] >= 32 && captures[layer][i][0] <= 65);
         if (std::abs(int(captures[6][i][0]) - captures[7][i][0]) > 3) ++moved;
+
+        // Far Z is 9 for the first shell, 36 for the second. The latter
+        // reaches the last colour for every ray and has a hard horizon.
+        const double length = std::sqrt(1. + x * x + v * v);
+        const double t = std::clamp((std::sqrt(9. * length) - 3.) * .5, 0., 1.);
+        const double alpha = (.25 + .75 * t) * std::clamp(.6 - sine, 0., 1.);
+        AZURE_TEST_CHECK(captures[8][i][0] == 0);
+        AZURE_TEST_CHECK(std::abs(captures[8][i][1] - 255. * alpha * (1. - t)) < 2.);
+        AZURE_TEST_CHECK(std::abs(captures[8][i][2] - 255. * alpha * t) < 2.);
+        AZURE_TEST_CHECK(captures[9][i][0] == 0 && captures[9][i][1] == 0);
+        AZURE_TEST_CHECK(std::abs(int(captures[9][i][2]) - (sine > 0. ? 0 : 153)) <= 1);
+
+        // Normalized columns of 1/2 and 3/4, a red sun on the camera
+        // axis and a blue base isolate cloud transmission from coverage.
+        const double forward = .5 * (1. + 1. / length);
+        AZURE_TEST_CHECK(std::abs(captures[10][i][0] - 255. * forward * .5) < 2.);
+        AZURE_TEST_CHECK(std::abs(captures[11][i][0] - 255. * forward * .25 / std::exp(1.)) < 2.);
+        AZURE_TEST_CHECK(captures[10][i][2] == 255 && captures[11][i][2] == 255);
     }
     AZURE_TEST_CHECK(moved >= 12);
-    for (unsigned layer = 4; layer < 8; ++layer)
+    for (unsigned layer = 4; layer < layers; ++layer)
         AZURE_TEST_CHECK(captures[layer][32 + 24 * kProfileWidth] == captures[3][32 + 24 * kProfileWidth]);
-    std::cout << "Checked eight sky views, 48 fog and dome rays, star tiling and foreground occlusion\n";
+    std::cout << "Checked twelve sky views, 48 fog, dome and cloud rays, star tiling and foreground occlusion\n";
 }}
 
 int main(int argc, char** argv) try {

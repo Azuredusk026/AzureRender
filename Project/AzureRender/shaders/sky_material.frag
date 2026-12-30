@@ -4,6 +4,7 @@
 #include "sky_layers.glsl"
 #include "sky_material_layers.glsl"
 #include "sky_dome.glsl"
+#include "sky_dome_fog.glsl"
 
 layout(std140, binding = 0) uniform SkySurface {
     vec4 right, up, forward, color, parameters;
@@ -41,8 +42,9 @@ float highCloudMass(vec2 uv, float tier) {
 }
 
 void main() {
-    vec3 ray = normalize(surface.forward.xyz + (screenUv.x * 2. - 1.) * surface.right.xyz
-                         + (1. - screenUv.y * 2.) * surface.up.xyz);
+    vec3 viewRay = surface.forward.xyz + (screenUv.x * 2. - 1.) * surface.right.xyz
+                 + (1. - screenUv.y * 2.) * surface.up.xyz;
+    vec3 ray = normalize(viewRay);
     float angle = surface.parameters.z;
     ray.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * ray.xz;
     SkyDetail d = surface.detail;
@@ -60,7 +62,9 @@ void main() {
     float high = dome ? domeGradient(disc, surface.stars.w)
                       : pow(clamp(altitude, 0., 1.), surface.stars.w);
     vec3 color = mix(surface.color.rgb, mix(d.horizon.rgb, d.zenith.rgb, high), d.zenith.a);
-    color += surface.scatter.rgb * skyRingSample(lightScatteringMap, ring, 1., footprint, vec2(.5)) * pole;
+    float scatter = dome ? texture(lightScatteringMap, disc).r
+                         : skyRingSample(lightScatteringMap, ring, 1., footprint, vec2(.5)) * pole;
+    color += surface.scatter.rgb * scatter;
     color = skyFilter(color, surface.filterColor, surface.scatter.a);
     if (dome) {
         color += domeStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.starTiles,
@@ -84,14 +88,21 @@ void main() {
                                     (present & 32) != 0);
         color = mix(color, cloudy, pole);
     }
-    vec3 variation = surface.variation.xyz;
+    vec4 variation = surface.variation;
     if ((present & 1024) == 0 || tier < .5) variation.x = 0.;
-    float direct = skyFogPhase(ray - sun, surface.oppositeFlare.a, surface.variation.w);
-    float opposite = skyFogPhase(ray + sun, surface.oppositeFlare.a, surface.variation.w);
-    vec3 flare = surface.flare.a * (surface.flare.rgb * direct + surface.oppositeFlare.rgb * opposite)
-               * surface.sunFilter.rgb;
-    color = mappedSkyFog(fogVariationTexture, color, ring, altitude, footprint, surface.distances, surface.fog,
-                         surface.fogShape, variation, flare);
+    if (dome) {
+        float range = length(viewRay) * surface.parameters.x;
+        color = domeFog(fogVariationTexture, color, ray, range, altitude, sun, surface.distances,
+                        surface.fog, surface.fogShape, variation, surface.flare,
+                        surface.oppositeFlare, surface.sunFilter.rgb);
+    } else {
+        float direct = skyFogPhase(ray - sun, surface.oppositeFlare.a, surface.variation.w);
+        float opposite = skyFogPhase(ray + sun, surface.oppositeFlare.a, surface.variation.w);
+        vec3 flare = surface.flare.a * (surface.flare.rgb * direct + surface.oppositeFlare.rgb * opposite)
+                   * surface.sunFilter.rgb;
+        color = mappedSkyFog(fogVariationTexture, color, ring, altitude, footprint, surface.distances, surface.fog,
+                             surface.fogShape, variation.xyz, flare);
+    }
     if (d.horizon.w > 0.) color = mix(color, skyCity(color, ring, d, altitude, footprint * skyTau), pole);
     if (d.particles.x > .5 && d.particles.y > 0.) color = skyPrecipitation(color, screenUv, d);
     outputColor = vec4(color * ((1. + d.tint.w) * surface.parameters.y), 1.);

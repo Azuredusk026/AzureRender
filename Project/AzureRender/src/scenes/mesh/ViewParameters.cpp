@@ -103,7 +103,7 @@ void mesh::MeshFrameBuilder::buildSky(const SceneFrameData& frame, const CameraB
         const auto& sky = uniform.sky;
         data_.bindings.sky->update(frame.currentFrame, settings.sky.material.get(),
                                    {sky.skyRight, sky.skyUp, sky.skyForward, sky.skyColor, sky.skyParameters,
-                                    uniform.skyDetail});
+                                    uniform.skyDetail}, data_.view.cameraView().farPlane);
     }
 }
 } // namespace azurerender

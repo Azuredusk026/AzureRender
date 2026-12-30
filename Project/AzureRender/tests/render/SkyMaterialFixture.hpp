@@ -40,6 +40,21 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
         material->clouds.dome.radius = .3F;
         material->clouds.coverage = 2;
         material->clouds.cutoff = .3F;
+    } else if (layer == 8 || layer == 9) {
+        material->sky.stars = {};
+        material->sky.dome.radius = .4F;
+        material->fog.distances = {1, 2, 3, 5};
+        material->fog.colors[3] = {0, 1, 0, .25F};
+        material->fog.colors[4] = {0, 0, 1, 1};
+        material->fog.height = .6F;
+        material->fog.density = 1.F;
+        material->fog.smoothness = layer == 8 ? .5F : 0.F;
+    } else if (layer == 10 || layer == 11) {
+        material->sky.stars = {};
+        material->clouds.dome.radius = .3F;
+        material->clouds.coverage = layer == 10 ? 1.F : 2.F;
+        material->clouds.cohesion = 0;
+        material->clouds.cutoff = .3F;
     } else if (layer > 5) {
         material->sky.dome.radius = .4F;
         material->sky.starTiling = layer == 6 ? 1.F : 4.F;

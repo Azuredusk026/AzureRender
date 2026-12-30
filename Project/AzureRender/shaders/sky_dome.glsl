@@ -16,11 +16,16 @@ float domeGradient(vec2 uv, float power) {
 // Sparse point sources have a different angular footprint from the
 // galactic band. Modulate the point energy before limiting the star layer.
 // The wider, tinted dust field stays in HDR and does not share this limit.
+vec2 domeTile(vec2 uv, float tiles) {
+    // Scale from the bottom edge after converting the source V to image space.
+    return (uv - vec2(0, 1)) * tiles + vec2(0, 1);
+}
+
 vec3 domeStars(sampler2D stars, sampler2D field, sampler2D dust, sampler2D variation,
                vec2 uv, vec4 tiling, vec3 intensity, vec4 low, vec3 mid, vec3 high,
                float tier, bool modulated) {
     if (all(equal(intensity, vec3(0))) && (low.w <= 0. || !modulated)) return vec3(0);
-    float points = texture(stars, uv * tiling.w).r;
+    float points = texture(stars, domeTile(uv, tiling.w)).r;
     if (tier < .5) return clamp(intensity * points, 0., 1.);
     float radius2 = dot(uv - .5, uv - .5);
     float band = texture(field, uv).r * max(0., .3 - 2.5 * radius2);
@@ -28,21 +33,21 @@ vec3 domeStars(sampler2D stars, sampler2D field, sampler2D dust, sampler2D varia
     float visibility = 1.;
     vec3 glow = vec3(0);
     if (modulated) {
-        float broad = texture(variation, uv * .1).r;
+        float broad = texture(variation, domeTile(uv, .1)).r;
         points = min(broad, points);
         float noise = texture(variation, uv * 2.).r;
         visibility = .2 * max(0., 1. - radius2) * noise;
         if (tier > 1.5) {
             float groups = texture(variation, uv * 3.).r;
-            float detail = texture(variation, uv * tiling.w).r;
+            float detail = texture(variation, domeTile(uv, tiling.w)).r;
             band *= min(1. - .7 * groups, .3 + .875 * detail);
             float contrast = skyNoise(uv * 5., 1024.);
             visibility = .2 * max(0., 1. - radius2) * contrast
                        * min(noise, texture(variation, uv * 5.).r);
         }
-        glow = low.rgb * texture(variation, uv * tiling.x).r
-             + mid * texture(variation, uv * tiling.y + .04).r
-             + high * texture(variation, uv * tiling.z + .04).r;
+        glow = low.rgb * texture(variation, domeTile(uv, tiling.x)).r
+             + mid * texture(variation, domeTile(uv, tiling.y) + vec2(.04, -.04)).r
+             + high * texture(variation, domeTile(uv, tiling.z) + vec2(.04, -.04)).r;
     }
     vec3 pointColor = intensity * (points * (visibility + band) + .2 * grain);
     return clamp(pointColor, 0., 1.) + band * low.w * glow;
@@ -73,19 +78,42 @@ float domeCloudField(vec2 uv) {
     return mix(clamp(.5 + 35. * signal, 0., 1.), .5, smoothstep(.25, .75, footprint));
 }
 
+// Distance to the nearest billow centre. With bounded jitter in a disc of
+// radius 1/4, the closest centre is always in the surrounding 3 x 3 cells.
+// A fixed lattice yields the same silhouettes for all eyes and frame slots.
+float domeBillows(vec2 uv) {
+    vec2 tile = floor(uv);
+    vec2 p = fract(uv) - .5;
+    float distance2 = 1.;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            vec2 offset = vec2(x, y);
+            float u = skyHash(tile + offset, 1024.);
+            vec2 center = 4. * abs(fract(u + vec2(0., .25)) - .5) - 1.;
+            vec2 delta = p - offset - .25 * center;
+            distance2 = min(distance2, dot(delta, delta));
+        }
+    }
+    // The average half squared distance over a unit cell is 1/12
+    // before jitter. Converge to the mean for subpixel octaves.
+    float width = max(length(dFdx(uv)), length(dFdy(uv)));
+    return mix(.5 * distance2, 1. / 12., smoothstep(.25, .75, width));
+}
+
 vec3 domeClouds(vec3 incoming, vec2 uv, SkyDetail d, vec4 cloud, vec4 sunTint,
                 vec4 shape, float coverage, float cutoff, float sunCosine) {
     float height = d.highCloud.w;
     if (coverage <= 0. && height <= 0.) return incoming;
     vec2 center = uv - .5;
     float radius2 = dot(center, center);
-    float cells = domeCloudField(uv * (100. / cloud.w));
+    vec2 base = uv * (100. / cloud.w);
+    float cells = domeCloudField(base);
     float detail = 0.;
     if (d.effects.w > .5 && shape.x > 0.) {
         vec2 q = uv * (100. / sunTint.w);
-        float grain = domeCloudField(q);
+        float grain = domeBillows(q);
         if (d.effects.w > 1.5)
-            grain = (4. * grain + 2. * domeCloudField(q * 2.) + domeCloudField(q * 4.)) / 7.;
+            grain = (4. * grain + 2. * domeBillows(q * 2.) + domeBillows(q * 4.)) / 7.;
         detail = (.7 - grain) * (shape.x * 100. / 14.);
     }
     float envelope = 2. * (1. - d.haze.w) * (2. * radius2 * (5. - height) - (1. - height));
@@ -93,16 +121,18 @@ vec3 domeClouds(vec3 incoming, vec2 uv, SkyDetail d, vec4 cloud, vec4 sunTint,
     float edge = 10. * bank * max(0., cells + detail);
     float body = 0.;
     if (coverage > 0.) {
-        float column = (mix(.5, cells, shape.y) + coverage - 1.) / coverage;
-        body = clamp(column + detail * min(1., 1. / coverage), 0., 1.);
+        float field = mix(.5, cells, shape.y);
+        float column = (field + coverage - 1.) / coverage;
+        body = clamp(column + detail, 0., 1.);
     }
-    float mass = max(edge, body);
+    // The two columns add at their intersection. Keep the unbounded
+    // derivative for edge coverage, but cap the lit fraction of the rim.
+    float mass = edge + body;
     float aa = max(1.e-5, .5 * fwidth(mass) * max(1., d.layers.y));
     float opacity = mass > 0. ? smoothstep(cutoff - aa, cutoff + aa, mass) : 0.;
-    // Above one layer the excess column shields the interior. The bank
-    // remains diffuse, with the sun tint restricted to forward scattering.
     float phase = pow(clamp(.5 + .5 * sunCosine, 0., 1.), max(1., d.highlight.a));
-    float direct = phase * exp(-shape.z * max(0., coverage - 1.)) * d.cloud.a;
+    float through = max(0., 1. - mass) * exp(-shape.z * max(0., coverage - 1.));
+    float direct = phase * through * d.cloud.a;
     vec3 radiance = d.cloud.rgb * cloud.rgb + direct * d.highlight.rgb * sunTint.rgb;
     return mix(incoming, radiance, opacity);
 }

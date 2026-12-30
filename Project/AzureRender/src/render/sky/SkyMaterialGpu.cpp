@@ -15,7 +15,7 @@ struct alignas(16) Uniform {
 };
 static_assert(sizeof(Uniform) == (16 + 23) * 16);
 
-Uniform parameters(const SkyViewData& view, const SkyMaterial& material) {
+Uniform parameters(const SkyViewData& view, const SkyMaterial& material, float farPlane) {
     const auto pack = [](const auto& c, float w) { return Vec{c[0], c[1], c[2], w}; };
     const auto& s = material.sky;
     const auto& c = material.clouds;
@@ -28,6 +28,9 @@ Uniform parameters(const SkyViewData& view, const SkyMaterial& material) {
         return Vec{d.radius * std::cos(angle), d.radius * std::sin(angle), d.center[0], d.center[1]};
     };
     SkyViewData camera = view;
+    // Sky mode and backdrop were resolved on the host. The material
+    // shader receives the axial far distance for the current view.
+    camera.parameters[0] = farPlane;
     camera.parameters[3] = c.cutoff;
     return {camera,
             pack(s.filter, s.saturation),
@@ -129,12 +132,13 @@ void SkyMaterialGpu::load(const SkyMaterial& material, std::uint32_t slots) {
     }
     layout_ = rhi_.createPipelineLayout(setLayout_, nullptr);
 }
-void SkyMaterialGpu::update(std::uint32_t index, const SkyMaterial* material, const SkyViewData& view) {
+void SkyMaterialGpu::update(std::uint32_t index, const SkyMaterial* material, const SkyViewData& view,
+                            float farPlane) {
     auto& slot = slots_.at(index);
     slot.active = false;
     if (!material || view.parameters[0] != 0 || view.parameters[3] != 0 || view.forward[3] != 0) return;
     if (!accepts(*material)) throw std::invalid_argument("Sky images changed without a resource reload");
-    const auto value = parameters(view, *material);
+    const auto value = parameters(view, *material, farPlane);
     std::memcpy(slot.uniform.mapped, &value, sizeof(value));
     allocator_.flush(slot.uniform, 0, sizeof(value));
     slot.active = true;
