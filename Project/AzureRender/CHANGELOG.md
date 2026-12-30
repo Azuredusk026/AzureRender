@@ -21,6 +21,8 @@
 
 ## 2026-12-30 源材质与光照
 
+- [天空强度图](docs/runtime/sky-material.md#强度图的纹理层级)可保留 DDS 和 KTX2 原有层级，按贴图指定相邻层插值或最近层采样。
+- [天空材质](docs/runtime/sky-material.md#世界空间与网格纹理坐标)支持独立的双层世界空间穹顶与带符号 UV 偏移图。场景渲染器 API 更新至 22，C++ 扩展须重新编译。
 - [逐级泛光重建](docs/runtime/render-quality.md#逐级重建)支持二倍与四倍缩小。泛光特性负责注册启动设置、准备各帧槽资源和报告实际预算。
 - [环境材质](docs/runtime/environment-unlit.md#材质声明)分别读取底色和自发光的 glTF 采样器，支持单级过滤。
 - [色阶覆盖](docs/runtime/stylized-toon-material.md#色阶覆盖)可通过 `aaStrength` 统一控制阴影、边缘光和高光的导数扩展。

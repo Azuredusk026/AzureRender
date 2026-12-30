@@ -62,7 +62,7 @@ result = base + emission
 
 ## 接口与验证
 
-场景渲染器注册 API 为 21。使用 `AssetMaterial` 的 C++ 扩展需要按当前头文件重新编译。
+使用 `AssetMaterial` 的 C++ 扩展需要按当前头文件重新编译并使用[视图渲染器](view-renderer.md)的注册版本。
 关卡渲染设置的版本为 20。
 
 在 Release 构建中运行 `AzureAssets.TextureMaterialImport` 和 `AzureRender.SceneMaterialFrame` 检查解析与帧参数。

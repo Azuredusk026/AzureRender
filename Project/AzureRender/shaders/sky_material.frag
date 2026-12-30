@@ -4,6 +4,7 @@
 #include "sky_layers.glsl"
 #include "sky_material_layers.glsl"
 #include "sky_dome.glsl"
+#include "sky_projection.glsl"
 #include "sky_dome_fog.glsl"
 
 layout(std140, binding = 0) uniform SkySurface {
@@ -14,6 +15,7 @@ layout(std140, binding = 0) uniform SkySurface {
     vec4 fog[5];
     vec4 distances, fogShape, variation, flare, oppositeFlare;
     vec4 skyDome, cloudDome, starTiles;
+    vec4 skyOrigin, cloudOrigin;
 } surface;
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D galaxyMap;
@@ -26,6 +28,8 @@ layout(binding = 8) uniform sampler2D altocumulusCloudTexture;
 layout(binding = 9) uniform sampler2D cirrostratusCloudTexture;
 layout(binding = 10) uniform sampler2D chemtrailsTexture;
 layout(binding = 11) uniform sampler2D fogVariationTexture;
+layout(binding = 12) uniform sampler2D skyDomeUvOffsetMap;
+layout(binding = 13) uniform sampler2D cloudDomeUvOffsetMap;
 layout(location = 0) AZURE_SAMPLE in vec2 screenUv;
 layout(location = 0) out vec4 outputColor;
 layout(location = 1) out vec4 outputNormal;
@@ -46,13 +50,16 @@ void main() {
                  + (1. - screenUv.y * 2.) * surface.up.xyz;
     vec3 ray = normalize(viewRay);
     float angle = surface.parameters.z;
-    ray.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * ray.xz;
+    mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+    ray.xz = rotation * ray.xz;
     SkyDetail d = surface.detail;
     bool dome = usesDome(surface.skyDome);
     bool cloudShell = usesDome(surface.cloudDome);
-    vec2 disc = dome ? domeUv(ray, surface.skyDome) : skyDisc(ray);
-    vec2 cloudUv = cloudShell ? domeUv(ray, surface.cloudDome) : skyDisc(ray);
     int present = int(surface.galaxyHigh.a);
+    vec2 disc = dome ? domeCoordinates(ray, surface.skyDome, surface.skyOrigin, rotation,
+                                       skyDomeUvOffsetMap, (present & 2048) != 0) : skyDisc(ray);
+    vec2 cloudUv = cloudShell ? domeCoordinates(ray, surface.cloudDome, surface.cloudOrigin, rotation,
+                                                cloudDomeUvOffsetMap, (present & 4096) != 0) : skyDisc(ray);
     float altitude = ray.y - surface.up.w;
     vec2 ring = skyRing(ray, altitude);
     float footprint = max(length(dFdx(ray)), length(dFdy(ray))) / skyTau;

@@ -54,7 +54,7 @@ void SkyPass::update(const SceneFrameData& f){
  }
  uniform.parameters={static_cast<float>(settings_.mode),settings_.backgroundGain(),settings_.rotationDegrees*.01745329252F,0};
  if (material_) {
-     material_->update(frame_, settings_.activeMaterial(), uniform, camera.farPlane);
+     material_->update(frame_, settings_.activeMaterial(), uniform, camera.farPlane, camera.position);
      if (material_->active(frame_)) return;
  }
  auto& buffer=uniforms_.at(frame_);std::memcpy(buffer.mapped,&uniform,sizeof(uniform));allocator_->flush(buffer,0,sizeof(uniform));

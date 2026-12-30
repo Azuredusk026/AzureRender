@@ -1,5 +1,5 @@
 #include "render/sky/SkyMaterialGpu.hpp"
-#include "assets/image/ImageCodec.hpp"
+#include "render/sky/SkyImageUpload.hpp"
 #include <cstring>
 
 namespace azurerender {
@@ -12,10 +12,23 @@ struct alignas(16) Uniform {
     std::array<Vec, 5> fog;
     Vec distances, fogShape, variation, flare, oppositeFlare;
     Vec skyDome, cloudDome, starTiles;
+    Vec skyOrigin, cloudOrigin;
 };
-static_assert(sizeof(Uniform) == (16 + 23) * 16);
+static_assert(sizeof(Uniform) == (16 + 25) * 16);
 
-Uniform parameters(const SkyViewData& view, const SkyMaterial& material, float farPlane) {
+// Solve in units of shell radius so the shader needs no world-space subtraction.
+Vec eyeInDome(const SkyMaterial::Dome& dome, const SkyMaterial::RGB& eye) {
+    if (dome.worldRadius <= 0) return {};
+    Vec result{0, 0, 0, 1};
+    for (std::size_t i = 0; i < 3; ++i) {
+        result[i] = (eye[i] - dome.worldCenter[i]) / dome.worldRadius;
+        result[3] -= result[i] * result[i];
+    }
+    return result[3] > 0 ? result : Vec{};
+}
+
+Uniform parameters(const SkyViewData& view, const SkyMaterial& material, float farPlane,
+                   const SkyMaterial::RGB& eye) {
     const auto pack = [](const auto& c, float w) { return Vec{c[0], c[1], c[2], w}; };
     const auto& s = material.sky;
     const auto& c = material.clouds;
@@ -51,35 +64,9 @@ Uniform parameters(const SkyViewData& view, const SkyMaterial& material, float f
             pack(f.oppositeFlareColor, f.flareFalloff),
             dome(s.dome),
             dome(c.dome),
-            pack(s.galaxyTiling, s.starTiling)};
-}
-
-SampledTextureBinding upload(SampledTextureCache& cache, const std::filesystem::path& path, std::uint32_t limit,
-                             bool srgb) {
-    auto image = decodeImageFile(path);
-    if (!image.width || !image.height) throw std::invalid_argument("Empty sky map: " + path.u8string());
-    SampledTextureUpload info;
-    if (srgb) {
-        info.format = VK_FORMAT_R8G8B8A8_SRGB;
-        info.semantic = TextureFilterSemantic::Srgb;
-    }
-    info.width = image.width;
-    info.height = image.height;
-    auto pixels = convertImageToRgba8(std::move(image), false).pixels;
-    if (std::max(info.width, info.height) > limit) {
-        // Select a filtered level, preserving subpixel star energy, including
-        // the odd last row/column. Filter sRGB sources in linear light.
-        const auto chain = buildTextureMipChain(pixels, info.width, info.height, info.semantic);
-        std::size_t start = 0;
-        while (std::max(info.width, info.height) > limit) {
-            start += std::size_t(info.width) * info.height * 4;
-            info.width = std::max(info.width / 2, 1u);
-            info.height = std::max(info.height / 2, 1u);
-        }
-        pixels.assign(chain.pixels.begin() + start,
-                      chain.pixels.begin() + start + std::size_t(info.width) * info.height * 4);
-    }
-    return cache.acquire(std::move(pixels), info);
+            pack(s.galaxyTiling, s.starTiling),
+            eyeInDome(s.dome, eye),
+            eyeInDome(c.dome, eye)};
 }
 } // namespace
 
@@ -110,7 +97,8 @@ void SkyMaterialGpu::load(const SkyMaterial& material, std::uint32_t slots) {
         } else {
             if (images_->files[i].empty())
                 throw std::invalid_argument("Unresolved sky image: " + images_->assets[i]);
-            maps[i] = upload(textures_, images_->files[i], images_->maxDimension, images_->srgb[i]);
+            auto prepared = prepareSkyImage(decodeImageFile(images_->files[i]), *images_, i);
+            maps[i] = textures_.acquire(std::move(prepared.pixels), prepared.info);
         }
     }
     textures_.seal();
@@ -133,12 +121,12 @@ void SkyMaterialGpu::load(const SkyMaterial& material, std::uint32_t slots) {
     layout_ = rhi_.createPipelineLayout(setLayout_, nullptr);
 }
 void SkyMaterialGpu::update(std::uint32_t index, const SkyMaterial* material, const SkyViewData& view,
-                            float farPlane) {
+                            float farPlane, const SkyMaterial::RGB& eye) {
     auto& slot = slots_.at(index);
     slot.active = false;
     if (!material || view.parameters[0] != 0 || view.parameters[3] != 0 || view.forward[3] != 0) return;
     if (!accepts(*material)) throw std::invalid_argument("Sky images changed without a resource reload");
-    const auto value = parameters(view, *material, farPlane);
+    const auto value = parameters(view, *material, farPlane, eye);
     std::memcpy(slot.uniform.mapped, &value, sizeof(value));
     allocator_.flush(slot.uniform, 0, sizeof(value));
     slot.active = true;

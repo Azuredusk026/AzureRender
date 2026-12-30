@@ -2,6 +2,7 @@
 #include "scene/RenderComponentSet.hpp"
 #include "scene/SkyLayer.hpp"
 #include "SkyMaterialFixture.hpp"
+#include "SkyImageUploadCases.hpp"
 #include "SkyCardRenderer.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "../support/VulkanComputeFixture.hpp"
@@ -109,18 +110,19 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
     auto components = std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(scene::SkyLayer::kTypeId, sky);
     desc.scene.nodes.at(0).renderComponents = components;
-    constexpr int layers = 16;
+    constexpr int layers = 20;
     std::array<Pixels, layers> captures{};
     for (int layer = 0; layer < layers; ++layer) {
         if (layer == 9) desc.settings.cameraView->farPlane = desc.settings.cameraFar = 36.F;
-        if (layer == 4 || layer == 5 || layer == 10 || layer == 12) {
+        if (layer == 4 || layer == 5 || layer == 10 || layer == 12 || layer == 16 || layer == 19) {
             if (layer == 10) {
                 sky.cloudLighting = 1;
                 sky.cloudHighlightColor = {1, 0, 0};
                 sky.cloudLightDirection = {0, 0, 1};
                 sky.cloudSunHighlightFalloff = 1;
             }
-            sky.gradientMix = layer == 4 ? 1.F : 0.F;
+            sky.gradientMix = layer == 4 || layer == 16 ? 1.F : 0.F;
+            if (layer == 19) sky.highAltitudeCloudColor = {0, 0, 1};
             sky.horizonColor = {};
             sky.zenithColor = {1, 0, 0};
             if (layer == 12) {
@@ -225,16 +227,40 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
         verify(13, {.1, .1, .2});
         verify(14, {.225, .5, .15});
         verify(15, {.5625, .28125, .84375});
+
+        // Eye at half radius above the centre. Derive elevation from the
+        // sphere intersection, independent of the descriptor packing.
+        const double travel = std::sqrt(.75 + .25 * sine * sine) - .5 * sine;
+        const double elevation = .5 + travel * sine;
+        const double radius2 = .16 * (1. - elevation) / (1. + elevation);
+        verify(16, {std::max(0., 1. - 2. * radius2), 0, 0});
+        verify(17, {high, 0, 0});
+
+        // Both rows store (192,255,128,128) and (255,192,128,128).
+        const auto mixWeight = [](double u) { return std::clamp(2. * u - .5, 0., 1.); };
+        const auto offset = [](double value) { return (256. * value + 128. - 32768.) / 65536.; };
+        const double extent = .2 / (length * std::max(.5, 1. + sine));
+        const double w = mixWeight(.5 + x * extent);
+        const double u = x * extent + (sine < -.5 ? 0. : offset(192. + 63. * w));
+        const double vMap = -extent + (sine < -.5 ? 0. : offset(255. - 63. * w));
+        verify(18, {std::max(0., 1. - 2. * (u * u + vMap * vMap)), 0, 0});
+
+        // Map the cloud layer alone, then sample a repeating 2x2 cirrus map.
+        const double cloudU = .5 + .2 * travel * x / (length * (1. + elevation));
+        const double cirrusU = cloudU + offset(192. + 63. * mixWeight(cloudU));
+        const double mass = (192. + 63. * (1. - std::abs(2. * cirrusU - 1.5))) / 255.;
+        verify(19, {0, 0, 1. - std::exp(-mass)});
     }
     AZURE_TEST_CHECK(moved >= 12);
     for (unsigned layer = 4; layer < layers; ++layer)
         AZURE_TEST_CHECK(captures[layer][32 + 24 * kProfileWidth] == captures[3][32 + 24 * kProfileWidth]);
-    std::cout << "Checked sixteen sky views, 48 rays each, dome filters, HDR fog, clouds, stars and occlusion\n";
+    std::cout << "Checked twenty sky views, 48 rays each, dome coordinates, filters, HDR fog, clouds, stars and occlusion\n";
 }}
 
 int main(int argc, char** argv) try {
     AZURE_TEST_CHECK(argc == 2);
     test::VulkanComputeFixture gpu(true);
+    test::checkSkyImageUpload(gpu.allocator, *gpu.backend);
     RenderContext base;
     base.rhi = gpu.backend.get();
     base.allocator = &gpu.allocator;

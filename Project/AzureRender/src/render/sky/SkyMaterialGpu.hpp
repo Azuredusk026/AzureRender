@@ -20,7 +20,8 @@ public:
     SkyMaterialGpu(const SkyMaterialGpu&) = delete;
     SkyMaterialGpu& operator=(const SkyMaterialGpu&) = delete;
     void load(const SkyMaterial&, std::uint32_t slots);
-    void update(std::uint32_t slot, const SkyMaterial*, const SkyViewData&, float farPlane);
+    void update(std::uint32_t slot, const SkyMaterial*, const SkyViewData&, float farPlane,
+                const SkyMaterial::RGB& eye);
     void draw(rhi::ICommandRecorder&, std::uint32_t slot, VkPipeline) const;
     bool accepts(const SkyMaterial& material) const {
         return material.images && (material.images == images_ ||

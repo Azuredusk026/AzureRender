@@ -12,10 +12,20 @@ inline nlohmann::json encodeSkyMaterial(const SkyMaterial& material) {
         auto& entry = data["maps"][SkyImages::names[i]];
         entry = {{"asset", images.assets[i]}};
         if (images.srgb[i]) entry["srgb"] = true;
+        if (images.authoredMips[i]) entry["authoredMips"] = true;
+        if (images.nearestMip[i]) entry["mipFilter"] = "nearest";
     }
     visitSkyMaterial(material, [&](const char* group, const char* key, const auto& field, float, float) {
         data[group][key] = field;
     });
+    // Keep the v1 representation of camera-relative skies stable.
+    const auto omitDefaultAnchor = [&](const char* group, const SkyMaterial::Dome& dome) {
+        if (dome.worldRadius != 0 || dome.worldCenter != SkyMaterial::RGB{}) return;
+        data[group].erase("domeWorldCenter");
+        data[group].erase("domeWorldRadius");
+    };
+    omitDefaultAnchor("sky", material.sky.dome);
+    omitDefaultAnchor("clouds", material.clouds.dome);
     return data;
 }
 inline std::shared_ptr<const SkyMaterial> decodeSkyMaterial(const nlohmann::json& data) {
@@ -34,13 +44,20 @@ inline std::shared_ptr<const SkyMaterial> decodeSkyMaterial(const nlohmann::json
     for (const auto& [name, binding] : data.at("maps").items()) {
         const auto& names = SkyImages::names;
         auto slot = std::find(names.begin(), names.end(), name);
-        if (slot == names.end() || !binding.is_object() || (binding.size() != 1 + binding.count("srgb")) ||
-            (binding.contains("srgb") && !binding.at("srgb").is_boolean()) || !binding.at("asset").is_string() ||
+        if (slot == names.end() || !binding.is_object() || !binding.contains("asset") ||
+            binding.size() != 1 + binding.count("srgb") + binding.count("authoredMips") + binding.count("mipFilter") ||
+            (binding.contains("srgb") && !binding.at("srgb").is_boolean()) ||
+            (binding.contains("authoredMips") && !binding.at("authoredMips").is_boolean()) ||
+            (binding.contains("mipFilter") && binding.at("mipFilter") != "nearest" &&
+             binding.at("mipFilter") != "linear") || !binding.at("asset").is_string() ||
             binding.at("asset") == "" ||
             binding.at("asset").get_ref<const std::string&>().find('\0') != std::string::npos)
             throw std::invalid_argument("Invalid skyMaterial map: " + name);
-        images->srgb[slot - names.begin()] = binding.value("srgb", false);
-        images->assets[slot - names.begin()] = binding.at("asset").get<std::string>();
+        const auto i = std::size_t(slot - names.begin());
+        images->srgb[i] = binding.value("srgb", false);
+        images->authoredMips[i] = binding.value("authoredMips", false);
+        images->nearestMip[i] = binding.value("mipFilter", std::string("linear")) == "nearest";
+        images->assets[i] = binding.at("asset").get<std::string>();
     }
     std::size_t authored = 0, decoded = 0;
     for (const auto& [group, block] : data.items()) {

@@ -11,6 +11,15 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
         images->files[i] = assets / images->assets[i];
         images->srgb[i] = i != 5;
     }
+    const auto useData = [&](std::size_t i) {
+        images->assets[i] = images->assets[5];
+        images->files[i] = images->files[5];
+    };
+    if (layer == 18) useData(SkyImages::skyCoordinates);
+    if (layer == 19) {
+        useData(SkyImages::cloudCoordinates);
+        useData(6); // cirrus
+    }
     auto material = std::make_shared<SkyMaterial>();
     material->images = std::move(images);
     material->sky.stars = {1, 0, 0};
@@ -55,6 +64,16 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
         material->clouds.coverage = layer == 10 ? 1.F : 2.F;
         material->clouds.cohesion = 0;
         material->clouds.cutoff = .3F;
+    } else if (layer >= 16) {
+        material->sky.stars = {};
+        auto& lens = layer == 19 ? material->clouds.dome : material->sky.dome;
+        lens.radius = layer >= 18 ? .2F : .4F;
+        if (layer == 16 || layer == 19) {
+            lens.worldCenter = {0, -2, 5};
+            lens.worldRadius = 4;
+        }
+        if (layer == 17) lens.worldRadius = 1; // outside the shell
+        if (layer == 19) material->clouds.cirrus = 1;
     } else if (layer >= 12) {
         material->sky.stars = {};
         material->sky.filter = {.5F, 1, .25F};

@@ -12,7 +12,11 @@
 
 namespace azurerender {
 struct SkyImages {
-    static constexpr std::array<const char*, 11> names{"starMap",
+    static constexpr std::size_t skyCoordinates = 11, cloudCoordinates = 12;
+    static constexpr bool isCoordinateMap(std::size_t i) {
+        return i == skyCoordinates || i == cloudCoordinates;
+    }
+    static constexpr std::array<const char*, 13> names{"starMap",
                                                        "galaxyMap",
                                                        "galaxyStarMap",
                                                        "galaxyVariationMap",
@@ -22,9 +26,13 @@ struct SkyImages {
                                                        "altocumulusCloudTexture",
                                                        "cirrostratusCloudTexture",
                                                        "chemtrailsTexture",
-                                                       "fogVariationTexture"};
+                                                       "fogVariationTexture",
+                                                       "skyDomeUvOffsetMap",
+                                                       "cloudDomeUvOffsetMap"};
     std::array<std::string, names.size()> assets;
     std::array<bool, names.size()> srgb{};
+    std::array<bool, names.size()> authoredMips{};
+    std::array<bool, names.size()> nearestMip{};
     std::array<std::filesystem::path, names.size()> files;
     std::uint32_t maxDimension = 2048;
     std::string fingerprint;
@@ -40,6 +48,9 @@ struct SkyMaterial {
     struct Dome {
         std::array<float, 2> center{.5F, .5F};
         float radius = 0, rotationDegrees = 0;
+        // Zero follows the view. A positive radius anchors the dome in world space.
+        RGB worldCenter{};
+        float worldRadius = 0;
     };
     struct Atmosphere {
         RGB filter{1, 1, 1}, stars{}, scatter{}, galaxyLow{}, galaxyMid{}, galaxyHigh{};
@@ -73,6 +84,8 @@ template <class T, class Visit> void visitSkyMaterial(T& material, Visit&& visit
         visit(group, "domeCenter", dome.center, 0, 1);
         visit(group, "domeRadius", dome.radius, 0, 2);
         visit(group, "domeRotationDegrees", dome.rotationDegrees, -360, 360);
+        visit(group, "domeWorldCenter", dome.worldCenter, -1e7F, 1e7F);
+        visit(group, "domeWorldRadius", dome.worldRadius, 0, 1e7F);
     };
     auto& s = material.sky;
     visitDome("sky", s.dome);
@@ -145,6 +158,13 @@ inline void validateSkyMaterial(const SkyMaterial& material) {
     const auto& images = *material.images;
     if (images.maxDimension < 64 || images.maxDimension > 8192)
         throw std::invalid_argument("Invalid skyMaterial texture limit");
+    if (images.srgb[SkyImages::skyCoordinates] || images.srgb[SkyImages::cloudCoordinates])
+        throw std::invalid_argument("Sky dome coordinates require linear RGBA8 data");
+    for (std::size_t i = 0; i < images.assets.size(); ++i) {
+        if ((images.authoredMips[i] || images.nearestMip[i]) &&
+            (SkyImages::isCoordinateMap(i) || images.assets[i].empty()))
+            throw std::invalid_argument("Sky mip options require a bound intensity map");
+    }
     if (std::none_of(images.assets.begin(), images.assets.end(), [](const auto& x) { return !x.empty(); }))
         throw std::invalid_argument("Expected at least one sky image");
     if (material.clouds.coverage > 0 && material.clouds.dome.radius == 0 && images.assets[5].empty())
