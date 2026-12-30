@@ -312,7 +312,16 @@
           "native11-rim.json"
         ],
         "visibility": "调度 16910。主光可见性显示值最低通道达到 128 的比例，胸前亮区为 94.96%，胸前阴影、右袖和脸颊均为 0%。发丝暗区为 2.72%，边缘取样区为 100%。",
-        "rim": "调度 16919。原生边缘光与逆光之和放大三倍，最大通道高于 8 的发丝边缘像素为 111 / 132，发丝暗区为 9 / 1,800。胸前亮区 RGB 中位数为 [115,105,76]。需分开核对源逆光材质、主光与色阶贡献。"
+        "rim": "调度 16919。原生边缘光与逆光之和放大三倍，最大通道高于 8 的发丝边缘像素为 111 / 132，发丝暗区为 9 / 1,800。胸前亮区 RGB 中位数为 [115,105,76]。需分开核对源逆光材质、主光与色阶贡献。",
+        "backfaceSourceAudit": {
+          "source": ["_RimBackfaceMask", "_BacklightBackfaceMask"],
+          "programs": {"transparent": 36, "opaque": 36, "cutout": 18},
+          "toonMaterials": 84,
+          "doubleSided": 8,
+          "withActiveMasks": 7,
+          "scope": "仅核对源程序与固定资产。双面头发屏蔽背面逆光并保留边缘光，身体同时屏蔽两项。原图观感仍需实拍复核。",
+          "report": "docs/acceptance/a2-toon-emission-2026-12-30.md"
+        }
       },
       {
         "id": "aperture-bloom-response",
