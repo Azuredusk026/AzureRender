@@ -1,6 +1,7 @@
 struct SceneLightReceiver {
     vec3 position;
     vec3 planeNormal;
+    bool receiveLocalShadows;
 };
 
 // Evaluate the triangle plane before any discard or per-pixel light list.
@@ -11,7 +12,7 @@ SceneLightReceiver sceneLightReceiver(vec3 position, vec3 normal) {
     float magnitude = dot(plane, plane);
     normal = magnitude > 1.e-26 ? plane * inversesqrt(magnitude) : normalize(normal);
 #endif
-    return SceneLightReceiver(position, normal);
+    return SceneLightReceiver(position, normal, true);
 }
 
 #if defined(AZURE_OBJECT_SHADOW)
@@ -53,7 +54,7 @@ SceneLightSample sampleSceneLight(ClusterLight light, SceneLightReceiver receive
                                            light.boxParameters);
 #if defined(AZURE_OBJECT_SHADOW)
     uint shadowIndex = uint(light.boxParameters.w) >> 2U;
-    if (shadowIndex != 0U && attenuation > 0.0)
+    if (receiver.receiveLocalShadows && shadowIndex != 0U && attenuation > 0.0)
         attenuation *= localShadowVisibility(shadowIndex, receiver);
 #endif
     return SceneLightSample(toLight, pointDirection, distanceSquared, attenuation);

@@ -55,6 +55,7 @@
         "shadowStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowMainStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowPostAO": {"type": "boolean"},
+        "receiveLocalShadows": {"type": "boolean", "default": true},
         "backfaceForceShadow": {"$ref": "#/$defs/toonUnit"},
         "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowBorderRange": {"$ref": "#/$defs/toonUnit"},

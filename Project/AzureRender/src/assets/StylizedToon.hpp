@@ -23,6 +23,7 @@ struct StylizedToon {
     float shadowStrength = 1, shadowEnvStrength = 0, shadowBorderRange = 0;
     float shadowMainStrength = 0, backfaceForceShadow = 0;
     bool shadowPostAO = false;
+    bool receiveLocalShadows = true;
     std::optional<std::uint32_t> probeAnchor;
     Color shadowBorderColor = disabled;
     Triple shadowMaskScale{1, 1, 1}, shadowMaskBias{};

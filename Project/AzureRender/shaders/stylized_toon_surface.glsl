@@ -141,6 +141,7 @@ void azureWriteStylizedToon(SceneLightReceiver lightReceiver, vec3 albedo, vec3 
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if (azureReflection.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
 #endif
+    lightReceiver.receiveLocalShadows = material.styleParameters.w > .5;
     ToonLight l = azureToonLight(lightReceiver, s, skipShadow, p.rows[22].y, (flags & 512u) != 0u);
     ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
     vec3 color = r.color * p.rows[19].w;

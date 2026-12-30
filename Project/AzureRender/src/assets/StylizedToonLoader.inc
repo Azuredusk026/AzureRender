@@ -67,6 +67,7 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("shadowStrength", t.shadowStrength);
     scalar("shadowMainStrength", t.shadowMainStrength);
     toggle("shadowPostAO", t.shadowPostAO);
+    toggle("receiveLocalShadows", t.receiveLocalShadows);
     scalar("backfaceForceShadow", t.backfaceForceShadow);
     scalar("shadowEnvStrength", t.shadowEnvStrength);
     scalar("shadowBorderRange", t.shadowBorderRange);

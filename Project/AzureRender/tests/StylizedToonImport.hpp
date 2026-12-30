@@ -109,6 +109,13 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
         require(failed, "invalid probe anchor");
     }
     const auto plain = load(minimal, "OPAQUE");
+    require(plain.stylizedToon->receiveLocalShadows, "default local light shadows");
+    auto distanceOnly = minimal;
+    distanceOnly["stylizedToon"]["receiveLocalShadows"] = false;
+    const auto localReceiver = load(distanceOnly);
+    require(!localReceiver.stylizedToon->receiveLocalShadows &&
+            localReceiver.stylizedToon->shadow.receive == plain.stylizedToon->shadow.receive,
+            "local shadows independent of main reception");
     const auto noCap = packMaterialSurfaceProfile(plain).rows;
     require(noCap[16][3] == 0 && rows[16][3] == 1, "infer MatCap from image binding");
     auto response = minimal;
@@ -149,6 +156,7 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             Json{{"textureColorSpaces", {{"invalidMap", "srgb"}}}},
             Json{{"textureColorSpaces", 1}},
             Json{{"applyReflection", 0}}, Json{{"applySpecular", 1}}, Json{{"shadowPostAO", "true"}},
+            Json{{"receiveLocalShadows", 0}},
             Json{{"matcapEnabled", nullptr}}, Json{{"matcapMainStrength", 1.01}},
             Json{{"matcapEnableLighting", -.1}}, Json{{"backfaceForceShadow", true}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},

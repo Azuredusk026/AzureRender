@@ -67,6 +67,16 @@ void verifyLayout() {
     AZURE_TEST_CHECK(glass.materialFeatures == 0x40000002U);
     AZURE_TEST_CHECK(glass.indexAndSelection == 0);
     AZURE_TEST_CHECK(glass.alphaCutoff == source.alphaCutoff);
+    auto toon = std::make_shared<StylizedToon>();
+    source.stylizedToon = toon;
+    const auto withShadow = frame.push(source, 37);
+    toon->receiveLocalShadows = false;
+    const auto distanceOnly = frame.push(source, 37);
+    AZURE_TEST_CHECK(withShadow.styleParameters[3] == 1 && distanceOnly.styleParameters[3] == 0);
+    auto restored = distanceOnly;
+    restored.styleParameters[3] = 1;
+    AZURE_TEST_CHECK(std::memcmp(&restored, &withShadow, sizeof(restored)) == 0);
+    source.stylizedToon.reset();
     source.materialClass = AssetMaterialClass::Overlay;
     AZURE_TEST_CHECK(frame.push(source, 0).materialFeatures == 2);
     AZURE_TEST_CHECK(source.materialFeatures == 2);

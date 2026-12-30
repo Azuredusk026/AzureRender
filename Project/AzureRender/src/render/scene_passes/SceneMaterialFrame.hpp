@@ -1,5 +1,6 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
+#include "assets/StylizedToon.hpp"
 #include "render/MaterialSampling.hpp"
 
 #include <array>
@@ -34,6 +35,11 @@ struct MaterialPushConstants {
           hairParameters(m.hairParameters), styleParameters(m.styleParameters), featureParameters(m.featureParameters),
           materialClass(static_cast<std::uint32_t>(m.materialClass)), materialFeatures(m.materialFeatures),
           materialProfileVersion(m.materialProfileVersion), indexAndSelection(static_cast<std::uint32_t>(index << 1U)) {
+        if (m.stylizedToon) {
+            // The toon pipeline owns its style vector. The rim and specular
+            // responses already have independent fields in the packed profile.
+            styleParameters[3] = m.stylizedToon->receiveLocalShadows ? 1.F : 0.F;
+        }
         if (m.unlitTextureLayers.present) {
             // Layered surfaces own these two otherwise unused push vectors.
             const auto& layers = m.unlitTextureLayers;

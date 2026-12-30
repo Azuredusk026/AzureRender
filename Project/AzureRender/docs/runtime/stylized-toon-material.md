@@ -53,6 +53,7 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 | 功能 | 字段与约定 |
 | --- | --- |
 | 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。三阶受影和逆光按主光与探针修正方向的单位向量距离减弱遮挡。`shadow-visibility` 输出修正前的可见性。 |
+| 局部光接收 | `receiveLocalShadows` 为布尔值，默认 `true`。设为 `false` 时，点光和聚光灯保留衰减、光锥、接收范围和方向贡献，跳过当前材质的局部遮挡采样。主光、投影体和相邻材质独立。 |
 | 阴影混合 | `shadowStrength` 默认 1，`shadowEnvStrength` 默认 0。`shadowBorderColor` 与 `shadowBorderRange` 控制交界色。`shadowMaskScale` 和 `shadowMaskBias` 为三个通道的缩放和偏移，分别取自 `_ShadowAOShift` 的 xz、yw 和 `_ShadowAOShift2` 的 x、y。 |
 | 阴影底色 | `shadowMainStrength` 对应 `_ShadowMainStrength`，取 0 到 1，默认 0。取 1 时在环境光混合前，阴影颜色额外乘一次线性底色。 |
 | 光照范围 | `asUnlit` 向单位光照混合。`lightMinLimit` 和 `lightMaxLimit` 在线性空间限制光照，默认 0 和 1，上限也约束叠加高光后的结果。`radianceScale` 在材质输出后生效。 |
@@ -95,6 +96,7 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 
 [材质响应](../../tests/python/test_toon_response.py)在一张图中检查 16 个解析色块。
 覆盖材质捕获的开关、白色默认值、底色与明度乘积、主光高光、遮罩顺序和背面投影。
+`--local-shadows` 在一帧内检查红色主光、绿色点光、八个遮挡片和十六块材质。点光的六个视图同时提交。
 `--lights` 用红色主光、来自背面的蓝绿色附加光和四组探针检查能量、钳制与分阶边界。
 每块检查中心 6 × 6 像素，各通道容差为 3 级。下列用例使用独立目录。
 

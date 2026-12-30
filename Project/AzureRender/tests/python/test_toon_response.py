@@ -120,6 +120,44 @@ def light_patches(folder: Path):
     return targets
 
 
+def local_shadow_patches(folder: Path):
+    # A red directional light reaches every receiver. The green point lights
+    # a board with four materials per row, two of which opt out of occlusion.
+    build(folder)
+    scene, level = read(folder / "plane.gltf"), read(folder / "level.azurelevel")
+    level["lights"][0].update(color=[1, 0, 0], intensity=.18)
+    components = {
+        "azure.transform": {"translation": [0, 0, 4]},
+        "azure.object-shadow": {"enabled": True, "localNear": .1, "filterRadiusX": 0, "filterRadiusY": 0},
+    }
+    level["nodes"].append(dict(id="point", components={
+        k: dict(type=k, version=1, data=v) for k, v in components.items()}))
+    level["lights"].append(dict(id="point", nodeId="point", color=[0, 1, 0], intensity=.8, radius=10,
+                                shape=dict(type="point", falloff="range-power", falloffExponent=1)))
+    targets = {}
+    for i, mat in enumerate(scene["materials"]):
+        x, y, _ = scene["nodes"][i]["translation"]
+        receiver = dict(schemaVersion=1, shadowStrength=0)
+        if i % 4 != 0:
+            receiver["receiveLocalShadows"] = i % 2 == 0
+        mat["name"] = f"patch-{i}"
+        mat["doubleSided"] = True
+        mat["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 1]
+        mat["extras"] = {"azureRenderMaterial": {
+            "schemaVersion": 2, "class": "generic", "stylizedToon": receiver}}
+        if y > 0:
+            # Occlude the tile centre along its light ray. The blocker's
+            # camera projection stays at least .25 m away from that probe.
+            scene["nodes"].append(dict(mesh=i, scale=[.0625]*3, translation=[x / 2, y / 2, 2]))
+        visible = y < 0 or i % 2 != 0
+        green = .8 * (1. - (x*x + y*y + 16.) / 100.) if visible else 0.
+        targets[mat["name"]] = [.18, green, 0]
+    scene["scenes"][0]["nodes"] = list(range(len(scene["nodes"])))
+    write(folder / "plane.gltf", scene)
+    write(folder / "level.azurelevel", level)
+    return targets
+
+
 def check(folder: Path, targets):
     report = read(folder / "runtime.json")
     log = (folder / "player.log").read_text(encoding="utf-8", errors="replace")
@@ -143,20 +181,29 @@ def check(folder: Path, targets):
     assert not failures, failures
 
 
-def run(player: Path, output: Path, fixed: bool, lights: bool):
-    targets = light_patches(output) if lights else patches(output)
+def run(player: Path, output: Path, fixed: bool, lights: bool, local_shadows: bool = False):
+    make_board = local_shadow_patches if local_shadows else light_patches if lights else patches
+    targets = make_board(output)
     command = [str(player), "--project", str(output / "lab.azureproject"), "--headless", "--width", "512",
                "--height", "512", "--capture-dir", str(output / "frames"), "--capture-frames", "1",
                "--fixed-frame-step", "--qa-camera", "scene", "--qa-light", "scene",
                "--disable-pipeline-inspection", "--runtime-report", str(output / "runtime.json")]
     if fixed:
         command.append("--disable-bindless")
+    if local_shadows:
+        command += ["--gpu-timing", "--gpu-timing-output", str(output / "gpu.json")]
     write(output / "command.json", command)
     with (output / "player.log").open("w", encoding="utf-8") as log:
         subprocess.run(command, check=True, cwd=output, stdout=log, stderr=subprocess.STDOUT, timeout=98,
                        env={**os.environ, "AZURERENDER_PIPELINE_CHECKPOINTS": "1"})
     check(output, targets)
+    if local_shadows:
+        pages = read(output / "gpu.json")["shadowSubmissions"]
+        assert not pages["overflowFrames"] and len(pages["runs"]) == 1
+        lights_in_view = pages["runs"][0]["lights"]
+        assert len(lights_in_view) == 1 and lights_in_view[0]["views"] == 6
     write(output / "result.json", dict(status="passed", patches=len(targets), fixed=fixed, lights=lights,
+                                       localShadows=local_shadows,
                                        player=hashlib.sha256(player.read_bytes()).hexdigest()))
 
 
@@ -165,6 +212,8 @@ if __name__ == "__main__":
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fixed", action="store_true")
-    parser.add_argument("--lights", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--lights", action="store_true")
+    group.add_argument("--local-shadows", action="store_true")
     args = parser.parse_args()
-    run(args.player.resolve(), args.output.resolve(), args.fixed, args.lights)
+    run(args.player.resolve(), args.output.resolve(), args.fixed, args.lights, args.local_shadows)
