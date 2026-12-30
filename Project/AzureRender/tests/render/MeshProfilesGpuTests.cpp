@@ -109,8 +109,16 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
     auto components = std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(scene::SkyLayer::kTypeId, sky);
     desc.scene.nodes.at(0).renderComponents = components;
-    std::array<Pixels, 4> captures{};
-    for (int layer = 0; layer < 4; ++layer) {
+    std::array<Pixels, 8> captures{};
+    for (int layer = 0; layer < 8; ++layer) {
+        if (layer == 4 || layer == 5) {
+            sky.gradientMix = layer == 4 ? 1.F : 0.F;
+            sky.horizonColor = {};
+            sky.zenithColor = {1, 0, 0};
+            auto next = std::make_shared<scene::RenderComponentSet>();
+            next->values.emplace(scene::SkyLayer::kTypeId, sky);
+            desc.scene.nodes.at(0).renderComponents = next;
+        }
         if (layer == 3) desc.settings.grade.toneMappingEnabled = false;
         desc.settings.sky.material = test::skyFixture(assets, layer);
         const auto view = views.create(desc);
@@ -153,7 +161,26 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
             throw std::runtime_error("Fog ray " + std::to_string(y) + " expected " + std::to_string(expected) +
                                      " got " + std::to_string(p[1]));
     }
-    std::cout << "Checked sky samples in four views, 48 fog ray integrals and 144 foreground pixels\n";
+    // At the horizon the radial coordinate is exactly .4. Away from
+    // the horizon the stereographic factor is tan(zenithAngle / 2).
+    unsigned moved = 0;
+    for (unsigned y = 0; y < kProfileHeight; ++y) {
+        const double x = (column + .5 - kProfileWidth * .5) / (kProfileHeight * .5);
+        const double v = (kProfileHeight * .5 - y - .5) / (kProfileHeight * .5);
+        const double sine = v / std::sqrt(1. + x * x + v * v);
+        const double distance = .4 * std::sqrt(1. - sine * sine) / std::max(.5, 1. + sine);
+        const double expected = 255. * std::max(0., 1. - 2. * distance * distance);
+        const auto i = column + y * kProfileWidth;
+        AZURE_TEST_CHECK(std::abs(captures[4][i][0] - expected) < 2);
+        AZURE_TEST_CHECK(captures[5][i][2] > 252 && captures[5][i][0] < 2);
+        for (unsigned layer : {6, 7})
+            AZURE_TEST_CHECK(captures[layer][i][0] >= 32 && captures[layer][i][0] <= 65);
+        if (std::abs(int(captures[6][i][0]) - captures[7][i][0]) > 3) ++moved;
+    }
+    AZURE_TEST_CHECK(moved >= 12);
+    for (unsigned layer = 4; layer < 8; ++layer)
+        AZURE_TEST_CHECK(captures[layer][32 + 24 * kProfileWidth] == captures[3][32 + 24 * kProfileWidth]);
+    std::cout << "Checked eight sky views, 48 fog and dome rays, star tiling and foreground occlusion\n";
 }}
 
 int main(int argc, char** argv) try {

@@ -14,7 +14,8 @@ inline void skyMaterialCases(const AssetDatabase& db, nlohmann::json level) {
         "schemaVersion":1, "maxDimension":512,
         "maps":{"cloudTexture":{"asset":"assets:/data.txt","srgb":true},
                 "starMap":{"asset":"assets:/data.txt"}},
-        "sky":{"stars":[32,16,1],"galaxyIntensity":1},
+        "sky":{"stars":[32,16,1],"galaxyIntensity":1,"domeRadius":0.4,"domeCenter":[0.49,0.52],
+               "domeRotationDegrees":90,"starTiling":4,"galaxyTiling":[10,8,6]},
         "clouds":{"coverage":0,"mainScale":22.1,"detailScale":1.81},
         "fog":{"density":1,"color3":[0.1,0.2,0.6,0.5],"distances":[5,12,20,39.2]}
     })");
@@ -32,6 +33,15 @@ inline void skyMaterialCases(const AssetDatabase& db, nlohmann::json level) {
            second.clouds.mainScale == 22.1F);
     expect(first.fog.colors[2][3] == .5F && first.images->maxDimension == 512);
     expect(parsed.resourceKey.find(first.images->fingerprint) != std::string::npos);
+    expect(second.sky.dome.radius == .4F && first.sky.dome.center[1] == .52F &&
+           second.sky.dome.rotationDegrees == 90 && first.sky.starTiling == 4 && second.sky.galaxyTiling[1] == 8);
+    expect(first.clouds.dome.radius == 0 && second.clouds.cutoff == .5F);
+    auto procedural = encodeSkyMaterial(second);
+    procedural["maps"].erase("cloudTexture");
+    procedural["clouds"]["domeRadius"] = .3;
+    procedural["clouds"]["cutoff"] = .65;
+    auto dome = decodeSkyMaterial(procedural);
+    expect(dome->clouds.dome.radius == .3F && dome->clouds.cutoff == .65F);
     auto canonical = encodeSkyMaterial(second);
     expect(encodeSkyMaterial(*decodeSkyMaterial(canonical)) == canonical);
     base["maps"]["cloudTexture"]["srgb"] = false;
@@ -58,6 +68,10 @@ inline void skyMaterialCases(const AssetDatabase& db, nlohmann::json level) {
     reject([](auto&, auto& v) { v["clouds"]["coverage"] = 4.1; });
     reject([](auto&, auto& v) { v["sky"]["stars"] = {1, 2}; });
     reject([](auto&, auto& v) { v["clouds"]["unknown"] = 1; });
+    reject([](auto&, auto& v) { v["clouds"]["cutoff"] = 1.1; });
+    reject([](auto&, auto& v) { v["sky"]["domeRadius"] = -.1; });
+    reject([](auto&, auto& v) { v["sky"]["domeCenter"] = {0, 0, 1}; });
+    reject([](auto&, auto& v) { v["sky"]["galaxyTiling"] = {2, 3, 0}; });
     reject([](auto&, auto& v) { v["maps"] = Json::object(); });
 }
 } // namespace azurerender::tests

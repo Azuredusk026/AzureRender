@@ -11,8 +11,9 @@ struct alignas(16) Uniform {
     Vec cloudFilter, sunFilter, shape, high;
     std::array<Vec, 5> fog;
     Vec distances, fogShape, variation, flare, oppositeFlare;
+    Vec skyDome, cloudDome, starTiles;
 };
-static_assert(sizeof(Uniform) == (16 + 20) * 16);
+static_assert(sizeof(Uniform) == (16 + 23) * 16);
 
 Uniform parameters(const SkyViewData& view, const SkyMaterial& material) {
     const auto pack = [](const auto& c, float w) { return Vec{c[0], c[1], c[2], w}; };
@@ -22,7 +23,13 @@ Uniform parameters(const SkyViewData& view, const SkyMaterial& material) {
     std::uint32_t present = 0;
     for (std::size_t i = 0; i < material.images->assets.size(); ++i)
         if (!material.images->assets[i].empty()) present |= 1u << i;
-    return {view,
+    const auto dome = [](const SkyMaterial::Dome& d) {
+        const float angle = d.rotationDegrees * .01745329252F;
+        return Vec{d.radius * std::cos(angle), d.radius * std::sin(angle), d.center[0], d.center[1]};
+    };
+    SkyViewData camera = view;
+    camera.parameters[3] = c.cutoff;
+    return {camera,
             pack(s.filter, s.saturation),
             pack(s.stars, s.exponent),
             pack(s.scatter, s.value),
@@ -38,7 +45,10 @@ Uniform parameters(const SkyViewData& view, const SkyMaterial& material) {
             {f.density, f.intensity, f.height, f.smoothness},
             {f.variationAmount, f.variationScale, f.variationDistance, f.flareSquish},
             pack(f.flareColor, f.flareIntensity),
-            pack(f.oppositeFlareColor, f.flareFalloff)};
+            pack(f.oppositeFlareColor, f.flareFalloff),
+            dome(s.dome),
+            dome(c.dome),
+            pack(s.galaxyTiling, s.starTiling)};
 }
 
 SampledTextureBinding upload(SampledTextureCache& cache, const std::filesystem::path& path, std::uint32_t limit,

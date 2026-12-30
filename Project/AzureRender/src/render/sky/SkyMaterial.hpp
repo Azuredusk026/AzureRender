@@ -35,9 +35,18 @@ struct SkyImages {
 struct SkyMaterial {
     using RGB = std::array<float, 3>;
     using RGBA = std::array<float, 4>;
+    // Independent stereographic UV transforms for the sky and cloud shells.
+    // A zero horizon radius keeps the angular projection.
+    struct Dome {
+        std::array<float, 2> center{.5F, .5F};
+        float radius = 0, rotationDegrees = 0;
+    };
     struct Atmosphere {
         RGB filter{1, 1, 1}, stars{}, scatter{}, galaxyLow{}, galaxyMid{}, galaxyHigh{};
         float saturation = 1, value = 0, exponent = 1, galaxyIntensity = 0;
+        Dome dome;
+        float starTiling = 1;
+        RGB galaxyTiling{1, 1, 1};
     } sky;
     struct Clouds {
         RGB filter{1, 1, 1}, sunFilter{1, 1, 1};
@@ -45,6 +54,8 @@ struct SkyMaterial {
         float thickness = 1, cohesion = .5F;
         float cirrus = 0, altocumulus = 0, cirrostratus = 0, chemtrails = 0;
         float altoScale = 1;
+        Dome dome;
+        float cutoff = .5F;
     } clouds;
     struct Fog {
         RGB flareColor{}, oppositeFlareColor{};
@@ -58,7 +69,15 @@ struct SkyMaterial {
 };
 
 template <class T, class Visit> void visitSkyMaterial(T& material, Visit&& visit) {
+    const auto visitDome = [&](const char* group, auto& dome) {
+        visit(group, "domeCenter", dome.center, 0, 1);
+        visit(group, "domeRadius", dome.radius, 0, 2);
+        visit(group, "domeRotationDegrees", dome.rotationDegrees, -360, 360);
+    };
     auto& s = material.sky;
+    visitDome("sky", s.dome);
+    visit("sky", "starTiling", s.starTiling, .01F, 64);
+    visit("sky", "galaxyTiling", s.galaxyTiling, .01F, 64);
     visit("sky", "filter", s.filter, 0, 16);
     visit("sky", "stars", s.stars, 0, 256);
     visit("sky", "scatter", s.scatter, 0, 64);
@@ -70,6 +89,8 @@ template <class T, class Visit> void visitSkyMaterial(T& material, Visit&& visit
     visit("sky", "exponent", s.exponent, .01F, 32);
     visit("sky", "galaxyIntensity", s.galaxyIntensity, 0, 64);
     auto& c = material.clouds;
+    visitDome("clouds", c.dome);
+    visit("clouds", "cutoff", c.cutoff, 0, 1);
     visit("clouds", "filter", c.filter, 0, 16);
     visit("clouds", "sunFilter", c.sunFilter, 0, 16);
     visit("clouds", "coverage", c.coverage, 0, 4);
@@ -126,7 +147,7 @@ inline void validateSkyMaterial(const SkyMaterial& material) {
         throw std::invalid_argument("Invalid skyMaterial texture limit");
     if (std::none_of(images.assets.begin(), images.assets.end(), [](const auto& x) { return !x.empty(); }))
         throw std::invalid_argument("Expected at least one sky image");
-    if (material.clouds.coverage > 0 && images.assets[5].empty())
+    if (material.clouds.coverage > 0 && material.clouds.dome.radius == 0 && images.assets[5].empty())
         throw std::invalid_argument("Sky coverage requires cloudTexture");
 }
 } // namespace azurerender

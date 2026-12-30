@@ -32,6 +32,18 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
         material->fog.height = 1.F;
         for (auto& color : material->fog.colors)
             color = {0, 1, 0, 1};
+    } else if (layer == 4) {
+        material->sky.stars = {};
+        material->sky.dome.radius = .4F;
+    } else if (layer == 5) {
+        material->sky.stars = {};
+        material->clouds.dome.radius = .3F;
+        material->clouds.coverage = 2;
+        material->clouds.cutoff = .3F;
+    } else if (layer > 5) {
+        material->sky.dome.radius = .4F;
+        material->sky.starTiling = layer == 6 ? 1.F : 4.F;
+        material->sky.stars = {.25F, 0, 0};
     }
     return material;
 }

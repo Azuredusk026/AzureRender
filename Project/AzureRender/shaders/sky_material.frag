@@ -3,6 +3,7 @@
 #include "fragment_sampling.glsl"
 #include "sky_layers.glsl"
 #include "sky_material_layers.glsl"
+#include "sky_dome.glsl"
 
 layout(std140, binding = 0) uniform SkySurface {
     vec4 right, up, forward, color, parameters;
@@ -11,6 +12,7 @@ layout(std140, binding = 0) uniform SkySurface {
     vec4 cloudFilter, sunFilter, shape, high;
     vec4 fog[5];
     vec4 distances, fogShape, variation, flare, oppositeFlare;
+    vec4 skyDome, cloudDome, starTiles;
 } surface;
 layout(binding = 1) uniform sampler2D starMap;
 layout(binding = 2) uniform sampler2D galaxyMap;
@@ -44,28 +46,44 @@ void main() {
     float angle = surface.parameters.z;
     ray.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * ray.xz;
     SkyDetail d = surface.detail;
-    vec2 disc = skyDisc(ray);
+    bool dome = usesDome(surface.skyDome);
+    bool cloudShell = usesDome(surface.cloudDome);
+    vec2 disc = dome ? domeUv(ray, surface.skyDome) : skyDisc(ray);
+    vec2 cloudUv = cloudShell ? domeUv(ray, surface.cloudDome) : skyDisc(ray);
+    int present = int(surface.galaxyHigh.a);
     float altitude = ray.y - surface.up.w;
     vec2 ring = skyRing(ray, altitude);
     float footprint = max(length(dFdx(ray)), length(dFdy(ray))) / skyTau;
     float pole = 1. - smoothstep(.8, 1., abs(ray.y));
     float upper = smoothstep(-.02, .10, altitude);
     float tier = d.effects.w;
-    float high = pow(clamp(altitude, 0., 1.), surface.stars.w);
+    float high = dome ? domeGradient(disc, surface.stars.w)
+                      : pow(clamp(altitude, 0., 1.), surface.stars.w);
     vec3 color = mix(surface.color.rgb, mix(d.horizon.rgb, d.zenith.rgb, high), d.zenith.a);
     color += surface.scatter.rgb * skyRingSample(lightScatteringMap, ring, 1., footprint, vec2(.5)) * pole;
     color = skyFilter(color, surface.filterColor, surface.scatter.a);
-    color += mappedStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.stars.rgb,
-                         surface.galaxyLow, surface.galaxyMid.rgb, surface.galaxyHigh.rgb, tier) * upper;
+    if (dome) {
+        color += domeStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.starTiles,
+                           surface.stars.rgb, surface.galaxyLow, surface.galaxyMid.rgb, surface.galaxyHigh.rgb,
+                           tier, (present & 8) != 0);
+    } else {
+        color += mappedStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.stars.rgb,
+                             surface.galaxyLow, surface.galaxyMid.rgb, surface.galaxyHigh.rgb, tier) * upper;
+    }
     if (d.effects.x > 0.) color += skyAurora(ring, d, altitude) * upper * pole;
-    float highMass = highCloudMass(disc, tier);
+    float highMass = highCloudMass(cloudUv, tier);
     color = mix(d.highCloud.rgb * surface.cloudFilter.rgb, color, exp(-highMass));
     vec3 sun = dot(d.incident.xyz, d.incident.xyz) > 1.e-8 ? -normalize(d.incident.xyz) : vec3(0., 1., 0.);
-    float forward = pow(max(0., dot(ray, sun)), max(1., d.highlight.a));
-    int present = int(surface.galaxyHigh.a);
-    vec3 cloudy = mappedCumulus(cloudTexture, color, d, ring, altitude, footprint, surface.galaxyMid.a,
-                                surface.cloudFilter, surface.sunFilter, surface.shape, sun, forward, (present & 32) != 0);
-    color = mix(color, cloudy, pole);
+    if (cloudShell) {
+        color = domeClouds(color, cloudUv, d, surface.cloudFilter, surface.sunFilter, surface.shape,
+                           surface.galaxyMid.a, surface.parameters.w, dot(ray, sun));
+    } else {
+        float forward = pow(max(0., dot(ray, sun)), max(1., d.highlight.a));
+        vec3 cloudy = mappedCumulus(cloudTexture, color, d, ring, altitude, footprint, surface.galaxyMid.a,
+                                    surface.cloudFilter, surface.sunFilter, surface.shape, sun, forward,
+                                    (present & 32) != 0);
+        color = mix(color, cloudy, pole);
+    }
     vec3 variation = surface.variation.xyz;
     if ((present & 1024) == 0 || tier < .5) variation.x = 0.;
     float direct = skyFogPhase(ray - sun, surface.oppositeFlare.a, surface.variation.w);

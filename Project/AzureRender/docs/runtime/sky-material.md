@@ -21,7 +21,7 @@
 }
 ```
 
-至少提供一张图。非零积云覆盖量需要 `cloudTexture`。
+至少提供一张图。角度投影下的非零积云覆盖量需要 `cloudTexture`。
 `maxDimension` 为 64 至 8192 的整数，默认 2048。超过限值时选取过滤后的缩小层级。
 图像作为单通道强度场使用，取红色分量。`srgb` 缺省为 `false`，源图采用 sRGB 编码时设为 `true`，按线性光过滤。
 省略的槽位贡献零。已指定的引用必须可以解析。
@@ -67,4 +67,35 @@
 `flareColor` 和 `oppositeFlareColor` 分别表示朝光和背光方向的散射颜色。
 `flareIntensity`、`flareFalloff`、`flareSquish` 分别控制散射强度、角度衰减和垂直压缩。
 
-[字段和范围](../../src/render/sky/SkyMaterial.hpp)、[资源解析](../../src/runtime/LevelSkyMaterial.hpp)及[逐层计算](../../shaders/sky_material_layers.glsl)共同定义该接口。
+## 星图和云层穹顶
+
+`sky` 与 `clouds` 各有一组独立的穹顶参数。地平线半径 `domeRadius` 在 0 至 2 之间。
+默认值 0 使用角度渐变和原有图层投影。正值启用立体投影。天顶位于 `domeCenter`，默认 [0.5, 0.5]。
+中心的两个分量均在 0 至 1 之间。`domeRotationDegrees` 在 −360 至 360 度之间，正向从 U 轴转向 V 轴。
+半径和旋转可由穹顶赤道顶点的纹理坐标求得。
+
+`sky` 的穹顶以图心为原点，渐变权重为 1 减去两倍半径平方截入单位区间后取 `exponent` 次幂。
+`starTiling` 控制星图平铺，`galaxyTiling` 分别控制银河三种颜色使用的空间频率，各分量允许 0.01 至 64，默认为 1。
+基础档采样星点。中档加入分布、星尘和变化图。高档叠加不同尺度的明暗变化。
+星点单独限幅，银河保留高动态范围。
+
+`clouds` 的穹顶用三角格点生成连续云体，`mainScale` 与 `detailScale` 为相对图幅的百分数。
+`cutoff` 控制云缘覆盖阈值，取值 0 至 1，默认为 0.5。轮廓由屏幕空间导数抗锯齿。
+`coverage` 表示云层叠加量，超过一层后 `thickness` 控制直射光消光。
+`cloudBankHeight`、`cloudBankVariation` 和 `cloudBankOpacity` 控制地平线云带。
+云缘在中档使用一层细节，在高档使用三层。程序云体可省略积云贴图。
+
+下面的独立方案片段让星图和云层使用不同的地平线半径。时段间可以共用同一批贴图。
+
+```json
+{
+  "sky": {
+    "material": {
+      "sky": { "domeRadius": 0.4, "starTiling": 4, "galaxyTiling": [10, 8, 6] },
+      "clouds": { "domeRadius": 0.3, "mainScale": 20, "cutoff": 0.5 }
+    }
+  }
+}
+```
+
+[字段和范围](../../src/render/sky/SkyMaterial.hpp)、[资源解析](../../src/runtime/LevelSkyMaterial.hpp)、[逐层计算](../../shaders/sky_material_layers.glsl)及[穹顶计算](../../shaders/sky_dome.glsl)共同定义该接口。
