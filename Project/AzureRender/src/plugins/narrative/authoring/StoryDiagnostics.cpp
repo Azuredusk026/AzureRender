@@ -5,6 +5,7 @@
 #include "plugins/narrative/AuthoringBindings.hpp"
 #include "assets/Scene2D.hpp"
 #include "narrative/CommandValidation.hpp"
+#include "narrative/NarrativeFlow.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "runtime/LuaDataset.hpp"
 
@@ -194,10 +195,13 @@ nlohmann::json checkSources(const EditorContext& context, const narrative::Autho
                                          : layeredStory(scene);
             StoryDocument validated(std::move(story),stage,std::move(catalog));
             if (files.stage) {
+                const auto& program=*validated.projection().program();
+                for (const auto& issue : narrative::inspectAutomaticFlow(program))
+                    report.add("error","automatic-flow",issue.node,issue.field,issue.message);
                 auto view=catalogBindings.stages.create(context,source::parse(*files.stage),scene);
-                narrative::validateStage(*validated.projection().program(),view->adapter());
+                narrative::validateStage(program,view->adapter());
                 try {
-                    catalogBindings.checkGameplay(context,files,*validated.projection().program());
+                    catalogBindings.checkGameplay(context,files,program);
                 } catch (const std::exception& error) {
                     report.add("error","gameplay","","narrativeGameplay",error.what(),files.binding.gameplay.reference);
                 }

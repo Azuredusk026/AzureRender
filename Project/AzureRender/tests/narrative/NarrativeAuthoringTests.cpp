@@ -2,6 +2,7 @@
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/NarrativePlugin.hpp"
 #include "plugins/narrative/preview/SceneStagePreview.hpp"
+#include "plugins/narrative/document/StoryTimeline.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include <algorithm>
@@ -21,6 +22,48 @@ std::string bytes(const fs::path& file) {
     std::ifstream in(file,std::ios::binary);
     return {std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};
 }
+
+// A project-specific codec is independent of legacy sprite bindings.
+class ProjectProjection final : public story::IStoryProjection {
+public:
+    explicit ProjectProjection(const story::StoryDocument& doc) : base_(story::programProjection(doc)) {}
+    const narrative::NarrativeProgram* program() const override { return base_->program(); }
+    Json sample(const story::StoryDocument& doc,const std::string& id,double time) const override {
+        return base_->sample(doc,id,time);
+    }
+    const story::TimelineCodec* tracks() const override {
+        static const story::TimelineCodec markers{
+            [](const std::string& lane) {
+                if (lane!="marks") throw std::invalid_argument("Unknown project track");
+                return std::string{"position"};
+            },
+            [](const Json& node,const std::string&,const std::string& position) {
+                auto keys=Json::array();
+                for (const auto& cue : node.value("cues",Json::array()))
+                    if (cue.at("type")=="Shot" && cue.at("params").at("shot")==position)
+                        keys.push_back({{"marker",cue.at("id")},{"position",position},{"time",cue.at("time")}});
+                return keys;
+            },
+            [](Json& node,const std::string&,const std::string& position,Json keys) {
+                auto cues=Json::array();
+                for (const auto& cue : node.value("cues",Json::array()))
+                    if (cue.at("type")!="Shot" || cue.at("params").at("shot")!=position) cues.push_back(cue);
+                for (const auto& key : keys) {
+                    require(key.size()==3 && key.at("position")==position,"Invalid marker");
+                    cues.push_back({{"type","Shot"},{"id",key.at("marker")},{"time",key.at("time")},
+                                    {"params",{{"shot",position}}}});
+                }
+                std::stable_sort(cues.begin(),cues.end(),[](const Json& a,const Json& b) {
+                    return a.at("time")<b.at("time");
+                });
+                node["cues"]=std::move(cues);
+            }
+        };
+        return &markers;
+    }
+private:
+    std::shared_ptr<const story::IStoryProjection> base_;
+};
 
 class ProjectView final : public narrative::IStageView, public narrative::IStageAdapter {
 public:
@@ -51,13 +94,60 @@ void projectStage(const fs::path& root) {
     stage["value"]["adapter"]="project";
     std::ofstream(file)<<stage;
     narrative::EditorStageBindings views;
-    views.add("project",[](const auto&,const auto&,const auto&) {return std::make_shared<ProjectView>();});
+    views.add("project",[](const auto&,const auto&,const auto&) {return std::make_shared<ProjectView>();},
+        [](const Json&,narrative::EditorStageBindings::Layers,narrative::NarrativeProgram::Mode) -> story::StoryStage {
+            return {[](const story::StoryDocument& doc) {return std::make_shared<ProjectProjection>(doc);}};
+        });
     EditorPluginRegistry catalog;
     narrative::registerPlugin(catalog,std::move(views));
     EditorSession session(EditorContext::openProject(project),std::move(catalog));
     auto& source=narrative::source(session);
     const auto doc=source.document();
     auto& preview=narrative::sequence(session);
+    preview.seek({"close",.75});
+    const auto before=bytes(story);
+    auto shifted=doc;
+    shifted["nodes"][1]["cues"][2]["time"]=.9;
+    {
+        narrative::PreviewDraft drag(session);
+        drag.project(shifted,.75);
+        require(drag.current() && preview.describe().at("current").at("camera")=="custom-2" &&
+                source.document()==doc && bytes(story)==before,"Preview published the in-progress edit");
+        auto invalid=shifted;
+        invalid.at("nodes")[1]["cues"][0]["params"]["x"]=4;
+        bool rejected=false;
+        try { drag.project(std::move(invalid),.75); }
+        catch (const std::invalid_argument&) { rejected=true; }
+        require(rejected && drag.current() && preview.describe().at("current").at("camera")=="custom-2",
+                "Rejected drag disturbed the last good preview");
+    }
+    require(preview.describe().at("current").at("camera")=="custom-3" && preview.cursor().seconds==.75,
+            "Discarding a draft changed the accepted frame");
+    const auto description=preview.describe();
+    require(!preview.layeredTools() && !description.at("nodes").front().contains("tracks") &&
+            !description.at("current").contains("preview"),"Project track treated as a sprite lane");
+    Json add={{"node","close"},{"lane","marks"},{"action","add"},{"scope","wide"},
+              {"key",{{"time",.5},{"marker","extra"}}}};
+    {
+        narrative::PreviewDraft drag(session);
+        drag.project(std::move(shifted),.75);
+        if (!session.edit("story.timeline.key",add)) throw std::runtime_error(session.lastError());
+        require(!drag.current(),"Published change did not supersede a temporal draft");
+    }
+    const auto changed=bytes(story);
+    require(preview.describe().at("current").at("camera")=="custom-4",
+            "A stale preview replaced the committed sample");
+    const auto* codec=preview.graph()->projection().tracks();
+    const auto line=preview.graph()->node("close");
+    require(story::laneKeys(line,"marks","wide",codec).at(0).at("marker")=="extra" &&
+            story::laneKeys(line,"marks","detail",codec).at(0).at("marker")=="detail" &&
+            Json::parse(changed).at("value").at("nodes").at(1).at("cues").back().at("id")=="extra",
+            "Scoped marker did not reach the authoring transaction");
+    add["actor"]="other";
+    require(!session.edit("story.timeline.key",add) && bytes(story)==changed,"Ambiguous legacy scope accepted");
+    require(session.edit("history.undo") && bytes(story)==before &&
+            session.edit("history.redo") && bytes(story)==changed &&
+            session.edit("history.undo") && bytes(story)==before,"Scoped marker history diverged");
     preview.seek({"close",.75});
     const auto check=[&](const std::string& id) {
         auto result=session.edit(id,id=="story.check" ? Json::object() : Json{{"id","narrative"}});
@@ -198,6 +288,16 @@ void exercise(const fs::path& root) {
             {"next","play"},{"input","missing"}}),"Missing input accepted");
         const auto report=run("story.check");
         require(report.at("errors")==0 && report.at("reachable")==4,"Custom routes missing from checker");
+        const auto wired=bytes(table);
+        run("story.graph.route",{{"node","award"},{"output","done"},{"next","award"},{"input","in"}});
+        const auto problems=run("story.check");
+        const auto& issues=problems.at("issues");
+        require(problems.at("errors")==1 && std::any_of(issues.begin(),issues.end(),[](const auto& issue){
+            return issue.at("code")=="automatic-flow" && issue.at("node")=="award" &&
+                   issue.at("field")=="command.routes";
+        }),"Automatic command loop did not point to the broken route");
+        run("history.undo");
+        require(bytes(table)==wired && run("story.check").at("errors")==0,"Undo retained stale flow diagnostic");
         const auto& story=source.document();
         story::GraphView view(story,sequence.graph()->catalog());
         const auto& page=view.page(story,view.find("play"));
@@ -217,6 +317,10 @@ void exercise(const fs::path& root) {
         require(loop!=page.edges.end() && loop->input==2 && loop->feedback,"Wire destination");
         const auto layout=ui::NodeGraphCanvas::layout(page);
         require(layout.nodes.size()==4,"Graph layout");
+        const auto& retryWire=layout.edges.at(static_cast<std::size_t>(loop-page.edges.begin()));
+        const auto& mini=layout.nodes.at(2);
+        require(retryWire.pinReturn && retryWire.from.x==mini.max.x && retryWire.to.x==mini.min.x &&
+                retryWire.from.y==retryWire.to.y && retryWire.at(.5F).y<mini.min.y,"Retry must use both named pins");
 
         const auto beforeDelete=bytes(table);
         run("story.node.delete",{{"node","play"}});
