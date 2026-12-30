@@ -36,6 +36,9 @@ vec3 gradeSceneRadiance(vec3 hdr, vec2 uv, SceneGrade grade) {
     vec3 rgb = relativeChroma(hdr, grade.vibrance) * grade.tint;
     rgb = ((rgb - .5) * grade.contrast + .5) * exp2(grade.exposureEv);
     rgb *= sceneVignette(uv, grade.inner, grade.outer, grade.vignette);
+    // Negative excursions from scene contrast map to black at the input
+    // of the colour wheels. Preserve over-white energy and signed lift.
+    rgb = max(rgb, vec3(0.0));
     rgb = max(vec3(0.0), rgb * grade.gain * (1.0 - grade.lift) + grade.lift);
     if (any(notEqual(grade.gamma, vec3(1.0)))) rgb = pow(rgb, 1.0 / grade.gamma);
     if (grade.saturation != 1.0)

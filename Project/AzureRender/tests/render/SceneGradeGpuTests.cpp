@@ -59,7 +59,7 @@ void verify(const float* result) {
     constexpr Color tint{1.1, .8, .95}, gain{.95, 1.08, .93}, gamma{.9, 1.1, 1.2}, lift{.05, -.015, .1};
     std::array<double, 4> errors{}, sums{};
     double peak = 0, complete = 0;
-    unsigned greys = 0;
+    unsigned greys = 0, belowBlack = 0, aboveWhite = 0;
     for (unsigned i = 0; i < samples; ++i) {
         const Color rgb{double(i % axis) / 32, double(i / axis % axis) / 32, double(i / (axis * axis)) / 32};
         const auto bounds = std::minmax_element(rgb.begin(), rgb.end());
@@ -84,16 +84,26 @@ void verify(const float* result) {
             }
             const auto tinted = rgb[c] * (1. + slope * 1.42) * tint[c];
             const auto energy = (tinted * 1.125 - .0625) * std::sqrt(2.) * mask;
-            const auto lgg = std::pow(std::max(0., energy * gain[c] * (1 - lift[c]) + lift[c]), 1. / gamma[c]);
-            complete = std::max(complete, std::abs(lgg - values[16 + c]));
+            const auto graded = values[16 + c];
+            if (energy < 0.) {
+                ++belowBlack;
+                const double black = std::pow(std::max(0., lift[c]), 1. / gamma[c]);
+                if (std::abs(graded - black) > .00002)
+                    throw std::runtime_error("Negative radiance cancelled lift");
+            }
+            if (graded > 1.F) ++aboveWhite;
+            const auto scaled = std::max(0., energy) * gain[c];
+            const auto lgg = std::pow(std::max(0., scaled + (1. - scaled) * lift[c]), 1. / gamma[c]);
+            complete = std::max(complete, std::abs(lgg - graded));
         }
     }
     std::cout << "samples=" << samples << " neutral=" << greys << " peak=" << peak << " ordering=" << complete << '\n';
+    std::cout << "channels below black=" << belowBlack << " above white=" << aboveWhite << '\n';
     for (unsigned k = 0; k < chroma.size(); ++k) {
         std::cout << "amount=" << chroma[k] << " max=" << errors[k] << " mean=" << sums[k] / (3 * samples) << '\n';
         if (errors[k] > 1.e-6) throw std::runtime_error("Unexpected relative chroma");
     }
-    if (greys != axis || peak <= 1.3 || complete > .00002)
+    if (!belowBlack || !aboveWhite || greys != axis || peak <= 1.3 || complete > .00002)
         throw std::runtime_error("Unexpected scene grade order or dynamic range");
 }
 } // namespace

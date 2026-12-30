@@ -159,7 +159,9 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
    每个通道乘以 `1 + 权重 × (通道值 − 亮度)`。亮度系数为 0.299、0.587、0.114。
 3. 乘 `sceneTint`，围绕 0.5 调节 `contrast`，再应用曝光。按屏幕中心到边中点为 1 的归一化半径计算暗角。
    内外半径之间按距离平方线性插值。
-4. 应用 `tint`、`gradeLift`、`gradeGamma` 和饱和度。高于 1 的线性辐射保留到显示转换。
+4. 将低于黑位的通道归零，再应用 `tint`、`gradeLift`、`gradeGamma` 和饱和度。
+   对于零输入，各通道在饱和度处理前的值为 `max(0, gradeLift)^(1 / gradeGamma)`。
+   高于 1 的线性辐射保留到显示转换。
 5. 处理显示曲线、查找表与覆盖率。描边和空间处理继续使用原有输出通道。界面独立合成。
 
 [着色计算](../../shaders/scene_grade.glsl)和[显示转换](../../shaders/scene_display.glsl)由主视口和纹理相机共用。
