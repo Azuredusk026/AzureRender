@@ -2,7 +2,7 @@
 
 > 文档类型：状态概览
 > 状态：生效
-> 更新日期：2026-12-30
+> 更新日期：2026-12-31
 > 适用范围：AzureRender 当前已验证能力、活跃限制与待补项
 
 ## 已验证的核心能力
@@ -15,6 +15,7 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 | --- | --- | --- |
 | 渲染核心与图编译 | 帧图依赖调度、通道分组、分簇光照与同像素路径切换 | [一帧执行路径](architecture/frame-walkthrough.md)、[源码审阅](acceptance/render-core/2026-12-20-source-review.md) |
 | 渲染管线工作台 | 实时节点画布、逐通道计时对比、草稿预设、姿态预览与独立包 | [工作台架构](architecture/render-workbench.md)、[工作台验收](acceptance/workbench/render-workbench.md) |
+| 工作室环境与网格毛发 | Windows Vulkan 支持分类选图、材质球预览和短毛采光，照明与背景可独立调节。角色样件可切换两套造型 | [环境面板](runtime/environment-assets.md)、[网格毛发](runtime/mesh-strands.md)、[实机验收](acceptance/strands/2026-12-31-indoor-world.md) |
 | 视觉小说与分层演出 | Windows 车站示例的双画面转场、网格柔动、分层粒子、五轨编辑、场景调查、[外部修改预览](runtime/visual-novel.md#外部修改与试玩)与[变量观察](runtime/visual-novel.md#试玩时观察变量) | [屏幕转场](acceptance/visual-novel/2026-12-28-screen-transitions.md)、[网格与粒子](acceptance/visual-novel/2026-12-28-mesh-particles.md)、[时间轴](acceptance/visual-novel/2026-12-28-timeline.md)、[独立发行](acceptance/visual-novel/2026-12-28-exploration.md)、[热重载](acceptance/visual-novel/2026-12-29-reload.md) |
 | Windows 游戏发行 | 挂载副本校验、独立启动自检、目录与 ZIP 复核、编辑器内发起试玩 | [发布指南](runtime/game-publishing.md)、[发行事务](acceptance/visual-novel/2026-12-28-publish-pipeline.md)、[发布面板](acceptance/visual-novel/2026-12-28-editor-publish.md) |
 | 分章写作和阅读 | Windows Release 支持多文件剧本、图诊断、五区布局、双语字幕、配音口型与视频。玩家可存读、回退、重听和回看场景 | [雨线以南](../examples/after-rain/README.md)、[操作说明](../examples/after-rain/GAME-GUIDE.md)、[验收索引](acceptance/visual-novel/README.md) |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 工作室环境与网格毛发
+
+- [环境窗口](docs/runtime/environment-assets.md)提供分类图库、拖动旋转和两种材质球预览。管线、阴影和全局曝光归入「设置 → 场景渲染」。
+- [工作室环境库](assets_public/studiolights/README.md)收录 17 张 HDR 和 1 张历史 JPG。零模糊使用原图，背景曝光、模糊和不透明度可独立调整。
+- 角色管线支持后台解码和独立更新环境采样。网格和[短毛](docs/runtime/mesh-strands.md)保留原有资源。发布工具按关卡和场景引用筛选环境。
+- Windows [编辑器](docs/runtime/editor-game-ui.md)支持含中文和空格的启动动作路径，文件缺失时报告路径。
+- [本机验收](docs/acceptance/strands/2026-12-31-indoor-world.md)覆盖图库逐项选择、异常恢复、光照分离、紧凑窗口、毛发与换装。
+
 ## 2026-12-30 网格毛发
 
 - [网格制作](projects/ember-grove/authoring/README.md)提供可编辑的小熊猫和通用绒面样件。`azure.mesh-strands` 支持按面积布根、密度切换、长度遮罩和局部梳向。

@@ -2,7 +2,7 @@
 
 > 文档类型：总计划
 > 状态：生效
-> 更新日期：2026-12-30
+> 更新日期：2026-12-31
 > 适用范围：AzureRender 引擎主干研发优先级与阶段状态
 
 ## 最终目标与开发原则
@@ -24,6 +24,7 @@
 | 渲染管线工作台（WB） | 活跃收口 | [工作台架构](../architecture/render-workbench.md)、[验收记录](../acceptance/workbench/render-workbench.md) |
 | 海天与浅水观测站（Ocean） | 阶段 N 收口 | [观测站计划](2026-12-24-ocean-observatory.md)、[浅海复拍](../acceptance/ocean/2026-12-26-lagoon.md) |
 | 网格毛发与暮林小熊猫 | 刚性短绒与交互试玩 | [毛发计划](2026-12-30-mesh-strands.md)、[实机验收](../acceptance/strands/2026-12-30-ember-grove.md) |
+| 工作室环境与角色采光 | 完成原生图库、异步换图与两种造型的本机验收 | [环境资源](../runtime/environment-assets.md)、[验收记录](../acceptance/strands/2026-12-31-indoor-world.md) |
 | 风痕沙海 | D5 完成足底逐步承重与自然回填的本机验收 | [执行计划](2026-12-29-granular-surface.md)、[颗粒地表](../runtime/granular-surface.md)、[足迹验收](../acceptance/granular/2026-12-30-dune-footprints.md)、[滑沙验收](../acceptance/granular/2026-12-30-dune-wind.md) |
 | 通用 Unity 导入与原生 NPR 能力 | 主线 A 集成验收 | 自动化导入器、URP 风格 NPR、后期、烘焙氛围与 5 层状态机 |
 | 2D 高表现力渲染与轻玩法运行时 | 主线 B 集成验收 | 基于[二维内容](../runtime/scene-2d.md)与工作台打造演出运行时 |
