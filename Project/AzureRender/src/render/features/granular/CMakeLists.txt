@@ -1,5 +1,6 @@
 target_sources(AzureRenderFeatures PRIVATE
     ContactSpray.cpp
+    FootPressure.cpp
     HeightGrid.cpp
     SprayDraw.cpp
     SlideContacts.cpp

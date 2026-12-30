@@ -45,10 +45,12 @@ void compress(inout vec2 c, float bottom, float rim) {
 
 #include "granular_scrape.glsl"
 
-void boot(inout vec2 c, vec2 p, vec4 sole) {
+void boot(inout vec2 c, vec2 p, vec4 sole, vec2 pressure) {
+    if (max(pressure.x, pressure.y) <= 0.) return;
     vec2 delta = p - sole.xy;
-    if (dot(delta, delta) > .085 || dot(sole.zw, sole.zw) < .5) return;
+    if (dot(delta, delta) > .085) return;
     vec2 q = vec2(dot(delta, vec2(-sole.w, sole.z)), dot(delta, sole.zw));
+    float weight = mix(pressure.x, pressure.y, smoothstep(-.09, .08, q.y));
     // A tapered forefoot, narrow arch and independent heel.
     float width = .079 + .013 * smoothstep(-.06, .05, q.y)
                         - .012 * exp(-550. * (q.y + .026) * (q.y + .026));
@@ -58,7 +60,9 @@ void boot(inout vec2 c, vec2 p, vec4 sole) {
     float heel = .74 + .26 * smoothstep(.005, .037, abs(q.y + .05));
     float tread = .9 + .1 * cos(123. * q.y + 32. * abs(q.x));
     float bank = .36 * smoothstep(.012, .049, edge) * (1. - smoothstep(.05, .101, edge));
-    compress(c, base * heel * tread, bank);
+    // Sand pushed out of the tread builds up a little later than the
+    // depression. Both use absolute loads, so standing still never digs.
+    compress(c, weight * base * heel * tread, weight * weight * bank);
 }
 
 void groove(inout vec2 c, vec2 p) {
@@ -100,15 +104,17 @@ void main() {
     } else if ((brush.shift.z & 2) != 0) {
         groove(c, p);
     } else {
-        boot(c, p, brush.first);
-        boot(c, p, brush.second);
+        boot(c, p, brush.first, brush.runners.xy);
+        boot(c, p, brush.second, brush.runners.zw);
     }
     if ((brush.shift.z & 4) != 0) {
         float r = length(p - brush.track.xy);
         compress(c, brush.depth.y * (1. - smoothstep(.12, .34, r)),
                  .57 * brush.depth.y * (1. - smoothstep(.02, .135, abs(r - .41))));
     }
-    if (abs(c.x) < .00001) c.x = 0.;
+    // At subnormal FP16 heights, retention can round straight back to
+    // the input. Clear the last 30 micrometres before that plateau.
+    if (abs(c.x) < .00003) c.x = 0.;
     if (c.y < .00015) c.y = 0.;
     newCells[index.x + index.y * brush.shift.w] = packHalf2x16(c);
 }

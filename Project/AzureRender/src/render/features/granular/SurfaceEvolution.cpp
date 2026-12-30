@@ -5,15 +5,6 @@
 #include <stdexcept>
 
 namespace azurerender::granular {
-namespace {
-Vec4 imprint(const scene::SurfaceContacts::Sole& foot) {
-    const float x = foot.forefoot[0] - foot.heel[0];
-    const float z = foot.forefoot[2] - foot.heel[2];
-    const float length = std::hypot(x, z);
-    if (!(length > .005F)) return {};
-    return {foot.heel[0] + x * .54F, foot.heel[2] + z * .54F, x / length, z / length};
-}
-} // namespace
 
 Evolution evolve(const History& last, const SurfaceInput& input, const scene::GranularSurface& settings) {
     if (!std::isfinite(input.seconds) || input.seconds < 0 || input.seconds > 1.e10)
@@ -59,12 +50,7 @@ Evolution evolve(const History& last, const SurfaceInput& input, const scene::Gr
         push.track = {state.position[0], state.position[1], 0, 0};
         push.depth[1] = std::min(1.5F, contact.impactSpeed / 4.F);
     }
-    for (unsigned i = 0; i != 2; ++i) {
-        const auto& sole = contact.soles[i];
-        state.planted[i] = state.grounded && !state.sliding && sole.down;
-        if (state.planted[i] && (reset || !last.planted[i]))
-            (i ? push.second : push.first) = imprint(sole);
-    }
+    traceFootsteps(contact, result);
     const auto& motion = contact.motion;
     if (motion.pulseStrength > 0 && motion.pulseAge <= 1.6F) {
         const float radius = motion.pulseAge * (2.6F + 2.3F * motion.pulseStrength);
@@ -85,6 +71,9 @@ EvolutionPush Evolution::substep(unsigned index) const {
     if (index + 1 != passes) {
         data.shift[2] &= Reset;
         data.first = data.second = data.pulse = data.runners = {};
+        // The new pose is observed on the final tick. Earlier ticks still
+        // carry the last submitted stance, even on a release frame.
+        applyFootprints(data, previousPrints, next.tick - (passes - 1 - index));
     }
     return data;
 }

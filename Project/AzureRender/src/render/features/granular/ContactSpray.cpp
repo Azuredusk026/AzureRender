@@ -47,8 +47,14 @@ void ContactSpray::advance(const Evolution& step, float speed) {
         lastSlide_ = step.next.tick;
     } else if (speed > .4F) {
         const float strength = std::clamp(.25F + speed * .105F, .33F, .88F);
-        if (step.push.first[2] || step.push.first[3]) add(step.push.first, strength, 0, .17F);
-        if (step.push.second[2] || step.push.second[3]) add(step.push.second, strength, 0, .43F);
+        for (unsigned i = 0; i < step.next.prints.size(); ++i) {
+            const auto& foot = step.next.prints[i];
+            const auto release = foot.start + foot.loadingTicks / 3;
+            // Emit once as the shoe takes weight, even if several ticks
+            // were recorded in the same frame.
+            if (foot.loadingTicks && release > step.next.tick - step.passes && release <= step.next.tick)
+                add(foot.pose, strength, 0, i ? .43F : .17F);
+        }
     }
 }
 } // namespace azurerender::granular

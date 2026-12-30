@@ -62,7 +62,8 @@ void history() {
     input.position = {-2.5F, 2.F};
     input.seconds = .025;
     auto advance = evolve(initial.next, input, settings);
-    check(advance.next.center == Tile{-3,0} && advance.passes == 3 && !advance.push.second[3],
+    check(advance.next.center == Tile{-3,0} && advance.passes == 3 &&
+          advance.push.second == initial.push.second && advance.push.runners[2] > initial.push.runners[2],
           "Whole-metre shift and held sole");
     check(advance.substep(0).shift[0] == -120 && !advance.substep(1).shift[0], "Shift applied twice");
     Activity abandoned = activity;
@@ -94,6 +95,84 @@ void history() {
     check(evolve(seek.next, input, settings).passes == 1, "Time gap caused an unbounded step");
     input.seconds = std::numeric_limits<double>::quiet_NaN();
     reject([&] { evolve(seek.next, input, settings); });
+}
+
+void footPressure() {
+    SurfaceInput input;
+    input.contacts.grounded = true;
+    input.contacts.speed = 2.2F;
+    auto& left = input.contacts.soles[0];
+    auto& right = input.contacts.soles[1];
+    left = {{-.12F,0,-.1F}, {-.12F,0,.1F}, true};
+    right = {{.12F,0,-.1F}, {.12F,0,.1F}, false};
+    History last;
+    ContactSpray dust;
+    auto at = [&](int tick) {
+        input.seconds = double(tick) / stepsPerSecond;
+        return evolve(last, input, {});
+    };
+    auto advance = [&](int tick) {
+        const auto step = at(tick);
+        dust.advance(step, input.contacts.speed);
+        last = step.next;
+        return step;
+    };
+    const auto first = advance(0);
+    check(first.push.runners[0] > 0 && first.push.runners[0] < .03F &&
+          first.push.runners[1] == 0 && first.push.runners[2] == 0, "Heel should touch first");
+    left.heel[0] += .02F;
+    left.forefoot[0] += .02F;
+    const auto middle = advance(10);
+    check(middle.push.runners[0] > .8F && middle.push.runners[1] < .2F &&
+          middle.push.first == first.push.first && last.shoes[0].segment[0] == left.heel[0],
+          "Bed print moved with the ankle or failed to roll");
+    check(middle.substep(0).runners[0] < middle.substep(6).runners[0] &&
+          middle.substep(6).runners[0] < middle.push.runners[0], "Load did not advance on fixed ticks");
+    check(dust.count() == 1 && advance(10).passes == 0 && dust.count() == 1, "Paused stance emitted dust");
+    const auto full = advance(24);
+    check(full.push.runners == Vec4{1,1,0,0} && dust.count() == 1, "Sustained pressure repeated the kick");
+
+    // Walking into idle may keep the contact flag set across the blend.
+    auto stop = input;
+    stop.contacts.speed = 0;
+    auto& foot = stop.contacts.soles[0];
+    foot.heel[0] += .32F;
+    foot.forefoot[0] += .32F;
+    stop.seconds = 26. / stepsPerSecond;
+    const auto shift = evolve(last, stop, {});
+    check(shift.push.first == Vec4{} && shift.next.shoes[0].shifting,
+          "An old mark was still held after the foot moved away");
+    stop.seconds = 28. / stepsPerSecond;
+    const auto planted = evolve(shift.next, stop, {});
+    check(planted.push.first[0] == foot.heel[0] && planted.push.runners[0] > 0 &&
+          planted.push.runners[0] == planted.push.runners[1] && planted.push.runners[0] < .02F,
+          "A stationary foot failed to take weight at its new location");
+
+    left.down = false;
+    right.down = true;
+    right.toeRise = -.065F;
+    const auto abandoned = at(27);
+    const auto transfer = advance(27);
+    check(transfer.substep(1).runners == full.push.runners &&
+          transfer.push.runners == abandoned.push.runners && transfer.push.first == Vec4{} &&
+          transfer.push.runners[2] == 0 && transfer.push.runners[3] > 0,
+          "Foot transfer applied early or ignored contact tilt");
+    check(last.shoes[0].load[0] > 0 && last.shoes[0].load[0] < 1, "Support snapped off at release");
+    advance(41);
+    check(last.shoes[0].load == Vec2{} && dust.count() == 2, "Release or single-kick cadence");
+    input.contacts.grounded = false;
+    advance(43);
+    check(!last.prints[1].loadingTicks, "Airborne foot kept writing");
+    input.contacts.grounded = true;
+    input.contacts.speed = 5.F;
+    right.toeRise = 0;
+    const auto fast = advance(44);
+    check(fast.push.runners[3] > fast.push.runners[2] && advance(53).push.runners[2] == 1,
+          "Running strike missed its short stance");
+    input.position = {20.F, 0};
+    const auto reset = advance(54);
+    check(reset.passes == 1 && reset.push.runners == fast.push.runners && !dust.count(),
+          "Teleport carried old pressure");
 }
 
 void slideContacts() {
@@ -242,6 +321,7 @@ void geometry() {
 int main() {
     try {
         history();
+        footPressure();
         slideContacts();
         spray();
         heightMap();

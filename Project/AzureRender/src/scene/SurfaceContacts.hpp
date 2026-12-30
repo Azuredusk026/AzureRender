@@ -21,6 +21,7 @@ struct SurfaceContacts {
     struct Sole {
         std::array<float, 3> heel{}, forefoot{};
         bool down = false;
+        float toeRise = 0; // signed forefoot height relative to heel on the support plane, metres
     };
     SurfaceMotion motion;
     std::array<Sole, 2> soles{};

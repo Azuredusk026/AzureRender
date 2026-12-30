@@ -26,7 +26,7 @@ struct EvolutionPush {
     Vec4 track{};
     Vec4 pulse{};               // centre, radius, amplitude
     Vec4 depth{};               // indentation, landing, wave wake width, texel span
-    Vec4 runners{};             // two contact loads and two signed half-widths
+    Vec4 runners{};             // walking: heel/toe per foot. Sliding: two loads, two signed half-widths
 };
 static_assert(sizeof(EvolutionPush) == 128);
 
@@ -45,11 +45,28 @@ struct SlideSupport {
     std::array<Foot, 2> feet{};
 };
 
+// A print stays fixed in the bed. Its support shadow follows the actual
+// ankle, including a short release after the foot has lifted.
+struct Footprint {
+    Vec4 pose{};
+    std::int64_t start = 0;
+    int loadingTicks = 0;
+    float roll = 0;
+    Vec2 pressure(std::int64_t tick) const;
+};
+
+struct ShoeSupport {
+    Vec4 segment{};
+    Vec2 load{};
+    bool shifting = false;
+};
+
 struct History {
     std::int64_t tick = -1;
     Tile center{}; // window in integer metres, also the mesh origin
     Vec2 position{};
-    std::array<bool, 2> planted{};
+    std::array<Footprint, 2> prints{};
+    std::array<ShoeSupport, 2> shoes{};
     std::uint64_t landings = 0;
     bool grounded = false;
     bool sliding = false;
@@ -62,6 +79,7 @@ enum Write : int { Reset = 1, Groove = 2, Landing = 4, SoleTracks = 8 };
 struct Evolution {
     History next;
     EvolutionPush push;
+    std::array<Footprint, 2> previousPrints{};
     unsigned passes = 0;
     EvolutionPush substep(unsigned index) const;
 };
@@ -69,6 +87,9 @@ struct Evolution {
 // Advance from the most recent *submitted* state. Repreparing a frame or
 // abandoning a command buffer must leave contacts and history untouched.
 Evolution evolve(const History&, const SurfaceInput&, const scene::GranularSurface&);
+
+void traceFootsteps(const scene::SurfaceContacts&, Evolution&);
+void applyFootprints(EvolutionPush&, const std::array<Footprint, 2>&, std::int64_t tick);
 
 // Resolve slide contacts only on grounded, non-teleporting segments.
 void traceSlide(const History&, const scene::SurfaceContacts&, Evolution&);

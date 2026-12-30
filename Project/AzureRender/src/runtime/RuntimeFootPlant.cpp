@@ -398,6 +398,8 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                         (sliding ? leg.state.weight >= settings.acquire : in.contact->primaryLift.has_value()) &&
                         foot_plant::soleTouches(in.contact->position,feet.soleClearance,in.contact->normal,
                                                 sole.heel,sole.forefoot);
+            if (sole.down)
+                sole.toeRise = dot(subtract(sole.forefoot, sole.heel), in.contact->normal);
         }
         if (observe) feet.observation["feet"].push_back({{"confidence",in.confidence},{"planted",leg.state.planted},
             {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},

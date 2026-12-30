@@ -17,9 +17,10 @@ struct Parameters {
     std::array<internal::Matrix4, 4> cascades{};
     Vec4 splits{}, forward{}, light{}, shade{}, haze{}, chart{}, actor{}, pulse{};
     std::array<Vec4, 2> soles{};
+    Vec4 support{};
     std::array<std::uint32_t, 4> lattice{coordinateBits, coordinateMask, encodedOrigin, tileUnits};
 };
-static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 432 && sizeof(Tile) == 8);
+static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 448 && sizeof(Tile) == 8);
 constexpr auto viewBytes = sizeof(Parameters) + maxInstances * sizeof(Tile);
 
 Vec4 pack(const internal::Vector3& xyz, float w) { return {xyz[0], xyz[1], xyz[2], w}; }
@@ -111,9 +112,10 @@ void SurfaceDraw::draw(RenderGraph& graph, const RenderDeviceContext& device, co
     params.actor = {state.position[0], state.position[1], motion.charge, contact.grounded ? 1.F : 0.F};
     params.pulse = {motion.pulseCenter[0], motion.pulseCenter[1], motion.pulseAge, motion.pulseStrength};
     for (unsigned i = 0; i < params.soles.size(); ++i) {
-        const auto& shoe = contact.soles[i];
-        if (contact.grounded && shoe.down)
-            params.soles[i] = {shoe.heel[0], shoe.heel[2], shoe.forefoot[0], shoe.forefoot[2]};
+        const auto& shoe = state.shoes[i];
+        params.soles[i] = shoe.segment;
+        params.support[2 * i] = shoe.load[0];
+        params.support[2 * i + 1] = shoe.load[1];
     }
     const auto& buffer = gpu.parameters->value();
     std::memcpy(buffer.mapped, &params, sizeof(params));

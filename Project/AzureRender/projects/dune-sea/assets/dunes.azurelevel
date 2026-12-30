@@ -154,8 +154,8 @@
           "data": {
             "actor": "manny",
             "heightResource": "relief",
-            "recoverySeconds": 7.5,
-            "smoothing": 0.0022,
+            "recoverySeconds": 4.0,
+            "smoothing": 0.0016,
             "depth": 0.045,
             "rippleScale": 0.86,
             "rippleStrength": 0.9,
