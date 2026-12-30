@@ -11,8 +11,8 @@
 
 - [材质响应](docs/runtime/stylized-toon-material.md)区分探针取光与色阶方向，支持白色默认 MatCap、背面阴影和直接高光独立控制。
 - [局部光](docs/runtime/local-light-shadows.md)共用八页投影图集。风格化材质可独立选择是否接收局部遮挡。点光与聚光按时段启用，采集报告记录每组已提交的视图。
-- [天空材质](docs/runtime/sky-material.md)共享星图、银河、分层云和雾贴图。天空球与云层可独立设定半径、旋转和纹理中心。穹顶按视线和远裁面计算距离雾，云缘透光随云体厚度变化。
-- [场景线性调色](docs/runtime/lighting-scenarios.md)按相机顺序合成泛光、色度、暗角和色阶。
+- [天空材质](docs/runtime/sky-material.md)共享星图、银河、分层云和雾贴图。天空球与云层可独立设定半径、旋转和纹理中心。穹顶按视线和远裁面计算距离雾，云缘透光随云体厚度变化。天气滤镜分别处理天空、云层与背景雾。
+- [场景线性调色](docs/runtime/lighting-scenarios.md)按相机顺序合成泛光、色度、暗角和色阶。主视口与纹理相机在应用色阶前将负辐射归零，保留高光范围。
 - [原生验收](docs/acceptance/a2-source-response-2026-12-30.md)列出单帧材质测试、网格视图、着色器布局与窗框遮挡检查。
 
 ## 2026-12-30 统一视图渲染
