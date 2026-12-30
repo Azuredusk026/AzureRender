@@ -1,3 +1,4 @@
+#include "render/sky/WorldTexture.hpp"
 #include "animation/PresentedPose.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "PathTracingSceneRenderer.hpp"
@@ -41,17 +42,7 @@ void PathTracingSceneRenderer::onLoad(const RenderContext& c){
  EnvironmentImage environment;
  if(!c.environment.path.empty())environment=loadEnvironmentImage(c.environment);
  else{environment.width=environment.height=1;environment.rgba16f={environmentFloatToHalf(.1F),environmentFloatToHalf(.15F),environmentFloatToHalf(.25F),environmentFloatToHalf(1)};}
- rhi::GpuBuffer staging;
- try{
-  upload(staging,environment.rgba16f.data(),environment.rgba16f.size()*2,VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
-  environment_=allocator_->createImage2D(environment.width,environment.height,VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-  rhi_->transitionImageLayout(environment_,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,1);
-  rhi_->copyBufferToImage(staging,environment_,environment.width,environment.height);
-  rhi_->transitionImageLayout(environment_,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1);
- }catch(...){allocator_->destroyBuffer(staging);throw;}
- allocator_->destroyBuffer(staging);
- environmentView_=rhi_->createImageView(environment_.image,VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_ASPECT_COLOR_BIT,1);
- rhi::SamplerDesc sampler;sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;environmentSampler_=rhi_->createSampler(sampler);
+ uploadWorldTexture(*rhi_, *allocator_, environment, environment_, environmentView_, environmentSampler_);
  std::vector<tracing::Material> materials;std::vector<unsigned> pixels;
  const auto distribution=tracing::environmentDistribution(environment.width,environment.height,environment.rgba16f);
  pixels.resize(distribution.size());std::memcpy(pixels.data(),distribution.data(),distribution.size()*sizeof(float));
@@ -130,6 +121,9 @@ void PathTracingSceneRenderer::updateFrame(const SceneFrameData& frame){
  next.origin[3]=ortho?1.F:0.F;next.forward[3]=camera.nearPlane;next.up[3]=camera.farPlane;
  const auto rayOffset=cameraProjectionRayOffset(camera,right,up,scale*static_cast<float>(width_)/static_cast<float>(height_),scale);
  for(unsigned i=0;i<3;++i)next.rayOffset[i]=rayOffset[i];
+ next.right[3] = settings_.sky.world.backgroundBlur;
+ next.skyColor[3] = settings_.sky.world.backgroundOpacity;
+ next.rayOffset[3] = settings_.sky.world.authored() ? settings_.sky.backgroundGain() : -1.F;
  next.sky={static_cast<float>(settings_.sky.mode),settings_.sky.intensity,settings_.sky.rotationDegrees*.01745329252F,settings_.pathTraceDenoise?1.F:0.F};
  next.counts={static_cast<unsigned>(geometry_.triangles.size()),static_cast<unsigned>(geometry_.nodes.size()),static_cast<unsigned>(geometry_.lights.size()),settings_.pathTraceBounces};
  next.image={width_,height_,0,settings_.pathTraceSeed};

@@ -169,6 +169,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     result.update(encodeFaceSdfSettings(settings.faceSdf));
     result.update(encodeLayered2DSettings(settings.layered));
     result.update(encodeRenderEnvironment(settings));
+    if (settings.sky.world.authored()) result["worldEnvironment"] = encodeWorldEnvironment(settings.sky.world);
     if (settings.sky.material) result["skyMaterial"] = encodeSkyMaterial(*settings.sky.material);
     return result;
 }
@@ -218,6 +219,7 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.pathTraceDenoise=data.value("pathTraceDenoise",settings.pathTraceDenoise);
     settings.pathTraceSeed=data.value("pathTraceSeed",settings.pathTraceSeed);
     decodeRenderEnvironment(settings,data);
+    if (data.contains("worldEnvironment")) decodeWorldEnvironment(settings.sky.world, data.at("worldEnvironment"));
     settings.sceneLightingEnabled=data.value("sceneLighting",settings.sceneLightingEnabled);
     if(data.contains("environmentSpecularModel"))
         settings.environmentSpecularModel=environmentSpecularModelFromString(data.at("environmentSpecularModel").get<std::string>());

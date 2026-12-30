@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "sky.glsl"
 #include "sky_layers.glsl"
+#include "world_background.glsl"
 layout(binding=0) uniform Sky{vec4 right,up,forward,color,parameters; SkyDetail skyDetail;} camera;
 layout(binding=1) uniform sampler2D environmentTexture;
 layout(location = 0) in vec2 screenUv;
@@ -28,14 +29,16 @@ void main() {
     if(camera.parameters.x>1.5){
         color=camera.color.rgb;
     }else if(camera.parameters.x>.5){
-        color=texture(environmentTexture,directionToEquirectangular(direction)).rgb;
+        color=azureWorldBackground(environmentTexture,directionToEquirectangular(direction),
+                                   camera.color,camera.right.w,camera.parameters.y);
     }else if(camera.right.w>=1.0){
         color=azureLayeredSky(direction,camera.color.rgb,camera.right.w-1.0,
                               camera.color.w,camera.up.w,camera.skyDetail,screenUv);
     }else{
         color=azureProceduralSky(direction);
     }
-    outputColor=vec4(color*camera.parameters.y,1.0);
+    if (camera.parameters.x < .5 || camera.parameters.x > 1.5) color *= camera.parameters.y;
+    outputColor=vec4(color,1.0);
     outputNormal=vec4(.5,.5,1.0,0.0);
     outputDisplayMask=vec4(1,0,0,1);
 }

@@ -2,6 +2,7 @@
 #include "SceneDocument.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
+#include "runtime/StudioLightLibrary.hpp"
 #include "runtime/ObjectShadowComponentCodec.hpp"
 
 #include <chrono>
@@ -127,6 +128,8 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
     const auto& fractions = document.renderSettings.shadow.cascadeFractions;
     if (!fractions.empty())
         output << "shadowCascadeFractions " << encodeShadowCascadeFractions(fractions).dump() << '\n';
+    if (document.renderSettings.sky.world.authored())
+        output << "worldEnvironment " << encodeWorldEnvironment(document.renderSettings.sky.world).dump() << '\n';
     if (document.renderSettings.sky.material)
         output << "skyMaterial " << encodeSkyMaterial(*document.renderSettings.sky.material).dump() << '\n';
     if (document.renderSettings.pipeline)
@@ -445,7 +448,7 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
                 "Unsupported .azscene sceneRenderer: " + sceneTypeValue);
         }
     }
-    bool havePath = false, haveStrength = false, havePost = false;
+    bool havePath = false, haveStrength = false, havePost = false, haveWorld = false;
     auto layeredKeys = nlohmann::json::object();
     while (input >> key) {
         std::string json;
@@ -467,6 +470,10 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
             auto& seen = key == "renderPath" ? havePath : haveStrength;
             if (seen) throw std::runtime_error("Duplicate .azscene " + key);
             seen = true;
+            std::getline(input, json);
+            decodeLevelRenderSettings(document.renderSettings, {{key, nlohmann::json::parse(json)}});
+        } else if (key == "worldEnvironment" && !haveWorld) {
+            haveWorld = true;
             std::getline(input, json);
             decodeLevelRenderSettings(document.renderSettings, {{key, nlohmann::json::parse(json)}});
         } else if (key == "skyMaterial" && !document.renderSettings.sky.material) {
@@ -495,6 +502,7 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
     }
     document.renderSettings = migrateRenderSettings(
         document.renderSettings, renderSettingsVersion);
+    resolveStudioLight(document.renderSettings.sky.world);
     auto& lut=document.renderSettings.grade.lut;
     if(!lut.asset.empty()){
         static const std::regex assetId("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");

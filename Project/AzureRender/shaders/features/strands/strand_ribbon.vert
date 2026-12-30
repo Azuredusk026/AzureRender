@@ -8,6 +8,19 @@ layout(std430, set=0, binding=3) readonly buffer Motion { Chain chains[]; };
 layout(location=0) out vec3 color;
 layout(location=1) noperspective out vec4 footprint;
 
+// Diffuse projection of the selected panorama, in the same longitude
+// convention as the sky and mesh reflection. Cost is independent of map size.
+vec3 strandWorld(vec3 n) {
+    if (p.world[0].w < .5)
+        return mix(vec3(.24, .155, .146), vec3(.305, .372, .57), n.y * .5 + .5);
+    float c = p.world[1].w, s = p.world[2].w;
+    n.xz = mat2(c,s,-s,c) * n.xz;
+    vec3 incident = p.world[0].rgb + p.world[1].rgb*n.x + p.world[2].rgb*n.y + p.world[3].rgb*n.z
+        + p.world[4].rgb*n.x*n.y + p.world[5].rgb*n.y*n.z + p.world[6].rgb*n.z*n.x
+        + p.world[7].rgb*(n.x*n.x-n.z*n.z) + p.world[8].rgb*(3.*n.y*n.y-1.);
+    return max(incident, vec3(0.));
+}
+
 vec3 decode(uint packed) {
     vec2 o = unpackSnorm2x16(packed);
     vec3 n = vec3(o, 1. - abs(o.x) - abs(o.y));
@@ -133,7 +146,7 @@ void main() {
     else if (p.selection.z == 2u) color = base;
     else if (p.selection.z == 4u) color = .5 + .5 * tangent;
     else {
-        vec3 sky = mix(vec3(.24, .155, .146), vec3(.305, .372, .57), worldNormal.y * .5 + .5);
+        vec3 sky = strandWorld(worldNormal);
         vec3 key = fiber(base, worldNormal, tangent, eye, p.sun.xyz, p.irradiance.xyz, t, grain);
         vec3 edge = fiber(base, worldNormal, tangent, eye, p.rim.xyz, p.rimLight.xyz, t, grain);
         color = (base * sky + key + edge) * cavity;

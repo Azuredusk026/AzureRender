@@ -6,6 +6,10 @@
 
 ## 接入场景
 
+选择[工作室环境](environment-assets.md)后，毛发读取环境的九项漫反射系数。
+「照明强度」控制毛发接收的环境光，「环境旋转」跟随世界方向。
+直接光和毛发双层高光保留各自的响应。背景曝光、模糊和不透明度只调整相机背景。
+
 在关卡的 `renderSettings.featureIds` 中启用 `mesh.strands`。选择使用单采样深度的抗锯齿方式，示例使用[时序重建](temporal-antialiasing.md)。给带 `resourceId` 的网格节点添加以下组件即可生成蓝色短绒。
 
 ```json

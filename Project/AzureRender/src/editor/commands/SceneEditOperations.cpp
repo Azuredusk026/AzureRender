@@ -8,6 +8,7 @@
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
+#include "runtime/StudioLightLibrary.hpp"
 #include "scene/SceneDescription.hpp"
 #include <algorithm>
 
@@ -123,15 +124,25 @@ void registerSceneEdits(EditRegistry& registry, EditorSession& session, const Pa
         if(!fields.is_object())throw std::invalid_argument("Render settings require an object");
         for (const auto& field : fields.items()) {
             const auto& key = field.key();
-            if (!known.contains(key) && !isPostControl(key) && key != "pipelineId" && key != "featureIds" && key != "shadowCascadeFractions")
+            if (!known.contains(key) && key != "worldEnvironment" && !isPostControl(key) && key != "pipelineId" && key != "featureIds" && key != "shadowCascadeFractions")
                 throw std::invalid_argument("Unknown render setting: " + key);
         }
         decodeLevelRenderSettings(settings,fields);
+        if (fields.contains("worldEnvironment")) resolveStudioLight(settings.sky.world);
         if(fields.contains("gradeLut"))resolveColorGradingLutSettings(settings.grade.lut,c.isProject()?&c.assets():nullptr,c.scenePath().parent_path());
         c.beginEdit();c.renderSettings()=settings;
     });
     registry.add({"render.environment.describe",1,schema(),false,false,false},
         [](EditorContext&,const Json&) { return describeRenderEnvironment(); });
+    registry.add({"render.environment.list",1,schema(),false,false,false},
+        [](EditorContext&,const Json&) {
+            auto lights = Json::array();
+            for (const auto& light : StudioLightLibrary::installed().entries())
+                lights.push_back({{"id",light.id},{"name",light.name},{"title",light.title},
+                                  {"group",light.group},{"width",light.width},{"hdr",light.hdr},
+                                  {"source",light.url},{"license",light.license},{"author",light.author}});
+            return lights;
+        });
     document("render.preset",schema({{"value",integer}},{"value"}),[](auto& c,const auto& a) {
         const auto value=a.at("value").template get<unsigned>();if(value>4)throw std::invalid_argument("Unknown showcase preset");
         c.beginEdit();applyShowcasePresetLook(c.renderSettings(),value);

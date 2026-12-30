@@ -62,6 +62,7 @@ struct Parameters {
     Vec4 size, tint, tip, scattering, wind, brush;
     std::array<unsigned, 4> selection;
     Vec4 simulation;
+    std::array<Vec4, 9> world;
 };
-static_assert(sizeof(Parameters) == 416);
+static_assert(sizeof(Parameters) == 560);
 } // namespace azurerender::strands

@@ -31,6 +31,10 @@ public:
         return !loaded_ || pipeline_ != pipeline || *loaded_ != signature(document);
     }
     const Pipeline& pipeline() const noexcept { return pipeline_; }
+    const SkySettings& loadedSky() const noexcept { return sky_; }
+    bool worldChanged(const SceneDocument& document) const {
+        return sky_.world.studioLight != document.renderSettings.sky.world.studioLight;
+    }
 
     template<class Loader>
     void load(const SceneDocument& document, Loader&& loader) {
@@ -43,11 +47,13 @@ public:
         std::forward<Loader>(loader)();
         loaded_ = std::move(submitted);
         pipeline_ = std::move(pipeline);
+        sky_ = document.renderSettings.sky;
     }
 
 private:
     std::optional<std::string> loaded_;
     Pipeline pipeline_;
+    SkySettings sky_;
 
     static std::string signature(const SceneDocument& document) {
         std::string result;
@@ -56,6 +62,7 @@ private:
             result.append(field);
         };
         append(sceneTypeName(document.renderSettings.sceneType));
+        append(document.renderSettings.sky.world.studioLight);
         const auto referenced = scene::referencedRenderResources(document.nodes);
         const auto isReferenced = [&](const SceneResource& resource) { return referenced.count(resource.id) != 0; };
         append(std::to_string(std::count_if(document.resources.begin(), document.resources.end(), isReferenced)));

@@ -1,8 +1,7 @@
 #include "render/EnvironmentAsset.hpp"
 
 #include "assets/image/ImageCodec.hpp"
-#include <OpenEXR/ImfInputFile.h>
-#include <OpenEXR/ImfFrameBuffer.h>
+#include "assets/image/LinearHalfImage.hpp"
 #include <Imath/half.h>
 
 #include <algorithm>
@@ -254,6 +253,15 @@ EnvironmentImage loadEnvironmentImage(const SceneEnvironmentSource& source) {
             && std::filesystem::is_directory(path));
     if (cube) {
         return loadCubeDirectory(path);
+    }
+    if (path.extension() == ".exr" || path.extension() == ".EXR") {
+        if (auto image = decodeNativeHalfExr(path)) {
+            output.width = image->width;
+            output.height = image->height;
+            output.rgba16f = std::move(image->rgba);
+            output.description = path.u8string();
+            return output;
+        }
     }
     const auto decoded=decodeImageFile(path);
     const auto linear=imageLinearRgba(decoded);

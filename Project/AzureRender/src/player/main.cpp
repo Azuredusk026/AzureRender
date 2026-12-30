@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
+#include <set>
 #include <stdexcept>
 
 #include "app/AzureRenderApp.hpp"
@@ -14,6 +15,7 @@
 #include "render/EnvironmentAsset.hpp"
 #include "runtime/Project.hpp"
 #include "runtime/ProjectSaveStore.hpp"
+#include "runtime/StudioLightLibrary.hpp"
 #include "runtime/ProjectRenderEnvironment.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/AssetDatabase.hpp"
@@ -122,13 +124,24 @@ int main(int argc, char** argv) {
             // every other model once, including assets outside the active level.
             const auto& prepared = startup.level().preparedMeshes;
             std::vector<std::filesystem::path> models;
+            std::set<std::string> checkedWorlds;
+            const auto checkWorld = [&checkedWorlds](const azurerender::WorldEnvironment& world) {
+                if (!world.selected() || !checkedWorlds.insert(world.studioLight).second) return;
+                const auto& light = azurerender::StudioLightLibrary::installed().require(world.studioLight);
+                const auto image = azurerender::loadEnvironmentImage(
+                    {light.radiance->path, azurerender::EnvironmentProjection::Equirectangular});
+                if (image.width != light.width || image.height * 2 != light.width)
+                    throw std::runtime_error("Wrong studio light dimensions: " + light.id);
+                std::cout << "Studio light: " << light.id << " " << image.width << "x" << image.height << '\n';
+            };
+            checkWorld(startup.level().scene.renderSettings.sky.world);
             for (const auto& item : assets.records()) {
                 const auto& path = item.second.path;
                 if (path.extension() == ".gltf" || path.extension() == ".glb") {
                     if (!prepared.count(path.lexically_normal().generic_u8string())) models.push_back(path);
                 } else if (path.extension() == ".azurelevel") {
                     try {
-                        static_cast<void>(azurerender::Level::load(path, assets));
+                        checkWorld(azurerender::Level::load(path, assets).scene.renderSettings.sky.world);
                     } catch (const std::exception& error) {
                         throw std::runtime_error("Project asset '" + path.u8string() + "': " + error.what());
                     }

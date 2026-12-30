@@ -80,6 +80,10 @@ bool mesh::MeshAssetLoader::reuse(const RenderContext& context) {
     if (state_ != State::Ready || !context.renderSettings) return false;
     if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == data_.view.features)) return false;
     if (data_.view.features.shadows && !data_.shadowBinding().matches(context)) return false;
+    if (!data_.view.features.depthOnly &&
+        (data_.bindings.environmentSource.path != context.environment.path ||
+         data_.bindings.environmentSource.projection != context.environment.projection))
+        return false;
     const auto& sky = context.renderSettings->sky;
     if (!data_.view.features.depthOnly && sky.material &&
         (!data_.bindings.sky || !data_.bindings.sky->accepts(*sky.material)))

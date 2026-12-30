@@ -3,6 +3,7 @@
 #include "fragment_sampling.glsl"
 #include "sky.glsl"
 #include "sky_layers.glsl"
+#include "world_background.glsl"
 
 #include "surface_camera_fields.glsl"
 layout(std140, set = 2, binding = 6) uniform SkyDetailUniforms {
@@ -123,13 +124,15 @@ void main() {
     if(azureSky.skyParameters.x>1.5){
         color=azureSky.skyColor.rgb;
     }else if(azureSky.skyParameters.x>.5){
-        color=texture(AZ_TEX_ENVIRONMENT,directionToEquirectangular(direction)).rgb;
+        color=azureWorldBackground(AZ_TEX_ENVIRONMENT,directionToEquirectangular(direction),
+                                   azureSky.skyColor,azureSky.skyRight.w,azureSky.skyParameters.y);
     }else if(azureSky.skyRight.w>=1.0){
         color=azureLayeredSky(direction,azureSky.skyColor.rgb,azureSky.skyRight.w-1.0,
                               azureSky.skyColor.w,azureSky.skyUp.w, azureSkyDetail.skyDetail, screenUv);
     }else{
         color=azureProceduralSky(direction);
     }
-    outputColor=vec4(color*azureSky.skyParameters.y,1.0);
+    if (azureSky.skyParameters.x < .5 || azureSky.skyParameters.x > 1.5) color *= azureSky.skyParameters.y;
+    outputColor=vec4(color,1.0);
     outputNormal=vec4(.5,.5,1.0,0.0);
 }

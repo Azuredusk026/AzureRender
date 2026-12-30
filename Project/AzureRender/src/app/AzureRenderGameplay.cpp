@@ -91,8 +91,10 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
         screenEffects_.reset();
     };
     applicationFrontend_->invalidateAssetPreviews();
-    azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();
-    auto targetSettings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);context.renderSettings=&targetSettings;
+    auto targetSettings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);
+    azurerender::RenderContext context;
+    buildRenderContext(context, &targetSettings, nullptr, false);
+    context.scene=level.scene.renderDescription();
     const bool wantsSamples = targetSettings.antiAliasing == 4;
     if(wantsSamples == sampling_.multisampleRequested() && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
         publishTargets();

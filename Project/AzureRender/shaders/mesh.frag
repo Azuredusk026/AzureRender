@@ -778,21 +778,34 @@ void main()
         ?ggxMultiscatterEnvironment(specularRamp?f0:mix(vec3(.04),baseColor.rgb,metallic),environmentRoughness,normalDotView)
         :fresnel;
     vec3 diffuseColor = baseColor.rgb * (1.0 - metallic) * projectedDiffuseScale;
+    // Studio lights are also available to the key-light presentation path.
+    // Leave the original gain and orientation untouched for legacy showcases.
+    bool studioWorld = azureSky.skyParameters.w < -.5;
+    float studioAngle = studioWorld ? azureLighting.clusterLighting.z : 0.;
+    mat2 studioRotation = mat2(cos(studioAngle),sin(studioAngle),-sin(studioAngle),cos(studioAngle));
+    vec3 studioNormal = shadedNormal;
+    vec3 studioReflection = reflectionDirection;
+    studioNormal.xz = studioRotation * studioNormal.xz;
+    studioReflection.xz = studioRotation * studioReflection.xz;
     vec3 environmentDiffuse = textureLod(
         AZ_TEX_ENVIRONMENT,
-        directionToEquirectangular(shadedNormal),
+        directionToEquirectangular(studioNormal),
         6.0).rgb;
     // Prefiltered specular: sample the HDR environment mip chain by
     // roughness (mip 0 is the sharp sun, higher mips are prefiltered).
     float envMipCount = 7.0;
     float specularMip = clamp(roughness * (envMipCount - 1.0), 0.0, envMipCount - 1.0);
     vec3 environmentSpecular = textureLod(AZ_TEX_ENVIRONMENT,
-        directionToEquirectangular(reflectionDirection),
+        directionToEquirectangular(studioReflection),
         specularMip).rgb;
     environmentSpecular = mix(
         environmentSpecular,
         vec3(0.18, 0.22, 0.26),
         roughness * roughness * 0.65);
+    if (studioWorld) {
+        environmentDiffuse *= azureLighting.clusterLighting.y;
+        environmentSpecular *= azureLighting.clusterLighting.y;
+    }
     // Directional environment irradiance: upward and horizon-facing normals
     // receive the authored sky color while occluded/downward surfaces retain
     // a controlled floor instead of collapsing to black.

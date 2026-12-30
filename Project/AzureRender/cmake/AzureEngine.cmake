@@ -96,6 +96,7 @@ add_library(AzureRuntime STATIC
     src/runtime/SystemRegistry.cpp
     "${AZURE_COMPONENT_OUTPUT}"
     src/runtime/SceneDocument.cpp
+    src/runtime/StudioLightLibrary.cpp
     src/runtime/SceneRenderSnapshot.cpp
     src/runtime/RuntimeRenderSnapshotCache.cpp
     src/runtime/Project.cpp

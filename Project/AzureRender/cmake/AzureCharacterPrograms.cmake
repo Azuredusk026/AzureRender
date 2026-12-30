@@ -26,6 +26,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/mesh/ObjectShadowBindings.cpp
     src/scenes/CharacterRecording.cpp
     src/scenes/CharacterTextures.cpp
+    src/scenes/mesh/EnvironmentPrefilter.cpp
     src/scenes/CharacterResources.cpp
     src/scenes/mesh/MaterialFallbacks.cpp
     src/scenes/mesh/ViewParameters.cpp

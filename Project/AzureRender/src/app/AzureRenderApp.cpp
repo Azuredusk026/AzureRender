@@ -691,6 +691,11 @@ void AzureRenderApp::buildRenderContext(
         applicationFrontend_->applyAllocationPreview(effectiveRenderSettings_);
         context.renderSettings=&effectiveRenderSettings_;
     }
+    const auto& world = context.renderSettings->sky.world;
+    if (world.selected()) {
+        if (!world.radiance) throw std::logic_error("Unresolved studio light: " + world.studioLight);
+        context.environment = {world.radiance->path, azurerender::EnvironmentProjection::Equirectangular};
+    }
 }
 
 void AzureRenderApp::buildSceneFrameData(

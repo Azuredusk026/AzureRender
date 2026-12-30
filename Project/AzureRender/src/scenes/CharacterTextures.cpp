@@ -2,14 +2,11 @@
 #include "assets/TextureMipChain.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
-#include "render/ComputePass.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "render/IrradianceClipmapGpu.hpp"
 #include "render/IrradianceGridGpuData.hpp"
 #include "render/IrradianceResource.hpp"
 #include "render/RenderMath.hpp"
-#include "resources/BinaryFile.hpp"
-#include "rhi/ScopedShaderModule.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "scene/ResidentEnvironment.hpp"
 
@@ -219,10 +216,10 @@ void mesh::MeshAssetLoader::createTexture() {
     bool generatedEnvironment = false;
     if (!data_.bindings.environmentSource.path.empty()) {
         try {
-            const EnvironmentImage environment = loadEnvironmentImage(data_.bindings.environmentSource);
+            auto environment = loadEnvironmentImage(data_.bindings.environmentSource);
             if (environment.projection != EnvironmentProjection::CubeFaces &&
                 hasEnvironmentSignal(environment.rgba16f)) {
-                environmentPixels = environment.rgba16f;
+                environmentPixels = std::move(environment.rgba16f);
                 environmentWidth = environment.width;
                 environmentHeight = environment.height;
                 authoredEnvironmentMips = environment.authoredMipLevels;
@@ -231,11 +228,14 @@ void mesh::MeshAssetLoader::createTexture() {
                                  "x" + std::to_string(environmentHeight) + ")");
             }
         } catch (const std::exception& error) {
+            if (data_.view.settings && data_.view.settings->sky.world.selected()) throw;
             azurerender::RuntimeDiagnostics::instance().warning("asset", "Environment fallback: " +
                                                                              std::string(error.what()));
         }
     }
     if (environmentPixels.empty()) {
+        if (data_.view.settings && data_.view.settings->sky.world.selected())
+            throw std::invalid_argument("Selected studio light contains no equirectangular radiance");
         environmentWidth = kEnvironmentWidth;
         environmentHeight = kEnvironmentHeight;
         SkySettings sky = data_.view.settings ? data_.view.settings->sky : SkySettings{};
@@ -304,6 +304,14 @@ void mesh::MeshAssetLoader::createTexture() {
                                                        "Reflection probe fallback: " + std::string(error.what()) +
                                                            "; using shared procedural environment");
             }
+        } else if (data_.view.settings && data_.view.settings->sky.world.selected()) {
+            // A disabled local probe still needs a valid descriptor. Global IBL
+            // samples the panorama directly, so it needs no duplicate cube.
+            probeImage.width = probeImage.height = 1;
+            probeImage.projection = EnvironmentProjection::CubeFaces;
+            probeImage.rgba16f.resize(6 * 4);
+            for (unsigned i = 3; i < probeImage.rgba16f.size(); i += 4)
+                probeImage.rgba16f[i] = environmentFloatToHalf(1.F);
         } else {
             probeImage.width = environmentWidth;
             probeImage.height = environmentHeight;
@@ -396,114 +404,6 @@ void mesh::MeshAssetLoader::createTexture() {
     const auto toonRamp = loadPpmTexture(data_.bindings.rampAtlasPath);
     uploadTextureData(toonRamp.pixels, toonRamp.width, toonRamp.height, VK_FORMAT_R8G8B8A8_UNORM, true,
                       data_.bindings.toonRampTexture);
-}
-
-void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
-    if (data_.bindings.environmentTexture.image.image == VK_NULL_HANDLE ||
-        data_.bindings.environmentTexture.view == VK_NULL_HANDLE || mesh::kEnvironmentMipLevels < 2) {
-        return;
-    }
-    constexpr VkShaderStageFlags kCompute = VK_SHADER_STAGE_COMPUTE_BIT;
-    data_.bindings.iblPrefilterSetLayout = data_.device.rhi->createDescriptorSetLayout({
-        {0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, kCompute},
-        {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, kCompute},
-    });
-    const std::uint32_t prefilterCount = mesh::kEnvironmentMipLevels - 1;
-    rhi::DescriptorPoolDesc pool{};
-    pool.sizes = {
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, prefilterCount},
-        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, prefilterCount},
-    };
-    pool.maxSets = prefilterCount;
-    data_.bindings.iblPrefilterPool = data_.device.rhi->createDescriptorPool(pool);
-    data_.bindings.iblPrefilterSets = data_.device.rhi->allocateDescriptorSets(
-        data_.bindings.iblPrefilterPool, data_.bindings.iblPrefilterSetLayout, prefilterCount);
-
-    data_.bindings.environmentBaseMipView =
-        data_.device.rhi->createImageView(data_.bindings.environmentTexture.image.image,
-                                          VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0);
-    data_.bindings.environmentPrefilterViews.reserve(prefilterCount);
-    for (std::uint32_t level = 1; level < mesh::kEnvironmentMipLevels; ++level) {
-        const VkImageView destinationView =
-            data_.device.rhi->createImageView(data_.bindings.environmentTexture.image.image,
-                                              VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, level);
-        data_.bindings.environmentPrefilterViews.push_back(destinationView);
-        const std::size_t setIndex = level - 1;
-
-        rhi::DescriptorImageWrite source{};
-        source.set = data_.bindings.iblPrefilterSets[setIndex];
-        source.binding = 0;
-        source.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        source.view = data_.bindings.environmentBaseMipView;
-        source.sampler = data_.bindings.environmentTexture.sampler;
-        source.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        data_.device.rhi->writeDescriptorImage(source);
-
-        rhi::DescriptorImageWrite destination{};
-        destination.set = data_.bindings.iblPrefilterSets[setIndex];
-        destination.binding = 1;
-        destination.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        destination.view = destinationView;
-        destination.layout = VK_IMAGE_LAYOUT_GENERAL;
-        data_.device.rhi->writeDescriptorImage(destination);
-    }
-
-    {
-        const auto code = readBinaryFile(data_.bindings.shaderDirectory + "/ibl_prefilter.comp.spv");
-        const rhi::ScopedShaderModule shader(*data_.device.rhi, code);
-        const rhi::PushConstantRangeDesc pushRange{VK_SHADER_STAGE_COMPUTE_BIT,
-                                                   sizeof(mesh::IblPrefilterPushConstants)};
-        data_.bindings.iblPrefilterPipelineLayout =
-            data_.device.rhi->createPipelineLayout(data_.bindings.iblPrefilterSetLayout, &pushRange);
-        data_.bindings.iblPrefilterPipeline =
-            data_.device.rhi->createComputePipeline({shader.get(), data_.bindings.iblPrefilterPipelineLayout});
-    }
-
-    data_.device.rhi->executeOneShot([this](rhi::ICommandRecorder& commands) {
-        for (std::uint32_t level = 1; level < mesh::kEnvironmentMipLevels; ++level) {
-            rhi::ImageBarrierDesc toStorage{};
-            toStorage.image = data_.bindings.environmentTexture.image.image;
-            toStorage.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            toStorage.newLayout = VK_IMAGE_LAYOUT_GENERAL;
-            toStorage.mipLevels = 1;
-            toStorage.baseMipLevel = level;
-            toStorage.srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            toStorage.dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-            toStorage.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            toStorage.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-            commands.imageBarrier(toStorage);
-
-            commands.bindComputePipeline(data_.bindings.iblPrefilterPipeline);
-            commands.bindComputeDescriptorSet(data_.bindings.iblPrefilterPipelineLayout,
-                                              data_.bindings.iblPrefilterSets[level - 1]);
-            const mesh::IblPrefilterPushConstants parameters{
-                static_cast<float>(level) / static_cast<float>(mesh::kEnvironmentMipLevels - 1),
-                mesh::kIblPrefilterSamples,
-            };
-            commands.pushConstants(data_.bindings.iblPrefilterPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0,
-                                   &parameters, sizeof(parameters));
-            const VkExtent3D extent = {
-                std::max(data_.bindings.environmentTexture.image.width >> level, 1U),
-                std::max(data_.bindings.environmentTexture.image.height >> level, 1U),
-                1,
-            };
-            commands.dispatch((extent.width + 7) / 8, (extent.height + 7) / 8, 1);
-
-            rhi::ImageBarrierDesc toSampled{};
-            toSampled.image = data_.bindings.environmentTexture.image.image;
-            toSampled.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
-            toSampled.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            toSampled.mipLevels = 1;
-            toSampled.baseMipLevel = level;
-            toSampled.srcStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-            toSampled.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            toSampled.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-            toSampled.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            commands.imageBarrier(toSampled);
-        }
-    });
-    azurerender::RuntimeDiagnostics::instance().info("render",
-                                                     "Character IBL: GPU-prefiltered environment mip chain");
 }
 
 } // namespace azurerender

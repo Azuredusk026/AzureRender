@@ -1,4 +1,5 @@
 #include "assets/image/ImageCodec.hpp"
+#include "assets/image/LinearHalfImage.hpp"
 #include "assets/image/SvgCodec.hpp"
 #include "assets/image/TextureContainerAdapter.hpp"
 #include <stb_image.h>
@@ -167,10 +168,56 @@ DecodedImage decodeImageBytes(const std::vector<unsigned char>& bytes,const Asse
     }
     check(cancel);out.width=static_cast<std::uint32_t>(w);out.height=static_cast<std::uint32_t>(h);out.sourceChannels=static_cast<std::uint32_t>(c);return out;
 }
+namespace {
+std::vector<unsigned char> imageBytes(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input) throw std::runtime_error("Cannot open image");
+    const auto size = input.tellg();
+    if (size <= 0 || size > static_cast<std::streamoff>(sourceBudget))
+        throw std::invalid_argument("Image source exceeds the 64 MiB budget or is empty");
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(size));
+    input.seekg(0);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), size)) throw std::runtime_error("Incomplete image source");
+    return bytes;
+}
+} // namespace
+
+std::optional<LinearHalfImage> decodeNativeHalfExr(const std::filesystem::path& path) {
+    try {
+        const auto bytes = imageBytes(path);
+        if (!isExr(bytes)) return std::nullopt;
+        ExrStream stream(bytes);
+        Imf::InputFile file(stream);
+        const auto& channels = file.header().channels();
+        const char* names[] = {"R", "G", "B", "A"};
+        for (unsigned i = 0; i < 4; ++i) {
+            const auto* channel = channels.findChannel(names[i]);
+            if (!channel && i == 3) continue;
+            if (!channel || channel->type != Imf::HALF) return std::nullopt;
+        }
+        const auto window = file.header().dataWindow();
+        const auto w = std::int64_t(window.max.x) - window.min.x + 1;
+        const auto h = std::int64_t(window.max.y) - window.min.y + 1;
+        const auto count = sizeFor(w, h, sizeof(std::uint16_t));
+        LinearHalfImage image{static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), {}};
+        image.rgba.resize(count);
+        Imf::FrameBuffer frame;
+        constexpr auto stride = 4 * sizeof(std::uint16_t);
+        for (unsigned i = 0; i < 4; ++i)
+            frame.insert(names[i], Imf::Slice::Make(Imf::HALF, image.rgba.data() + i, window, stride,
+                                                    image.width * stride, 1, 1, i == 3 ? 1. : 0.));
+        file.setFrameBuffer(frame);
+        file.readPixels(window.min.y, window.max.y);
+        if (std::any_of(image.rgba.begin(), image.rgba.end(), [](auto v) { return (v & 0x7c00) == 0x7c00; }))
+            throw std::runtime_error("Non-finite EXR pixels");
+        return image;
+    } catch (const std::exception& e) {
+        throw std::runtime_error("Cannot decode EXR image " + path.u8string() + ": " + e.what());
+    }
+}
+
 DecodedImage decodeImageFile(const std::filesystem::path& path,const AssetCancellation& cancel) {
-    try {check(cancel);std::ifstream input(path,std::ios::binary|std::ios::ate);if(!input)throw std::runtime_error("Cannot open image");
-        const auto size=input.tellg();if(size<=0||size>static_cast<std::streamoff>(sourceBudget))throw std::invalid_argument("Image source exceeds the 64 MiB budget or is empty");
-        std::vector<unsigned char> bytes(static_cast<std::size_t>(size));input.seekg(0);input.read(reinterpret_cast<char*>(bytes.data()),size);if(!input)throw std::runtime_error("Incomplete image source");return decodeImageBytes(bytes,cancel);
+    try {check(cancel);return decodeImageBytes(imageBytes(path),cancel);
     }catch(const std::exception& e){auto ext=path.extension().u8string();std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});throw std::runtime_error(std::string("Cannot decode ")+(ext==".exr"?"EXR image ":"image ")+path.u8string()+": "+e.what());}
 }
 ImageRgba8 convertImageToRgba8(const DecodedImage& image,bool encodeLinearRgb) {

@@ -1,4 +1,5 @@
 #include "SkyPass.hpp"
+#include "render/sky/WorldTexture.hpp"
 #include "SkyLayerUniform.hpp"
 #include "render/LinearMath.hpp"
 #include "render/CameraProjection.hpp"
@@ -18,17 +19,7 @@ void SkyPass::load(const RenderDeviceContext& device, const RenderViewContext& v
  try{
   EnvironmentImage source;if(!view.environment.path.empty())source=loadEnvironmentImage(view.environment);
   else{source.width=source.height=1;source.rgba16f={environmentFloatToHalf(.1F),environmentFloatToHalf(.15F),environmentFloatToHalf(.25F),environmentFloatToHalf(1)};}
-  if(source.projection==EnvironmentProjection::CubeFaces)throw std::invalid_argument("Sky pass requires an equirectangular environment");
-  const auto size=source.rgba16f.size()*sizeof(std::uint16_t);auto staging=allocator_->createBuffer(size,VK_BUFFER_USAGE_TRANSFER_SRC_BIT,true);
-  try{
-   std::memcpy(staging.mapped,source.rgba16f.data(),size);allocator_->flush(staging,0,size);
-   image_=allocator_->createImage2D(source.width,source.height,VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_USAGE_TRANSFER_DST_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-   rhi_->transitionImageLayout(image_,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,1);
-   rhi_->copyBufferToImage(staging,image_,source.width,source.height);
-   rhi_->transitionImageLayout(image_,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1);
-  }catch(...){allocator_->destroyBuffer(staging);throw;}
-  allocator_->destroyBuffer(staging);view_=rhi_->createImageView(image_.image,VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_ASPECT_COLOR_BIT,1);
-  rhi::SamplerDesc sampler;sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;sampler_=rhi_->createSampler(sampler);
+  uploadWorldTexture(*rhi_, *allocator_, source, image_, view_, sampler_);
   setLayout_=rhi_->createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT},{1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}});
   const auto slots = device.maxFramesInFlight;
   pool_=rhi_->createDescriptorPool({{{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,slots},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,slots}},slots});
@@ -57,9 +48,13 @@ void SkyPass::update(const SceneFrameData& f){
  if (settings_.mode == SkyMode::Procedural && scale > 0.F && f.sceneSnapshot)
      writeSkyLayer(*f.sceneSnapshot, uniform.right, uniform.up, uniform.color, uniform.detail,
                    f.simulationPresentationSeconds.value_or(f.timeSeconds), f.skyDetailTier);
- uniform.parameters={static_cast<float>(settings_.mode),settings_.intensity,settings_.rotationDegrees*.01745329252F,0};
+ if (settings_.mode == SkyMode::Environment) {
+     uniform.right[3] = settings_.world.backgroundBlur;
+     uniform.color[3] = settings_.world.backgroundOpacity;
+ }
+ uniform.parameters={static_cast<float>(settings_.mode),settings_.backgroundGain(),settings_.rotationDegrees*.01745329252F,0};
  if (material_) {
-     material_->update(frame_, settings_.material.get(), uniform, camera.farPlane);
+     material_->update(frame_, settings_.activeMaterial(), uniform, camera.farPlane);
      if (material_->active(frame_)) return;
  }
  auto& buffer=uniforms_.at(frame_);std::memcpy(buffer.mapped,&uniform,sizeof(uniform));allocator_->flush(buffer,0,sizeof(uniform));

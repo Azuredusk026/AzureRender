@@ -214,6 +214,9 @@ void EditorFrontend::applyViewportDiagnostic() {
         preview.previewFrame(settings, scatter);
         app_.previewBloomOnly_ = preview.postView() == "bloom";
         if (settings.pipeline != loaded) settings.pipeline = loaded;
+        // Keep the old HDR and its lighting paired until the replacement is resident.
+        const auto& resident = state_.editorRenderResources.loadedSky();
+        if (resident.world.studioLight != settings.sky.world.studioLight) settings.sky = resident;
         settings.antiAliasing = sampling;
         if(const auto mode=session->viewportDiagnosticMode()){
             app_.effectiveRenderSettings_.diagnosticView=*mode;

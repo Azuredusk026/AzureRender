@@ -53,6 +53,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         auto next=std::make_unique<azurerender::EditorSceneReload>();
         next->settings=effectiveRenderSettings_;
         const auto document=session.viewScene();
+        next->settings.sky = document.renderSettings.sky;
         // Explicit asset refreshes can change an on-disk target for the same reference.
         next->resources.load(document, next->settings.pipeline, []{});
         try {
@@ -142,7 +143,8 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         const auto& pipeline = preview.pipeline(session.context().renderSettings());
         if (editorState_->editorRenderResources.needsReload(document, pipeline) &&
             editorState_->rejectedEditorResources.needsReload(document, pipeline)) {
-            if (pipeline != editorState_->editorRenderResources.pipeline()) requestEditorSceneReload(false);
+            if (pipeline != editorState_->editorRenderResources.pipeline() ||
+                editorState_->editorRenderResources.worldChanged(document)) requestEditorSceneReload(false);
             else static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
         }
     }

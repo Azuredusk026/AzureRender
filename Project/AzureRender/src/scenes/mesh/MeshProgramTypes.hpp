@@ -37,12 +37,6 @@ struct GpuTexture {
     VkSampler sampler = VK_NULL_HANDLE;
 };
 
-struct IblPrefilterPushConstants {
-    float roughness = 0.0F;
-    std::uint32_t sampleCount = kIblPrefilterSamples;
-};
-static_assert(sizeof(IblPrefilterPushConstants) == 8);
-
 struct MorphPushConstants {
     // Projected mesh programs consume word one as output-pixel sampling
     // scale. Their morph weights come from the instance records.

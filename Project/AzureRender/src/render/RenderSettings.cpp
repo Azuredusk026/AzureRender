@@ -145,6 +145,13 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (static_cast<std::uint32_t>(settings.sky.mode)>2) throw std::invalid_argument("Unknown sky mode");
     requireRange(settings.sky.intensity,0.F,32.F,"sky.intensity");
     requireRange(settings.sky.rotationDegrees,-360.F,360.F,"sky.rotationDegrees");
+    const auto& world = settings.sky.world;
+    requireRange(world.backgroundExposure,-8.F,8.F,"world.backgroundExposure");
+    requireRange(world.backgroundBlur,0.F,1.F,"world.backgroundBlur");
+    requireRange(world.backgroundOpacity,0.F,1.F,"world.backgroundOpacity");
+    if (world.selected() && (world.studioLight.size() > 120 ||
+        world.studioLight.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos))
+        throw std::invalid_argument("Expected a studio light identifier");
     if (settings.sky.material) validateSkyMaterial(*settings.sky.material);
     for(float value:settings.sky.color)requireRange(value,0.F,1.F,"sky.color");
     builtinSceneSettings().validate(settings.sceneSettings);

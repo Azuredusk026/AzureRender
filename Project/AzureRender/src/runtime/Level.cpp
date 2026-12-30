@@ -7,6 +7,7 @@
 #include "scene/ResidentEnvironment.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
 #include "runtime/SkyMaterialBinding.hpp"
+#include "runtime/StudioLightLibrary.hpp"
 #include "runtime/Prefab.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/MaterialDocument.hpp"
@@ -94,6 +95,12 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         level.resourceKey+="gradeLut:"+lut.resourceFingerprint;level.reloadKey_+="gradeLut:"+lut.resourceFingerprint;
     }
     auto& sky = level.scene.renderSettings.sky;
+    resolveStudioLight(sky.world);
+    if (sky.world.radiance) {
+        const auto key = "world:" + sky.world.radiance->fingerprint + "|";
+        level.resourceKey += key;
+        level.reloadKey_ += key;
+    }
     if (sky.material) {
         resolveSkyImages(sky, assets);
         level.resourceKey += sky.material->images->fingerprint;
@@ -102,6 +109,7 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
     if (variants) {
         for (auto& entry : variants->entries) {
             entry.settings.grade.lut = lut;
+            entry.settings.sky.world = sky.world;
             if (sky.material) setSkyImages(entry.settings.sky, sky.material->images);
         }
         const auto* basis = variants->entries.front().sky->get<scene::ResidentEnvironment>();

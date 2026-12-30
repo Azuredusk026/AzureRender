@@ -8,6 +8,7 @@ layout(std430, set=0, binding=4) readonly buffer Frame {
     vec4 size, tint, tip, scattering, wind, brush;
     uvec4 selection;
     vec4 simulation;
+    vec4 world[9];
 } p;
 
 vec3 safeUnit(vec3 v) { return v * inversesqrt(max(1.e-12, dot(v, v))); }

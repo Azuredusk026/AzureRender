@@ -5,6 +5,7 @@
 #include "assets/GltfLoader.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
 #include "render/UniversalFrameData.hpp"
+#include "render/RenderSettings.hpp"
 #include "scene/RenderComponentSet.hpp"
 
 #include <algorithm>
@@ -53,11 +54,23 @@ Buffer upload(const RenderDeviceContext& device, const std::vector<T>& items) {
 
 Vec4 pack(const Vector3& v, float w) { return {v[0], v[1], v[2], w}; }
 
-void lighting(const UniversalLightData& frame, Parameters& out) {
+void lighting(const UniversalLightData& frame, const SkySettings& sky, Parameters& out) {
     out.sun = {-.48F, .72F, .5F, 0};
     out.irradiance = {1.18F, 1.04F, .92F, 0};
     out.rim = {.55F, .42F, -.72F, 0};
     out.rimLight = {.35F, .4F, .56F, 0};
+    if (const auto& world = sky.world.radiance) {
+        for (unsigned i = 0; i < out.world.size(); ++i)
+            out.world[i] = pack(scaleVector(world->diffuse[i], sky.intensity), 0);
+        const float angle = sky.rotationDegrees * .01745329252F;
+        out.world[0][3] = 1.F;
+        out.world[1][3] = std::cos(angle);
+        out.world[2][3] = std::sin(angle);
+        if (frame.sceneLightingEnabled) {
+            out.irradiance = {};
+            out.rimLight = {};
+        }
+    }
     if (!frame.sceneLightingEnabled || !frame.lights) return;
     unsigned count = 0;
     for (const auto& light : *frame.lights) {
@@ -109,6 +122,7 @@ struct MeshStrandsFeature::View {
     std::unique_ptr<StrandDraw> draw;
     std::shared_ptr<const scene::SceneDescription> frame;
     double seconds{};
+    SkySettings sky;
 };
 
 MeshStrandsFeature::MeshStrandsFeature() = default;
@@ -152,6 +166,7 @@ void MeshStrandsFeature::prepare(const SceneFrameData& frame) {
     if (!view_) return;
     onFrameAbandoned();
     view_->frame = frame.sceneSnapshot;
+    if (frame.renderSettings) view_->sky = frame.renderSettings->sky;
     view_->seconds = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
 }
 
@@ -173,7 +188,7 @@ void MeshStrandsFeature::declarePasses(RenderGraph& graph, const SceneGraphResou
     p.eyeTime = pack(eye.position, static_cast<float>(v.seconds));
     p.viewport = {float(extent.width), float(extent.height), aspect,
                   .5F * extent.height * std::abs(cameraProjectionMatrix(eye, aspect)[5])};
-    lighting(board.require(universal::lighting), p);
+    lighting(board.require(universal::lighting), v.sky, p);
     struct Active {
         unsigned index;
         const Settings* controls;

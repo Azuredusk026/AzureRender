@@ -84,7 +84,7 @@ void mesh::MeshFrameBuilder::buildSky(const SceneFrameData& frame, const CameraB
                             basis.right[2] * skyScale * basis.aspect, 0};
     uniform.sky.skyUp = {basis.up[0] * skyScale, basis.up[1] * skyScale, basis.up[2] * skyScale, 0};
     uniform.sky.skyForward = {basis.forward[0], basis.forward[1], basis.forward[2],
-                              localLighting_ && settings.showcasePreset != 0 ? 1.F : 0.F};
+                              localLighting_ && settings.showcasePreset != 0 && !settings.sky.world.selected() ? 1.F : 0.F};
     if (settings.cameraView) {
         const auto shift = cameraProjectionRayOffset(*settings.cameraView, basis.right, basis.up,
                                                      skyScale * basis.aspect, skyScale);
@@ -96,12 +96,17 @@ void mesh::MeshFrameBuilder::buildSky(const SceneFrameData& frame, const CameraB
         writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : data_.view.scene, uniform.sky.skyRight,
                       uniform.sky.skyUp, uniform.sky.skyColor, uniform.skyDetail,
                       frame.simulationPresentationSeconds.value_or(frame.timeSeconds), frame.skyDetailTier);
-    uniform.sky.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
+    if (settings.sky.mode == SkyMode::Environment) {
+        uniform.sky.skyRight[3] = settings.sky.world.backgroundBlur;
+        uniform.sky.skyColor[3] = settings.sky.world.backgroundOpacity;
+    }
+    uniform.sky.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.backgroundGain(),
                                  settings.sky.rotationDegrees * kPi / 180.F,
-                                 settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
+                                 settings.sky.world.selected() ? -1.F :
+                                     (settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F)};
     if (data_.bindings.sky) {
         const auto& sky = uniform.sky;
-        data_.bindings.sky->update(frame.currentFrame, settings.sky.material.get(),
+        data_.bindings.sky->update(frame.currentFrame, settings.sky.activeMaterial(),
                                    {sky.skyRight, sky.skyUp, sky.skyForward, sky.skyColor, sky.skyParameters,
                                     uniform.skyDetail}, data_.view.cameraView().farPlane);
     }
