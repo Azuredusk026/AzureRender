@@ -41,10 +41,10 @@ static void verifyAtlas(const char* shaderPath, const char* fixturePath, bool lo
             {0,0,0,0},{0,.5F,.25F,.5F}});
         expected.push_back({.8625F,16,220.F/255,1});
     }
-    ObjectShadowGpuRecord point{};
+    ObjectShadowGpuRecord point{}, spot{};
     if (local) {
         format = VK_FORMAT_D16_UNORM;
-        point = test::pointQueries(width, height, pixels, queries, expected);
+        point = test::pointQueries(width, height, pixels, queries, expected, spot);
     } else if(fixturePath){
         std::ifstream stream(fixturePath);nlohmann::json fixture;stream>>fixture;
         width=fixture.at("width");height=fixture.at("height");format=VK_FORMAT_D16_UNORM;
@@ -71,17 +71,20 @@ static void verifyAtlas(const char* shaderPath, const char* fixturePath, bool lo
     });
     const unsigned count=11+static_cast<unsigned>(expected.size());
     output=host.allocator.createBuffer(count*sizeof(Vec4),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
-    records=host.allocator.createBuffer(32+16+3*sizeof(ObjectShadowGpuRecord),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
+    records=host.allocator.createBuffer(32+16+4*sizeof(ObjectShadowGpuRecord),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     queryBuffer=host.allocator.createBuffer(queries.size()*sizeof(Vec4),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     std::memset(output.mapped,0xCD,output.size);std::memset(records.mapped,0,records.size);
-    ObjectShadowGpuHeader header;header.count=header.capacity=local?3:2;
+    ObjectShadowGpuHeader header;header.count=header.capacity=local?4:2;
     header.reserved=local?1:0;
     auto* bytes=static_cast<char*>(records.mapped);std::memcpy(bytes+32,&header,sizeof(header));
     ObjectShadowGpuRecord r{};r.worldToUnitShadow=internal::Matrix4{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};r.biasAndFilter={.01F,.005F,0,0};r.atlasRect={0,0,.25F,.5F};
     std::memcpy(bytes+48,&r,sizeof(r));r.worldToUnitShadow[12]=3;r.biasAndFilter[0]=.02F;
     r.receiverSampling={-.5F,.5F,1,0};
     std::memcpy(bytes+48+sizeof(r),&r,sizeof(r));std::memcpy(queryBuffer.mapped,queries.data(),queryBuffer.size);
-    if (local) std::memcpy(bytes+48+2*sizeof(r),&point,sizeof(point));
+    if (local) {
+        std::memcpy(bytes+48+2*sizeof(r),&point,sizeof(point));
+        std::memcpy(bytes+48+3*sizeof(r),&spot,sizeof(spot));
+    }
     for(auto* buffer:{&output,&records,&queryBuffer})host.allocator.flush(*buffer,0,buffer->size);
     staging=host.allocator.createBuffer(pixels.size(),VK_BUFFER_USAGE_TRANSFER_SRC_BIT,true);
     std::memcpy(staging.mapped,pixels.data(),pixels.size());host.allocator.flush(staging,0,staging.size);

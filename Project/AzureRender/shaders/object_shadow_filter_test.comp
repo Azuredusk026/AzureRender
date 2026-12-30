@@ -34,14 +34,15 @@ void main(){
         uint j=(i-11u)*3u;vec4 a=queries.values[j],b=queries.values[j+1u],c=queries.values[j+2u];
         if (floatBitsToUint(records.values[5].y) == 1u) {
             ObjectShadowRecord r;
-            if (!objectShadowLoadRecord(3u, 3u, r)) {
+            if (!objectShadowLoadRecord(3u, c.z != 0. ? 4u : 3u, r)) {
                 outputData.results[i] = vec4(-1);
                 return;
             }
             int face;
             vec3 v = pointFaceVector(a.xyz - r.receiverSampling.xyz, face);
+            if (c.w != 0.) r.biasAndFilter.zw = vec2(0);
             float lit = localShadowPcf(objectDepth, sharedSampler, r, a.xyz, b.xyz);
-            outputData.results[i] = vec4(lit, float(face), v.xy);
+            outputData.results[i] = c.z != 0. ? vec4(lit, 0, 0, 0) : vec4(lit, float(face), v.xy);
             return;
         }
         vec2 filtered=objectShadowFilter(objectDepth,sharedSampler,a.xy,a.z,ivec2(b.xy),c,b.zw);
