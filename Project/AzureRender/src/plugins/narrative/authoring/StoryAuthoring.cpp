@@ -298,7 +298,19 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
         {"cast-delete",simple(castDelete)}, {"assign",simple(assignOnEntry)}, {"skin-patch",simple(skinPatch)},
         {"timeline",[](EditorSession& host,Json& doc,const Json& args) {
             const auto& view = narrative::sequence(host);
-            editTimeline(nodeById(doc,args.at("node")),args,view.graph()->projection().tracks());
+            const auto* tracks=view.graph()->projection().tracks();
+            auto request=args;
+            // Normalize the original public operation at its boundary.
+            if (args.contains("actor")) {
+                const auto actor=args.at("actor").get<std::string>();
+                const auto lane=args.at("lane").get<std::string>();
+                if (args.contains("scope") || (!actor.empty() && (cueLane(lane) || !tracks ||
+                        tracks->scopeField(lane)!="actor")))
+                    throw std::invalid_argument("Invalid legacy timeline scope");
+                request["scope"]=actor;
+                request.erase("actor");
+            }
+            editTimeline(nodeById(doc,args.at("node")),request,tracks);
         }},
         {"choice",[](EditorSession&,Json& doc,const Json& args) {
             editChoice(doc,nodeById(doc,args.at("node")),args);

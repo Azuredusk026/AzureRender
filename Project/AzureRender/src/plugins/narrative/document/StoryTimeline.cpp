@@ -1,10 +1,7 @@
 #include "StoryTimeline.hpp"
 
 #include <algorithm>
-#include <cmath>
-#include <map>
 #include <nlohmann/json.hpp>
-#include <set>
 #include <stdexcept>
 #include <string_view>
 
@@ -43,7 +40,7 @@ Json activeCues(const Json& node, double seconds) {
     return active;
 }
 
-Json laneKeys(const Json& node, const std::string& lane, const std::string& actor,const TimelineCodec* tracks) {
+Json laneKeys(const Json& node, const std::string& lane, const std::string& scope,const TimelineCodec* tracks) {
     auto keys = Json::array();
     if (cueLane(lane)) {
         const auto type = cueType(lane);
@@ -52,24 +49,31 @@ Json laneKeys(const Json& node, const std::string& lane, const std::string& acto
         return keys;
     }
     if (!tracks) throw std::invalid_argument("This stage has no requested track");
-    return tracks->read(node,lane,actor);
+    return tracks->read(node,lane,scope);
 }
 
 void editTimeline(Json& node, const Json& request,const TimelineCodec* tracks) {
     const auto lane = request.at("lane").get<std::string>();
-    const auto actor = request.value("actor", "");
     const auto action = request.at("action").get<std::string>();
     const bool cue = cueLane(lane);
     if (!cue && !tracks) throw std::invalid_argument("This stage has no requested track");
-    const bool scoped = !cue && tracks->actorRequired(lane);
-    require(scoped == !actor.empty(), "Incorrect track scope");
-    auto keys = cue ? node.value("cues",Json::array()) : laneKeys(node,lane,actor,tracks);
+    const auto field = cue ? std::string{} : tracks->scopeField(lane);
+    const auto scope = request.value("scope", std::string{});
+    require(field.empty() == scope.empty(), "Incorrect track scope");
+    auto selectedKey = [&]() {
+        auto key = request.at("key");
+        require(key.is_object(), "Missing key");
+        if (!field.empty()) {
+            require(!key.contains(field) || key.at(field) == scope, "Key belongs to another track");
+            key[field] = scope;
+        }
+        return key;
+    };
+    auto keys = cue ? node.value("cues",Json::array()) : laneKeys(node,lane,scope,tracks);
     if (cue && request.contains("key"))
         require(request.at("key").at("type")==cueType(lane),"Command type does not match the selected lane");
     if (action == "add") {
-        require(request.at("key").is_object(), "Missing key");
-        keys.push_back(request.at("key"));
-        if (scoped) keys.back()["actor"] = actor;
+        keys.push_back(selectedKey());
     } else {
         auto index = request.at("index").get<std::size_t>();
         if (cue) {
@@ -88,11 +92,8 @@ void editTimeline(Json& node, const Json& request,const TimelineCodec* tracks) {
         if (request.contains("expected")) require(request.at("expected") == keys.at(index), "Key changed on disk");
         if (action == "remove") keys.erase(index);
         else if (action == "move") keys.at(index)["time"] = request.at("time");
-        else if (action == "set") {
-            require(request.at("key").is_object(), "Missing key");
-            keys.at(index) = request.at("key");
-            if (scoped) keys.at(index)["actor"] = actor;
-        } else throw std::invalid_argument("Unknown timeline operation");
+        else if (action == "set") keys.at(index) = selectedKey();
+        else throw std::invalid_argument("Unknown timeline operation");
     }
     for (const auto& key : keys) check(key.at("time"), 0, 86400);
     std::stable_sort(keys.begin(), keys.end(), byTime);
@@ -101,6 +102,6 @@ void editTimeline(Json& node, const Json& request,const TimelineCodec* tracks) {
         else node["cues"] = std::move(keys);
         return;
     }
-    tracks->write(node,lane,actor,std::move(keys));
+    tracks->write(node,lane,scope,std::move(keys));
 }
 } // namespace azurerender::story

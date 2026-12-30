@@ -27,20 +27,11 @@ void NarrativeWorkspace::draw(PanelContext& context) {
 void NarrativeWorkspace::endFrame() {
     if (storyActiveFrame_ != ImGui::GetFrameCount() || session_->playing() || session_->building()) {
         storyLayout_.reset();
-        auto& timeline = storyTimeline_;
-        if (timeline.preview && storyDocumentId_ == session_->context().documentId() && storySnapshot_.contains("document") &&
-            narrative::sequence(*session_).graph()) {
-            narrative::sequence(*session_).reload(storySnapshot_.at("document"));
-        }
-        timeline.audition.reset();
-        timeline.running = timeline.drag = timeline.scrubbing = timeline.preview = false;
+        storyTimeline_.stop();
     }
 }
 
 nlohmann::json NarrativeWorkspace::timelineObservation() const {
-    if (storyMode_ == StoryMode::Timeline) return {
-        {"node", storyTimeline_.node}, {"running", storyTimeline_.running}, {"seconds", storyTimeline_.time},
-        {"audition", bool(storyTimeline_.audition)}, {"audioStarts", storyTimeline_.cueStarts}};
-    return nullptr;
+    return storyMode_==StoryMode::Timeline ? storyTimeline_.observation() : nlohmann::json(nullptr);
 }
 } // namespace azurerender

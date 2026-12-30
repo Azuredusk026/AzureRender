@@ -20,6 +20,8 @@ StoryStage layeredStory(std::shared_ptr<const Layered2DScene> scene) {
     },captionTiming};
 }
 
+bool hasLayeredTracks(const IStoryProjection& projection) { return projection.tracks()==&layeredTracks(); }
+
 const TimelineCodec* LayeredProjection::tracks() const { return &layeredTracks(); }
 
 double LayeredProjection::extent(const Json& line) const {

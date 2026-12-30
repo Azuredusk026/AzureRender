@@ -18,7 +18,7 @@ public:
     LayeredView(const Json& config,const Layers& layers) : adapter_(config,layers,state_) {}
     const IStageAdapter& adapter() const override { return adapter_; }
     ViewFrame capture(const StageSample& sample,const story::StoryDocument& doc) override {
-        if (doc.projection().tracks()) adapter_.apply(sample,doc.sample(sample.node,sample.seconds));
+        if (story::hasLayeredTracks(doc.projection())) adapter_.apply(sample,doc.sample(sample.node,sample.seconds));
         else adapter_.apply(sample);
         return {{},std::make_shared<const Layered2DState>(state_),{}};
     }

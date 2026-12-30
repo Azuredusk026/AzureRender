@@ -40,7 +40,11 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/panels/LayeredLineInspector.cpp
     src/plugins/narrative/panels/StoryGraphPane.cpp
     src/plugins/narrative/panels/StoryTimelinePanel.cpp
+    src/plugins/narrative/panels/StoryTimelineTransport.cpp
+    src/plugins/narrative/panels/StoryTimelineGrid.cpp
+    src/plugins/narrative/panels/StoryTimelineInspector.cpp
     src/plugins/narrative/panels/StoryTimelineLanes.cpp
+    src/plugins/narrative/panels/LayeredTimelineLanes.cpp
     src/plugins/narrative/panels/StoryHotspotPanel.cpp
     src/plugins/narrative/panels/StoryLayoutPanel.cpp
     src/plugins/narrative/panels/StoryLayoutOverlay.cpp

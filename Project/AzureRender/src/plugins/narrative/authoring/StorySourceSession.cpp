@@ -267,7 +267,7 @@ Json StorySourceSession::instantiateCast(const Json& request) {
     // External hot reload retains the original sameLayeredBindings guard.
     auto candidate = document();
     auto& s = *impl_;
-    if (!s.accepted->layers || !s.authored->projection().tracks())
+    if (!s.accepted->layers || !s.preview.layeredTools())
         throw std::invalid_argument("No layered document is bound");
     auto scene = Json::parse(*s.accepted->layers);
     auto args = request;

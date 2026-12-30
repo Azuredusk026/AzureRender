@@ -34,12 +34,14 @@ public:
     // Replace authored data while retaining stage bindings and cursor.
     // The new document is validated before the published frame changes.
     void reload(nlohmann::json story);
+    void reload(nlohmann::json story, const Cursor& position);
     void resample(const Cursor& saved);
     void seek(const Cursor& position);
     const std::vector<Node>& nodes() const;
     const Cursor& cursor() const { return cursor_; }
     const std::string& error() const { return error_; }
     const auto& frame() const { return frame_; }
+    bool layeredTools() const;
     const auto& graph() const noexcept { return story_; }
     const nlohmann::json* value() const noexcept { return story_ ? &story_->value() : nullptr; }
     const std::shared_ptr<const Layered2DScene>& scene() const noexcept { return scene_; }

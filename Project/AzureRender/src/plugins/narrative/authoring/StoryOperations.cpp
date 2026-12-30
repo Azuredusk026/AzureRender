@@ -87,14 +87,10 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             return Json{{"node", node}, {"seconds", at}};
         });
 
-    const Json key = object({
-        {"time", seconds}, {"id",text(96)}, {"type",text(96)},
-        {"params",{{"type","object"},{"additionalProperties",true}}}, {"actor", text(64)}, {"expression", text(64)}, {"ease", text(12)},
-        {"offset", {{"type", "array"}, {"minItems", 2}, {"maxItems", 2}, {"items", {{"type", "number"}}}}},
-        {"opacity", {{"type", "number"}}}, {"scale", {{"type", "number"}}},
-        {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
-        {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"channel", text(8)}, {"volume", {{"type", "number"}}},
-        {"fadeSeconds", {{"type", "number"}}}}, {"time"});
+    // The document checks command payloads against the project registry.
+    // Additional track fields are validated by the active projection.
+    auto key = object({{"time",seconds}},{"time"});
+    key["additionalProperties"]=true;
     const Json rectangle={{"type","array"},{"minItems",4},{"maxItems",4},{"items",{{"type","number"}}}};
     auto priorBox=rectangle;
     priorBox["minItems"]=0;
@@ -125,7 +121,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             false, false, true},
         story::authoringHandler(session,"hotspot"), checkpoint, {false, false, "", false, story::historyScope});
     registry.addSession({"story.timeline.key", 1, object({
-            {"node", text(256)}, {"lane", text(100)}, {"actor", text(64)}, {"action", text(16)},
+            {"node", text(256)}, {"lane", text(100)}, {"scope", text(256)}, {"actor", text(64)}, {"action", text(16)},
             {"index", {{"type", "integer"}, {"minimum", 0}, {"maximum", 511}}},
             {"time", seconds}, {"expected", key}, {"key", key}},
             {"node", "lane", "action"}), false, false, true},

@@ -40,6 +40,10 @@ void StorySequencePreview::bind(std::shared_ptr<narrative::IStageView> view) {
 }
 
 void StorySequencePreview::reload(Json value) {
+    reload(std::move(value),cursor_);
+}
+
+void StorySequencePreview::reload(Json value,const Cursor& position) {
     if (!story_) throw std::invalid_argument("No sequence is bound");
     // Validate the replacement and resample the active branch off to the side.
     // A rejected drag must leave the last good frame and its cursor intact.
@@ -48,7 +52,7 @@ void StorySequencePreview::reload(Json value) {
         next.loadProgram(scene_,std::move(value),story_->catalog(),programProjection_);
         next.bind(view_);
     } else next.load(scene_, std::move(value), story_->catalog());
-    next.resample(cursor_);
+    next.resample(position);
     *this = std::move(next);
 }
 
@@ -87,6 +91,10 @@ const std::vector<StorySequencePreview::Node>& StorySequencePreview::nodes() con
     return story_ ? story_->nodes() : empty;
 }
 
+bool StorySequencePreview::layeredTools() const {
+    return scene_ && story_ && story::hasLayeredTracks(story_->projection());
+}
+
 Json StorySequencePreview::describe() const {
     auto list = Json::array();
     for (const auto& node : nodes()) {
@@ -98,7 +106,7 @@ Json StorySequencePreview::describe() const {
         }
         const auto& authored = story_->node(node.id);
         entry["cues"] = authored.value("cues",Json::array());
-        if (story_->projection().tracks()) {
+        if (layeredTools()) {
             entry["transitionEffect"] = authored.value("transitionEffect", Json::object());
             entry["tracks"] = authored.value("tracks", Json::array());
             entry["audio"] = authored.value("audio", Json::array());
@@ -112,11 +120,13 @@ Json StorySequencePreview::describe() const {
             current["camera"] = camera_;
             current["actions"] = story::stageActions(*story_->projection().program(),cursor_.id,cursor_.seconds);
         }
-        current["audio"] = story::activeCues(story_->node(cursor_.id), cursor_.seconds);
-        current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
-        current["preview"] = {{"origin", cursor_.origin}, {"originTime", cursor_.originTime},
-                              {"mode", cursor_.mode}, {"rule", cursor_.rule},
-                              {"mesh", cursor_.mesh}, {"particles", cursor_.particles}};
+        if (layeredTools()) {
+            current["audio"] = story::activeCues(story_->node(cursor_.id), cursor_.seconds);
+            current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
+            current["preview"] = {{"origin", cursor_.origin}, {"originTime", cursor_.originTime},
+                                  {"mode", cursor_.mode}, {"rule", cursor_.rule},
+                                  {"mesh", cursor_.mesh}, {"particles", cursor_.particles}};
+        }
     }
     return {{"nodes", std::move(list)}, {"node", cursor_.id}, {"seconds", cursor_.seconds},
             {"current", std::move(current)}, {"error", error_}};

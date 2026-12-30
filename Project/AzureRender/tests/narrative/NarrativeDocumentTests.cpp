@@ -18,6 +18,42 @@ story::StoryStage::TextClock caption(const Json& document,double speed) {
     return [](const Json& line) { return line.at("id")=="a" ? 3. : .25; };
 }
 
+void scopedTracks() {
+    // A lighting console names tracks by circuit. No stage headers,
+    // actor metadata or shared registration with the editor are needed.
+    const story::TimelineCodec console{
+        [](const std::string&) -> std::string {return "circuit";},
+        [](const Json& node,const std::string& lane,const std::string& scope) {
+            return node.at(lane).value(scope,Json::array());
+        },
+        [](Json& node,const std::string& lane,const std::string& scope,Json keys) {
+            node.at(lane)[scope]=std::move(keys);
+        }
+    };
+    Json node={{"lamps",Json::object()}};
+    Json edit={{"lane","lamps"},{"action","add"},{"scope","left"},{"key",{{"time",.25},{"lux",4}}}};
+    story::editTimeline(node,edit,&console);
+    edit["scope"]="right";
+    story::editTimeline(node,edit,&console);
+    const auto right=story::laneKeys(node,"lamps","right",&console).at(0);
+    check(right.at("circuit")=="right" && !right.contains("actor"),"Stage scope not respected");
+    edit.update({{"action","set"},{"index",0},{"expected",right}});
+    edit["key"]["lux"]=8;
+    story::editTimeline(node,edit,&console);
+    const auto stable=node;
+    check(node["lamps"]["right"][0].at("lux")==8 && node["lamps"]["left"][0].at("lux")==4,
+          "Changed a different circuit");
+    edit["expected"]=node["lamps"]["right"][0];
+    edit["key"]["circuit"]="left";
+    for (bool missing : {false,true}) {
+        if (missing) edit.erase("scope");
+        bool rejected=false;
+        try { story::editTimeline(node,edit,&console); }
+        catch (const std::invalid_argument&) { rejected=true; }
+        check(rejected && node==stable,"Accepted an unscoped or misdirected edit");
+    }
+}
+
 void exercise() {
     auto registry=std::make_shared<const narrative::NarrativeCommandRegistry>(Json::parse(R"({
       "version":1,"commands":[
@@ -57,6 +93,7 @@ void exercise() {
 } // namespace
 
 int main() try {
+    scopedTracks();
     exercise();
     std::cout << "Standalone narrative document, table order, timing and sampling passed\n";
     return 0;

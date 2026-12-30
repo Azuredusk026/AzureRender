@@ -38,8 +38,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     auto& source = narrative::source(*session_);
     const bool idle = !session_->playing() && !session_->building() && !session_->reimporting() &&
         !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
-        !storyTimeline_.drag && !storyTimeline_.resize && !storyTimeline_.running &&
-        !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0 &&
+        !storyTimeline_.busy() && storyHotspot_.drag < 0 &&
         (!storyLayout_ || !storyLayout_->editing());
     if (idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
         source.poll(std::chrono::steady_clock::now());
@@ -106,7 +105,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     const auto& sequence = narrative::sequence(*session_);
     const auto& cursorNode = sequence.cursor().id;
     const bool editing = !session_->playing() && !session_->building() && sequence.graph();
-    const bool layered = sequence.graph() && sequence.graph()->projection().tracks();
+    const bool layered = sequence.layeredTools();
     if (!layered && (storyMode_ == StoryMode::Explore || storyMode_ == StoryMode::Layout))
         storyMode_ = StoryMode::Writing;
     // A workbench seek already sampled this node. Adopt its selection without
@@ -124,7 +123,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     const auto mode = [&](StoryMode page, const char* label, const char* id) {
         const auto style = storyMode_ == page ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default;
         if (ui::button(label, {style}) && storyMode_ != page) {
-            if (storyTimeline_.preview) narrative::sequence(*session_).reload(document);
+            storyTimeline_.stop();
             storyTimeline_ = {};
             storyHotspot_ = {};
             storyLayout_.reset();
@@ -202,6 +201,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             for (const auto& item : nodes) {
                 const auto id = item.at("id").get<std::string>();
                 if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
+                    storyTimeline_.stop();
                     storyTimeline_ = {};
                     storyHotspot_ = {};
                     select(id);
@@ -221,7 +221,8 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             ImGui::TextDisabled("Control node. Select a dialogue line to edit timing or layout.");
             return;
         }
-        if (storyMode_ == StoryMode::Timeline) drawStoryTimeline(document, *current);
+        if (storyMode_ == StoryMode::Timeline)
+            story::drawTimeline(nodeEdit(),storyTimeline_,storySnapshot_,*current);
         else if (storyMode_ == StoryMode::Explore) drawStoryHotspots(document);
         else if (storyMode_ == StoryMode::Layout) drawStoryLayout(document);
         if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);

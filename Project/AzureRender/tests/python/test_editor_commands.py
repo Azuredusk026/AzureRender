@@ -170,8 +170,24 @@ def replay(host, project, receipt):
     history("Undo")
     assert graph.read_bytes() == before_routes
     receipt["routes"] = {"line": start["input"], "choice": choice, "replaced": changed_choice}
+    # Grow a second page by changing only the project's catalog.
+    generation = host.edit("story.source.status")["generation"]
+    stat = next(row for row in commands if row["id"] == "ModifyStat")
+    commands.extend(dict(stat, id="Alt" + str(i), title="Track " + str(i)) for i in range(6))
+    replace(declaration)
+    wait_source(host, lambda row: row["generation"] > generation)
+    assert host.edit("story.command.list") == declaration["value"]
+    assert graph.read_bytes() == before_routes
+    fill(host, "story.graph.search", "start")
     click("story.mode.timeline")
     lane = "story.timeline.cue:ModifyStat"
+    first = host.workspace()["widgets"]
+    assert all("story.timeline.cue:Alt" + str(i) + ".add" in first for i in range(6))
+    assert lane + ".add" not in first
+    click("story.timeline.page")
+    click("story.timeline.page.1")
+    assert host.workspace()["storyTimeline"]["page"] == 1
+    assert "story.timeline.cue:Alt0.add" not in host.workspace()["widgets"]
     click(lane + ".add")
     before = graph.read_bytes()
     assert read()["nodes"][0]["cues"][0]["type"] == "ModifyStat"
@@ -191,11 +207,46 @@ def replay(host, project, receipt):
     moved = graph.read_bytes()
     at = read()["nodes"][0]["cues"][0]["time"]
     assert abs(at - .4) < .012 and at == receipt["dragTime"], (at, receipt)
+    # A selected diamond keeps its key time while the playhead moves.
+    host.edit("workbench.sequence.seek", node="start", seconds=.75)
+    host.frames(3)
+    cursor = host.workspace()["storyTimeline"]
+    assert cursor["seconds"] == .75 and cursor["selectedSeconds"] == at, cursor
     shot("timeline")
+    history("Undo")
+    assert graph.read_bytes() == moved
     history("Undo")
     assert graph.read_bytes() == before
     history("Redo")
     assert graph.read_bytes() == moved
+    click(lane + ".0")
+    click("story.timeline.edit")
+    fill(host, "story.timeline.property.delta", "101")
+    click("story.timeline.apply")
+    assert graph.read_bytes() == moved and "story.timeline.cancel" in host.workspace()["widgets"]
+    fill(host, "story.timeline.property.delta", "2.5")
+    click("story.timeline.apply")
+    key = read()["nodes"][0]["cues"][0]
+    assert key["params"]["delta"] == 2.5 and key["time"] == at, key
+    history("Undo")
+    assert graph.read_bytes() == moved
+
+    # A concurrent editor transaction invalidates the outstanding edit.
+    click(lane + ".0")
+    click("story.timeline.edit")
+    old = read()["nodes"][0]["cues"][0]
+    host.edit("story.timeline.key", action="move", node="start", lane="cue:ModifyStat",
+              index=0, time=.6, expected=old)
+    host.frames(3)
+    popup = host.workspace()["widgets"]
+    assert "story.timeline.conflict" in popup and "story.timeline.apply" not in popup, popup.keys()
+    shot("conflict")
+    click("story.timeline.cancel")
+    assert read()["nodes"][0]["cues"][0] == dict(old, time=.6)
+    history("Undo")
+    assert graph.read_bytes() == moved
+    receipt["timelineEdit"] = dict(page=1, rejected=101, accepted=key["params"]["delta"], conflict=True,
+                                   cursor=cursor["seconds"], selected=cursor["selectedSeconds"])
     click("story.mode.writing")
     click("story.workspace.expand")
     assert host.workspace()["panels"]["story-writing"]["docked"]

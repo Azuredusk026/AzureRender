@@ -5,6 +5,8 @@
 #include "narrative/NarrativeProgram.hpp"
 
 namespace azurerender::story {
+// An independent stage may expose its own track codec and asset bindings.
+bool hasLayeredTracks(const IStoryProjection& projection);
 StoryStage layeredStory(std::shared_ptr<const Layered2DScene> scene);
 
 // Optional source reader for the layered stage. It preserves the authored

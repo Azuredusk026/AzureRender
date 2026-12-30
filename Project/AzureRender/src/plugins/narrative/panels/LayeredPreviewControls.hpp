@@ -14,7 +14,7 @@ template<class Observe>
 void drawLayeredPreviewControls(EditorSession& session, const Observe& observe) {
     const auto& sequence = narrative::sequence(session);
     const auto cursor = sequence.cursor();
-    if (cursor.id.empty() || !sequence.scene() || !sequence.graph()->projection().tracks()) return;
+    if (cursor.id.empty() || !sequence.layeredTools()) return;
     const auto change = [&](nlohmann::json values) {
         values["node"] = cursor.id;
         if (!values.contains("seconds")) values["seconds"] = cursor.seconds;

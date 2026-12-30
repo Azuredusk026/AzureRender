@@ -208,6 +208,7 @@ Json readLane(const Json& node, const std::string& lane, const std::string& acto
 void writeLane(Json& node,const std::string& lane,const std::string& actor,Json keys) {
     if (lane == "transition" || lane == "audio") {
         for (auto& key : keys) {
+            require(!key.contains("start"), "Use time for a timeline key");
             key["start"] = key.at("time");
             key.erase("time");
         }
@@ -237,7 +238,10 @@ void writeLane(Json& node,const std::string& lane,const std::string& actor,Json 
 } // namespace
 
 const TimelineCodec& layeredTracks() {
-    static const TimelineCodec tracks{castLane,readLane,writeLane};
+    static const TimelineCodec tracks{
+        [](const std::string& lane) -> std::string { return castLane(lane) ? "actor" : ""; },
+        readLane,writeLane
+    };
     return tracks;
 }
 } // namespace azurerender::story

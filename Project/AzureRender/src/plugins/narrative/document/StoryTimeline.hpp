@@ -9,7 +9,9 @@ namespace azurerender::story {
 // additionally expose a codec for domain-specific tracks in older documents.
 struct TimelineCodec {
     using Json = nlohmann::json;
-    bool (*actorRequired)(const std::string&);
+    // An empty field denotes a global lane. A scoped lane records the
+    // selected identity under the field owned by its stage.
+    std::string (*scopeField)(const std::string&);
     Json (*read)(const Json&,const std::string&,const std::string&);
     void (*write)(Json&,const std::string&,const std::string&,Json);
 };
@@ -18,7 +20,7 @@ inline bool cueLane(std::string_view name) { return name.substr(0,cuePrefix.size
 inline std::string cueType(const std::string& lane) { return lane.substr(cuePrefix.size()); }
 double lastTimelineKey(const nlohmann::json& node);
 nlohmann::json activeCues(const nlohmann::json& node, double seconds);
-nlohmann::json laneKeys(const nlohmann::json& node, const std::string& lane, const std::string& actor,
+nlohmann::json laneKeys(const nlohmann::json& node, const std::string& lane, const std::string& scope,
                         const TimelineCodec* tracks = nullptr);
 void editTimeline(nlohmann::json& node, const nlohmann::json& request,
                   const TimelineCodec* tracks = nullptr);

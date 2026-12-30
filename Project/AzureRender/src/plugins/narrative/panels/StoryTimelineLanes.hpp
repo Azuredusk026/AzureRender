@@ -3,9 +3,8 @@
 #include "StoryCommandWidgets.hpp"
 #include <vector>
 
-namespace azurerender {
-class StorySequencePreview;
-namespace story {
+namespace azurerender::narrative { class NarrativeCommandRegistry; }
+namespace azurerender::story {
 enum class TrackStyle { Value, Actor, Transition, Audio, Event };
 
 // One-frame view models. A lane editor only edits the local draft. The
@@ -20,8 +19,6 @@ struct TimelineLane {
     std::function<bool(Json&,const ObserveField&)> edit;
 };
 
-std::vector<TimelineLane> timelineLanes(const nlohmann::json& document, const nlohmann::json& line,
-    const StorySequencePreview& sequence, const std::string& actor,
-    const std::string& audio, const std::vector<std::string>& sounds);
-}
-}
+void addProjectLanes(std::vector<TimelineLane>& lanes,const nlohmann::json& line,
+                     const narrative::NarrativeCommandRegistry& catalog);
+} // namespace azurerender::story

@@ -2,6 +2,7 @@
 
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "StoryLineInspector.hpp"
+#include "StoryTimelinePanel.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/GameUi.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -9,7 +10,7 @@
 
 namespace azurerender {
 class GameUiPreview;
-namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct CommandDraft; struct ChoiceDraft; struct VariableDraft; struct CastDraft; }
+namespace story { class GraphView; class LayoutPreview; struct CommandDraft; struct ChoiceDraft; struct VariableDraft; struct CastDraft; }
 
 class NarrativeWorkspace final : public IEditorPanel {
 public:
@@ -53,16 +54,7 @@ private:
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
     int storyActiveFrame_ = -2;
-    struct StoryTimelineState {
-        std::string node, actor, lane, audio;
-        std::shared_ptr<story::TimelineAudition> audition;
-        unsigned cueStarts = 0;
-        bool sound = true;
-        int selected = -1, lanePage = 0;
-        bool running = false, scrubbing = false, drag = false, preview = false, resize = false;
-        double time = 0, duration = 1, mouseX = 0, start = 0, requested = -1;
-        nlohmann::json original, draft;
-    } storyTimeline_;
+    story::TimelineState storyTimeline_;
     struct StoryHotspotState {
         nlohmann::json original, draft, drawn;
         std::string selected, node;
@@ -84,7 +76,6 @@ private:
     void drawStoryCast(const nlohmann::json& document,const nlohmann::json& node,bool idle);
     std::string drawStoryVariables(const nlohmann::json& document,const nlohmann::json& node,bool idle);
     void drawStoryChoices(const nlohmann::json& document,const nlohmann::json& node,bool idle);
-    void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
     void drawStoryHotspots(const nlohmann::json& document);
     void drawStoryHotspotOverlay(bool hovered);
     void commitStoryHotspot(const char* action, const nlohmann::json& value);
