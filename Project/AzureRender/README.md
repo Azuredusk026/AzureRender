@@ -17,6 +17,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 组合窗口与目标纹理的显示效果 | [视图配置、采样与提交寿命](docs/runtime/view-renderer.md) |
 | 注册渲染功能与声明通道 | [渲染事件与视图生命周期](docs/architecture/render-pipeline.md#视图生命周期)、[分层与验证范围](docs/plans/2026-12-29-engine-contracts.md) |
 | 检查实时渲染图与同像素路径 | [渲染管线工作台](docs/architecture/render-workbench.md)与[独立包启动](docs/runtime/workbench-launch.md) |
+| 选择环境光与相机背景 | [环境面板](docs/runtime/environment-assets.md)、[工作室图库](assets_public/studiolights/README.md)和[静态网格毛发](docs/runtime/mesh-strands.md) |
 | 预览外观与逐帧动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md) |
 | 按项目启用编辑插件 | [工作区与服务](docs/architecture/editor-plugins.md)、[最小叙事工程](examples/narrative/README.md) |
 | 新建和编辑视觉小说 | [从模板新建](docs/tutorials/project-center.md#新建视觉小说)、[车站示例](examples/visual-novel/README.md)、[雨线以南](examples/after-rain/README.md)、[玩家功能与制作验收](docs/acceptance/visual-novel/README.md)、[剧本与导演](docs/runtime/visual-novel.md)和[分层渲染](docs/architecture/layered-2d.md) |

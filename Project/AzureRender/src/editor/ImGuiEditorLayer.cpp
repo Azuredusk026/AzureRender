@@ -29,6 +29,7 @@
 #include <imgui.h>
 #include "ui/Containers.hpp"
 #include "ui/PreviewImage.hpp"
+#include "editor/environment/StudioLightPicker.hpp"
 #include "ImGuizmo.h"
 #ifdef IMGUI_HAS_DOCK
 #include <imgui_internal.h>
@@ -218,6 +219,10 @@ void ImGuiEditorLayer::initialize(
     if(uiFrame_==0)if(const auto path=environmentPath("AZURERENDER_EDITOR_UI_ACTIONS")) {
         std::ifstream file(*path);file>>uiActions_;
         if(!uiActions_.is_array())throw std::invalid_argument("UI actions must be an array");
+        // Recorded input uses the same ImGui hit tests as live input. Opt in
+        // to ImGui's cursor so framebuffer captures also show its position.
+        if (const char* cursor = std::getenv("AZURERENDER_EDITOR_UI_CURSOR"))
+            io.MouseDrawCursor = !uiActions_.empty() && std::string_view(cursor) == "1";
     }
 
     if (!ImGui_ImplGlfw_InitForVulkan(window, true)) {
@@ -284,6 +289,7 @@ void ImGuiEditorLayer::initialize(
     }
     initialized_ = true;
     buildPreview_ = std::make_unique<ui::PreviewImage>(srgb);
+    studioLights_ = std::make_unique<StudioLightPicker>(srgb);
 }
 
 void ImGuiEditorLayer::shutdownVulkan() {
@@ -302,6 +308,7 @@ void ImGuiEditorLayer::shutdownVulkan() {
     previewTextures_.clear();
     ImGui_ImplVulkan_Shutdown();
     buildPreview_.reset();
+    studioLights_.reset();
     if (descriptorPool_ != VK_NULL_HANDLE) {
         vkDestroyDescriptorPool(device_, descriptorPool_, nullptr);
         descriptorPool_ = VK_NULL_HANDLE;

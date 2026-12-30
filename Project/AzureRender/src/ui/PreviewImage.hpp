@@ -24,9 +24,14 @@ public:
     PreviewImage(const PreviewImage&) = delete;
     PreviewImage& operator=(const PreviewImage&) = delete;
     // The loader runs off the UI thread. A null loader polls the requested key.
-    State request(const std::string& key, Load load = {});
+    // A nonempty series keeps intermediate frames visible while dragging
+    // controls for the same asset. A different asset never inherits them.
+    State request(const std::string& key, Load load = {}, const std::string& series = {});
     bool current(const std::string& key) const { return key == key_; }
     void draw(ImVec2 bounds);
+    // Draw after an interactive item, without adding a second hit target.
+    // An in-flight refresh can continue displaying the last complete image.
+    bool drawAt(ImVec2 origin, ImVec2 extent, float rounding = 0.F, ImVec2 from = {0,0}, ImVec2 to = {1,1});
 
 private:
     static constexpr int width = 480, height = 270;
@@ -35,6 +40,7 @@ private:
     std::future<Source> pending_;
     Load next_;
     std::string key_, loading_;
+    std::string series_, loadingSeries_, visibleSeries_;
     ImTextureData texture_;
     ImVec2 size_{};
     State state_ = State::Failed;

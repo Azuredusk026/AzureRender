@@ -126,6 +126,9 @@ target_sources(AzureEditor PRIVATE
     src/editor/projects/ProjectTemplateCatalog.cpp
     src/editor/panels/ProjectBrowserPanel.cpp
     src/editor/panels/EnvironmentPanel.cpp
+    src/editor/panels/SceneRendering.cpp
+    src/editor/environment/StudioLightPicker.cpp
+    src/editor/environment/StudioLightPreview.cpp
     src/editor/projects/ProjectCreateJob.cpp
     src/editor/projects/ProjectCenterController.cpp
     src/editor/projects/ProjectCenterView.cpp)

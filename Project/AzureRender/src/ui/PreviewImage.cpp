@@ -69,9 +69,10 @@ void PreviewImage::upload(const Source& data) {
     ImTextureDataQueueUpload(&texture_, 0, 0, width, height);
 }
 
-PreviewImage::State PreviewImage::request(const std::string& key, Load load) {
+PreviewImage::State PreviewImage::request(const std::string& key, Load load, const std::string& series) {
     if (key_ != key) {
         key_ = key;
+        series_ = series;
         next_ = std::move(load);
         state_ = State::Loading;
     }
@@ -79,8 +80,11 @@ PreviewImage::State PreviewImage::request(const std::string& key, Load load) {
         if (pending_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return state_;
         try {
             auto data = pending_.get();
-            if (loading_ == key_) {
+            if (loading_ == key_ || (!series_.empty() && loadingSeries_ == series_)) {
                 upload(data);
+                visibleSeries_ = loadingSeries_;
+            }
+            if (loading_ == key_) {
                 state_ = State::Ready;
                 next_ = {};
             }
@@ -91,6 +95,7 @@ PreviewImage::State PreviewImage::request(const std::string& key, Load load) {
     if (state_ == State::Loading) {
         if (!next_) return state_ = State::Failed;
         loading_ = key_;
+        loadingSeries_ = series_;
         try {
             pending_ = std::async(std::launch::async, [loader = std::move(next_), linear = srgbOutput_] {
                 return reduce(loader(), linear);
@@ -100,6 +105,17 @@ PreviewImage::State PreviewImage::request(const std::string& key, Load load) {
         }
     }
     return state_;
+}
+
+bool PreviewImage::drawAt(ImVec2 origin, ImVec2 extent, float rounding, ImVec2 from, ImVec2 to) {
+    if (!registered_ || state_ == State::Failed ||
+        (state_ == State::Loading && (series_.empty() || series_ != visibleSeries_))) return false;
+    ImGui::GetWindowDrawList()->AddImageRounded(texture_.GetTexRef(), origin,
+        {origin.x + extent.x, origin.y + extent.y},
+        {(from.x * size_.x + .5F) / width, (from.y * size_.y + .5F) / height},
+        {(to.x * size_.x - .5F) / width, (to.y * size_.y - .5F) / height},
+        IM_COL32_WHITE, rounding);
+    return true;
 }
 
 void PreviewImage::draw(ImVec2 bounds) {

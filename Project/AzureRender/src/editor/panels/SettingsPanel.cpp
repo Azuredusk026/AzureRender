@@ -8,20 +8,30 @@
 #include <initializer_list>
 #include <utility>
 namespace azurerender {
-void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
+void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
     if(!ImGui::Begin(ui::tr("设置###settings"),workspace_.open("settings"))){ImGui::End();return;}
-    const char* categories[]={ui::tr("编辑器偏好"),ui::tr("项目设置"),ui::tr("渲染诊断"),ui::tr("内容辅助")};
-    if(ImGui::BeginCombo(ui::tr("设置分类"),categories[workspace_.settingsCategory])){
-        for(int category=0;category<4;++category){
-            const bool selected=workspace_.settingsCategory==category;
-            if(ImGui::Selectable(categories[category],selected))workspace_.settingsCategory=category;
-            observeWidget("settings.category."+std::to_string(category));
-            if(selected)ImGui::SetItemDefaultFocus();
+    using Page = EditorSettingsPage;
+    constexpr auto count = static_cast<std::size_t>(Page::Count);
+    const char* categories[] = {ui::tr("编辑器偏好"), ui::tr("项目设置"), ui::tr("渲染诊断"),
+                                ui::tr("内容辅助"), ui::tr("场景渲染")};
+    static_assert(sizeof(categories) / sizeof(categories[0]) == count);
+    auto& page = workspace_.settingsCategory;
+    if (ImGui::BeginCombo(ui::tr("设置分类"), categories[static_cast<std::size_t>(page)])) {
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto category = static_cast<Page>(i);
+            if (ImGui::Selectable(categories[i], page == category)) page = category;
+            observeWidget("settings.category." + std::to_string(i));
+            if (page == category) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
     }
     observeWidget("settings.category");
-    if(workspace_.settingsCategory==1){
+    if (page == Page::SceneRendering) {
+        drawSceneRendering(context);
+        ImGui::End();
+        return;
+    }
+    if(page == Page::Project){
         if(session_->context().isProject()){
             const auto& project=session_->context().project();
             ImGui::TextWrapped(ui::tr("项目：%s"),project.name.c_str());ImGui::TextWrapped(ui::tr("启动场景：%s"),project.startupScene.c_str());
@@ -30,18 +40,18 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
         }else ImGui::TextUnformatted(ui::tr("打开项目后可编辑项目设置。"));
         if(!session_->context().isProject()){ImGui::End();return;}
     }
-    ui::sectionHeading(categories[workspace_.settingsCategory],workspace_.settingsCategory==1?ui::tr("设置随项目保存。"):workspace_.settingsCategory==2?ui::tr("诊断只影响当前运行会话。"):ui::tr("偏好保存在当前用户配置目录。"));
+    ui::sectionHeading(categories[static_cast<std::size_t>(page)],page == Page::Project?ui::tr("设置随项目保存。"):page == Page::Diagnostics?ui::tr("诊断只影响当前运行会话。"):ui::tr("偏好保存在当前用户配置目录。"));
     ui::searchField("##settings-search",ui::tr("搜索名称或说明"),settingsFilter_);observeWidget("settings.search");
     auto& registry=session_->settings();const auto descriptors=registry.descriptionSnapshot();
-    const auto source=workspace_.settingsCategory==1?SettingSource::Project:workspace_.settingsCategory==2?SettingSource::Console:SettingSource::UserFile;
-    const bool persistent=workspace_.settingsCategory!=2;
+    const auto source=page == Page::Project?SettingSource::Project:page == Page::Diagnostics?SettingSource::Console:SettingSource::UserFile;
+    const bool persistent=page != Page::Diagnostics;
     const auto footerHeight=persistent?ImGui::GetFrameHeightWithSpacing()*2:0.F;
     ImGui::BeginChild("settings-fields",{0,-footerHeight},ImGuiChildFlags_None);
     for(const auto& field:descriptors->items()) {
         if(!field.value().value("editorVisible",true))continue;
         const bool editor=field.key().rfind("editor.",0)==0;
         const bool ai=field.key().rfind("ai.",0)==0;
-        if((workspace_.settingsCategory==0&&!editor)||(workspace_.settingsCategory==1&&!projectSetting(field.key()))||(workspace_.settingsCategory==3&&!ai)||(workspace_.settingsCategory==2&&(editor||ai||projectSetting(field.key()))))continue;
+        if((page == Page::Preferences&&!editor)||(page == Page::Project&&!projectSetting(field.key()))||(page == Page::Content&&!ai)||(page == Page::Diagnostics&&(editor||ai||projectSetting(field.key()))))continue;
         const auto* description = ui::tr(field.value().at("description").get_ref<const std::string&>().c_str());
         if (!settingsFilter_.PassFilter(field.key().c_str()) && !settingsFilter_.PassFilter(description)
             && !settingsFilter_.PassFilter(field.value().at("description").get_ref<const std::string&>().c_str())) continue;
@@ -136,8 +146,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
     }
     ImGui::EndChild();
     if(persistent){
-        if(ui::button(workspace_.settingsCategory==1?ui::tr("保存项目设置"):ui::tr("保存个人偏好"))){
-            if(workspace_.settingsCategory==1){const auto result=session_->edit("settings.project-save");settingDiagnostic_=result?std::string():session_->lastError();}
+        if(ui::button(page == Page::Project?ui::tr("保存项目设置"):ui::tr("保存个人偏好"))){
+            if(page == Page::Project){const auto result=session_->edit("settings.project-save");settingDiagnostic_=result?std::string():session_->lastError();}
             else settingsSaveRequested_=true;
         }
         observeWidget("settings.save");

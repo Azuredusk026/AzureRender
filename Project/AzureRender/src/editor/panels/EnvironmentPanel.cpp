@@ -1,48 +1,107 @@
-#include "ui/localization/Localization.hpp"
+#ifdef AZURERENDER_HAS_IMGUI
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/environment/StudioLightPicker.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
 #include "ui/Widgets.hpp"
 #include "editor/properties/PropertyWidgets.hpp"
 #include "runtime/ComponentRegistry.hpp"
-#ifdef AZURERENDER_HAS_IMGUI
+#include "ui/localization/Localization.hpp"
+#include <algorithm>
+
 namespace azurerender {
+
 void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
-    if(!ImGui::Begin(ui::tr("环境###environment"),workspace_.open("environment"))){ImGui::End();return;}
-    const auto& view=context.view();
-    ImGui::TextUnformatted(ui::tr("Scene rendering and presentation"));
-    ImGui::BeginDisabled(session_->playing()||session_->building());
-    const RenderSettings& settings = view.renderSettings();
-    const auto activeId = settings.pipeline ? settings.pipeline->pipelineId : std::string(sceneTypeName(settings.sceneType));
-    const auto defaults = std::find_if(pipelines_.begin(), pipelines_.end(),
-        [&](const auto& option) { return option.pipelineId == activeId; });
-    auto selection = settings.pipeline.value_or(defaults == pipelines_.end()
-        ? RenderPipelineSelection{activeId, {}} : *defaults);
-    const auto select = [&](const RenderPipelineSelection& option) {
-        session_->edit("render.settings", {{"values", {{"pipelineId", option.pipelineId}, {"featureIds", option.featureIds}}}}, "pipeline");
+    using ui::tr;
+    if (!ImGui::Begin(tr("环境###environment"),workspace_.open("environment"))) {
+        ImGui::End();
+        return;
+    }
+    ImGui::BeginDisabled(session_->playing() || session_->building());
+    const auto sky = context.view().renderSettings().sky;
+    const bool selected = sky.world.selected();
+    const auto edit = [&](const nlohmann::json& values, std::string merge = {}) {
+        session_->edit("render.settings", {{"values",values}}, std::move(merge));
     };
-    if (ImGui::BeginCombo(ui::tr("渲染管线###renderer"), activeId.c_str())) {
-        for (const auto& option : pipelines_)
-            if (ImGui::Selectable(option.pipelineId.c_str(), option.pipelineId == activeId)) select(option);
-        ImGui::EndCombo();
+    const auto row = [&](const char* label, const auto& draw) {
+        const auto width = ImGui::GetContentRegionAvail().x;
+        const float column = ui::language() == ui::Language::English ? 117*dpi_ : 86*dpi_;
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr(label));
+        if (width > column + 96*dpi_) ImGui::SameLine(column);
+        ImGui::SetNextItemWidth(-1.F);
+        draw();
+    };
+    const auto control = [&](const char* key, float value, const char* format, bool world = false,
+                             float scale = 1.F, const char* label = nullptr) {
+        const auto& field = renderEnvironmentProperty(key, world ? kWorldEnvironmentType : kRenderEnvironmentType);
+        value *= scale;
+        const float lo = static_cast<float>(field.minimum)*scale, hi = static_cast<float>(field.maximum)*scale;
+        row(label ? label : field.label.c_str(), [&] {
+            const auto id = std::string("environment.") + key;
+            ImGuiSliderFlags flags = ImGuiSliderFlags_AlwaysClamp;
+            if (std::string_view(key) == "skyIntensity") flags |= ImGuiSliderFlags_Logarithmic;
+            if (ImGui::SliderFloat(("##" + id).c_str(),&value,lo,hi,format,flags)) {
+                if (world)
+                    edit({{"worldEnvironment",{{"schemaVersion",WorldEnvironment::kSchemaVersion},{key,value/scale}}}},id);
+                else edit({{key,value/scale}},id);
+            }
+            observeWidget(id);
+            if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
+        });
+    };
+
+    ImGui::SeparatorText(tr("环境光"));
+    try {
+        if (studioLights_) studioLights_->draw(*session_,sky,dpi_,[this](const auto& id){ observeWidget(id); });
+    } catch (const std::exception& error) {
+        ui::resultMessage(error.what(),true);
     }
-    for (const auto& id : features_) {
-        auto it = std::find(selection.featureIds.begin(), selection.featureIds.end(), id);
-        bool enabled = it != selection.featureIds.end();
-        if (ImGui::Checkbox(id.c_str(), &enabled)) {
-            if (enabled) selection.featureIds.push_back(id);
-            else selection.featureIds.erase(it);
-            select(selection);
-        }
+    ImGui::Spacing();
+    control("skyIntensity",sky.intensity,"%.2f x",false,1.F,selected ? "照明强度" : "天空亮度");
+    if (selected || sky.mode != SkyMode::Solid)
+        control("skyRotation",sky.rotationDegrees,"%.0f°",false,1.F,"环境旋转");
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("相机背景"));
+    row("背景类型", [&] {
+        int mode = static_cast<int>(sky.mode);
+        if (ui::combo("##sky-mode",&mode,"程序天空\0环境贴图\0纯色\0"))
+            edit({{"skyMode",mode}});
+        observeWidget("environment.mode");
+    });
+    if (selected && sky.mode == SkyMode::Environment) {
+        control("backgroundExposure",sky.world.backgroundExposure,"%+.2f EV",true);
+        control("backgroundBlur",sky.world.backgroundBlur,"%.0f%%",true,100.F);
+        control("backgroundOpacity",sky.world.backgroundOpacity,"%.0f%%",true,100.F);
     }
-    if (activeId == "pathtracing") {
-        ImGui::Text(ui::tr("已累积 %u / %u 个采样"),renderSamples_,renderTargetSamples_);
-        bool denoise=settings.pathTraceDenoise;
-        if(ImGui::Checkbox(ui::tr("预览降噪###pt-denoise"),&denoise))session_->edit("render.settings",{{"values",{{"pathTraceDenoise",denoise}}}},"pt-denoise");
-        int samples=static_cast<int>(settings.pathTraceSamples),bounces=static_cast<int>(settings.pathTraceBounces);
-        if(ImGui::SliderInt(ui::tr("目标采样数###pt-samples"),&samples,1,4096))session_->edit("render.settings",{{"values",{{"pathTraceSamples",samples}}}},"pt-samples");
-        if(ImGui::SliderInt(ui::tr("散射次数###pt-bounces"),&bounces,1,16))session_->edit("render.settings",{{"values",{{"pathTraceBounces",bounces}}}},"pt-bounces");
-        ImGui::TextWrapped("%s",ui::tr("静止时累积采样，移动相机或修改场景后重新开始。"));
+    if (sky.mode == SkyMode::Solid || (selected && sky.world.backgroundOpacity < 1.F)) {
+        row("背景颜色", [&] {
+            auto color = sky.color;
+            if (ImGui::ColorEdit3("##sky-color",color.data(),ImGuiColorEditFlags_NoInputs))
+                edit({{"skyColor",color}},"sky-color");
+            observeWidget("environment.color");
+        });
     }
+    ImGui::Spacing();
+    if (ui::button(tr("重置参数###reset-world"))) {
+        WorldEnvironment world;
+        world.studioLight = sky.world.studioLight;
+        edit({{"skyIntensity",1.F},{"skyRotation",0.F},{"skyColor",SkySettings{}.color},
+              {"skyMode",selected ? 1 : 0},{"worldEnvironment",encodeWorldEnvironment(world)}});
+    }
+    observeWidget("environment.reset");
+    if (ImGui::GetContentRegionAvail().x > 245*dpi_) ImGui::SameLine();
+    if (ui::button(tr("场景渲染…"))) {
+        workspace_.showSettings(EditorSettingsPage::SceneRendering);
+        ImGui::SetWindowFocus(tr("设置###settings"));
+    }
+    observeWidget("environment.rendering");
+    drawEnvironmentComponents(context);
+    ImGui::EndDisabled();
+    ImGui::End();
+}
+
+void ImGuiEditorLayer::drawEnvironmentComponents(PanelContext& context) {
+    const auto& view = context.view();
     const auto owners = context.selection().selected();
     if (view.isProject() && !owners.empty()) {
         const auto& registry = runtimeComponentRegistry();
@@ -74,45 +133,7 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
             ImGui::PopID();
         }
     }
-    int skyMode=static_cast<int>(settings.sky.mode);
-    if(ui::combo(ui::tr("天空背景###sky-mode"),&skyMode,"程序天空\0环境贴图\0纯色\0"))
-        session_->edit("render.settings",{{"values",{{"skyMode",skyMode}}}},"sky-mode");
-    if(settings.sky.mode==SkyMode::Solid){
-        auto color=settings.sky.color;
-        if(ImGui::ColorEdit3(ui::tr("背景颜色###sky-color"),color.data()))
-            session_->edit("render.settings",{{"values",{{"skyColor",color}}}},"sky-color");
-    }
-    float intensity=settings.sky.intensity;
-    const auto& intensityField = renderEnvironmentProperty("skyIntensity");
-    if(ImGui::SliderFloat(ui::tr("天空亮度###sky-intensity"),&intensity,
-                          static_cast<float>(intensityField.minimum),static_cast<float>(intensityField.maximum)))
-        session_->edit("render.settings",{{"values",{{"skyIntensity",intensity}}}},"sky-intensity");
-    if(settings.sky.mode!=SkyMode::Solid){
-        float rotation=settings.sky.rotationDegrees;
-        const auto& rotationField = renderEnvironmentProperty("skyRotation");
-        if(ImGui::SliderFloat(ui::tr("天空朝向###sky-rotation"),&rotation,
-                              static_cast<float>(rotationField.minimum),static_cast<float>(rotationField.maximum),"%.0f"))
-            session_->edit("render.settings",{{"values",{{"skyRotation",rotation}}}},"sky-rotation");
-    }
-    float outline = settings.outline.strength;
-    if (ImGui::SliderFloat(ui::tr("Outline"), &outline, 0.0F, 2.0F)) {
-        session_->edit("render.settings",{{"values",{{"outline",outline}}}},"render-outline");
-    }
-    float shadowRadius = settings.shadow.maximumFilterRadiusTexels;
-    if (ImGui::SliderFloat(
-            ui::tr("Shadow Softness"), &shadowRadius, 1.0F, 16.0F, "%.1f texels")) {
-        session_->edit("render.settings",{{"values",{{"shadowRadius",shadowRadius}}}},"render-shadowRadius");
-    }
-    int aa=static_cast<int>(settings.antiAliasing);
-    if(ui::combo(ui::tr("Anti-aliasing"),&aa,"Off\0Edge adaptive\0Supersampling 2x\0Temporal\0Multisampling 4x\0"))
-        session_->edit("render.settings",{{"values",{{"antiAliasing",aa}}}},"render-aa");
-    float exposure = settings.grade.exposureEv;
-    const auto& exposureField = renderEnvironmentProperty("exposure");
-    if (ImGui::SliderFloat(ui::tr("Exposure EV"), &exposure,
-                           static_cast<float>(exposureField.minimum),static_cast<float>(exposureField.maximum))) {
-        session_->edit("render.settings",{{"values",{{"exposure",exposure}}}},"render-exposure");
-    }
-    ImGui::EndDisabled();ImGui::End();
 }
-}
+
+} // namespace azurerender
 #endif

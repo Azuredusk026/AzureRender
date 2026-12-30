@@ -27,6 +27,7 @@ namespace azurerender {
 class HostFrontend;
 namespace ui { class PreviewImage; }
 class GameUiPreview;
+class StudioLightPicker;
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -103,12 +104,14 @@ private:
     void drawSettingsPanel(PanelContext& context);
     void drawProjectBrowserPanel(PanelContext& context);
     void drawEnvironmentPanel(PanelContext& context);
+    void drawSceneRendering(PanelContext& context);
+    void drawEnvironmentComponents(PanelContext& context);
     void drawNprStudyPanel(PanelContext&);
     void updateStudyWorkspace(bool initial);
     bool studyWorkspace_=false;
     std::filesystem::path layoutDirectory_;
     std::string projectOpenPath_,projectDestination_,projectName_="New Project";
-    int projectTemplate_=0,settingsCategory_=0;
+    int projectTemplate_=0;
 
 #ifdef AZURERENDER_HAS_IMGUI
     void cancelViewportGizmo();
@@ -224,6 +227,7 @@ private:
     std::string buildExampleError_;
 #ifdef AZURERENDER_HAS_IMGUI
     std::unique_ptr<ui::PreviewImage> buildPreview_;
+    std::unique_ptr<StudioLightPicker> studioLights_;
     ImGuiTextFilter consoleFilter_;
 #endif
     int consoleLevel_ = 0;

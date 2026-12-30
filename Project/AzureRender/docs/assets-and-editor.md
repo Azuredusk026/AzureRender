@@ -139,6 +139,9 @@ $$
 
 ## 环境资产
 
+在「窗口 → 环境」选择 HDRI，拖动预览调整光照方向。
+参阅[工作室环境和相机背景](runtime/environment-assets.md)与[离线图库及扩充方法](../assets_public/studiolights/README.md)。
+
 `EnvironmentAsset` 支持：
 
 - 单张等距柱状 HDR/LDR 图。

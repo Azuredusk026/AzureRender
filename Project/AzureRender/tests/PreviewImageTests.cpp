@@ -44,6 +44,24 @@ void check() {
         require(wait(view, "new") == PreviewImage::State::Ready && textures.Size == 1 &&
                 textures[0] == texture && texture->Status == ImTextureStatus_WantUpdates &&
                 texture->Width == 480 && texture->Height == 270 && pixel[0] == 255, "Stale or unbounded preview");
+        // A slider can submit new values faster than its worker can finish.
+        // Show the completed frame while the latest one is still in flight.
+        std::promise<void> gate;
+        auto release = gate.get_future().share();
+        view.request("drag-a", [] { return PreviewImage::Source{1, 1, {0, 255, 0, 255}}; }, "asset");
+        view.request("drag-b", [release] {
+            release.wait_for(std::chrono::seconds(5));
+            return PreviewImage::Source{1, 1, {255, 0, 0, 255}};
+        }, "asset");
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        while (pixel[0] && std::chrono::steady_clock::now() < limit) {
+            view.request("drag-b");
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        gate.set_value();
+        require(pixel[0] == 0 && pixel[1] == 255, "Continuous preview stalled");
+        require(wait(view, "drag-b") == PreviewImage::State::Ready && pixel[0] == 255 && pixel[1] == 0,
+                "Last slider value missing");
         view.request("bad", [] { return PreviewImage::Source{3, 1, {255}}; });
         require(wait(view, "bad") == PreviewImage::State::Failed, "Invalid image must not show the previous result");
     }

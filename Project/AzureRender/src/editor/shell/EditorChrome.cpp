@@ -56,8 +56,8 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
         if(ImGui::BeginMenu(ui::tr("文件"))){if(ImGui::MenuItem(ui::tr("项目中心…")))workspace.setVisible("projects",true);observe("menu.Projects");item("Save","Ctrl+S",EditorCommand::Save);item("Reload",nullptr,EditorCommand::Reload);ImGui::EndMenu();}observe("menu.File");
         if(ImGui::BeginMenu(ui::tr("编辑"))){item("Undo","Ctrl+Z",EditorCommand::Undo);item("Redo","Ctrl+Y",EditorCommand::Redo);item("Reload Assets",nullptr,EditorCommand::ReloadAssets);
             ImGui::Separator();
-            if(ImGui::MenuItem(ui::tr("项目设置…"))){workspace.settingsCategory=1;workspace.setVisible("settings",true);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.project-settings");
-            if(ImGui::MenuItem(ui::tr("个人偏好…"))){workspace.settingsCategory=0;workspace.setVisible("settings",true);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.preferences");
+            if(ImGui::MenuItem(ui::tr("项目设置…"))){workspace.showSettings(EditorSettingsPage::Project);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.project-settings");
+            if(ImGui::MenuItem(ui::tr("个人偏好…"))){workspace.showSettings(EditorSettingsPage::Preferences);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.preferences");
             ImGui::EndMenu();}observe("menu.Edit");
         if (studyChrome) {
             if (ImGui::BeginMenu(ui::tr("Preview"))) {

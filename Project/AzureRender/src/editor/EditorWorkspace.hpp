@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 namespace azurerender {
+enum class EditorSettingsPage { Preferences, Project, Diagnostics, Content, SceneRendering, Count };
 struct EditorPanelState { std::string id, title; bool visible = true; };
 struct EditorWorkspaceLayout {
     float menu = 24, toolbar = 40, status = 24, left = 220, right = 320, bottom = 220;
@@ -39,7 +40,11 @@ public:
     static std::array<float,2> ndcToScreen(float x, float y) { return {(x+1)*.5F,(y+1)*.5F}; }
     nlohmann::json snapshot() const;
     std::string diagnostic;
-    int settingsCategory=0;
+    EditorSettingsPage settingsCategory = EditorSettingsPage::Preferences;
+    void showSettings(EditorSettingsPage page) {
+        settingsCategory = page;
+        setVisible("settings", true);
+    }
     std::map<std::string,std::string> overlayPolicies{{"grid","all"},{"light","selected"},{"camera","selected"}};
 private:
     std::string preset_="custom";

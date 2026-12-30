@@ -10,6 +10,73 @@ OpenEXR 支持任意数据窗口原点，输出像素按数据窗口从左到右
 
 资源实现位于 `src/render/EnvironmentAsset.cpp` 与 `src/render/EnvironmentAsset.hpp`。资源测试位于 `tests/EnvironmentAssetTests.cpp`。
 
+## 在编辑器选择工作室环境
+
+从「窗口 → 环境」打开面板。单击顶部的环境名称，按影棚、室内、建筑、自然、天空或对照筛选。
+单击球形缩略图即可应用。悬停查看原名、作者和分辨率。
+[内置图库](../../assets_public/studiolights/README.md)随引擎安装。图库也收录了旧版晚霞 JPG 和同源 HDR。
+
+- 拖动预览可旋转环境。单击「材质球」或双击预览可切换哑光球与金属球。
+- 「照明强度」调节环境光。直接光、局部探针和自发光各自保留设置。
+- 「相机背景」可选环境贴图、纯色或程序天空。三种背景都能保留工作室照明。
+- 背景模糊为 0 时，视口直接读取原图第 0 层。背景曝光只作用于全景。
+- 降低背景不透明度可露出背景颜色。屏幕输出保持不透明。
+- 「重置参数」保留选中的环境。「使用场景默认环境」清除图库选择并恢复程序天空背景。
+
+使用「设置 → 场景渲染」调整全局曝光、抗锯齿、渲染管线和阴影柔和度。
+选中具备环境组件的节点时，「环境」下方显示对应组件。
+在播放和构建期间，面板保持只读。
+
+### 预览与视口
+
+[选择器](../../src/editor/environment/StudioLightPicker.cpp)管理筛选和分页。
+环境面板打开时在后台预取球形缩略图。图库使用预生成的透明 PNG，缺图时由对应的全景预览生成。
+[预览器](../../src/editor/environment/StudioLightPreview.cpp)在后台读取 1024 × 512 预览图。
+零模糊时，480 × 202 的预览按源像素取样。拖动期间复用同一张预览。
+预览中的哑光球使用九项球谐照度。金属球按反射方向采样全景。
+
+预览固定观察方向和色调映射。视口使用实际相机、材质和场景后期。
+[运行时清单](../../src/runtime/StudioLightLibrary.cpp)解析稳定编号并提供原图路径和漫反射系数。
+编辑器切换编号时重建相关资源。调整强度、旋转、曝光、模糊和不透明度时复用贴图。
+高分辨率环境初次载入涉及解码、上传和预滤波。
+
+### 关卡和场景
+
+在 `.azurelevel` 的 `renderSettings` 中写入以下字段。独立 `.azscene` 使用同名的可选记录。
+文件保存编号和参数，原图路径由当前安装目录解析。
+
+```json
+{
+  "skyMode": 1,
+  "skyIntensity": 0.49,
+  "skyRotation": 35,
+  "worldEnvironment": {
+    "schemaVersion": 1,
+    "studioLight": "photo_studio_loft_hall",
+    "backgroundExposure": -1.98,
+    "backgroundBlur": 0,
+    "backgroundOpacity": 1
+  }
+}
+```
+
+| 字段 | 取值 | 默认值 |
+| --- | --- | --- |
+| `studioLight` | 取自 `render.environment.list` 的条目编号 | 空字符串 |
+| `backgroundExposure` | −8 至 8 EV | 0 |
+| `backgroundBlur` | 0 至 1 | 0 |
+| `backgroundOpacity` | 0 至 1 | 1 |
+
+通过 `render.settings` 的 `values` 提交同一组字段。
+每次提交 `worldEnvironment` 都要带上 `schemaVersion`。
+`render.environment.describe` 返回顶层 `properties` 和嵌套 `worldProperties`。
+非法字段、错误版本、越界值和未知编号均使整次编辑失败。面板与命令共享撤销和重做记录。
+
+工作室环境使用线性半精度纹理，8K 原图的第 0 层约占 256 MiB。
+网格的镜面反射使用粗糙度预滤波。支持存储图像时，末层使用清单中的漫反射系数。
+[静态网格毛发](mesh-strands.md)使用同组系数和旋转方向。相机背景参数独立于材质采光。
+发布时可按[公共资源筛选规则](game-publishing.md#筛选公共示例)只带用到的条目。
+
 ## 场景参数
 
 天空模式、背景色、亮度、朝向和曝光使用 RenderSettings v20 字段。环境面板和编辑自动化通过 `render.settings` 提交字段。用 `render.environment.describe` 查询类型、默认值、范围和单位。
@@ -18,7 +85,7 @@ OpenEXR 支持任意数据窗口原点，输出像素按数据窗口从左到右
 | --- | --- |
 | `skyMode` | 整数。0 为程序天空，1 为环境贴图，2 为纯色。 |
 | `skyColor` | 三个线性颜色通道，各为 0 至 1。 |
-| `skyIntensity` | 亮度倍率，0 至 32。 |
+| `skyIntensity` | 0 至 32 的照明倍率。场景未指定工作室环境时，沿用原天空增益。 |
 | `skyRotation` | 角度，−360 至 360 度。 |
 | `exposure` | 曝光值，−8 至 8 EV。 |
 
@@ -37,7 +104,7 @@ OpenEXR 支持任意数据窗口原点，输出像素按数据窗口从左到右
 }
 ```
 
-Player 按显式启动参数、项目环境图、程序环境的顺序选用全局环境源。显式启动参数为 `--environment <path>`。项目加载时校验挂载引用，即使启动参数提供了另一份环境图。
+场景选择的工作室环境优先作为全局环境源。未选时，Player 依次使用显式启动参数、项目环境图、程序环境。显式启动参数为 `--environment <path>`。项目加载时校验挂载引用，即使启动参数提供了另一份环境图。
 
 未知挂载、越界路径、缺失文件和非普通文件均使项目加载失败。全局环境图采用等距柱状投影。图像解码错误由环境资源加载器报告。
 
