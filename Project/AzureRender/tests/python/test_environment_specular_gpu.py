@@ -14,6 +14,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+from editor_gpu_groups import select
 from fixtures.character_probe import prepare,linear
 from fixtures.cube_probe import observation_errors
 
@@ -69,6 +70,14 @@ def run(player,output,reference,prepare_only,expected_validation,group=None):
     if not prepare_only:
         report['playerSha256']=hashlib.sha256(player.read_bytes()).hexdigest()
         report['shaders']={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (player.parent/'shaders').glob('*.spv')}
+    selected = None
+    if group == 'compatibility' and not prepare_only:
+        # Keep both sides of each material comparison and both binding paths in one batch.
+        families = tuple(dict.fromkeys(case['name'].split('-', 1)[0] for case in cases))
+        assert {'legacy', 'skin', 'face', 'fabric'} <= set(families), 'Missing material family'
+        selected = select('AzureEngine.EnvironmentSpecularGpu.Compatibility', player, families,
+                          inputs={key: report[key] for key in ('shaders', 'referenceSha256', 'scriptSha256')})
+        cases = [case for case in cases if case['name'].split('-', 1)[0] in selected]
     startup=None
     if hasattr(subprocess,'STARTUPINFO'):
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
@@ -124,6 +133,10 @@ def run(player,output,reference,prepare_only,expected_validation,group=None):
                 for left,right in pairs:
                     assert case_group(left)==case_group(right)
                     if group is not None and case_group(left)!=group:continue
+                    if selected is not None:
+                        family = left.split('-', 1)[0]
+                        assert family == right.split('-', 1)[0]
+                        if family not in selected:continue
                     delta=int(abs(images[backend+'-'+left].astype(int)-images[backend+'-'+right].astype(int)).max())
                     report['comparisons'].append({'left':backend+'-'+left,'right':backend+'-'+right,'maximumByteDelta':delta,'budget':0})
                     assert delta==0,(backend,left,right,'compatibility or alpha coupling')

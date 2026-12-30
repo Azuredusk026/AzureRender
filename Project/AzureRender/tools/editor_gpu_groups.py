@@ -1,4 +1,4 @@
-"""Select independent editor GPU groups and verify complete JUnit coverage."""
+"""Select independent GPU test groups and verify complete JUnit coverage."""
 import hashlib
 import json
 import os
@@ -8,11 +8,11 @@ from pathlib import Path
 MARKER = "AZURE_EDITOR_GPU_GROUPS "
 
 
-def select(suite, executable, names):
+def select(suite, executable, names, *, inputs=None):
     """Keep the complete run as the default. Scope a slice to one exact CTest."""
     groups = tuple(names)
     if not groups or len(set(groups)) != len(groups):
-        raise ValueError("Expected distinct editor groups")
+        raise ValueError("Expected distinct GPU test groups")
     setting = os.environ.get("AZURE_EDITOR_GPU_GROUPS")
     if setting is None:
         return groups
@@ -22,6 +22,9 @@ def select(suite, executable, names):
         raise ValueError(f"Expected {suite}=<groups> from {groups}, got {setting!r}")
     record = dict(suite=suite, available=groups, selected=selected,
                   executableSha256=hashlib.sha256(Path(executable).read_bytes()).hexdigest())
+    if inputs is not None:
+        payload = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        record["inputsSha256"] = hashlib.sha256(payload).hexdigest()
     print(MARKER + json.dumps(record, separators=(",", ":")), flush=True)
     return tuple(key for key in groups if key in selected)
 
@@ -38,9 +41,9 @@ def verify(suite, cases):
         if len(lines) != 1:
             raise ValueError(f"Expected one group manifest for {suite}")
         record = json.loads(lines[0][len(MARKER):])
-        current = (record["available"], record["executableSha256"])
+        current = (record["available"], record["executableSha256"], record.get("inputsSha256"))
         if record["suite"] != suite or (reference and current != reference):
-            raise ValueError(f"Different suites, groups or editor builds for {suite}")
+            raise ValueError(f"Different suites, groups, builds or inputs for {suite}")
         reference = current
         if not record["selected"]:
             raise ValueError(f"Empty {suite} group selection")

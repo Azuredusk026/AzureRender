@@ -14,16 +14,16 @@ class Coverage(unittest.TestCase):
     suite = "AzureEditor.WorkspaceGpu"
     groups = ("dpi", "input", "dock")
 
-    def choose(self, setting):
+    def choose(self, setting, inputs=None):
         with patch.dict(os.environ, {}, clear=True):
             if setting is not None:
                 os.environ["AZURE_EDITOR_GPU_GROUPS"] = setting
-            return select(self.suite, __file__, self.groups)
+            return select(self.suite, __file__, self.groups, inputs=inputs)
 
-    def case(self, keys):
+    def case(self, keys, inputs=None):
         log = io.StringIO()
         with contextlib.redirect_stdout(log):
-            chosen = self.choose(self.suite + "=" + keys)
+            chosen = self.choose(self.suite + "=" + keys, inputs)
         self.assertEqual(set(chosen), set(keys.split(",")))
         case = ElementTree.Element("testcase", name=self.suite, status="run")
         ElementTree.SubElement(case, "system-out").text = log.getvalue()
@@ -50,6 +50,15 @@ class Coverage(unittest.TestCase):
         log.text = log.text.replace('"executableSha256":"', '"executableSha256":"other-')
         with self.assertRaises(ValueError):
             verify(self.suite, [first, second])
+
+    def test_require_matching_inputs_across_groups(self):
+        first = self.case("dpi", {"shaders": {"b": "2", "a": "1"}, "reference": "ref"})
+        same = self.case("input,dock", {"reference": "ref", "shaders": {"a": "1", "b": "2"}})
+        self.assertEqual(verify(self.suite, [first, same]), sorted(self.groups))
+        for inputs in (None, {"reference": "ref", "shaders": {"a": "1", "b": "3"}},
+                       {"reference": "changed", "shaders": {"a": "1", "b": "2"}}):
+            with self.subTest(inputs=inputs), self.assertRaises(ValueError):
+                verify(self.suite, [first, self.case("input,dock", inputs)])
 
     def test_require_success_and_manifest(self):
         for child in ("error", "failure", "skipped", "system-out"):
