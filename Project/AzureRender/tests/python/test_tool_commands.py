@@ -99,7 +99,7 @@ class ToolCommandTests(unittest.TestCase):
 
 
     def test_maintenance_command(self):
-        for command in ("artifact_cleanup", "code_query"):
+        for command in ("check_module_boundaries", "artifact_cleanup", "code_query"):
             with self.subTest(command=command):
                 self.check_command("maintenance", command)
         import artifact_cleanup

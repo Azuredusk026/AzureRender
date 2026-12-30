@@ -66,6 +66,7 @@
 - [Python 回归](tests/python/README.md)集中到 `tests/python/`。CTest、发布检查和文档站点使用统一入口。
 - [资产命令](tools/cli/README.md)统一管理项目生成与材质、动画转换。现有导入入口可继续复用实现。
 - [维护命令](tools/cli/maintenance/)管理检索、产物与边界检查。调度器和独立调用共用服务模块。
+- [模块检查器](tools/cli/maintenance/check_module_boundaries.py)统一供 CTest 和原有构建入口使用。
 - [发布命令](tools/cli/release/)统一构建与打包。安装目录保留独立运行所需的脚本及同级依赖。
 
 ## 2026-12-29 剧本创作与玩家界面

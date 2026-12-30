@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-CHECKER = engine_paths.TOOLS / 'check_module_boundaries.py'
+CHECKER = engine_paths.TOOLS / 'cli/maintenance/check_module_boundaries.py'
 
 class BoundaryTests(unittest.TestCase):
     def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
@@ -97,7 +97,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_compiler_evidence_needs_complete_active_objects(self):
-        from editor_compiler_dependencies import compiled_headers
+        from cli.maintenance.editor_compiler_dependencies import compiled_headers
         active = 'CMakeFiles/AzureEditor.dir/src/Panel.cpp.obj'
         old = 'CMakeFiles/AzureEditor.dir/src/Moved.cpp.obj'
         targets = [active.replace('/', chr(92)) + ': CXX_COMPILER', 'other.o: CXX_COMPILER']
@@ -114,7 +114,7 @@ class BoundaryTests(unittest.TestCase):
 
     def test_compiled_header_attribution(self):
         from unittest.mock import patch
-        from editor_compiler_dependencies import compiler_audit
+        from cli.maintenance.editor_compiler_dependencies import compiler_audit
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             path = root / 'src/plugins/narrative/document/Codec.hpp'
@@ -130,7 +130,7 @@ class BoundaryTests(unittest.TestCase):
             def run(ninja, *, cwd, **kwargs):
                 data = listing if ninja[2] == 'targets' else deps
                 return subprocess.CompletedProcess(ninja, 0, data.encode())
-            with patch('editor_compiler_dependencies.subprocess.run', side_effect=run):
+            with patch('cli.maintenance.editor_compiler_dependencies.subprocess.run', side_effect=run):
                 report, violations = compiler_audit('ninja', root, build, counts,
                     lambda target, header: target == 'AzureEditor' and header == path)
             self.assertEqual(report['AzureNarrativeDocuments']['localFiles'], 1)

@@ -19,6 +19,7 @@ python -B tools/cli/assets/convert_material_semantics.py --help
 
 [维护命令](maintenance/)管理构建产物、作用域检索、模块依赖和文档检查。
 外部调度器通过旧模块名借用产物和资源服务。锁、类型与状态均由维护包持有。
+[模块边界](maintenance/check_module_boundaries.py)检查目标、源文件及宿主传递包含关系。
 检索配置与 [code_query.py](maintenance/code_query.py) 同目录。
 
 ```powershell

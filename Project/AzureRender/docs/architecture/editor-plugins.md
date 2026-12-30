@@ -103,7 +103,7 @@
 测试构建可显式链接 `AzureEditorBare`。
 它和 `AzureRender` 复用同一主程序、编辑器与宿主，两个工厂目录均为空。
 `tests/python/test_editor_plugins.py --bare` 验证启动和缺失工厂时的回退。
-[边界检查](../../tools/check_module_boundaries.py)核对应用、宿主和空目录的依赖。
+[边界检查](../../tools/cli/maintenance/check_module_boundaries.py)核对应用、宿主和空目录的依赖。
 
 ## 接入独立编辑插件
 

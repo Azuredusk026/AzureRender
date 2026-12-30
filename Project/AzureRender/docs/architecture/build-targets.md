@@ -18,7 +18,7 @@
 编译警告、版本和调试宏通过 `AzureBuildOptions` 传递。
 修改依赖后，先核对目标的源文件和编译参数，再核对链接与安装结果。
 
-[依赖检查](../../tools/check_module_boundaries.py)同时读取源码引用和 CMake 的目标依赖图。
+[依赖检查](../../tools/cli/maintenance/check_module_boundaries.py)同时读取源码引用和 CMake 的目标依赖图。
 CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/latest/command/cmake_file_api.html)在首次配置时请求目标图。
 使用较早版本时，首次配置生成查询文件，再执行一次配置来取得结果。
 验证入口为 `AzureEngine.ModuleBoundaries`。
@@ -117,7 +117,7 @@ Windows 创建进程后先将其纳入任务对象，再启动主线程。
 `AzureEngine.ModuleBoundaries` 读取 CMake File API。
 检查范围包括目标依赖、源码归属与本地头文件的传递引用。
 `AzureEngine.ModuleBoundaryFixtures` 用反例验证越层链接、源码错放与间接包含。
-新增目标时在 `tools/check_module_boundaries.py` 登记直接依赖与文件归属。
+新增目标时在 `tools/cli/maintenance/check_module_boundaries.py` 登记直接依赖与文件归属。
 
 测试链接待验证的生产库。
 例如录制测试通过 `AzureRhi` 获取 `NullRhi`，按用例创建独立实例。
