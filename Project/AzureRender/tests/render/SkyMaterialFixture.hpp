@@ -55,6 +55,32 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
         material->clouds.coverage = layer == 10 ? 1.F : 2.F;
         material->clouds.cohesion = 0;
         material->clouds.cutoff = .3F;
+    } else if (layer >= 12) {
+        material->sky.stars = {};
+        material->sky.filter = {.5F, 1, .25F};
+        material->sky.saturation = .5F;
+        material->sky.value = -.2F;
+        if (layer == 13) {
+            material->clouds.dome.radius = .3F;
+            material->clouds.coverage = 2;
+            material->clouds.cohesion = 0;
+            material->clouds.filter = {.5F, .25F, 1};
+        } else {
+            material->sky.dome.radius = .4F;
+        }
+        if (layer == 14 || layer == 15) {
+            material->fog.distances = {1, 2, 3, 5};
+            material->fog.density = 1;
+            material->fog.height = 2;
+            material->fog.smoothness = 1;
+            material->fog.colors.fill({.2F, .4F, .8F, 1});
+            if (layer == 15) {
+                material->sky.filter = {.25F, .125F, .375F};
+                material->sky.saturation = 1.25F;
+                material->sky.value = .25F;
+                material->fog.colors.fill({2, 2, 2, 1});
+            }
+        }
     } else if (layer > 5) {
         material->sky.dome.radius = .4F;
         material->sky.starTiling = layer == 6 ? 1.F : 4.F;

@@ -61,20 +61,28 @@ void main() {
     float tier = d.effects.w;
     float high = dome ? domeGradient(disc, surface.stars.w)
                       : pow(clamp(altitude, 0., 1.), surface.stars.w);
-    vec3 color = mix(surface.color.rgb, mix(d.horizon.rgb, d.zenith.rgb, high), d.zenith.a);
-    float scatter = dome ? texture(lightScatteringMap, disc).r
-                         : skyRingSample(lightScatteringMap, ring, 1., footprint, vec2(.5)) * pole;
-    color += surface.scatter.rgb * scatter;
-    color = skyFilter(color, surface.filterColor, surface.scatter.a);
+    DomeFilter grade = DomeFilter(surface.filterColor.rgb, surface.filterColor.w - 1., surface.scatter.a);
+    vec3 color;
     if (dome) {
+        vec3 gradient = mix(domeColor(d.horizon.rgb, grade), domeColor(d.zenith.rgb, grade), high);
+        color = mix(domeColor(surface.color.rgb, grade), gradient, d.zenith.a);
+        color += domeEmission(surface.scatter.rgb, grade) * texture(lightScatteringMap, disc).r;
         color += domeStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.starTiles,
                            surface.stars.rgb, surface.galaxyLow, surface.galaxyMid.rgb, surface.galaxyHigh.rgb,
                            tier, (present & 8) != 0);
     } else {
+        color = mix(surface.color.rgb, mix(d.horizon.rgb, d.zenith.rgb, high), d.zenith.a);
+        color += surface.scatter.rgb * (skyRingSample(lightScatteringMap, ring, 1., footprint, vec2(.5)) * pole);
+        color = skyFilter(color, surface.filterColor, surface.scatter.a);
         color += mappedStars(starMap, galaxyMap, galaxyStarMap, galaxyVariationMap, disc, surface.stars.rgb,
                              surface.galaxyLow, surface.galaxyMid.rgb, surface.galaxyHigh.rgb, tier) * upper;
     }
     if (d.effects.x > 0.) color += skyAurora(ring, d, altitude) * upper * pole;
+    if (cloudShell) {
+        d.cloud.rgb = domeColor(d.cloud.rgb, grade);
+        d.highCloud.rgb = domeColor(d.highCloud.rgb, grade);
+        d.highlight.rgb = domeEmission(d.highlight.rgb, grade);
+    }
     float highMass = highCloudMass(cloudUv, tier);
     color = mix(d.highCloud.rgb * surface.cloudFilter.rgb, color, exp(-highMass));
     vec3 sun = dot(d.incident.xyz, d.incident.xyz) > 1.e-8 ? -normalize(d.incident.xyz) : vec3(0., 1., 0.);
@@ -94,7 +102,7 @@ void main() {
         float range = length(viewRay) * surface.parameters.x;
         color = domeFog(fogVariationTexture, color, ray, range, altitude, sun, surface.distances,
                         surface.fog, surface.fogShape, variation, surface.flare,
-                        surface.oppositeFlare, surface.sunFilter.rgb);
+                        surface.oppositeFlare, surface.sunFilter.rgb, grade);
     } else {
         float direct = skyFogPhase(ray - sun, surface.oppositeFlare.a, surface.variation.w);
         float opposite = skyFogPhase(ray + sun, surface.oppositeFlare.a, surface.variation.w);

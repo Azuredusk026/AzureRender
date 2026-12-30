@@ -13,6 +13,31 @@ float domeGradient(vec2 uv, float power) {
     return 1. - pow(min(1., 2. * dot(p, p)), power);
 }
 
+// The weather grade acts on each radiance source, before interpolation
+// and compositing. V is not limited to display white. Hue is undefined
+// at zero chroma, so a grey source stays neutral until the RGB tint.
+struct DomeFilter {
+    vec3 tint;
+    float saturationOffset;
+    float valueOffset;
+};
+
+vec3 domeColor(vec3 rgb, DomeFilter grade) {
+    if (grade.saturationOffset == 0. && grade.valueOffset == 0.) return rgb * grade.tint;
+    float hi = max(rgb.r, max(rgb.g, rgb.b));
+    float span = hi - min(rgb.r, min(rgb.g, rgb.b));
+    float value = max(0., hi + grade.valueOffset);
+    if (span <= 0.) return value * grade.tint;
+    float saturation = clamp(span / hi + grade.saturationOffset, 0., 1.);
+    // Change chroma along the original hue without converting to a hue angle.
+    vec3 hue = (rgb - hi) / span;
+    return (1. + hue * saturation) * value * grade.tint;
+}
+
+vec3 domeEmission(vec3 source, DomeFilter grade) {
+    return any(greaterThan(source, vec3(0))) ? domeColor(source, grade) : vec3(0);
+}
+
 // Sparse point sources have a different angular footprint from the
 // galactic band. Modulate the point energy before limiting the star layer.
 // The wider, tinted dust field stays in HDR and does not share this limit.

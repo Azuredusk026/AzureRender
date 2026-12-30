@@ -109,11 +109,11 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
     auto components = std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(scene::SkyLayer::kTypeId, sky);
     desc.scene.nodes.at(0).renderComponents = components;
-    constexpr int layers = 12;
+    constexpr int layers = 16;
     std::array<Pixels, layers> captures{};
     for (int layer = 0; layer < layers; ++layer) {
         if (layer == 9) desc.settings.cameraView->farPlane = desc.settings.cameraFar = 36.F;
-        if (layer == 4 || layer == 5 || layer == 10) {
+        if (layer == 4 || layer == 5 || layer == 10 || layer == 12) {
             if (layer == 10) {
                 sky.cloudLighting = 1;
                 sky.cloudHighlightColor = {1, 0, 0};
@@ -123,6 +123,12 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
             sky.gradientMix = layer == 4 ? 1.F : 0.F;
             sky.horizonColor = {};
             sky.zenithColor = {1, 0, 0};
+            if (layer == 12) {
+                sky.gradientMix = 1;
+                sky.horizonColor = {1, .25F, 0};
+                sky.zenithColor = {0, .5F, 1};
+                sky.cloudLighting = 0;
+            }
             auto next = std::make_shared<scene::RenderComponentSet>();
             next->values.emplace(scene::SkyLayer::kTypeId, sky);
             desc.scene.nodes.at(0).renderComponents = next;
@@ -202,11 +208,28 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
         AZURE_TEST_CHECK(std::abs(captures[10][i][0] - 255. * forward * .5) < 2.);
         AZURE_TEST_CHECK(std::abs(captures[11][i][0] - 255. * forward * .25 / std::exp(1.)) < 2.);
         AZURE_TEST_CHECK(captures[10][i][2] == 255 && captures[11][i][2] == 255);
+
+        // Filter the endpoints in HSV, then interpolate in linear RGB.
+        // Separate fog and cloud cards detect missed and double-applied tints.
+        const auto verify = [&](int layer, std::array<double, 3> rgb) {
+            for (int c = 0; c < 3; ++c) {
+                const int actual = captures[layer][i][c];
+                if (std::abs(actual - rgb[c] * 255.) > 2.)
+                    throw std::runtime_error("Sky filter card " + std::to_string(layer) + " row " +
+                                             std::to_string(y) + " channel " + std::to_string(c) + " expected " +
+                                             std::to_string(rgb[c] * 255.) + " got " + std::to_string(actual));
+            }
+        };
+        const double high = expected / 255.;
+        verify(12, {.4 - .2 * high, .5 + .1 * high, .1 + .1 * high});
+        verify(13, {.1, .1, .2});
+        verify(14, {.225, .5, .15});
+        verify(15, {.5625, .28125, .84375});
     }
     AZURE_TEST_CHECK(moved >= 12);
     for (unsigned layer = 4; layer < layers; ++layer)
         AZURE_TEST_CHECK(captures[layer][32 + 24 * kProfileWidth] == captures[3][32 + 24 * kProfileWidth]);
-    std::cout << "Checked twelve sky views, 48 fog, dome and cloud rays, star tiling and foreground occlusion\n";
+    std::cout << "Checked sixteen sky views, 48 rays each, dome filters, HDR fog, clouds, stars and occlusion\n";
 }}
 
 int main(int argc, char** argv) try {

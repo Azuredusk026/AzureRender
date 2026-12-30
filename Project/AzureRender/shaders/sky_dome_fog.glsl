@@ -13,7 +13,7 @@ vec4 domeFogRamp(float depth, vec4 stops, vec4 colors[5]) {
 
 vec3 domeFog(sampler2D noiseMap, vec3 radiance, vec3 ray, float range, float altitude, vec3 sun,
              vec4 stops, vec4 colors[5], vec4 settings, vec4 variation, vec4 flare, vec4 opposite,
-             vec3 sunFilter) {
+             vec3 sunFilter, DomeFilter grade) {
     if (settings.x <= 0. || settings.y <= 0. || range <= 0.) return radiance;
     float distanceToEye = range;
     if (variation.x > 0.) {
@@ -34,8 +34,8 @@ vec3 domeFog(sampler2D noiseMap, vec3 radiance, vec3 ray, float range, float alt
     float forward = .5 + .5 * dot(stretched, sun);
     float daylight = pow(clamp(flare.a * forward, 0., 1.), opposite.a);
     float back = pow(clamp(flare.a * dot(ray, -sun), 0., 1.), 3. * opposite.a);
-    vec3 source = flare.rgb * sunFilter * min(1., daylight * opacity * 1.5)
-                + opposite.rgb * opacity * back;
+    vec3 source = domeEmission(flare.rgb, grade) * sunFilter * min(1., daylight * opacity * 1.5)
+                + domeEmission(opposite.rgb, grade) * opacity * back;
     float value = max(fog.r, max(fog.g, fog.b));
-    return mix(radiance, fog.rgb + source * value, weight);
+    return mix(radiance, domeColor(fog.rgb, grade) + source * value, weight);
 }
