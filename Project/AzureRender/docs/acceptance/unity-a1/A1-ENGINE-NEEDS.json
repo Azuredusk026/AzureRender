@@ -232,7 +232,17 @@
           "schemas/azure_render_material.schema.json"
         ],
         "nativeCommit": "9ff7519eb",
-        "nativeContracts": [16593, 16605],
+        "nativeContracts": [16593, 16605, 16686, 16695],
+        "localReception": {
+          "commit": "6e01d3884",
+          "field": "receiveLocalShadows",
+          "default": true,
+          "forwardPass": false,
+          "programs": "toon-local-light-audit.json",
+          "board": "board15a/pixels.json",
+          "compatibility": "minimum15/dome-compare.json",
+          "scope": "局部光按材质控制接收，主光独立。16 个色块最大误差 1 级，默认路径四帧摘要相同。"
+        },
         "status": "native-contract-verified"
       },
       {
