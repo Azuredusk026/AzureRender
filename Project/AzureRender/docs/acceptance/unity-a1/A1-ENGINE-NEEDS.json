@@ -162,6 +162,19 @@
       "manifest": "source-player-10-snapshot/release.json",
       "checks": "evidence-pairs.json",
       "review": "index.html",
+      "supplement": {
+        "release": "dde9ea036cde081b651b346e8af1d1aab349b3fe77da865e1e3c2f6a0473a448",
+        "manifest": "source-player-11-snapshot/release.json",
+        "checks": "source-player-11-verified.json",
+        "partner": "a1-native11-visual.json",
+        "motion": "movie21/flicker-audit.json",
+        "writing": "write21/paired-writing.json",
+        "emission": "animation21-binding.json",
+        "performance": "rate21.json",
+        "throughput": "throughput21.json",
+        "story": "vn-stable7/inputs-and-saves.json",
+        "scope": "四时段主片段与相机逐帧匹配。自由动作存在分支，耳机颜色曲线与星群分布仍有差异。计时区分离屏限帧与实际呈现。"
+      },
       "basis": "同源派生样本按固定读书动作复核四个时段。保留本页固定包原始观测。原生实拍通过仅表示所列控制条件成立，原图的动作相位、暗部色彩、日落辉光和星群分布仍有差异。"
     },
     "owner": "A2A3",
@@ -333,7 +346,15 @@
         ],
         "reference": "c * (1 + s * (1 - saturate(max(c) - min(c))) * (c - dot(c, [0.299, 0.587, 0.114])))",
         "nativeCommit": "99693dd9f",
-        "nativeContracts": [16593, 16596, 16807, 16823],
+        "nativeContracts": [16593, 16596, 16807, 16823, 16867],
+        "supplement": {
+          "commit": "19e087e51",
+          "task": 16900,
+          "comparisonTask": 16837,
+          "disabledReferenceTask": 16840,
+          "record": "open21/halo.json",
+          "scope": "阈值前峰值加权。对照空间加权和共用关闭参照，分别记录日落窗口、企鹅、台灯与衣料的覆盖和颜色变化。"
+        },
         "nativeCapture": {
           "task": 16837,
           "pairedTask": 16840,
