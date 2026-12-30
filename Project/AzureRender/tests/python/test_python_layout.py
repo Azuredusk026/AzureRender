@@ -17,22 +17,31 @@ class PythonLayoutTests(unittest.TestCase):
         import subprocess
         import sys
         import tempfile
-        # A project may have its own tools. Loading a suite must not promote it
-        # ahead of subsequent test imports in the discovery process.
+        # A discovery run can inherit the tool path from a previous suite.
+        # Start each entry in a fresh interpreter, as a standalone CTest does.
         source = """import sys
+from importlib import import_module
 from pathlib import Path
-sys.path.insert(0, sys.argv[1])
-import test_live_game_state
-from native_render import probe_field_lab
-if sys.path.index(sys.argv[1]) > sys.path.index(sys.argv[2]):
+tests, tools, entry, dependency = sys.argv[1:]
+sys.path.insert(0, tests)
+import_module(entry)
+tool = import_module(dependency)
+if not Path(tool.__file__).resolve().is_relative_to(tools):
+    raise RuntimeError('Test used a different copy of ' + dependency)
+if sys.path.index(tests) > sys.path.index(tools):
     raise RuntimeError('A tool took precedence over test discovery')
 if Path('tools').resolve() in map(Path, sys.path):
     raise RuntimeError('Working directory changed the test search path')
 """
+        entries = (("test_live_game_state", "native_render.probe_field_lab"),
+                   ("test_gpu_environment", "gpu_environment"))
         with tempfile.TemporaryDirectory() as cwd:
-            result = subprocess.run([sys.executable, "-B", "-I", "-c", source, str(TESTS), str(TOOLS)],
-                                    cwd=cwd, text=True, capture_output=True, timeout=20)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            for entry, dependency in entries:
+                with self.subTest(entry=entry):
+                    result = subprocess.run(
+                        [sys.executable, "-B", "-I", "-c", source, str(TESTS), str(TOOLS), entry, dependency],
+                        cwd=cwd, text=True, capture_output=True, timeout=20)
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_delivery_and_platformer_have_distinct_test_cases(self):
         import test_platformer_long_run

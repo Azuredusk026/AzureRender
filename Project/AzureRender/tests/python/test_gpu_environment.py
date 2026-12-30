@@ -1,4 +1,5 @@
 """Device conditions use driver limits and raw, bounded observations."""
+import engine_paths  # Shared tool imports for direct runs and discovery.
 import importlib
 import importlib.util
 import json
