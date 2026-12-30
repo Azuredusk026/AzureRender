@@ -6,6 +6,7 @@ import re
 
 from unity_shaderlab import PROPERTY_GROUPS, saved_properties, texture_encoding
 from unity_source import local
+from unity_toon_lighting import additional_lights
 
 
 _VARIANT = re.compile(r"(?:Hidden/)?(?:lilToon(?:Optional)?/)?lilToon"
@@ -63,6 +64,9 @@ def extract(project, source, add_image):
             record[group][key] = result
         except (KeyError, OSError, TypeError, ValueError, OverflowError) as error:
             raise ValueError(f"Invalid lilToon {key}: {error}") from error
+    lighting = additional_lights(project, shader)
+    if lighting:
+        record["additionalLights"] = lighting
     return record
 
 

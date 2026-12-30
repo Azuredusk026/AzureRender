@@ -56,6 +56,10 @@
 
 原生风格化分支保留可共用的自发光和烘焙漫反射。自发光与描边纹理、光照贴图与边缘阴影遮罩分别共用资源槽。遇到槽位冲突、透明混合或原生范围外的颜色时保留源参数，按绘制选取可用分支。烘焙材质需要独立变体时使用从来源标识派生的资源标识。
 
+### 附加光的受影规则
+
+`unity_toon_lighting` 从材质引用的 ShaderLab 正向通道或相邻 `UsePass` 声明解析 URP 头文件。各着色模型须指向相同实现。只有 `lilGetAdditionalLights` 的颜色和方向累加都使用双参数取光及距离衰减时，才写入 `receiveLocalShadows=false`。此开关保留点光、聚光、主光受影和投影体。声明缺失、通道不一致或光照公式不匹配时沿用原生默认行为。导入报告保留 `additionalLights` 的通道和函数来源。独立夹具见 [test_unity_toon_lighting.py](../../../tests/importers/unity/test_unity_toon_lighting.py)。
+
 ## 本地目录权限
 
 `uiPresentation.account.catalogAccess` 设为 `all` 时，已编入本地包的装饰、窗景、环境声、离席点心和手动剧情回放可以直接选择。活动分组可主动开启，章节仍需包含可演出的内容。自动问候、教学、定时事件与工作累计沿用各自的触发条件。

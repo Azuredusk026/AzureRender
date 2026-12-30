@@ -68,6 +68,8 @@ def _mask_transform(colors, native):
 def _active(source):
     fields = {**source["floats"], **source["integers"], **source["colors"], **source["textures"]}
     native = {"schemaVersion": 1}
+    if "additionalLights" in source:
+        native["receiveLocalShadows"] = source["additionalLights"]["receiveLocalShadows"]
     keys = ["AsUnlit", "LightMinLimit", "LightMaxLimit"]
     for group, names in _GROUPS.items():
         enabled = fields.get("_Use" + group)
