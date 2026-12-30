@@ -33,8 +33,8 @@ _FIELDS = {
         "flareIntensity": ("fogLightFlareIntensity", 1, 0, 16), "flareFalloff": ("fogLightFlareFalloff", 1, .01, 512),
         "flareSquish": ("fogLightFlareSquish", 1, .01, 64),
         **{f"color{i}": (f"fogColor{i}", 4, 0, 64) for i in range(1, 6)},
-        "distances": ("fogStarts", 4, .001, 1e6), "density": ("fogDensity", 1, 0, 16),
-        "intensity": ("fogDensityMultiplier", 1, 0, 64), "height": ("fogHeight", 1, .001, 2),
+        "distances": ("fogStarts", 4, .001, 1e6), "density": (None, 1, 0, 16),
+        "intensity": (None, 1, 0, 64), "height": ("fogHeight", 1, .001, 2),
         "smoothness": ("fogSmoothness", 1, 0, 1), "variationAmount": ("fogVariationAmount", 1, 0, 1),
         "variationScale": ("fogVariationScale", 1, .001, 1024),
         "variationDistance": ("fogVariationDistance", 1, .001, 1e6),
@@ -99,6 +99,8 @@ def apply_material(sky, atmosphere, weather, effects, audit):
             else:
                 value = [float(raw[k]) for k in "rgba"[:channels]]
             patch.setdefault(group, {})[name] = value
+    if "fogComposition" in audit:
+        patch.setdefault("fog", {}).update({k: audit["fogComposition"][k] for k in ("density", "intensity")})
     for group, name in (("sky", "skyMesh"), ("clouds", "cloudMesh")):
         layer = audit["skyLayers"].get(name, {})
         if "dome" in layer:

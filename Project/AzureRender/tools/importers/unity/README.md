@@ -152,6 +152,8 @@ Unity 的 [HumanPose](https://docs.unity3d.com/cn/6000.0/ScriptReference/HumanPo
   大气和天气组件驱动时段参数。云层裁剪优先读取材质的 `_ClippingThreshold`，缺失时检查启用的 `_AlphaCutoff`。
 - `unity_sky_projection` 分别沿天空和云层的 `MeshFilter` 读取网格，按世界变换和第一套纹理坐标求取穹顶中心、半径与旋转。天顶与赤道环决定投影，报告记录样本数和上半球 UV 残差。无法用立体投影表达的网格保留角度采样并报告 `unsupported-sky-projection`。
 - 关卡的 `renderSettings.skyMaterial` 保存一套按内容摘要去重的图像。各时段用 `sky.material` 分别声明星光、积云光学覆盖量、云色过滤和雾色。云层高光沿太阳轨迹计算，室内主光来自场景灯。
+- COZY 桌面雾层按切换完成时的天气状态计算。每个时段从天气组件的 `defaultClouds` 读取基础密度，按原顺序累加启用的 `fogDensity` 增量。每项乘以 `transitionTimeModifier` 在 1 处的曲线值，累加后限制在 0 至 5。
+  `fog.intensity` 使用合成密度，`fog.density` 使用合成密度与该时刻大气倍率的乘积。`sourceLighting.scenarios` 中的 `atmosphere.fogComposition` 记录来源、曲线权重、逐项结果和最终输入。未绑定默认云配置时使用场景的天气快照，跳过增量。已绑定的基础值或启用的增量曲线缺失时停止导入。
 
   天空背景与环境光分别应用亮度。天空渐变的原始顶色权重为 `1 − pow(径向距离平方的归一值, 指数)`。指数为零时两端均取地平线色，`constantGradient` 保留源指数与两端原色。
 - 共用图集的时段须引用同一组图像。遇到图像集不一致、雾色距离逆序或用户另行编辑了已发布的天空材质，导入器停止替换并报告原因。普通天空和窗景的独立参数沿用原有范围。字段见[天空材质](../../../docs/runtime/sky-material.md)，独立夹具见 [test_unity_sky_material.py](../../../tests/importers/unity/test_unity_sky_material.py)。

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from math import cos, isfinite, radians, sin, tau
 
+from unity_animation import interpolate, keys
 from unity_atmosphere_maps import AtmosphereMaps
 from unity_atmosphere_profile import sample_profile
 from unity_master import enum_members
@@ -72,6 +73,39 @@ def _weather(compiler, service, enumeration):
     return result
 
 
+def _compose_fog(project, atmosphere, weather, effects):
+    """Resolve one settled COZY weather state. Never add FX to a transient scene snapshot."""
+    reference = weather.get("defaultClouds")
+    steps = []
+    if local(reference) != "0":
+        clouds = external(project, reference, "MonoBehaviour")
+        origin = {"source": project.relative(clouds.path), "fileID": clouds.source_id}
+        setting = clouds.data.get("fogDensity")
+        if not isinstance(setting, dict) or "value" not in setting:
+            raise ValueError("Missing fogDensity.value in " + origin["source"])
+        base = density = _number(setting["value"])
+        for fx in effects:
+            if "fogDensity" not in fx["overrides"]:
+                continue
+            obj = project.objects(project.root / fx["source"])[fx["fileID"]]
+            curve = obj.data.get("transitionTimeModifier")
+            if not isinstance(curve, dict) or not curve.get("m_Curve"):
+                raise ValueError("Missing transitionTimeModifier in " + fx["source"])
+            weight = _number(interpolate(keys(curve, 1), 1.)[1])
+            value = _number(fx["overrides"]["fogDensity"])
+            density = max(0., min(5., _number(density + value * weight)))
+            steps.append(dict(source=fx["source"], fileID=fx["fileID"], value=value, curveWeight=weight,
+                              after=density))
+    elif "fogDensity" in weather or "fogDensity" in atmosphere:
+        origin = None
+        base = density = _number(weather.get("fogDensity", atmosphere.get("fogDensity")))
+    else:
+        return None
+    multiplier = _number(atmosphere.get("fogDensityMultiplier", 1.))
+    return dict(defaultClouds=origin, base=base, contributions=steps, multiplier=multiplier,
+                intensity=density, density=density * multiplier)
+
+
 class Atmospheres:
     def __init__(self, lights, spec):
         self.sources, self.mobile, self.weather = {}, set(), {}
@@ -133,7 +167,11 @@ class Atmospheres:
         sky.update(zenithColor=_rgb(q["skyZenithColor"]), horizonColor=_rgb(q["skyHorizonColor"]), gradientMix=1.)
         images = self.images.resolve(q, profile)
         if images:
-            apply_material(sky, q, params, atmosphere.get("effects", ()), images)
+            effects = atmosphere.get("effects", ())
+            fog = _compose_fog(self.project, q, params, effects)
+            if fog is not None:
+                images["fogComposition"] = fog
+            apply_material(sky, q, params, effects, images)
         stars = _rgb(q["starColor"]) if "starColor" in q else [0.] * 3
         sky["starIntensity"] = min(8., max(stars))
         sky["starClustering"] = min(1., _number(q.get("galaxyIntensity", 0)))

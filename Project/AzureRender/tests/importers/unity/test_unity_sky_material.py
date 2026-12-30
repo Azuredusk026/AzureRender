@@ -81,6 +81,74 @@ class SkyMaterialTests(unittest.TestCase):
                                                             "cloudFilter": rgb(.25, .5, 1), "filterSaturation": -.4})]}
         return service
 
+    def fog_weather(self, base, effects):
+        self.desktop()
+
+        def profile(key, **data):
+            guid = self.asset(key, "asset", block(51, "MonoBehaviour", **data))
+            return dict(fileID=51, guid=guid)
+
+        self.docs["3"].data.update(defaultClouds=profile(60, fogDensity=base), fogDensity=3.25)
+        fx = [profile(i, **item) for i, item in enumerate(effects, 70)]
+        weather = dict(WeatherType=8, WeatherProf=profile(61, FX=[ref(0), *fx]))
+        sky = profile(62, fogDensityMultiplier=dict(mode=1, floatVal=1.25))
+        settings = dict(_weatherProfiles=[weather], _atmosphereProfiles=[dict(WeatherType=8, AtmosphereProf=sky)])
+        self.docs["5"] = Object("MonoBehaviour", settings, self.scene, "5")
+        (self.assets / "Season.cs").write_text("public enum Season { B, A = 8 }")
+        compiler = SimpleNamespace(project=Project(self.root), owners={"1": "node"}, docs=self.docs, output=self.output)
+        lights = SimpleNamespace(compiler=compiler, roots={"node": "a"}, ancestry=lambda tr: [tr])
+        return Atmospheres(lights, {"weatherEnum": "Assets/Season.cs"})
+
+    def test_fog_uses_default_clouds_and_sampled_multiplier_even_without_effects(self):
+        service = self.fog_weather(dict(value=.75, overrideValue=0), [])
+        layer, audit = service.select("a", {})
+        fog = layer["material"]["fog"]
+        self.assertEqual((fog["density"], fog["intensity"]), (.9375, .75))
+        self.assertEqual(audit["fogComposition"]["contributions"], [])
+        self.assertEqual(audit["fogComposition"]["defaultClouds"], dict(source="Assets/Resource-60.asset", fileID="51"))
+        self.assertIn("Assets/Resource-60.asset", service.project.dependencies)
+        self.assertIn("Assets/Resource-60.asset.meta", service.project.dependencies)
+
+    def test_fog_samples_effect_curves_at_full_weight_and_clamps_each_enabled_contribution(self):
+        def effect(value, end):
+            curve = [dict(time=t, value=v, inSlope=0, outSlope=0) for t, v in ((0, 0), (2, end))]
+            return dict(fogDensity=dict(overrideValue=1, value=value), transitionTimeModifier=dict(m_Curve=curve))
+
+        disabled = dict(fogDensity=dict(overrideValue=0, value=-5))
+        service = self.fog_weather(dict(value=3), [effect(4, 1.5), disabled, effect(-2, .5)])
+        layer, audit = service.select("a", {})
+        fog = layer["material"]["fog"]
+        self.assertEqual((fog["density"], fog["intensity"]), (5.625, 4.5))
+        report = audit["fogComposition"]
+        self.assertEqual((report["base"], report["multiplier"]), (3, 1.25))
+        self.assertEqual([(x["source"], x["value"], x["curveWeight"], x["after"]) for x in report["contributions"]],
+                         [("Assets/Resource-70.asset", 4, .75, 5), ("Assets/Resource-72.asset", -2, .25, 4.5)])
+        self.assertEqual(service.select("a", {}), (layer, audit))
+
+    def test_fog_clamps_negative_density_before_adding_the_next_effect(self):
+        def delta(value):
+            curve = dict(m_Curve=[dict(time=1, value=1, inSlope=0, outSlope=0)])
+            return dict(fogDensity=dict(overrideValue=1, value=value), transitionTimeModifier=curve)
+
+        service = self.fog_weather(dict(value=.5), [delta(-2), delta(1)])
+        layer, report = service.select("a", {})
+        self.assertEqual([x["after"] for x in report["fogComposition"]["contributions"]], [0, 1])
+        self.assertEqual(layer["material"]["fog"]["density"], 1.25)
+
+    def test_missing_curve_on_enabled_effect_and_no_reset_reference(self):
+        service = self.fog_weather(dict(value=.5), [dict(fogDensity=dict(overrideValue=1, value=-2))])
+        with self.assertRaisesRegex(ValueError, "transitionTimeModifier"):
+            service.select("a", {})
+        self.docs["3"].data["defaultClouds"] = ref(0)
+        self.docs["3"].data["fogDensity"] = 0
+        layer, _ = service.select("a", {})
+        self.assertEqual(layer["material"]["fog"]["density"], 0)
+
+    def test_malformed_default_clouds_cannot_fall_back_to_transient_weather(self):
+        service = self.fog_weather(dict(overrideValue=0), [])
+        with self.assertRaisesRegex(ValueError, "fogDensity"):
+            service.select("a", {})
+
     def dome(self, key, radius, *, mirrored=False):
         points = [(0, 1, 0), (1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 0, -1)]
         # The lower hemisphere has a seam and is not part of the lens.
@@ -173,7 +241,7 @@ class SkyMaterialTests(unittest.TestCase):
         self.assertEqual(clouds["filter"], [.25, .5, 1])
         self.assertEqual(patch["fog"]["distances"], [5, 8, 12, 35])
         self.assertEqual(patch["fog"]["color5"], [.7, .1, .9, .64])
-        self.assertEqual((patch["fog"]["density"], patch["fog"]["intensity"]), (.35, 1.5))
+        self.assertEqual((patch["fog"]["density"], patch["fog"]["intensity"]), (1.5, 1))
         settings = {}
         service.images.apply(settings)
         maps = settings["skyMaterial"]["maps"]
