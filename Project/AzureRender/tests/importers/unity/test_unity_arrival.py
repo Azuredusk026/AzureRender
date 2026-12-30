@@ -9,6 +9,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arrival_evidence import Package, mounted_sources, node_inputs
 
 
+class WindowStoryAccess(unittest.TestCase):
+    def test_full_access_does_not_purchase_or_debit(self):
+        from arrival_evidence import window_result
+
+        row = dict(selected=2, purchases=0, debited=0, finished=3, restored=3, voices=9)
+        self.assertEqual(window_result(row, 2, 3, 9, 0), row)
+        for field in ("selected", "purchases", "debited", "finished", "restored", "voices"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                window_result({**row, field: row[field] + 1}, 2, 3, 9, 0)
+
+    def test_normal_access_requires_purchases_and_the_exact_points(self):
+        from arrival_evidence import window_result
+
+        row = dict(selected=2, purchases=2, debited=170, finished=2, restored=2, voices=12)
+        self.assertEqual(window_result(row, 2, 2, 12, 170), row)
+        for invalid in (dict(purchases=0), dict(debited=169), dict(debited=0, purchases=0)):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                window_result({**row, **invalid}, 2, 2, 12, 170)
+        with self.assertRaises(ValueError):
+            window_result({**row, "voices": 0}, 2, 2, 0, 170)
+
+
 class PublishedArrival(unittest.TestCase):
     def test_archived_receipt_binds_the_recording_and_original_slot(self):
         from arrival_evidence import recorded_save

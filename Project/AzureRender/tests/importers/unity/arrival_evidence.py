@@ -321,6 +321,15 @@ def calendar_replay(master, raw, run):
     return result
 
 
+def window_result(result, choices, chapters, voices, price):
+    """Check catalog selection and story progress independently of purchase policy."""
+    expected = {"selected": choices, "purchases": choices if price else 0, "debited": price,
+                "finished": chapters, "restored": chapters, "voices": voices}
+    if min(choices, chapters, voices) < 1 or price < 0 or result != expected:
+        raise ValueError("Unexpected window story selections, debits or dialogue")
+    return result
+
+
 def verify(project, library, prefix=None, commit=None, windows=False, events=False, snapshot=None,
            speech=False, animator=None, activity=None):
     if snapshot:
@@ -404,13 +413,23 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
             for row in book["rows"]:
                 if row["op"] == "Text":
                     data.raw(master["voices"][row["text"]])
+        offers = guide["windowStories"]
+        prices = {row["key"]: row["access"]["price"] for row in master["environments"] if row["key"] in offers}
+        if prices.keys() != offers.keys() or any(price <= 0 for price in prices.values()):
+            raise ValueError("Missing window unlock price")
+        amount = sum(prices.values())
+        full = tables["canvas"]["account"].get("catalogAccess") == "all"
+        if full:
+            report["windowPurchaseControl"] = {}
         for tag in master["languages"]:
             seed = "local language=" + literal(tag) + "\n"
             result = execute(library, code + seed + before + script + actions)
-            if (result["purchases"] != len(guide["windowStories"]) or result["finished"] != len(books)
-                    or result["restored"] != len(books) or result["voices"] != count or not count):
-                raise ValueError("Incomplete unlocked window dialogue for " + tag)
-            report["windowStories"][tag] = result
+            report["windowStories"][tag] = window_result(result, len(offers), len(books), count, 0 if full else amount)
+            if full:
+                # Each execution has its own Lua state and wallet. Keep the mounted tables intact.
+                control = "datasets.canvas.account.catalogAccess=nil\n"
+                result = execute(library, code + seed + control + before + script + actions)
+                report["windowPurchaseControl"][tag] = window_result(result, len(offers), len(books), count, amount)
     if events:
         route = (HERE / "replay_calendar.lua").read_text("utf8")
 
@@ -457,7 +476,7 @@ if __name__ == "__main__":
     parser.add_argument("lua", type=Path, help="Trusted engine Lua shared library")
     parser.add_argument("--native", type=Path, help="Native capture path before the -summary.json suffix")
     parser.add_argument("--source-commit", help="Trusted local source revision at the time of publication")
-    parser.add_argument("--windows", action="store_true", help="Buy and read the window unlocks in each locale")
+    parser.add_argument("--windows", action="store_true", help="Check window stories under the published access policy and normal purchase rules")
     parser.add_argument("--events", action="store_true", help="Replay source calendar triggers in each locale")
     parser.add_argument("--snapshot", type=Path, help="Prior input archive tied to the native capture")
     parser.add_argument("--speech", action="store_true", help="Replay imported motion events and verify voice assets")

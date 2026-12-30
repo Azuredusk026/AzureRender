@@ -1,7 +1,8 @@
--- Start from a post-story test profile. Earn the purchase budget through the
--- normal time ledger. Only input actions may buy, open or advance these stories.
+-- Start after the main story. Use UI inputs for all selections and chapter interactions.
+-- The progression control earns its own budget. Catalog access alone must not create purchases.
 local view,master=datasets.canvas,datasets.master
 local plan=view.novel
+local open=view.account.catalogAccess=="all"
 local prefix=plan.stage.id.."-"
 local speaker=view.mixer.channels.voice
 local sky=data[view.skyViews.selector]["azure.lighting-selector"]
@@ -34,7 +35,9 @@ local price,chosen,total=0,nil,0
 local seed=Progress.open(self,view.account.slot,master.economy)
 for _,i in ipairs(master.episodes.main) do assert(seed.complete(master.chapters[i].id)) end
 for _,i in ipairs(plan.signals.entry) do assert(seed.complete(master.chapters[i].id)) end
-for key in pairs(plan.windowStories) do price=price+env[key].access.price end
+if not open then
+    for key in pairs(plan.windowStories) do price=price+env[key].access.price end
+end
 for _,field in ipairs(view.preferences.fields) do
     if field.change=="locale" then assert(seed.preference(field.id,language)) end
 end
@@ -43,11 +46,12 @@ for n=1,336 do
     local date=string.format("2024%02d%02d",(n-1)//28+1,(n-1)%28+1)
     assert(seed.tick(date,master.economy.points.hours*3600) and seed.settle())
 end
-assert(price>0 and seed.points()>=price)
+assert(open and seed.points()==0 or not open and price>0 and seed.points()>=price)
 -- Use the direct entry's normal input mode after initializing the same libraries.
 datasets.flow=nil
 click()
-assert(view.locale==language and not Dialogue.sceneryOffer())
+assert(view.locale==language and (Account.profile.fullAccess==true)==open)
+assert((Dialogue.sceneryOffer()~=nil)==open)
 local initial=Account.profile.points()
 click(menu.trigger)
 assert(visible[menu.id])
@@ -57,13 +61,17 @@ for index,row in ipairs(menu.rows) do
     if list then
         while menu.page<(index-1)//12+1 do item("page",1) end
         item("select",(index-1)%12+1)
-        assert(menu.choice==row and not Account.profile.permitted("environments",row))
-        item("accept",1)
-        assert(verified(row.key).permitted("environments",row))
+        assert(menu.choice==row and Account.profile.permitted("environments",row)==open)
+        if not open then item("accept",1) end
+        assert(Account.profile.permitted("environments",row))
+        -- Reopen the underlying wallet without the catalog policy.
+        assert(verified(row.key).permitted("environments",row)==(not open))
         local book=master.chapters[list[1]]
         assert(Dialogue.sceneryOffer(row.key)==book)
-        local notice=checkCaption(menu.id.."-detail")
-        assert(notice:find(Account.text(book.title),1,true))
+        if not open then
+            local notice=checkCaption(menu.id.."-detail")
+            assert(notice:find(Account.text(book.title),1,true))
+        end
         chosen,total=row.key,total+1
     end
 end
@@ -125,5 +133,5 @@ for _,i in ipairs(plan.signals.scenery) do
     finished=finished+1
 end
 assert(not Dialogue.sceneryOffer() and not Dialogue.nextStory() and Account.profile.points()==initial-price)
-return string.format('{"purchases":%d,"debited":%d,"finished":%d,"restored":%d,"voices":%d}',
-    total,price,finished,restored,lines)
+return string.format('{"selected":%d,"purchases":%d,"debited":%d,"finished":%d,"restored":%d,"voices":%d}',
+    total,open and 0 or total,price,finished,restored,lines)
