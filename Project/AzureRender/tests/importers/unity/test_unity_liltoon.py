@@ -201,6 +201,44 @@ class LilToonTests(unittest.TestCase):
         self.assertNotIn("shadowColorTex", toon)
         self.assertIn("_ShadowColorTex", self.report["profile"]["unboundTextures"])
 
+    def test_coverage_retains_zero_fraction_and_absent_aa(self):
+        for strength in (None, 0, .58, 1):
+            with self.subTest(strength=strength):
+                data = {} if strength is None else {"_AAStrength": strength}
+                self.compile({"m_Floats": [data]})
+                native = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+                self.assertNotIn("aAStrength", native)
+                if strength is None:
+                    self.assertNotIn("aaStrength", native)
+                else:
+                    self.assertEqual(native["aaStrength"], strength)
+                    self.assertIn("aaStrength", self.report["profile"]["nativeFields"])
+
+    def test_backface_masks_are_separate_switches_and_require_their_light_group(self):
+        for rim, through in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            with self.subTest(rim=rim, through=through):
+                inputs = {"_UseRim": 1, "_UseBacklight": 1, "_RimBackfaceMask": rim,
+                          "_BacklightBackfaceMask": through}
+                source = self.compile({"m_Floats": [inputs]})
+                self.assertEqual(source["floats"], inputs)
+                native = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+                self.assertIs(native["rimBackfaceMask"], bool(rim))
+                self.assertIs(native["backlightBackfaceMask"], bool(through))
+        inputs = {"_UseRim": 0, "_UseBacklight": 0, "_RimBackfaceMask": 1, "_BacklightBackfaceMask": 1}
+        source = self.compile({"m_Floats": [inputs]})
+        self.assertEqual(source["floats"], inputs)
+        native = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertFalse(any(k.endswith("BackfaceMask") for k in native))
+
+    def test_unsupported_aa_or_mask_keeps_original_without_truncation(self):
+        for key, val in (("_AAStrength", 1.01), ("_AAStrength", -.1),
+                         ("_RimBackfaceMask", .51), ("_BacklightBackfaceMask", .49)):
+            with self.subTest(key=key, val=val):
+                source = self.compile({"m_Floats": [{"_UseRim": 1, "_UseBacklight": 1, key: val}]})
+                self.assertEqual(source["floats"][key], val)
+                self.assertNotIn("stylizedToon", self.surface["extras"]["azureRenderMaterial"])
+                self.assertIn(key, self.report["profile"]["surfaceFallback"])
+
     def test_enabled_matcap_without_image_and_independent_specular_and_reflection(self):
         for specular in (0, 1):
             with self.subTest(specular=specular):

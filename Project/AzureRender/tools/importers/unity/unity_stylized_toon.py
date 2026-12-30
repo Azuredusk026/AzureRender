@@ -9,11 +9,11 @@ _GROUPS = {
                *(f"Shadow{layer}{prop}" for layer in ("", "2nd", "3rd") for prop in ("Border", "Blur", "Receive"))),
     "Rim": ("RimColor", "RimColorTex", "RimBorder", "RimBlur", "RimFresnelPower", "RimDirRange",
             "RimDirStrength", "RimIndirColor", "RimIndirRange", "RimIndirBorder", "RimIndirBlur",
-            "RimEnableLighting", "RimShadowMask", "RimMainStrength"),
+            "RimEnableLighting", "RimShadowMask", "RimMainStrength", "RimBackfaceMask"),
     "RimShade": ("RimShadeColor", "RimShadeMask", "RimShadeBorder", "RimShadeBlur", "RimShadeFresnelPower"),
     "Backlight": ("BacklightColor", "BacklightColorTex", "BacklightBorder", "BacklightBlur",
                   "BacklightDirectivity", "BacklightReceiveShadow", "BacklightMainStrength",
-                  "BacklightViewStrength", "BacklightNormalStrength"),
+                  "BacklightViewStrength", "BacklightNormalStrength", "BacklightBackfaceMask"),
     "MatCap": ("MatCapColor", "MatCapTex", "MatCapBlendMode", "MatCapEnableLighting", "MatCapMainStrength"),
     "Reflection": ("ReflectionColor", "ReflectionColorTex", "Smoothness", "ApplySpecular", "ApplyReflection", "SpecularToon",
                    "SpecularBorder", "SpecularBlur"),
@@ -31,7 +31,8 @@ def _value(key, value):
         if value not in range(len(_BLENDS)):
             raise ValueError("Unknown material capture blend mode")
         return _BLENDS[int(value)]
-    if key in ("specularToon", "shadowPostAO", "applySpecular", "applyReflection"):
+    if key in ("specularToon", "shadowPostAO", "applySpecular", "applyReflection",
+               "rimBackfaceMask", "backlightBackfaceMask"):
         if value not in (0, 1):
             raise ValueError("Expected a boolean toggle")
         return bool(value)
@@ -70,7 +71,7 @@ def _active(source):
     native = {"schemaVersion": 1}
     if "additionalLights" in source:
         native["receiveLocalShadows"] = source["additionalLights"]["receiveLocalShadows"]
-    keys = ["AsUnlit", "LightMinLimit", "LightMaxLimit"]
+    keys = ["AsUnlit", "LightMinLimit", "LightMaxLimit", "AAStrength"]
     for group, names in _GROUPS.items():
         enabled = fields.get("_Use" + group)
         if enabled is None:
@@ -94,7 +95,7 @@ def _active(source):
         prop = "_" + name
         if prop not in fields:
             continue
-        key = name[0].lower() + name[1:]
+        key = "aaStrength" if name == "AAStrength" else name[0].lower() + name[1:]
         key = key.replace("matCap", "matcap")
         try:
             native[key] = _value(key, fields[prop])
