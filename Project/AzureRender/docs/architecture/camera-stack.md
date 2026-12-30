@@ -71,9 +71,19 @@
 
 宿主链接 `AzureRuntime`，引用 `runtime/camera/GameCameraService.hpp`。
 只使用视口和后备镜头时，引用 `runtime/camera/CameraRegistry.hpp`。
-渲染模块从 `render/RenderCamera.hpp` 消费选定的镜头值。
+[镜头值](../../src/render/RenderCamera.hpp)只包含镜头描述和来源。
+[镜头校验](../../src/render/CameraViewValidation.hpp)按位姿、投影、宽高比和参考标定检查输入。
+注册、校验和排序可在准备渲染设置之前完成。
+
+[投影函数](../../src/render/CameraProjection.hpp)负责矩阵、拾取射线和屏幕投影。
+调用 `resolveCameraSettings` 时还需引入 [RenderSettings](../../src/render/RenderSettings.hpp)。
+[模块检查](../../tools/cli/maintenance/check_module_boundaries.py)沿头文件依赖核对请求与配置的边界。
 
 ```cpp
+#include "runtime/camera/GameCameraService.hpp"
+#include "render/RenderSettings.hpp"
+
+// 在组装本次视图的函数中收集请求。
 CameraRegistry cameras;
 GameCameraSource game(runtime, interpolatedScene, &referenceViews, &targets);
 ViewportCameraSource viewport;

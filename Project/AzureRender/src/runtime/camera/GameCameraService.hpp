@@ -9,6 +9,7 @@ namespace azurerender {
 namespace ecs { class World; }
 class ComponentRegistry;
 class RuntimeLifecycle;
+struct RenderSettings;
 struct SceneDocument;
 namespace scene {struct SceneDescription;}
 struct GameCameraSelection {

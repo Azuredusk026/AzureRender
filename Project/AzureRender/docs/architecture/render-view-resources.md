@@ -76,7 +76,10 @@ Vulkan 后端合并同一通道中不同图像的屏障。同一图像的连续�
 
 ## 计算队列
 
-宿主查询设备的图形队列族与独立计算队列族。支持时间戳的独立计算队列通过 `RenderContext::computeQueue` 提供。统一队列设备通过图形队列执行。计时报告的 `deviceExecution` 记录实际队列族与动态渲染能力。
+[设备宿主](../../src/app/DeviceSwapchainHost.hpp)持有图形队列与可选计算队列。
+打开[帧执行宿主](../../src/app/FrameExecutionHost.hpp)时，`FrameExecutionDevice` 传入队列句柄与队列族。
+两族不同时，帧槽按图的声明选取队列。共用队列族时沿用图形命令缓冲区。
+计时报告的 `deviceExecution` 记录队列族和动态渲染能力。
 
 跨队列传递独占缓冲区或图像时，用 `rhi::splitQueueOwnership` 生成相同资源范围的释放和获取屏障。生产队列录制释放并发出信号量，消费队列等待信号量后录制获取。提交者同步访问队列并持有资源，直到相关围栏完成。场景通道按自身的数据依赖选择执行队列。
 
@@ -96,9 +99,11 @@ Vulkan 后端合并同一通道中不同图像的屏障。同一图像的连续�
 
 角色渲染器通过 `ResourceAccessProfile` 校验设备已启用的描述符索引功能和各着色阶段的容量。满足条件的布局使用索引访问，常规设备可使用每材质固定描述符。请求绑定后更新时，还需满足对应功能及设备上限。命令行参数 `--disable-bindless` 可在支持索引的设备上验证固定布局。
 
-## 计算队列
+## 跨队列录制
 
-使用 `RenderGraph::setQueue(pass, RenderGraphQueue::AsyncCompute)` 指定可在计算队列录制的命令通道。通道通过 `use` 声明每个图像和缓冲区的访问方式，计算采样使用 `ComputeSampled`。宿主将图形与计算队列族交给图编译器。共用队列族时，图使用原有图形命令缓冲区。
+使用 `RenderGraph::setQueue(pass, RenderGraphQueue::AsyncCompute)` 标明可用计算队列的命令通道。
+通道通过 `use` 声明各图像和缓冲区的访问。计算采样使用 `ComputeSampled`。
+[帧执行宿主](../../src/app/FrameExecutionHost.cpp)向图编译器提供可用的队列族。
 
 独立队列按图的执行顺序录制连续的队列区段。资源换队列时，生产者释放所有权，消费者获取所有权。区段之间以信号量传递执行顺序。
 

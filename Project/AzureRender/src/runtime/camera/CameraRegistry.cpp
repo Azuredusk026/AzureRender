@@ -1,4 +1,5 @@
 #include "runtime/camera/CameraRegistry.hpp"
+#include "render/CameraViewValidation.hpp"
 
 #include <algorithm>
 #include <queue>

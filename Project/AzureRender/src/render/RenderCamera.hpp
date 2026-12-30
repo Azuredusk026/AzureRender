@@ -1,5 +1,5 @@
 #pragma once
-#include "render/CameraProjection.hpp"
+#include "render/CameraViewDescriptor.hpp"
 namespace azurerender {
 enum class RenderCameraSource { SceneView, GameCamera, Fallback, Diagnostic };
 struct RenderCamera {

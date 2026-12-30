@@ -229,6 +229,23 @@ def owner(path):
             'ui':'AzureUi', 'runtime':'AzureRuntime', 'editor':'AzureEditor',
             'render':'AzureRenderCore', 'scene':'AzureRenderCore'}.get(area)
 
+def contract_exclusions(src):
+    """Interfaces that must stay usable before choosing a renderer or mounting services."""
+    aggregate = {src / name for name in (
+        'render/RenderContext.hpp', 'render/RenderSettings.hpp', 'runtime/GameRuntime.hpp')}
+    value_headers = (
+        'render/RenderCamera.hpp', 'render/CameraViewValidation.hpp', 'render/FeatureSettingsBag.hpp',
+        'render/RenderDeviceContext.hpp', 'render/RenderViewContext.hpp', 'render/RenderFrameContext.hpp',
+        'runtime/camera/CameraRegistry.hpp', 'runtime/camera/GameCameraService.hpp')
+    result = {src / name: aggregate for name in value_headers}
+    services = aggregate | {src / name for name in (
+        'runtime/PhysicsWorld.hpp', 'runtime/ThirdPersonCamera.hpp',
+        'runtime/InteractionRuntime.hpp', 'runtime/SessionCalendar.hpp')}
+    for name in ('runtime/IRuntimeService.hpp', 'runtime/RuntimeServiceRegistry.hpp'):
+        result[src / name] = services
+    return result
+
+
 def check(source, build, ninja=None):
     reply = build / '.cmake/api/v1/reply'
     models = sorted(reply.glob('codemodel-v2*.json'), key=lambda p:p.stat().st_mtime_ns)
@@ -403,12 +420,14 @@ def check(source, build, ninja=None):
     implementations = {source / 'src' / name for name in (
         'extensions/ExtensionRegistry.hpp', 'extensions/ISceneRenderer.hpp',
         'runtime/GameRuntime.hpp', 'runtime/PresentationRuntime.hpp', 'render/RenderViewContext.hpp')}
+    exclusions = contract_exclusions(source / 'src')
     stage_edges = set()
     api_edges = set()
     include_count = 0
     for entry in sorted(files):
         users = source_targets.get(entry) or ({owner(entry)} if owner(entry) else set())
         checked_document = document_source(entry)
+        excluded = exclusions.get(entry, ())
         if entry in editor_api and not users:
             users = {'AzureEditor'}
         for user in users:
@@ -421,6 +440,9 @@ def check(source, build, ninja=None):
                 seen.add(current)
                 for include, target in local_edges(current, user):
                     include_count += 1
+                    if target in excluded:
+                        violations.append({'kind': 'contract-include', 'entry': str(entry.relative_to(source)),
+                                           'file': str(current), 'include': include})
                     if entry in editor_api and target in implementations:
                         api_edges.add((str(entry), str(target)))
                         violations.append({'kind':'editor-api', 'entry':str(entry), 'file':str(current),

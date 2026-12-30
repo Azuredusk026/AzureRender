@@ -5,6 +5,9 @@
 ## 生命周期
 
 每个 [GameRuntime](../../src/runtime/GameRuntime.hpp) 持有独立的[服务注册表](../../src/runtime/RuntimeServiceRegistry.hpp)。
+编写服务时引入 `runtime/IRuntimeService.hpp`，使用注册表时引入 `runtime/RuntimeServiceRegistry.hpp`。
+这两个头文件可以独立使用，具体服务的头文件由装配方引入。
+
 注册表在模拟线程上使用。实例按具体 C++ 类型查找。
 空会话保留空表，固定步调度和渲染插值可独立运行。
 [场景服务](scene-services.md)按实体和通道寻址，由脚本访问，随实体或场景失效。

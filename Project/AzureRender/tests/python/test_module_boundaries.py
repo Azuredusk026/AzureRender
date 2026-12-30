@@ -96,6 +96,34 @@ class BoundaryTests(unittest.TestCase):
                                extra_files={'runtime/GameRuntime.hpp':'#pragma once'})
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_contracts_reject_transitive_host_and_service_dependencies(self):
+        pairs = (
+            ('runtime/camera/CameraRegistry.hpp', 'render/RenderSettings.hpp'),
+            ('runtime/camera/GameCameraService.hpp', 'runtime/GameRuntime.hpp'),
+            ('render/RenderCamera.hpp', 'render/RenderContext.hpp'),
+            ('render/RenderViewContext.hpp', 'render/RenderSettings.hpp'),
+            ('render/RenderFrameContext.hpp', 'render/RenderContext.hpp'),
+            ('runtime/IRuntimeService.hpp', 'runtime/SessionCalendar.hpp'),
+            ('runtime/RuntimeServiceRegistry.hpp', 'runtime/PhysicsWorld.hpp'),
+        )
+        for entry, implementation in pairs:
+            with self.subTest(entry=entry):
+                helper = entry.split('/')[0] + '/Helper.hpp'
+                files = {entry: f'#include "{helper}"', helper: f'#include "{implementation}"',
+                         implementation: '#pragma once'}
+                result = self.run_case(extra_files=files)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                problems = json.loads(result.stdout)['violations']
+                self.assertTrue(any(item['kind'] == 'contract-include' and item['include'] == implementation
+                                    for item in problems), problems)
+
+        # A host implementation can consume both contracts and concrete settings.
+        result = self.run_case(runtime_include='#include "runtime/camera/CameraRegistry.hpp"\n'
+                                               '#include "render/RenderSettings.hpp"',
+                               extra_files={'runtime/camera/CameraRegistry.hpp': '#pragma once',
+                                            'render/RenderSettings.hpp': '#pragma once'})
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_compiler_evidence_needs_complete_active_objects(self):
         from cli.maintenance.editor_compiler_dependencies import compiled_headers
         active = 'CMakeFiles/AzureEditor.dir/src/Panel.cpp.obj'

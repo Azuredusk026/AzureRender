@@ -1,5 +1,7 @@
 #pragma once
 
+// Keep projection helpers available to legacy host and scene consumers.
+#include "render/CameraProjection.hpp"
 #include "render/RenderDeviceContext.hpp"
 #include "render/RenderFrameContext.hpp"
 #include "render/RenderViewContext.hpp"
