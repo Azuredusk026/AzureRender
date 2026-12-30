@@ -365,7 +365,14 @@
           "src11-reading4-optics.json"
         ],
         "nativeCommit": "60259fdfb",
-        "nativeContracts": [16596, 16601],
+        "nativeContracts": [16596, 16601, 16672],
+        "domeProjection": {
+          "commit": "ef1a6b51e",
+          "task": 16677,
+          "input": "sky-projections.json",
+          "proof": "minimum14/dome-compare.json",
+          "scope": "天空和云体独立投影。白天九份网格、四帧对照中六处前景取样保持一致。"
+        },
         "status": "native-contract-verified"
       }
     ]
