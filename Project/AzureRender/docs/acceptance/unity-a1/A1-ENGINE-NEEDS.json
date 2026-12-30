@@ -459,6 +459,13 @@
       {
         "id": "aperture-bloom-response",
         "owner": "A2A3",
+        "progressiveBloomReplay": {
+          "commit": "2df383a17",
+          "tasks": [17316, 17331, 17337, 17340],
+          "report": "build/runs/20261230-203710-a2-linear-post-bb7fa5/spread26/bloom-verified.json",
+          "sha256": "8cc71054175895d2f3851f4c6668bce3f1f7d6b3bdcd70d84046700e2c83968a",
+          "scope": "固定输入基线九张逐像素一致。四级快速重建增加灯罩辉光，白天窗区增幅超过 4 级的点为 7 个。日落中央窗框红通道中位数原图 132、六层 185、逐级 230，保留偏红差距。"
+        },
         "source": [
           "Assets/MonoBehaviour/Volume_day.asset",
           "Assets/MonoBehaviour/Beautify.asset",
