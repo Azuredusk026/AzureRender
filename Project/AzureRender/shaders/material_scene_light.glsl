@@ -1,10 +1,36 @@
+struct SceneLightReceiver {
+    vec3 position;
+    vec3 planeNormal;
+};
+
+// Evaluate the triangle plane before any discard or per-pixel light list.
+// The interpolated smooth normal remains the material shading normal.
+SceneLightReceiver sceneLightReceiver(vec3 position, vec3 normal) {
+#if defined(AZURE_OBJECT_SHADOW)
+    vec3 plane = cross(dFdxFine(position), dFdyFine(position));
+    float magnitude = dot(plane, plane);
+    normal = magnitude > 1.e-26 ? plane * inversesqrt(magnitude) : normalize(normal);
+#endif
+    return SceneLightReceiver(position, normal);
+}
+
+#if defined(AZURE_OBJECT_SHADOW)
+float localShadowVisibility(uint index, SceneLightReceiver receiver) {
+    ivec2 extent = textureSize(AZ_TEX_SHADOW, 0) / 8;
+    ObjectShadowRecord record;
+    if (!objectShadowLoadRecord(uint(extent.x * extent.y), index, record)) return 1.;
+    return localShadowPcf(objectShadowDepth, sharedDepthSampler, record, receiver.position, receiver.planeNormal);
+}
+#endif
+
 struct SceneLightSample {
     vec3 incoming;
     vec3 direction;
     float distanceSquared;
     float attenuation;
 };
-SceneLightSample sampleSceneLight(ClusterLight light, vec3 position, bool projectedDistance) {
+SceneLightSample sampleSceneLight(ClusterLight light, SceneLightReceiver receiver, bool projectedDistance) {
+    vec3 position = receiver.position;
     vec3 toLight = light.positionRadius.xyz - position;
     if (projectedDistance) toLight = light.directionOuter.xyz * dot(toLight, light.directionOuter.xyz);
     float distanceSquared = dot(toLight, toLight);
@@ -28,7 +54,7 @@ SceneLightSample sampleSceneLight(ClusterLight light, vec3 position, bool projec
 #if defined(AZURE_OBJECT_SHADOW)
     uint shadowIndex = uint(light.boxParameters.w) >> 2U;
     if (shadowIndex != 0U && attenuation > 0.0)
-        attenuation *= localShadowVisibility(shadowIndex, position, normalize(worldNormal));
+        attenuation *= localShadowVisibility(shadowIndex, receiver);
 #endif
     return SceneLightSample(toLight, pointDirection, distanceSquared, attenuation);
 }

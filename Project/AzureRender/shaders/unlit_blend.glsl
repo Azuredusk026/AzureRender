@@ -1,4 +1,4 @@
-bool azureWriteUnlitBlendBeauty(vec4 baseColor,vec3 geometricNormal,float platformMask,vec3 snapshotNormal,float roughness){
+bool azureWriteUnlitBlendBeauty(SceneLightReceiver lightReceiver, vec4 baseColor,vec3 geometricNormal,float platformMask,vec3 snapshotNormal,float roughness){
     uint features=AZURE_MATERIAL_FEATURES;
     if(AZURE_ALPHA_MODE!=2||(AZURE_MATERIAL_CLASS!=0U&&AZURE_MATERIAL_CLASS!=8U)
         ||(features&262144U)==0U||(features&~0xc1040028U)!=0U)return false;
@@ -37,7 +37,7 @@ bool azureWriteUnlitBlendBeauty(vec4 baseColor,vec3 geometricNormal,float platfo
                 ClusterLight light=sceneLightData.lights[index];
                 bool blend=light.characterResponse.x==2.0||light.characterResponse.x==3.0;
                 if(!blend||(uint(light.boxParameters.w)&2U)==0U)continue;
-                SceneLightSample lightSample=sampleSceneLight(light,worldPosition,light.characterResponse.x==3.0);
+                SceneLightSample lightSample=sampleSceneLight(light,lightReceiver,light.characterResponse.x==3.0);
                 if(lightSample.attenuation>.0001){
                     float weight=characterColorBlendWeight(lightSample.attenuation,dot(geometricNormal,lightSample.direction),light.characterResponse.yz);
                     attenuation*=1.0-weight;

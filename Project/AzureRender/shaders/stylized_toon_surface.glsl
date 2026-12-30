@@ -69,7 +69,7 @@ void azureToonAmbient(inout ToonLight l, ToonSurface s, bool surface, bool ancho
     }
 }
 
-ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag, bool anchored) {
+ToonLight azureToonLight(SceneLightReceiver lightReceiver, ToonSurface s, bool skipShadow, float sourceTag, bool anchored) {
     bool surface = AZURE_MATERIAL_CLASS == 0u;
     vec3 axis = azureLighting.mainLightDirection.w > 0.5
         ? azureLighting.mainLightDirection.xyz : normalize(vec3(0.48, 0.82, 0.32));
@@ -88,7 +88,7 @@ ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag, bool a
             if (id >= count) continue;
             ClusterLight source = sceneLightData.lights[id];
             if ((uint(source.boxParameters.w) & receiver) == 0u || source.characterResponse.x >= 2.0) continue;
-            SceneLightSample incident = sampleSceneLight(source, worldPosition, false);
+            SceneLightSample incident = sampleSceneLight(source, lightReceiver, false);
             vec3 flux = source.colorIntensity.rgb * source.colorIntensity.w * incident.attenuation;
             bool cascade = source.coneType.y > 1.5 && source.directionOuter.w > 0.5;
             if (useDesignated ? float(id) == designated : cascade) {
@@ -132,7 +132,7 @@ ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag, bool a
     return l;
 }
 
-void azureWriteStylizedToon(vec3 albedo, vec3 geom, vec3 n) {
+void azureWriteStylizedToon(SceneLightReceiver lightReceiver, vec3 albedo, vec3 geom, vec3 n) {
     PackedMaterialSurfaceProfile p = materialSurfaceProfiles.profiles[material.materialPadding >> 1u];
     uint flags = uint(p.rows[18].w);
     ToonSurface s = azureToonSurface(p, flags, albedo, geom, n);
@@ -141,7 +141,7 @@ void azureWriteStylizedToon(vec3 albedo, vec3 geom, vec3 n) {
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if (azureReflection.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
 #endif
-    ToonLight l = azureToonLight(s, skipShadow, p.rows[22].y, (flags & 512u) != 0u);
+    ToonLight l = azureToonLight(lightReceiver, s, skipShadow, p.rows[22].y, (flags & 512u) != 0u);
     ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
     vec3 color = r.color * p.rows[19].w;
     vec3 emission = vec3(0.0);

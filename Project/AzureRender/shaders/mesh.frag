@@ -192,12 +192,6 @@ layout(set=1, binding=50) uniform texture2D referenceObjectVisibility;
 layout(set=1, binding=51) uniform utexture2D referenceObjectIds;
 #include "object_shadow.glsl"
 vec2 objectShadowRecordPair(uint index) { return shadowBounds.values[index]; }
-float localShadowVisibility(uint index,vec3 position,vec3 normal) {
-    ivec2 extent=textureSize(AZ_TEX_SHADOW,0)/8;
-    ObjectShadowRecord record;
-    if(!objectShadowLoadRecord(uint(extent.x*extent.y),index,record))return 1.0;
-    return localShadowPcf(objectShadowDepth,sharedDepthSampler,record,position,normal);
-}
 float materialObjectVisibility(vec3 surfaceNormal){
     if(azureReference.referenceControl.w!=0u&&AZURE_ALPHA_MODE!=2&&instanceObjectShadow!=0u){
         ivec2 extent=textureSize(referenceObjectVisibility,0);
@@ -344,6 +338,7 @@ void main()
     [[maximally_reconverges]]
 #endif
 {
+    SceneLightReceiver lightReceiver = sceneLightReceiver(worldPosition, worldNormal);
 #if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
     bool deferScreenRim = false;
 #elif !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES)
@@ -519,7 +514,7 @@ void main()
         geometricNormal = -geometricNormal;
     }
 #if defined(AZURE_PROJECTED_HISTORY_LAYER)
-    if(azureWriteUnlitBlendBeauty(baseColor,geometricNormal,platformMask,vec3(0),1.0))return;
+    if(azureWriteUnlitBlendBeauty(lightReceiver,baseColor,geometricNormal,platformMask,vec3(0),1.0))return;
     discard;
 #endif
 #if defined(AZURE_SURFACE_RADIANCE_REUSE) && !defined(AZURE_OPAQUE_SNAPSHOT)
@@ -531,7 +526,7 @@ void main()
 #endif
     if(azureWritePlainUnlitBeauty(baseColor,geometricNormal,platformMask))return;
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
-    if(azureWriteUnlitBlendBeauty(baseColor,geometricNormal,platformMask,vec3(0),1.0))return;
+    if(azureWriteUnlitBlendBeauty(lightReceiver,baseColor,geometricNormal,platformMask,vec3(0),1.0))return;
 #endif
     vec3 tangent = normalize(
         worldTangent.xyz
@@ -545,7 +540,7 @@ void main()
     bool normalTexturePresent = normalFlags.x < .5;
     vec3 shadedNormal = normalTexturePresent?normalize(tangentToWorld * sampledNormal):geometricNormal;
     if (normalFlags.y >= 2.0) {
-        azureWriteStylizedToon(baseColor.rgb, geometricNormal, shadedNormal);
+        azureWriteStylizedToon(lightReceiver, baseColor.rgb, geometricNormal, shadedNormal);
         return;
     }
     vec4 hairData =
@@ -603,7 +598,7 @@ void main()
     float roughness = filteredMaterialRoughness(packedMaterial.g, normalLength,
                                                 dFdx(shadedNormal), dFdy(shadedNormal));
 #if defined(AZURE_OPAQUE_SNAPSHOT)
-    if(azureWriteUnlitBlendBeauty(baseColor,geometricNormal,platformMask,shadedNormal,roughness))return;
+    if(azureWriteUnlitBlendBeauty(lightReceiver,baseColor,geometricNormal,platformMask,shadedNormal,roughness))return;
 #endif
     float metallic = clamp(packedMaterial.b, 0.0, 1.0);
     float specularLevel = clamp(specularEmissive.a, 0.0, 1.0);
@@ -1029,7 +1024,7 @@ void main()
                 if ((uint(light.boxParameters.w)&baseReceiverBit)==0U) continue;
                 float response=light.characterResponse.x;
                 if (response==2.0 || response==3.0 || response==4.0 || response==5.0 || response==6.0) continue;
-                SceneLightSample incident=sampleSceneLight(light,worldPosition,false);
+                SceneLightSample incident=sampleSceneLight(light,lightReceiver,false);
                 if (incident.attenuation==0.0) continue;
                 float cosine=max(dot(shadedNormal,incident.direction),0.0);
                 vec3 radiance=light.colorIntensity.rgb*light.colorIntensity.w*incident.attenuation;
@@ -1056,7 +1051,7 @@ void main()
         bool screenRim=light.characterResponse.x==4.0||materialRim,specularOnly=light.characterResponse.x==5.0;
         if(colorBlend) {
             if(characterLightComposition||attenuateEmission) {
-                SceneLightSample blendSample=sampleSceneLight(light,worldPosition,light.characterResponse.x==3.0);
+                SceneLightSample blendSample=sampleSceneLight(light,lightReceiver,light.characterResponse.x==3.0);
                 if(blendSample.attenuation>.0001) {
                     float weight=characterColorBlendWeight(blendSample.attenuation,dot(geometricNormal,blendSample.direction),light.characterResponse.yz);
                     if(!attenuateEmission)characterBlend.rgb=mix(characterBlend.rgb,light.colorIntensity.rgb*light.colorIntensity.w,weight);
@@ -1069,7 +1064,7 @@ void main()
             &&(projectedHairFlags&3U)==2U;
         bool transparentNprHighlights=nprDiffuse&&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[3].w>.5;
         if((screenRim||specularOnly)&&(!characterLightComposition||(AZURE_ALPHA_MODE==2&&!transparentHairHighlights&&!transparentNprHighlights)))continue;
-        SceneLightSample sampled=sampleSceneLight(light,worldPosition,false);
+        SceneLightSample sampled=sampleSceneLight(light,lightReceiver,false);
         // Exact zero incident energy has no ordinary-surface BRDF contribution.
         // Character composition keeps its material-frame and main-light state.
         if(!sceneCharacter&&!characterLightComposition&&sampled.attenuation==0.0)continue;
