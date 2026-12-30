@@ -215,7 +215,7 @@ class Assembly:
                 self.targets[node] = {}
                 self.remember(node, False)
             source = self.nodes[0][node]
-            material = self.lib.material(part["material"])
+            material = self.material(part)
             ref = part["mesh"]
             token = ref["guid"], local(ref), material
             if token not in self.targets[node]:
@@ -252,6 +252,12 @@ class Assembly:
         if key not in group["nodes"][position-1]:
             group["nodes"][position-1].append(key)
 
+    def material(self, part):
+        if not part["material"]:
+            return None
+        tracks = getattr(self.compiler, "emission_tracks", {})
+        return self.lib.material(part["material"], tracks.get(part["transform"]))
+
     def place(self, job, anchor, group, key, position, part):
         row = self.rows[part["transform"]]
         node = self.nodes[0][row["node"]]
@@ -282,7 +288,7 @@ class Assembly:
         if "material" in part:
             if job["kind"] == "common" and embedded:
                 carry = True
-            material = self.lib.material(part["material"]) if part["material"] else None
+            material = self.material(part)
             joint = rig.place(joint, part.get("mesh"), material)
         rig.add(group, position, joint, carry)
 

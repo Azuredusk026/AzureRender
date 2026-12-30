@@ -17,6 +17,7 @@ from compile import (Compiler, _load_runtime_config, _publish_material_profile,
 from unity_material_profiles import load_profiles
 from unity_bound_materials import refresh_materials
 from unity_outfits import publish_outfits, published_rigs
+from unity_material_tracks import bind_tracks
 from unity_music import mount_music
 from unity_timers import mount_chimes
 from unity_mixer import mount_mixer
@@ -341,6 +342,10 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes,
                                      generated=published_rigs(levels.values()))
     prior_inputs = set(project.dependencies) if source_refresh else set()
+    previous_tracks = report.get("runtimeAdapters", {}).get("materialTracks", [])
+    tracks = bind_tracks(compiler, bindings, levels.values(), previous_tracks)
+    if tracks:
+        runtime_adapters["materialTracks"] = tracks
     outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
     if outfits:
         runtime_adapters["outfits"] = outfits

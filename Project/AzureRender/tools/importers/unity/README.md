@@ -13,13 +13,17 @@
 | `textures` | 非空贴图的 GUID、文件 ID、工程相对路径、Unity 原始缩放与偏移、当前文档的纹理索引 |
 | `shader` | ShaderLab 声明名及源资产标识 |
 
-同一材质内相同的贴图引用共用图像。各槽位独立保留 UV。表面基础色与主贴图取自 `_Color` 和 `_MainTex`。导入报告的 `profile.matchedBy` 记录识别结果，`textureSlots` 列出非空槽位。源属性的保留范围与原生渲染支持范围分别核对。其他着色器继续使用既有属性映射。
+同一材质内相同的贴图引用共用图像。各槽位独立保留 UV。表面基础色与主贴图取自 `_Color` 和 `_MainTex`。
+
+导入报告的 `profile.matchedBy` 记录识别结果，`textureSlots` 列出非空槽位。源属性的保留范围与原生渲染支持范围分别核对。其他着色器继续使用既有属性映射。
 
 重复字段、非有限数值、循环继承和无法解析的贴图会使导入停止。独立夹具见 [test_unity_liltoon.py](../../../tests/importers/unity/test_unity_liltoon.py)。
 
 ## Volume 与 Beautify
 
-导入器沿场景的 `sharedProfile` 解析独立或内嵌组件。脚本类型按程序集与 MonoScript 文件 ID、完整类标识或脚本命名空间识别。报告的 `effects` 同时保留组件来源、完整参数和启用的覆盖项。全局 Volume 按优先级与权重混合。局部 Volume 沿用原生空间后期栈。
+导入器沿场景的 `sharedProfile` 解析独立或内嵌组件。脚本类型按程序集与 MonoScript 文件 ID、完整类标识或脚本命名空间识别。报告的 `effects` 同时保留组件来源、完整参数和启用的覆盖项。
+
+全局 Volume 按优先级与权重混合。局部 Volume 沿用原生空间后期栈。
 
 | Unity 输入 | 原生控制 |
 | --- | --- |
@@ -30,19 +34,25 @@
 | `tonemap` | Linear 关闭曲线，ACES 启用曲线并应用前置曝光 |
 | URP `LiftGammaGain` | 分通道提升、伽马和增益，增益计入原生色调乘数 |
 
-关闭的覆盖项保留在来源记录中。ACES Fitted、AGX 和非单位曲线后亮度需要对应的原生控制，当前写入诊断。输入超出源参数范围时导入停止。换算结果超过原生上限时写入诊断并按上限输出。独立夹具见 [test_unity_volume_effects.py](../../../tests/importers/unity/test_unity_volume_effects.py)。
+关闭的覆盖项保留在来源记录中。ACES Fitted、AGX 和非单位曲线后亮度需要对应的原生控制，当前写入诊断。
+
+输入超出源参数范围时导入停止。换算结果超过原生上限时写入诊断并按上限输出。独立夹具见 [test_unity_volume_effects.py](../../../tests/importers/unity/test_unity_volume_effects.py)。
 
 ## 场景光源与投影
 
 `SceneLights` 从场景的 Light、Transform 与渲染器生成世界空间记录。光线沿 Unity 局部正 Z 轴传播，转换到引擎后按父子旋转合成方向。位置使用完整世界矩阵。方向与位置分别计算，避免父物体的镜像或非均匀缩放扭曲光线。
 
-场景启用状态由时段根节点、父级开关和组件开关共同决定。可选启动脚本支持无条件的 `Awake` 字面量 `SetActive` 语句，按组件序列化引用定位对象。遇到分支、重复赋值或缺失对象时停止。主光优先取有效的 `RenderSettings.m_Sun`，其次取最亮的唯一活动方向光。纯烘焙灯保留在来源记录中。混合与实时灯按 Unity 类型、作用范围、锥角和颜色空间输出。
+场景启用状态由时段根节点、父级开关和组件开关共同决定。可选启动脚本支持无条件的 `Awake` 字面量 `SetActive` 语句，按组件序列化引用定位对象。遇到分支、重复赋值或缺失对象时停止。
+
+主光优先取有效的 `RenderSettings.m_Sun`，其次取最亮的唯一活动方向光。纯烘焙灯保留在来源记录中。混合与实时灯按 Unity 类型、作用范围、锥角和颜色空间输出。
 
 `QualitySettings` 的当前质量档决定渲染管线资源。无覆盖时读取 `GraphicsSettings` 的管线引用。来源记录包含质量配置摘要、主光阴影设置、渲染器投射模式与接收标记。覆盖镜像父级、时段互斥、灯型、启动状态和非法输入的夹具见 [test_unity_light_sources.py](../../../tests/importers/unity/test_unity_light_sources.py)。
 
 关卡的 `renderSettings.shadowCascadeFractions` 保存源管线中有效的两级与四级分界。独立关卡与常驻时段共用同一份比例。各时段在 `lightingScenario.renderSettings.shadowFilter` 指定主光过滤方式。硬阴影采用最近点，软阴影优先取当前灯的 `m_SoftShadowQuality`，值为 0 时读取 URP 质量档。
 
-`sourceLighting.shadowProjection` 分别记录 `spots` 和 `points`。灯光与同对象的 `UniversalAdditionalLightData` 决定投影分辨率、偏置来源和过滤质量。偏置按源投影视锥与阴影图宽度换算为米，过滤半径按[原生局部光阴影](../../../docs/runtime/local-light-shadows.md)的单面尺寸换算。近裁面取 `m_Shadows.m_NearPlane`。点光每盏占一页，六个面共用光源的深度偏置，法向偏置为零。
+`sourceLighting.shadowProjection` 分别记录 `spots` 和 `points`。灯光与同对象的 `UniversalAdditionalLightData` 决定投影分辨率、偏置来源和过滤质量。偏置按源投影视锥与阴影图宽度换算为米，过滤半径按[原生局部光阴影](../../../docs/runtime/local-light-shadows.md)的单面尺寸换算。
+
+近裁面取 `m_Shadows.m_NearPlane`。点光每盏占一页，六个面共用光源的深度偏置，法向偏置为零。
 
 投影换算遵循 URP `ShadowUtils.GetShadowBias`、`AdditionalLightsShadowCasterPass.GetPointLightShadowFrustumFovBiasInDegrees` 的角度与分辨率约定。核对版本为 Unity 2022.3.62f2，来源为工程随附的 `Unity.RenderPipelines.Universal.Runtime.dll`，SHA-256 为 `7279d98cc0b183a0ef1fbab8e87200b54a87ac1c7831e95235152e86483819ce`。导入过程仅读取序列化光源与管线配置。
 
@@ -50,15 +60,36 @@
 
 ## 原生风格化材质
 
-`unity_stylized_toon` 按 lilToon 功能开关生成 [原生材质](../../../docs/runtime/stylized-toon-material.md)。原始记录保留全部颜色、数值、非空纹理和 UV 变换。渲染控制只启用源材质打开的功能。独立材质与 glTF 各自建立纹理索引，复制到组合模型时一并重映射。报告列出已映射字段与原生通道尚未消费的贴图。
+`unity_stylized_toon` 按 lilToon 功能开关生成 [原生材质](../../../docs/runtime/stylized-toon-material.md)。原始记录保留全部颜色、数值、非空纹理和 UV 变换。渲染控制只启用源材质打开的功能。
 
-`_UseMatCap` 启用首层材质捕获。没有指定图像时，`matcapEnabled` 让原生材质使用 ShaderLab 的白色缺省贴图。`_MatCapEnableLighting` 与 `_MatCapMainStrength` 各自控制光照与主色贡献。阴影分支保留 `_ShadowPostAO` 与 `_BackfaceForceShadow`。反射分支分别读取 `_ApplySpecular` 和 `_ApplyReflection`，支持只开高光或只开环境反射。
+独立材质与 glTF 各自建立纹理索引，复制到组合模型时一并重映射。报告列出已映射字段与原生通道尚未消费的贴图。
+
+`_UseMatCap` 启用首层材质捕获。没有指定图像时，`matcapEnabled` 让原生材质使用 ShaderLab 的白色缺省贴图。`_MatCapEnableLighting` 与 `_MatCapMainStrength` 各自控制光照与主色贡献。
+
+阴影分支保留 `_ShadowPostAO` 与 `_BackfaceForceShadow`。反射分支分别读取 `_ApplySpecular` 和 `_ApplyReflection`，支持只开高光或只开环境反射。
 
 原生风格化分支保留可共用的自发光和烘焙漫反射。自发光与描边纹理、光照贴图与边缘阴影遮罩分别共用资源槽。遇到槽位冲突、透明混合或原生范围外的颜色时保留源参数，按绘制选取可用分支。烘焙材质需要独立变体时使用从来源标识派生的资源标识。
 
+### 渲染器自发光动画
+
+单层单状态的 Animator 可为同物件的独立单槽渲染器提供颜色曲线。
+编译器从默认状态读取 `material._EmissionColor` 的三个颜色通道。
+带过渡、可变速率或非零起点的控制器沿用静态材质。
+
+编译器按源关键帧的时间并集合并曲线，保留三次插值的切线和首尾停留。
+原生 [自发光颜色动画](../../../docs/runtime/stylized-toon-material.md#自发光颜色动画) 按呈现时钟在 sRGB 空间采样。
+换装继承目标渲染器的曲线，沿用各自的贴图和混合强度。
+共享原材质的其他渲染器保持独立。
+
+`runtimeAdapters.materialTracks` 记录实例、基础材质、片段与派生材质的对应关系。
+带权切线、动态透明度或超出原生范围的曲线保留静态材质并记录原因。
+[合成夹具](../../../tests/importers/unity/test_unity_emission_animation.py) 覆盖实例隔离、换装与重新装配。
+
 ### 附加光的受影规则
 
-`unity_toon_lighting` 从材质引用的 ShaderLab 正向通道或相邻 `UsePass` 声明解析 URP 头文件。各着色模型须指向相同实现。只有 `lilGetAdditionalLights` 的颜色和方向累加都使用双参数取光及距离衰减时，才写入 `receiveLocalShadows=false`。此开关保留点光、聚光、主光受影和投影体。声明缺失、通道不一致或光照公式不匹配时沿用原生默认行为。导入报告保留 `additionalLights` 的通道和函数来源。独立夹具见 [test_unity_toon_lighting.py](../../../tests/importers/unity/test_unity_toon_lighting.py)。
+`unity_toon_lighting` 从材质引用的 ShaderLab 正向通道或相邻 `UsePass` 声明解析 URP 头文件。各着色模型须指向相同实现。只有 `lilGetAdditionalLights` 的颜色和方向累加都使用双参数取光及距离衰减时，才写入 `receiveLocalShadows=false`。此开关保留点光、聚光、主光受影和投影体。
+
+声明缺失、通道不一致或光照公式不匹配时沿用原生默认行为。导入报告保留 `additionalLights` 的通道和函数来源。独立夹具见 [test_unity_toon_lighting.py](../../../tests/importers/unity/test_unity_toon_lighting.py)。
 
 ## 本地目录权限
 
@@ -74,31 +105,49 @@
 
 `unity_activity_pairs` 读取候选动作中的条件分支，沿已声明的 `eventAnimators[].via` 引用解析无参数转发、双状态枚举和时钟。选择器返回的两项动作均需能解析到注册状态、超时时间和唯一的道具事件。初始姿态来自枚举零值，等待区间按控制器最后生效的赋值和计时方法换算为秒。
 
-`cycle.alternating` 随休息活动到期参与原有的概率判断。满足条件的道具先于普通随机动作处理。配套 Animator 收到片段事件后，运行时再更新道具状态和冷却时间。未触发事件的中断保留原状态。计时使用运行会话内的活动时钟。合成夹具见 [双状态道具](../../../tests/importers/unity/test_unity_activity_pairs.py)，实际动画图回放见 [活动循环](../../../tests/importers/unity/replay_activity_cycle.lua)。
+`cycle.alternating` 随休息活动到期参与原有的概率判断。满足条件的道具先于普通随机动作处理。配套 Animator 收到片段事件后，运行时再更新道具状态和冷却时间。
 
-`eventAnimators[].initialPose` 可指定双状态道具的即刻复位方法和枚举状态。编译器核对 `Animator.Play` 目标、片段事件与控制器入口，沿零时长过渡采样非循环动作的终帧。后续动作从另一方向开始，冷却由原事件更新。省略此项时沿用控制器初态和枚举零值。固定包以 `ImmediateTidyingAnimation` 的 `Open` 分支匹配参考图的开窗构图，窗框与玻璃共享动画时刻。合成夹具见 [道具初始姿态](../../../tests/importers/unity/test_unity_companion_pose.py)。
+未触发事件的中断保留原状态。计时使用运行会话内的活动时钟。合成夹具见 [双状态道具](../../../tests/importers/unity/test_unity_activity_pairs.py)，实际动画图回放见 [活动循环](../../../tests/importers/unity/replay_activity_cycle.lua)。
+
+`eventAnimators[].initialPose` 可指定双状态道具的即刻复位方法和枚举状态。编译器核对 `Animator.Play` 目标、片段事件与控制器入口，沿零时长过渡采样非循环动作的终帧。后续动作从另一方向开始，冷却由原事件更新。省略此项时沿用控制器初态和枚举零值。
+
+固定包以 `ImmediateTidyingAnimation` 的 `Open` 分支匹配参考图的开窗构图，窗框与玻璃共享动画时刻。合成夹具见 [道具初始姿态](../../../tests/importers/unity/test_unity_companion_pose.py)。
 
 ## 固定包的材质刷新
 
 运行时配置打开 `refreshBoundMaterials` 且采用 Unity 来源材质时，`augment_package.py` 根据场景渲染器的 `m_Materials` 重建独立材质、内嵌 glTF 材质和烘焙变体。装饰模板按引用补入同一清单。组合模型保留原有几何、蒙皮、动画和烘焙 UV。网格的投影开关取自每个渲染器。
 
-导入器在写入前校验来源标识、已登记的文件摘要、图像身份及 UV 变换。材质输入发生变化时重新解析。几何或 UV 变化需要完整导入。`--materials-only` 供大型场景分步装配使用，执行后仍需运行完整装配以发布关卡、装扮和索引。来源清单见 `unity-import.json` 的 `sourceMaterials`。
+导入器在写入前校验来源标识、已登记的文件摘要、图像身份及 UV 变换。材质输入发生变化时重新解析。几何或 UV 变化需要完整导入。
 
-带骨架的模型按 Unity 变换文件标识重建节点索引，校验节点名称、子节点顺序和渲染器归属，再把 `m_ProbeAnchor` 写入使用光照探针的原生卡通材质槽。独立材质文档保持可复用。骨架层级变化时需要重新导入几何。
+`--materials-only` 供大型场景分步装配使用，执行后仍需运行完整装配以发布关卡、装扮和索引。来源清单见 `unity-import.json` 的 `sourceMaterials`。
+
+带骨架的模型按 Unity 变换文件标识重建节点索引，校验节点名称、子节点顺序和渲染器归属。
+编译器把 `m_ProbeAnchor` 写入使用光照探针的原生卡通材质槽。独立材质文档保持可复用。骨架层级变化时需要重新导入几何。
 
 ## 按时段生成光照与后期
 
 在运行时配置中设置 `sourceMaterials: true` 和 `sourceLighting.schemaVersion: 1`。每组场景的变体名、根节点、烘焙记录和控制器引用由导入结果提供。`activationSources` 可列出平台初始化脚本，`weatherEnum` 指向序列化天气键所属的 C# 枚举。预览工具使用的材质清单、灯组选择器和接收器列表在读取生产配置时移除。
 
 - `unity_source_scenarios` 在各时段根节点下选择启用的方向光与局部灯，按 URP 质量档映射主光阴影分辨率、过滤和阴影距离。按源渲染器保留投影开关、平台显隐和转场待机状态。组合模型的动画节点由装备系统管理。
-- `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时逐项核对烘焙布局，按源探针拓扑和各时段的球谐系数重新生成辐照度网格。装配时按场景资源路径与文件标识关联环境记录、关卡中的烘焙目录与导入清单，三处共用同一组网格和采样参数。混用多套拓扑、探针数量不一致或旧网格失去来源时停止装配。渲染器与贴图的绑定布局发生变化后需要重新导入几何。
-- `unity_source_atmosphere` 依据天气键解析大气配置与天气效果。配置可用时，`unity_atmosphere_profile` 用原始时刻或太阳高度修正时刻采样常量、渐变和曲线。缺少可用时刻或属性时沿用场景快照。审计字段 `sampleTime` 和 `sampled` 记录采样依据。环境光和云色分别应用一次天气滤色。
+- `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时逐项核对烘焙布局，按源探针拓扑和各时段的球谐系数重新生成辐照度网格。
+
+  装配时按场景资源路径与文件标识关联环境记录、关卡中的烘焙目录与导入清单。
+  三处共用同一组网格和采样参数。混用多套拓扑、探针数量不一致或旧网格失去来源时停止装配。渲染器与贴图的绑定布局发生变化后需要重新导入几何。
+- `unity_source_atmosphere` 依据天气键解析大气配置与天气效果。配置可用时，`unity_atmosphere_profile` 用原始时刻或太阳高度修正时刻采样常量、渐变和曲线。缺少可用时刻或属性时沿用场景快照。
+
+  审计字段 `sampleTime` 和 `sampled` 记录采样依据。环境光和云色分别应用一次天气滤色。
 - 星光、银河、散射、云形和五段雾色使用同一时刻采样。Unity 渐变的颜色与透明度分别使用 `ctime` 和 `atime`，各自只读取有效键。雾色的后四个距离来自 `fogStart1` 至 `fogStart4`。基础大气属性与天气覆盖独立保留。
-- `unity_atmosphere_maps` 沿天空、云层和雾的渲染器读取材质与 ShaderLab 声明。COZY 桌面材质按大气配置、场景组件、材质贴图槽的顺序解析引用。共享解析器 `unity_shaderlab` 为星图、云图、雾扰动图和物体材质读取一致的导入色彩空间。大气和天气组件驱动时段参数。云层裁剪优先读取材质的 `_ClippingThreshold`，缺失时检查启用的 `_AlphaCutoff`。
+- `unity_atmosphere_maps` 沿天空、云层和雾的渲染器读取材质与 ShaderLab 声明。COZY 桌面材质按大气配置、场景组件、材质贴图槽的顺序解析引用。共享解析器 `unity_shaderlab` 为星图、云图、雾扰动图和物体材质读取一致的导入色彩空间。
+
+  大气和天气组件驱动时段参数。云层裁剪优先读取材质的 `_ClippingThreshold`，缺失时检查启用的 `_AlphaCutoff`。
 - `unity_sky_projection` 分别沿天空和云层的 `MeshFilter` 读取网格，按世界变换和第一套纹理坐标求取穹顶中心、半径与旋转。天顶与赤道环决定投影，报告记录样本数和上半球 UV 残差。无法用立体投影表达的网格保留角度采样并报告 `unsupported-sky-projection`。
-- 关卡的 `renderSettings.skyMaterial` 保存一套按内容摘要去重的图像。各时段用 `sky.material` 分别声明星光、积云光学覆盖量、云色过滤和雾色。云层高光沿太阳轨迹计算，室内主光来自场景灯。天空背景与环境光分别应用亮度。天空渐变的原始顶色权重为 `1 − pow(径向距离平方的归一值, 指数)`。指数为零时两端均取地平线色，`constantGradient` 保留源指数与两端原色。
+- 关卡的 `renderSettings.skyMaterial` 保存一套按内容摘要去重的图像。各时段用 `sky.material` 分别声明星光、积云光学覆盖量、云色过滤和雾色。云层高光沿太阳轨迹计算，室内主光来自场景灯。
+
+  天空背景与环境光分别应用亮度。天空渐变的原始顶色权重为 `1 − pow(径向距离平方的归一值, 指数)`。指数为零时两端均取地平线色，`constantGradient` 保留源指数与两端原色。
 - 共用图集的时段须引用同一组图像。遇到图像集不一致、雾色距离逆序或用户另行编辑了已发布的天空材质，导入器停止替换并报告原因。普通天空和窗景的独立参数沿用原有范围。字段见[天空材质](../../../docs/runtime/sky-material.md)，独立夹具见 [test_unity_sky_material.py](../../../tests/importers/unity/test_unity_sky_material.py)。
-- 各时段的主相机提供抗锯齿模式。活动渲染器的 `renderPassEvent` 早于 550 且全局 Beautify 为线性时，启用 `sceneLinearGrade`，按相对色度、滤色、对比度、亮度、暗角、URP 色阶的顺序处理。`camera.contrastBeforeGrade` 记录选择结果。空间叠层、顺序不明或非线性曲线沿用常规显示通道。参见[场景线性调色](../../../docs/runtime/lighting-scenarios.md#场景线性调色)。
+- 各时段的主相机提供抗锯齿模式。活动渲染器的 `renderPassEvent` 早于 550 且全局 Beautify 为线性时，启用 `sceneLinearGrade`，按相对色度、滤色、对比度、亮度、暗角、URP 色阶的顺序处理。`camera.contrastBeforeGrade` 记录选择结果。
+
+  空间叠层、顺序不明或非线性曲线沿用常规显示通道。参见[场景线性调色](../../../docs/runtime/lighting-scenarios.md#场景线性调色)。
 - 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
 
 独立窗景与时段组同时包含同名静态贴片时，编译器核对原始网格、材质槽顺序及世界矩阵。仅在存在唯一匹配的独立窗景时，由该窗景控制重合贴片。`runtimeAdapters.scenery.imageOwners` 记录时段、窗景和两个源渲染器。不同位置、不同材质及蒙皮物件分别保留。
@@ -111,7 +160,9 @@
 
 当星图和银河的平铺系数保存在 D3D11 像素程序中时，可在 `sourceLighting.shaderBundle` 指定 `Assets/` 下的 UnityFS 资源包。此项使用 Windows 系统的 `d3dcompiler_47.dll`，导入环境执行 `python -m pip install UnityPy==1.26.2 lz4==4.4.5`。普通材质、场景和未指定资源包的天空导入使用原有依赖。
 
-单独的只读进程按 ShaderLab 声明解析 Unity 的着色器对象，读取默认像素变体与绑定表，追踪星图和银河各色层的采样坐标。四个系数由贴图名称、颜色常量和指令操作数确定。支持单段 D3D11 像素程序。缺失绑定、变体分歧或输入越界会使显式请求的导入停止。报告的 `skyLayers.skyMesh.program` 保存源文件、对象摘要、变体索引和数值。运行包只消费这些数值，不携带编译器依赖或字节码。独立夹具见 [test_unity_sky_program.py](../../../tests/importers/unity/test_unity_sky_program.py)。
+单独的只读进程按 ShaderLab 声明解析 Unity 的着色器对象，读取默认像素变体与绑定表，追踪星图和银河各色层的采样坐标。四个系数由贴图名称、颜色常量和指令操作数确定。支持单段 D3D11 像素程序。缺失绑定、变体分歧或输入越界会使显式请求的导入停止。
+
+报告的 `skyLayers.skyMesh.program` 保存源文件、对象摘要、变体索引和数值。运行包只消费这些数值，不携带编译器依赖或字节码。独立夹具见 [test_unity_sky_program.py](../../../tests/importers/unity/test_unity_sky_program.py)。
 
 ## 窗景材质与装备重建
 

@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 
 from unity_material import image_bytes, material_slot, sidecar, texture_source
+from unity_material_tracks import bind_tracks
 from unity_mesh import Model, euler, mesh, position, rotation, vector
 from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, external, local, write_json
 from unity_environment import environment, transform_matrix
@@ -559,8 +560,12 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         if source_lighting:
             for _, _, document, _ in levels:
                 source_lighting.apply(document, document["lightingScenario"]["preset"])
+        documents = [item[2] for item in levels]
+        tracks = bind_tracks(compiler, compiler.bindings, documents)
+        if tracks:
+            runtime_adapters["materialTracks"] = tracks
         outfits = publish_outfits(compiler, compiler.decoration_slots, compiler.bindings,
-                                  [item[2] for item in levels], compiler.ui_mount)
+                                  documents, compiler.ui_mount)
         if outfits:
             runtime_adapters["outfits"] = outfits
         scene_meta = path.with_suffix(path.suffix + ".meta")

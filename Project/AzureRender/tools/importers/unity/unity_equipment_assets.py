@@ -84,13 +84,15 @@ class SurfaceLibrary:
             self.images[key] = identity
         return self.images[key]
 
-    def material(self, values):
+    def material(self, values, track=None):
         ref = values["Material"]
         identity = material_key(ref)
         main = self.image(values["MainTex"])
         emission = values.get("EmissionTex")
         extra = self.image(emission) if local(emission) != "0" else ""
         key = identity, main, extra
+        if track:
+            key += (json.dumps(track, sort_keys=True, allow_nan=False, separators=(",", ":")),)
         if key in self.materials:
             return self.materials[key]
         doc = read(ensure_material(self.compiler, ref, identity))
@@ -98,6 +100,9 @@ class SurfaceLibrary:
         changed = _assign(doc, surface["pbrMetallicRoughness"], "baseColorTexture", main)
         if extra:
             changed |= _assign(doc, surface, "emissiveTexture", extra)
+        if track:
+            from unity_emission_animation import apply_track
+            changed |= apply_track(surface, track)
         if changed:
             identity = _id("skin", ":".join(key))
             path = self.root / ("material-" + identity + ".azurematerial")
