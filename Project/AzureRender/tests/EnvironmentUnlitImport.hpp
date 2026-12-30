@@ -14,11 +14,11 @@ inline void checkEnvironmentUnlitImport(const std::filesystem::path& root, nlohm
     const Json settings{{"schemaVersion", 1}, {"lightMix", .7}, {"normalizeLight", .5},
                         {"vertexColor", true}, {"baseIntensity", 1.5}};
     const Json profile{{"schemaVersion", 2}, {"class", "environment"}, {"environmentUnlit", settings}};
-    const auto load = [&](const Json& p, const std::string& mode) {
+    const auto load = [&](const Json& p, const std::string& mode, int emission = -1) {
         source["materials"][0] = {
             {"name", "canopy"}, {"alphaMode", mode}, {"alphaCutoff", .25},
             {"pbrMetallicRoughness", {{"baseColorTexture", {{"index", texture}}}}},
-            {"emissiveFactor", {.5, .25, 0}}, {"emissiveTexture", {{"index", texture}}},
+            {"emissiveFactor", {.5, .25, 0}}, {"emissiveTexture", {{"index", emission < 0 ? texture : emission}}},
             {"extras", {{"azureRenderMaterial", p}}}};
         const auto file = root / "environment.gltf";
         std::ofstream(file) << source.dump();
@@ -90,4 +90,25 @@ inline void checkEnvironmentUnlitImport(const std::filesystem::path& root, nlohm
     invalid = profile;
     invalid["schemaVersion"] = 1;
     reject(invalid);
+
+    // The same image may have independent minification and wrapping at each binding.
+    source["textures"][texture].erase("sampler");
+    const auto implicit = load(profile, "MASK");
+    for (const auto slot : {0U, 3U})
+        AZURE_TEST_CHECK(implicit.textureSettings[slot].describe() == AssetMaterial{}.textureSettings[slot].describe());
+    source["samplers"] = Json::array({
+        {{"minFilter", 9729}, {"magFilter", 9729}, {"wrapS", 10497}, {"wrapT", 33071}},
+        {{"minFilter", 9984}, {"magFilter", 9729}, {"wrapS", 33648}, {"wrapT", 10497}}});
+    const auto other = static_cast<int>(source["textures"].size());
+    const auto image = source["textures"][texture].at("source");
+    source["textures"][texture]["sampler"] = 0;
+    source["textures"].push_back({{"source", image}, {"sampler", 1}});
+    const auto sampled = load(ordered, "MASK", other);
+    const auto& base = sampled.textureSettings[0];
+    const auto& emission = sampled.textureSettings[3];
+    AZURE_TEST_CHECK(base.colorSpace == "srgb" && base.filter == "linear" && base.mipPolicy == "none");
+    AZURE_TEST_CHECK(base.wrapU == "repeat" && base.wrapV == "clamp");
+    AZURE_TEST_CHECK(emission.colorSpace == "srgb" && emission.filter == "nearest" && emission.mipPolicy == "generate");
+    AZURE_TEST_CHECK(emission.sampler(2, 1).effectiveMagFilter() == VK_FILTER_LINEAR);
+    AZURE_TEST_CHECK(emission.wrapU == "mirror" && emission.wrapV == "repeat");
 }

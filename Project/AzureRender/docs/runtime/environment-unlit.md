@@ -34,6 +34,10 @@
 [参数覆盖](material-authoring.md)支持 `baseColor`、`doubleSided` 和 `emissiveStrength`，
 贴图覆盖支持 `albedo` 与 `emissive`。调整主光响应或裁剪方式时提供完整画像。
 
+底色与自发光分别读取 glTF 纹理绑定的采样器。两者引用同一张图时仍可独立选择过滤和寻址。
+缺省时采用材质槽默认值。单级双线性采样设 `minFilter=9729`、`magFilter=9729`。
+图像元数据的 `settings.texture` 可以显式覆盖过滤策略，例如 `mipPolicy: "none"` 和 `anisotropy: 1`。
+
 ## 着色与覆盖
 
 设 `L` 为本帧表面主方向光的 RGB 辐亮度，`N` 为其单位向量。零辐亮度时两者都取零。

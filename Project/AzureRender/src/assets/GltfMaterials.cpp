@@ -2168,9 +2168,10 @@ AssetMaterial loadMaterial(
             for (std::size_t i = 0; i < maps.size(); ++i)
                 if (maps[i] >= 0) textures[azurerender::StylizedToon::firstSlot + i] = maps[i];
         }
+        const bool materialSamplers = result.stylizedToon || result.environmentUnlit ||
+            result.materialClass == AssetMaterialClass::Generic || result.materialClass == AssetMaterialClass::Emissive;
         for(std::size_t slot=0;slot<(result.stylizedToon ? textures.size() : 5U);++slot) {
-            if(!result.stylizedToon&&result.materialClass!=AssetMaterialClass::Generic&&result.materialClass!=AssetMaterialClass::Emissive
-                &&!(slot==2&&result.coverageTexture.present))continue;
+            if (!materialSamplers && !(slot == 2 && result.coverageTexture.present)) continue;
             if(slot==4&&((result.materialFeatures&(MaterialFeatureDiffuseRamp|MaterialFeatureDualFaceSdf|MaterialFeatureSceneRefraction))
                 ||result.eyeSurface.present))continue;
             if(textures[slot]<0)continue;
