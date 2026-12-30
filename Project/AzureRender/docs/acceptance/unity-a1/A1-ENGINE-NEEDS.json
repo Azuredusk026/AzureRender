@@ -313,6 +313,15 @@
         ],
         "visibility": "调度 16910。主光可见性显示值最低通道达到 128 的比例，胸前亮区为 94.96%，胸前阴影、右袖和脸颊均为 0%。发丝暗区为 2.72%，边缘取样区为 100%。",
         "rim": "调度 16919。原生边缘光与逆光之和放大三倍，最大通道高于 8 的发丝边缘像素为 111 / 132，发丝暗区为 9 / 1,800。胸前亮区 RGB 中位数为 [115,105,76]。需分开核对源逆光材质、主光与色阶贡献。",
+        "clothingBandAudit": {
+          "tasks": [16852, 16896, 17184],
+          "report": "build/runs/20261230-232154-a2-toon-indirect-9a2450/trim60.json",
+          "sha256": "018b25b858e52dbe4337622bae4075c9a5042fc0728351a58951aa78b44dce5f",
+          "method": "docs/acceptance/a2-source-response-2026-12-30.md#衣料位置与受光范围",
+          "dayFrames": 27,
+          "relativeXPercentile10_50_90": [-1.5, 0, 1.5],
+          "scope": "同一镜头下，胸前亮带与衣料两侧红边一起向左。相对位移按有效行分别计算。保留原图坐标与亮带交并比，姿态与光照仍需分别核对。"
+        },
         "backfaceSourceAudit": {
           "source": ["_RimBackfaceMask", "_BacklightBackfaceMask"],
           "programs": {"transparent": 36, "opaque": 36, "cutout": 18},
