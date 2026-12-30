@@ -1,6 +1,7 @@
 -- Exercise weighted choices, a full timer and user gestures on the published native body graph.
 local view,master=datasets.canvas,datasets.master
 local spec=view.actor
+local desk,resumed=spec.objects and spec.objects.initial,nil
 local root=data[spec.node]["azure.animator"]
 local dt=1/30
 local frames,beats,cups,drops,inputs,buckets,phases=0,0,0,0,0,0,0
@@ -17,7 +18,11 @@ end
 function Node:set_animation_parameters(fields)
     if self.id~=spec.node then return end
     for _,pair in ipairs(fields) do
-        if pair[1]==spec.input then motion=pair[2] inputs=inputs+1 end
+        if pair[1]==spec.input then
+            motion=pair[2]
+            inputs=inputs+1
+            if resumed and not resumed[motion] then resumed[motion]=frames*dt end
+        end
     end
     machine.patch(fields)
 end
@@ -33,6 +38,8 @@ function Node:take_animation_events()
     if self.id~=spec.node then return {} end
     local batch=machine.events()
     for _,event in ipairs(batch) do
+        local target=spec.cycle and spec.objects.targets[event[1]]
+        if target then desk=target end
         local action=spec.events[event[1]]
         if action and action.carry~=nil then
             if action.carry then cups=cups+1 else drops=drops+1 end
@@ -55,10 +62,10 @@ local function step()
     machine.advance(dt)
     sample()
 end
-local function observed(path)
+local function observed(path,first,last)
     local i=1
-    for _,state in ipairs(tracking) do
-        if path[i]==state then i=i+1 end
+    for j=first or 1,last or #tracking do
+        if path[i]==tracking[j] then i=i+1 end
     end
     assert(i==#path+1,"Missing motion "..tostring(path[i]))
 end
@@ -106,6 +113,34 @@ local function startTimer()
     return user
 end
 local user=startTimer()
+-- Resume can cross the authored work rotation threshold. Use the native desk markers
+-- to select the required path, then check that the body actually entered each state.
+local function resumePath(start,stop,origin,selected)
+    local work,rest=spec.moves.work.state,spec.moves.rest.state
+    observed({work,spec.phases.work.state,rest},1,start-1)
+    local plan=spec.cycle
+    if not plan then
+        observed({work,spec.phases.work.state,rest},start)
+        return
+    end
+    local function activity(mode)
+        for key,target in pairs(plan.desk) do if mode==target then return key end end
+        error("Unknown work layout "..tostring(mode))
+    end
+    local from,to=activity(origin),activity(selected)
+    local changed=to~=plan.initial.work
+    assert(from==plan.home)
+    local request=from==to and plan.rows[to].base or plan.paths[from][to]
+    local at=assert(resumed[request.value],"Missing resume command")
+    if changed then assert(at>=plan.changeDelay and plan.changeChance>0,"Early work rotation") end
+    local state=plan.rows[to].base.state
+    if from==to then observed({state},start,stop)
+    else observed({request.state,state},start,stop) end
+    local destination=changed and to or plan.home
+    assert(desk==plan.desk[destination],"Wrong desk after timer reset")
+    if to~=destination then observed({plan.paths[to][destination].state},stop+1) end
+    assert(Account.actor.phase()=="rest" or Account.actor.phase()=="invite")
+end
 local function elapsedTimer()
     local timer=view.timers.elapsed
     local issued,expected={},{}
@@ -141,8 +176,11 @@ local function elapsedTimer()
     assert(timerInteraction()=="tapWork" and math.abs(activeTime()-45)<1e-5)
     button(timer.pause,40)
     assert(timerInteraction()=="tapBreak" and math.abs(activeTime()-45)<1e-5)
+    local start,origin=#tracking+1,desk
+    resumed={}
     button(timer.pause,45)
     assert(timerInteraction()=="tapWork" and math.abs(activeTime()-90)<1e-5)
+    local stop,selected=#tracking,desk
     button(timer.reset,25)
     assert(timerInteraction()=="tap")
     Dialogue.signal=signal
@@ -150,8 +188,8 @@ local function elapsedTimer()
     for asset,n in pairs(expected) do assert(voices[asset] and voices[asset]>=n,"Missing count-up voice "..asset) end
     phases=phases+#issued
     for _,name in ipairs(issued) do markers[#markers+1]=name end
-    local work,rest=spec.moves.work.state,spec.moves.rest.state
-    observed({work,spec.phases.work.state,rest,work,spec.phases.work.state,rest})
+    resumePath(start,stop,origin,selected)
+    resumed=nil
     local session=Progress.open(self,view.account.slot,master.economy)
     assert(not session.blocked and session.pending()==0 and session.points()>user.points())
     assert(math.abs(session.total()-user.total()-90)<1e-5)

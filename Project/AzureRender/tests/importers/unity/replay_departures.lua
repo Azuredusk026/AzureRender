@@ -74,7 +74,7 @@ local function draw(n,len) return (n-.5)/len end
 local function indexFor(choice)
     local total,value=0,nil
     for _,q in ipairs(plan.choices) do
-        if not q.requires or profile.seen(q.requires) then
+        if profile.fullAccess or not q.requires or profile.seen(q.requires) then
             if choice==q then value=total+q.weight*.5 end
             total=total+q.weight
         end
@@ -212,13 +212,16 @@ end
 trial("cold")
 for i=1,#plan.audio.common do trial("far",nil,nil,nil,i) end
 for _,choice in ipairs(plan.choices) do
-    if choice.requires then
+    if choice.requires and not profile.fullAccess then
         assert(profile.complete(choice.requires))
         assert(Progress.open(self,view.account.slot,master.economy).seen(choice.requires))
     end
     local info=rules.groups[choice.category]
     local total=#view.equipment.props[info.role].variants.styles
     for i=1,math.max(total,#choice.voices) do trial("far",choice,(i-1)%total+1) end
+    if choice.requires and profile.fullAccess then
+        assert(not Progress.open(self,view.account.slot,master.economy).seen(choice.requires))
+    end
 end
 for _,choice in ipairs(rules.weights.choices) do trial("sofa",nil,nil,choice) end
 return string.format('{"frames":%d,"events":%d,"trips":%d,"styles":%d,"gestures":%d,'..

@@ -14,17 +14,27 @@ for role,prop in pairs(view.equipment.props) do
     end
 end
 local focus,goal,entered,first,requested,observed
-local cycle,restoring,restored
+local cycle,restoring,restored,lastRest
 local exits={}
 if spec.cycle then
     local open=Activities.open
     function Activities.open(...)
         cycle=open(...)
+        local enter=cycle.enter
+        function cycle.enter(phase)
+            enter(phase)
+            if phase=="rest" then lastRest=assert(cycle.current(phase)).base end
+        end
         return cycle
     end
 end
 local function current()
-    return cycle and assert(cycle.current("rest")).base or spec.phases.rest
+    if not cycle then return spec.phases.rest end
+    local active=cycle.current("rest")
+    if active then return active.base end
+    -- A pending chapter temporarily hides the active rest choice.
+    assert(Account.actor.phase()=="invite" and lastRest,"Missing rest activity before invitation")
+    return lastRest
 end
 local function stateLabel(value)
     assert(not value:find('[%c\\"]'))
