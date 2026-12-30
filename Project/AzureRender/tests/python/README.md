@@ -28,6 +28,19 @@ CTest 优先使用本次配置传入的目录与工具。
 需要 Player、编辑器、设备或额外实参的命令由 [CTest](../cmake/Workspace.cmake) 传参。
 这些命令仅在显式启动时执行。共享工作区按[调度流程](../../docs/development-workflow.md)复验。
 
+## 游戏打包复验
+
+[打包用例](test_game_package.py)默认安装引擎、发布游戏并在隔离路径回放。
+使用 `--installed-engine` 时，测试先复制现有安装，再走同一验证流程。
+共享队列可对使用 `--build-dir` 的用例分段执行。
+
+1. 在独立脚本命令中沿用 `AzureEngine.GamePackage` 的参数，附加 `--publish-only`。
+   发布阶段验证编辑器动作、文件清单和依赖缺失后的回滚，输出 `publicationSha256`。
+2. 将该值作为 `AZURE_GAME_PUBLISH_SHA256` 仅传给本次 CTest 进程。
+   执行 `AzureEngine.GamePackage`，核对[阶段输入](game_package_fixture.py)并运行搬迁回放。
+3. 回放检查通过后以 CTest 结果和 `summary.json` 为准。
+   发布阶段的输出仅用于接续，任一输入变化须重新发布。
+
 ## 添加用例
 
 1. 以 `test_` 开头命名。命令参数解析和进程启动放在主入口内。

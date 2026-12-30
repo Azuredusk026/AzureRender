@@ -11,7 +11,7 @@ import tempfile
 import time
 import build_game
 from run_playable_long_run import isolated_environment
-from test_game_package import reuse_fixture_id
+from game_package_fixture import reuse_fixture_id
 
 
 def move_directory(source, target, timeout=2.0):

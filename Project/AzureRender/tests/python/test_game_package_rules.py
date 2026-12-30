@@ -10,7 +10,7 @@ import unittest
 import zipfile
 from unittest.mock import patch
 import build_game
-from test_game_package import reuse_fixture_id
+from game_package_fixture import record_publication, require_publication, reuse_fixture_id
 
 
 class GamePackageRules(unittest.TestCase):
@@ -510,6 +510,38 @@ class GamePackageRules(unittest.TestCase):
             self.build(archive=True, replace=True)
         self.assertEqual(build_game.digest(bundle), before)
         build_game.verify_package(self.output, archive=True)
+
+    def test_publication_checkpoint_binds_game_editor_and_rollback(self):
+        self.build()
+        binaries = self.install / "bin"
+        editor = binaries / "AzureRender.exe"
+        evidence = self.root / "evidence"
+        evidence.mkdir()
+        for name in ("editor-report.json", "editor.log", "failure-rollback.log"):
+            (evidence / name).write_bytes(b"fixture")
+        inputs = (binaries, editor, self.output, evidence)
+        digest = record_publication(*inputs)
+        require_publication(*inputs, digest)
+        with self.assertRaisesRegex(ValueError, "Unexpected game publication"):
+            require_publication(*inputs, "0" * 64)
+        for path in (editor, binaries / "AzurePlayer.exe", self.output / "game_manifest.json",
+                     evidence / "editor-report.json", evidence / "editor.log", evidence / "failure-rollback.log"):
+            with self.subTest(path=path.name):
+                before = path.read_bytes()
+                path.write_bytes(before + b"changed")
+                with self.assertRaisesRegex(ValueError, "inputs or evidence"):
+                    require_publication(*inputs, digest)
+                path.write_bytes(before)
+        replica = self.root / "replica"
+        replica.mkdir()
+        (replica / "game_manifest.json").write_bytes((self.output / "game_manifest.json").read_bytes())
+        with self.assertRaisesRegex(ValueError, "inputs or evidence"):
+            require_publication(binaries, editor, replica, evidence, digest)
+        (self.output / "bin/AzurePlayer.exe").write_bytes(b"replaced")
+        with self.assertRaisesRegex(ValueError, "Published Player"):
+            record_publication(*inputs)
+        with self.assertRaises(ValueError):
+            build_game.verify_package(self.output)
 
     def test_fixture_reuse_requires_a_matching_project_and_replay(self):
         manifest = self.build()
