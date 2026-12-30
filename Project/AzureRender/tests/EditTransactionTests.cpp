@@ -1,5 +1,6 @@
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditService.hpp"
+#include "editor/commands/EditTransaction.hpp"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -32,6 +33,15 @@ void rollbackAndHistory(EditorSession& session) {
     const auto before=context.documentContent();const auto selected=context.selectedNodes();
     const auto dirty=context.dirty();const auto undo=context.undoCount();const auto redo=context.redoCount();
     const auto version=edits.version();
+    {
+        EditTransaction edit(context);
+        const auto& copy = edit.candidate();
+        require(copy.consoleMessages().empty(), "A pending edit reported opening the scene");
+        require(copy.documentContent() == before && copy.selectedNodes() == selected && copy.dirty() == dirty,
+                "Pending edit does not represent the current document");
+        require(copy.scenePath() == context.scenePath() && !copy.undoCount() && !copy.redoCount(),
+                "Pending edit lost its origin or inherited active history");
+    }
     auto result=edits.executeBatch({request(edits,"node.create",{{"id","candidate"}}),
                                    request(edits,"node.create",{{"id","candidate"}})});
     require(result.status==EditStatus::Failed,"A conflicting second operation must fail the transaction");

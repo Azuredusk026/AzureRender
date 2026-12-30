@@ -196,6 +196,8 @@ public:
 private:
     friend class GizmoController;
     friend class EditTransaction;
+    struct TransactionCopy {};
+    EditorContext(TransactionCopy, const EditorContext& source);
     friend class EditService;
     friend class PrefabAuthoringService;
     friend class SceneImportService;

@@ -47,13 +47,20 @@ nlohmann::json EditorContext::documentContent() const {
 void EditorContext::checkpointSaved(){savedFingerprint_=documentFingerprint(documentContent());dirty_=false;}
 void EditorContext::refreshDirty(){dirty_=documentFingerprint(documentContent())!=savedFingerprint_;}
 DocumentVersion EditorContext::documentVersion() const { return {documentId_,revision_,documentFingerprint(documentContent())}; }
-EditTransaction::EditTransaction(EditorContext& document):document_(document) {
-    candidate_=std::make_unique<EditorContext>(document.scene_,document.scenePath_);
-    if(document.project_)candidate_->project_=std::make_unique<Project>(*document.project_);
-    if(document.assets_)candidate_->assets_=std::make_unique<AssetDatabase>(*document.assets_);
-    candidate_->restore(document.snapshot());
-    candidate_->dirty_=document.dirty_;candidate_->animationPreview_=document.animationPreview_;
+// A drag can submit a candidate on every frame. Restore the current document
+// once, without publishing a scene-open event or rescanning its asset files.
+EditorContext::EditorContext(TransactionCopy, const EditorContext& source)
+    : scenePath_(source.scenePath_), savedFingerprint_(source.savedFingerprint_),
+      importSummary_(source.importSummary_), resourceWriteTimes_(source.resourceWriteTimes_) {
+    if (source.project_) project_ = std::make_unique<Project>(*source.project_);
+    if (source.assets_) assets_ = std::make_unique<AssetDatabase>(*source.assets_);
+    restore(source.snapshot());
+    dirty_ = source.dirty_;
+    animationPreview_ = source.animationPreview_;
 }
+
+EditTransaction::EditTransaction(EditorContext& document)
+    : document_(document), candidate_(new EditorContext(EditorContext::TransactionCopy{}, document)) {}
 void EditTransaction::commit(const std::string& mergeKey) {
     auto& target=document_;
     for(const auto index:candidate_->selectedNodes_)
