@@ -589,6 +589,13 @@
           "review": "docs/acceptance/a2-environment-sampling-2026-12-31.md",
           "report": "build/runs/20261230-200929-a2-environment-unlit-4e6754/source-player-15-verified.json",
           "sha256": "7e11f719ce9b364a52f2728868c2251860d8f0981d862b69d732e3759497195b",
+          "sakuraReplay": {
+            "review": "docs/acceptance/a2-environment-sampling-2026-12-31.md",
+            "report": "build/runs/20261230-200929-a2-environment-unlit-4e6754/leaf25d/sakura-verified.json",
+            "sha256": "d434918ff60df3893b8a725c034cc02dcc72b7d9a5d346437e719e9d335e9855",
+            "source": "四个固定回放只切换两份环境材质、主光响应或图像采样。源主光下树冠亮度中位数 165.14，原输入 85.28，原图 201.28。枝梢亮部占比 37.55%，原图 37.46%。",
+            "limit": "断开主光会使红通道中位数触顶。源材质与单级采样的色相和亮度需随正式包继续复核。"
+          },
           "scope": "环境主光着色、顶点色、自发光与有序裁剪的色块通过。默认房间九图、视觉小说十七图与基线逐像素一致。樱花夜分量与正式包画面另行对照。"
         }
       },
