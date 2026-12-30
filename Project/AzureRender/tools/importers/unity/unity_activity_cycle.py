@@ -2,6 +2,7 @@
 import operator
 import re
 
+from unity_activity_pairs import companions
 from unity_costume import _body
 from unity_launch import _code
 from unity_master import enum_members
@@ -133,7 +134,7 @@ def enter(script):
 def transition(script, table):
     text = _code(script)
     name = _one(_CHANGE, enter(text))[1]
-    duration = float(_one(r"WaitWithTimeout\(\(\)=>base.Owner.HeroineService.IsEndAnimation\("
+    duration = float(_one(r"Wait(?:Until)?WithTimeout\(\(\)=>base.Owner.HeroineService.IsEndAnimation\("
                           r"HeroineService.AnimationType\."+name+r"\.ToString\(\)\),([\d.]+)f,", text)[1])
     _check(0 < duration <= 120, "transition timeout")
     return dict(table.motion(name), timeout=duration)
@@ -186,7 +187,15 @@ def collect(compiler, ai, config, table, objects):
             events = [e["name"] for item in table.graph["eventTracks"] if item["clip"] == clip for e in item["events"]]
             _check(any(objects["targets"].get(name) == modes[target] for name in events), key)
             changes[target] = motion
-    result["wild"] = [transition(source(*states[key])[1], table) for key in result["wild"]]
+
+    def action_motion(key):
+        _check(key in states, "interlude transition")
+        return transition(source(*states[key])[1], table)
+
+    result["wild"] = [action_motion(key) for key in result["wild"]]
+    pairs = companions(compiler, ai, config, script, action_motion, table)
+    if pairs:
+        result["alternating"] = pairs
     return result, parts
 
 

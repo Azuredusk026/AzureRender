@@ -135,3 +135,44 @@ agent.enter()
 body.state="scene"
 agent.release()
 assert(body.state==initial.state and body.motion==initial.value and body.Story==false)
+
+-- A two-position companion is eligible ahead of independent random interludes.
+local forward={value=80,state="raise",event="lift"}
+local backward={value=82,state="lower",event="drop"}
+local policy={initial={work="type",rest="left"},home="type",desk={type="at"},work={"type"},
+    rest={"left","right"},first={"left","right"},seconds={left={10,10},right={10,10}},
+    rows={left={base=loop("left")},right={base=loop("right")}},
+    wild={loop("stretch")},wait=100,chance=25,
+    alternating={{actions={forward,backward},initial=1,first={40,60},["repeat"]={200,400}}}}
+local chance=0
+local prop=Activities.open(policy,{refill=function()end},function()return chance end,function()end)
+prop.enter("rest")
+local function nextAction(now,expected)
+    local kind,row=prop.step(1,"left",now,"at",true)
+    assert(kind==(expected and "wild" or "rotate") and row==expected)
+    prop.enter("rest")
+end
+assert(not prop.step(1,"left",5,"at",true))
+assert(not prop.step(1,"left",10,"at",false))
+chance=.25
+nextAction(10)
+chance=0
+nextAction(20,forward)
+prop.event("other",21)
+nextAction(30,forward)
+chance=.5
+prop.event("lift",31)
+prop.event("lift",44)
+chance=0
+nextAction(80)
+nextAction(90,backward)
+prop.event("drop",91)
+nextAction(100,policy.wild[1])
+nextAction(110)
+nextAction(290,policy.wild[1])
+nextAction(300,forward)
+policy.alternating[1].initial=2
+local reversed=Activities.open(policy,audio,function()return 0 end,function()end)
+reversed.enter("rest")
+local _,action=reversed.step(1,"left",10,"at",true)
+assert(action==backward)

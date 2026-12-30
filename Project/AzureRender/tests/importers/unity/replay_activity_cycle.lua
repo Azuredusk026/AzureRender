@@ -68,6 +68,7 @@ local function start(work,rest,options)
     gear=Equipment.bind(view.equipment,master,profile,find)
     local input=copy(spec)
     input.cycle=copy(plan)
+    if options.ordinary then input.cycle.alternating=nil end
     input.cycle.initial=copy(plan.initial)
     if work then input.cycle.initial.work=work end
     if rest then input.cycle.initial.rest=rest end
@@ -315,9 +316,27 @@ end
 sip({amount=0},true,rule.hot)
 sip({amount=.999},false,rule.cool)
 sip({amount=.4},false,rule.warm)
+local alternating=0
+for _,slot in ipairs(plan.alternating or {}) do
+    start(nil,plan.initial.rest)
+    for i=1,2 do
+        local action=slot.actions[i==1 and slot.initial or 3-slot.initial]
+        actor.enter()
+        actor.step(math.max(slot.first[2],plan.wait)+1,"rest",false)
+        actor.release()
+        seq={0,0,0}
+        untilState(action.state,action.timeout)
+        for _=1,math.ceil((action.duration+2)*30) do
+            step()
+            if root.state~=action.state and not actor.busy() then break end
+        end
+        assert(markers[action.event]==1 and root.state~=action.state,"Incomplete paired action")
+        alternating=alternating+1
+    end
+end
 local wild=0
 for i,action in ipairs(plan.wild) do
-    start(nil,plan.initial.rest)
+    start(nil,plan.initial.rest,{ordinary=true})
     -- Advance only the elapsed break/interlude clocks while the story owns the graph.
     actor.enter()
     actor.step(plan.wait+1,"rest",false)
@@ -348,5 +367,5 @@ target="work"
 stable(plan.initial.work)
 
 return string.format('{"frames":%d,"events":%d,"activities":%d,"gestures":%d,"flips":%d,"desks":%d,'
-    ..'"voices":%d,"wakeVoices":%d,"wakes":%d,"maker":%d,"drinks":%d,"surfaces":%d,"interludes":%d}',
-    frames,events,count(seen),gestures,flips,journeys,voices,wakeVoices,wakes,makers,drinks,surfaces,wild)
+    ..'"voices":%d,"wakeVoices":%d,"wakes":%d,"maker":%d,"drinks":%d,"surfaces":%d,"interludes":%d,"alternating":%d}',
+    frames,events,count(seen),gestures,flips,journeys,voices,wakeVoices,wakes,makers,drinks,surfaces,wild,alternating)

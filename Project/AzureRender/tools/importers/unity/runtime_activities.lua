@@ -133,6 +133,21 @@ function Activities.open(plan,audio,random,blocked,achieved)
     end
     local workPool,restPool=pool(plan.work,work),pool(plan.first,rest)
     local started,limit,change,wild=0,pick(plan.seconds[rest]),plan.changeDelay,plan.wait
+    local alternate={}
+    for i,row in ipairs(plan.alternating or {}) do
+        alternate[i]={plan=row,index=row.initial,ready=0,first=true}
+    end
+    -- A cancelled motion that never reached its prop event leaves both pose and timer intact.
+    function api.event(name,now)
+        for _,slot in ipairs(alternate) do
+            local rule=slot.plan
+            if rule.actions[slot.index].event==name then
+                slot.ready=now+pick(slot.first and rule.first or rule["repeat"])
+                slot.first,slot.index=false,3-slot.index
+                return
+            end
+        end
+    end
     local special,changed,alternative
     local phase="rest"
     local function rotate(now,desk,clicked)
@@ -201,7 +216,12 @@ function Activities.open(plan,audio,random,blocked,achieved)
             if kind~="rotate" then return kind,row end
         elseif not due or not available then return end
         rotate(now,desk,false)
-        if now>=wild and occurs(plan.chance) then
+        local eligible
+        for _,slot in ipairs(alternate) do
+            if now>=slot.ready then eligible=slot break end
+        end
+        if (eligible or now>=wild) and occurs(plan.chance) then
+            if eligible then return "wild",eligible.plan.actions[eligible.index] end
             wild=now+plan.wait
             return "wild",plan.wild[math.min(#plan.wild,1+math.floor(random()*#plan.wild))]
         end

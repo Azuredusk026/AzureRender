@@ -199,7 +199,7 @@ def activity_cycle(data, level, tables, library, setup, executable):
     expected = dict(activities=len(plan["work"])+len(plan["rest"]), gestures=len(choices),
                     flips=sum("repeatGesture" in q for q in choices), desks=sum(map(len, plan["paths"].values())),
                     surfaces=sum(len(group["keys"]) for group in slots), wakes=2, drinks=3, maker=1,
-                    interludes=len(plan["wild"]))
+                    interludes=len(plan["wild"]), alternating=2*len(plan.get("alternating", ())))
     if (not slots or any(result[k] != v for k, v in expected.items()) or
             not result["events"] or not result["wakeVoices"] or result["voices"] < result["wakeVoices"]):
         raise ValueError("Incomplete activity cycle or prop transfer")

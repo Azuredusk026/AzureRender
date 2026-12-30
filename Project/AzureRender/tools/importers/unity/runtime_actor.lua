@@ -255,7 +255,10 @@ function Actor.open(spec,resolve,gear,audio,random)
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
-        if action.animator then groupMotion(action.animator,row[7],story and not payload) end
+        if action.animator then
+            groupMotion(action.animator,row[7],story and not payload)
+            if cycle and not story then cycle.event(row[1],clock) end
+        end
         local group=action.group
         if group then
             groupMotion(group,group.value)
