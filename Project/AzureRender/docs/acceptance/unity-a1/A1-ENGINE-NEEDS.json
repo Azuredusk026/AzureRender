@@ -434,6 +434,11 @@
           "programs": {"opaque": 36, "transparent": 36, "cutout": 18},
           "scope": "84 份源材质的 _AAStrength 均为 1。服装遮罩转为线性 8 位时向下取整。基础层、缩小层与片元覆盖率分开验证，静态核对不代表实拍通过。"
         },
+        "hairDirectionAudit": {
+          "report": "build/runs/20261230-232154-a2-toon-indirect-9a2450/classify80.json",
+          "sha256": "6e83442f58a871769599537261e841dfde843df0bf41f24032d0b867e1edf14e",
+          "scope": "20 个前向顶点变体均使用方向偏移。两套发型共 6580 个三角形，按基础层遮罩和无遮挡中心点估算，白天有 6 点跨第一阶。仅核对源方向项，保留原图复核状态。"
+        },
         "indirectSourceAudit": {
           "report": "docs/acceptance/a2-room-indirect-2026-12-30.md",
           "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
