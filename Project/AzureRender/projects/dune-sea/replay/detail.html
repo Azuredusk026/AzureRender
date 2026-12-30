@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>风痕沙海 · 滑痕与风沙</title>
+<title>风痕沙海 · 近景对照</title>
 <style>
 :root{--ink:#211d30;--deep:#171522;--amber:#ffcf98;--muted:#c5bdd3}
 *{box-sizing:border-box}
@@ -22,9 +22,14 @@ nav{gap:2px;padding:4px;border-radius:32px;background:var(--deep)}
 button[aria-pressed=true],#play{background:var(--amber);color:var(--ink);font-weight:600}
 p{color:#ede5f1;max-width:58em;margin:14px 0 20px}
 .comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.5vw,20px)}
-figure{margin:0;position:relative}
+figure{margin:0;position:relative;overflow:hidden;border-radius:6px}
 video{display:block;width:100%;height:min(60vh,45vw);background:var(--deep);object-fit:cover;border-radius:6px}
 .full video{height:auto;aspect-ratio:16/9;object-fit:contain}
+.close:not(.full) video{transform:scale(2.35);transform-origin:50% 63%}
+/* 停步后，三枚脚印占原片左侧约三分之一。各屏宽下保持同一段横向取景。 */
+.tracks:not(.full) video{width:286%;object-position:0 61%;transform:translateX(-5.5%)}
+#jumps:not([hidden]){display:flex;gap:6px;margin:-6px 0 14px;align-items:center}
+#jumps button{font-size:14px;padding:4px 14px;border:1px solid #84768f}
 figcaption{position:absolute;left:16px;top:16px;font-size:14px;background:#211d30de;padding:5px 12px;border-radius:4px}
 figure+figure figcaption{background:var(--amber);color:var(--ink)}
 .controls{margin:20px 0 16px;gap:14px}
@@ -32,7 +37,8 @@ output{font-variant-numeric:tabular-nums;min-width:53px;text-align:right}
 #size{border:1px solid #746980;font-size:14px}
 footer{font-size:14px;color:var(--muted);gap:8px}
 @media(max-width:850px){
- main{width:93vw}nav{width:100%}nav button{flex:1}
+ main{width:93vw}nav{width:100%}nav button{flex:1;font-size:14px;padding:7px 3px;white-space:nowrap}
+ #jumps button{font-size:13px;padding:5px 8px;flex:1}
  .comparison{grid-template-columns:1fr}video{height:min(32vh,68vw)}
  figcaption{top:9px;left:9px;font-size:12px;padding:3px 10px}
  header{gap:10px}button{padding:6px 13px}p{font-size:14px;margin:10px 0}
@@ -42,13 +48,19 @@ footer{font-size:14px;color:var(--muted);gap:8px}
 </style>
 <main>
 <header>
- <h1>滑痕与风沙<span>风痕沙海</span></h1>
+ <h1>近景对照<span>风痕沙海</span></h1>
  <nav aria-label="选择对照片段">
+  <button id="steps" hidden aria-pressed="false">足迹回填</button>
   <button id="slide" aria-pressed="true">直行滑沙</button>
   <button id="wind" aria-pressed="false">贴地风沙</button>
  </nav>
 </header>
 <p id="note" aria-live="polite"></p>
+<div id="jumps" hidden role="group" aria-label="定位足迹片段">
+ <button id="touch">初触定格</button>
+ <button id="land">落脚 · ¼ 速</button>
+ <button id="fade">回填 · 原速</button>
+</div>
 <section class="comparison" aria-label="同一组输入的两段实机录像">
  <figure><video id="before" muted playsinline preload="auto" aria-labelledby="left"></video><figcaption id="left"></figcaption></figure>
  <figure><video id="after" muted playsinline preload="auto" aria-labelledby="right"></video><figcaption id="right"></figcaption></figure>
@@ -59,19 +71,38 @@ footer{font-size:14px;color:var(--muted);gap:8px}
  <output for="time" id="stamp"></output>
  <button id="size">完整画面</button>
 </div>
-<footer><a href="index.html">返回路线回放</a><span>1080p　·　60 帧/秒　·　6 秒</span><a id="open">打开新版原片</a></footer>
+<footer><a href="index.html">返回路线回放</a><span id="info"></span><a id="open">打开新版原片</a></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const videos = [$("before"),$("after")], [a,b] = videos;
+const view = document.querySelector(".comparison");
+const recoveryFrame = 260;
 const pairs = {
+ steps: ["原版 · 直接压印", "新版 · 逐步承重", "先看鞋底触沙时，凹痕和边缘如何成形。镜头转到侧面后，观察身后三枚脚印逐渐变浅。", "Footprints-Old", "Footprints"],
  slide: ["初版 · 单道滑沟", "新版 · 双脚滑痕", "沿同一方向前进，按住 C 滑行后松开。观察脚下两道沟槽的宽窄、边缘碎沙和越过沙脊后的转向。", "Slide-Old", "Slide"],
  wind: ["关闭风沙", "开启风沙", "机器人和镜头保持静止。观察近处的沙雾穿过阴影，再看远处沙脊上断续的浮尘。", "Calm", "Wind"]
 };
-let playing = false, sequence = 0;
+let playing = false, sequence = 0, mode, last;
 function display(frame){
  $("time").value=frame;
  $("stamp").textContent=(frame/60).toFixed(2)+" 秒";
+ const close=mode==="steps"&&frame<144;
+ const tracks=mode==="steps"&&frame>=recoveryFrame;
+ const changeShot=close!==view.classList.contains("close")||tracks!==view.classList.contains("tracks");
+ if(mode==="steps"&&changeShot){
+  fit(!close&&!tracks);
+  $("left").textContent=tracks?"原版 · 停步后":pairs.steps[0];
+  $("right").textContent=tracks?"新版 · 自然回填":pairs.steps[1];
+ }
+ view.classList.toggle("close",close);
+ view.classList.toggle("tracks",tracks);
+ const rate=close && frame>=32 ? .25 : 1;
+ for(const v of videos)if(v.playbackRate!==rate)v.playbackRate=rate;
+ const touching=close&&!playing&&frame===Number($("steps").dataset.touch);
+ $("touch").setAttribute("aria-pressed",touching);
+ $("land").setAttribute("aria-pressed",close&&!touching);
+ $("fade").setAttribute("aria-pressed",tracks);
 }
 function seek(frame){
  videos.forEach(v=>v.currentTime=frame/60);
@@ -85,27 +116,34 @@ function stop(){
 }
 function play(){
  if(playing)return;
- if(b.ended||$("time").valueAsNumber===359)seek(0);
+ if(b.ended||$("time").valueAsNumber===last)seek(0);
  const run=++sequence;
  playing=true;
  $("play").textContent="暂停";
  Promise.all(videos.map(v=>v.play())).then(()=>{
    function tick(){
     if(!playing||run!==sequence)return;
-    if(b.ended){stop();seek(359);return;}
-    if(!a.seeking&&Math.abs(a.currentTime-b.currentTime)>.075)a.currentTime=b.currentTime;
-    display(Math.min(359,Math.floor(60*b.currentTime)));
+    if(b.ended){stop();seek(last);return;}
+    const tolerance=b.playbackRate<1 ? .016 : .035;
+    if(!a.seeking&&!b.seeking&&Math.abs(a.currentTime-b.currentTime)>tolerance)a.currentTime=b.currentTime;
+    display(Math.min(last,Math.floor(60*b.currentTime)));
     requestAnimationFrame(tick);
    }
    tick();
  }).catch(()=>{if(run===sequence)stop();});
 }
 function fit(full){
- document.querySelector(".comparison").classList.toggle("full",full);
+ view.classList.toggle("full",full);
  $("size").textContent=full?"放大细节":"完整画面";
 }
-function choose(mode){
+function choose(key){
  stop();
+ mode=key;
+ const seconds=mode==="steps"?16:6;
+ last=seconds*60-1;
+ $("time").max=last;
+ $("info").textContent="1080p　·　60 帧/秒　·　"+seconds+" 秒";
+ $("jumps").hidden=mode!=="steps";
  for(const key in pairs)$(key).setAttribute("aria-pressed",key===mode);
  const [left,right,note,first,second]=pairs[mode];
  $("left").textContent=left;$("right").textContent=right;$("note").textContent=note;
@@ -114,11 +152,15 @@ function choose(mode){
  display(0);
  play();
 }
-$("size").onclick=()=>fit(!document.querySelector(".comparison").classList.contains("full"));
-$("play").onclick=()=>{if(playing){stop();seek(Math.min(359,Math.floor(b.currentTime*60)));}else play();};
+$("size").onclick=()=>fit(!view.classList.contains("full"));
+$("play").onclick=()=>{if(playing){stop();seek(Math.min(last,Math.floor(b.currentTime*60)));}else play();};
+$("touch").onclick=()=>{stop();fit(false);seek(Number($("steps").dataset.touch));};
+$("land").onclick=()=>{stop();fit(false);seek(35);play();};
+$("fade").onclick=()=>{stop();fit(false);seek(recoveryFrame);play();};
 $("time").oninput=()=>{stop();seek(Number($("time").value));};
 for(const key in pairs)$(key).onclick=()=>choose(key);
 document.onvisibilitychange=()=>{if(document.hidden)stop();};
-choose(location.hash==="#wind"?"wind":"slide");
+const requested=location.hash.slice(1)||"steps";
+choose(Object.hasOwn(pairs,requested)&&!$(requested).hidden?requested:"slide");
 </script>
 </html>

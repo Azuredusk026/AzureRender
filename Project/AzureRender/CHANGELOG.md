@@ -24,6 +24,13 @@
 - 扩展 API 19 支持视图黑板和事件排序。[验收记录](docs/acceptance/a2-mesh-features-2026-12-30.md)覆盖深度读回、四时段和分层画面。
 - [视图常量与特性配置](docs/acceptance/a2-view-uniforms-2026-12-30.md)在扩展 API 20 分离相机、光照与八类特性缓冲。关卡版本维持 20，体积组件按视图混合七类设置。
 
+## 2026-12-30 沙面承重与足迹回填
+
+- [颗粒地表](docs/runtime/granular-surface.md)按步速与鞋底倾角分别施加脚跟和前掌压力。
+  站立时保持深度，抬脚后接触阴影减弱，脚印逐渐回填。
+- [风痕沙海](projects/dune-sea/README.md)将沙丘回填时间常数调至 4 秒。
+  [足迹验收](docs/acceptance/granular/2026-12-30-dune-footprints.md)记录慢放对照、原速回填和 GPU 读回。
+
 ## 2026-12-30 双足滑痕与贴地风沙
 
 - [风痕沙海](projects/dune-sea/README.md)按脚掌接触、负荷和朝向分别压出两道滑痕。

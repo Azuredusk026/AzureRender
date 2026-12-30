@@ -40,8 +40,8 @@ def picture(root, frame):
         return np.asarray(image, dtype=np.float32)[..., :3]
 
 
-def samples(row, image, positions):
-    """Return median luminance difference inside a small disc centred on each contact."""
+def contact_patches(row, image, positions, radius):
+    """按世界尺度投影圆形采样区，只返回完整落在画面内的区域。"""
     eye = np.array(row["camera"])
     front = row["target"] - eye
     front /= np.linalg.norm(front)
@@ -49,7 +49,6 @@ def samples(row, image, positions):
     right /= np.linalg.norm(right)
     up = np.cross(right, front)
     h, w = image.shape
-    out = []
     for point in positions:
         ray = point - eye
         depth = ray @ front
@@ -57,12 +56,24 @@ def samples(row, image, positions):
             continue
         scale = .5 * h / np.tan(.5 * row["viewFovRadians"]) / depth
         x, y = np.rint([w * .5 + (ray @ right) * scale, h * .5 - (ray @ up) * scale]).astype(int)
-        r = max(2, round(.045 * scale))
+        r = max(2, round(radius * scale))
         if r <= x < w - r and r <= y < h - r:
             j, i = np.ogrid[-r:r + 1, -r:r + 1]
             patch = image[y-r:y+r+1, x-r:x+r+1]
-            out.append(float(np.median(patch[i*i + j*j <= r*r])))
-    return out
+            yield patch[i*i + j*j <= r*r]
+
+
+def samples(row, image, positions):
+    return [float(np.median(p)) for p in contact_patches(row, image, positions, .045)]
+
+
+def difference(active, control, frame):
+    rgb = picture(active, frame) - picture(control, frame)
+    return rgb @ np.array([.2126, .7152, .0722], dtype=np.float32)
+
+
+def sole_center(foot):
+    return .46 * np.array(foot["heel"]) + .54 * np.array(foot["sole"])
 
 
 def contacts(rows):
@@ -75,13 +86,12 @@ def contacts(rows):
             continue
         gliding = state["sliding"] and state["grounded"] and state["speed"] > .35
         for side, foot in enumerate(feet["feet"]):
-            heel, toe = np.array(foot["heel"]), np.array(foot["sole"])
             if gliding and foot["down"] and i % 4 == 0:
+                heel, toe = np.array(foot["heel"]), np.array(foot["sole"])
                 slides[side].append((i, .52 * heel + .48 * toe))
             down = foot["down"] and not gliding
             if down and not previous[side]:
-                center = .46 * heel + .54 * toe
-                stamps.append((i, center))
+                stamps.append((i, sole_center(foot)))
             previous[side] = down
     return stamps, slides
 
@@ -156,11 +166,10 @@ def compare(active, control):
     bed = control / "control/assets/bed.glb"
     require(sha256(bed.read_bytes()).hexdigest() == b["files"]["bed.glb"], "碰撞网格已改变")
 
-    def difference(i):
-        rgb = picture(active, i) - picture(control, i)
-        return rgb @ np.array([.2126, .7152, .0722], dtype=np.float32)
+    def delta_at(i):
+        return difference(active, control, i)
 
-    result = tracks(rows, difference, stamps, left, right, bed)
+    result = tracks(rows, delta_at, stamps, left, right, bed)
     # Measure the lit front and the newly cleared annulus in the same image.
     row = rows[576]
     state = row["animations"][0]["footPlant"]["surface"]
@@ -170,7 +179,7 @@ def compare(active, control):
                                                      for r in (radius, radius - 1.)])
     points = np.insert(xz, 1, 0., axis=1)
     points[:, 1] = heights(bed, points)
-    delta = difference(576)
+    delta = delta_at(576)
     front, wake = [np.abs(samples(row, delta, ring)) for ring in np.split(points, 2)]
     require(len(front) >= 64 and len(wake) >= 64, "可见沙浪样本不足")
     result.update(frontMedian=float(np.median(front)), wakeMedian=float(np.median(wake)))
@@ -178,7 +187,7 @@ def compare(active, control):
     # mostly untouched ring alone would not demonstrate erasure.
     marks = [p for i, p in stamps + left + right if i < 540 and
              1.1 < np.linalg.norm(p[::2] - state["pulseCenter"]) < 4.]
-    before, after = [np.abs(samples(rows[i], difference(i), marks)) for i in (546, 606)]
+    before, after = [np.abs(samples(rows[i], delta_at(i), marks)) for i in (546, 606)]
     require(len(before) == len(after) == len(marks) >= 3, "被沙浪扫过的可见轨迹不足")
     result.update(marks=len(marks), beforeMedian=float(np.median(before)), afterMedian=float(np.median(after)))
     return result

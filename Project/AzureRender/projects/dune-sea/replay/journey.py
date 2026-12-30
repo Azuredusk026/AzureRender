@@ -44,6 +44,30 @@ def straight_slide():
     ]
 
 
+def orbit(first, steps, yaw, pitch, zoom):
+    previous = 0.
+    for i in range(1, steps + 1):
+        t = i / steps
+        current = t * t * (3. - 2. * t)
+        weight = current - previous
+        previous = current
+        yield dict(frame=first + i, action="camera", x=yaw * weight / .15,
+                   y=pitch * weight / .15, scroll=zoom * weight * 2)
+
+
+def footfalls():
+    """走过坡面后停步，绕到侧前方观察同一排足迹自行回填。"""
+    result = [
+        dict(frame=0, action="focus", focused=True),
+        dict(frame=3, action="camera", x=0., y=173., scroll=6.2),
+        dict(frame=45, action="key", key=87, down=True),
+        dict(frame=190, action="key", key=87, down=False),
+    ]
+    # Wait for braking to finish so orbiting cannot steer the last step.
+    result.extend(orbit(196, 90, -115., 8., 1.45))
+    return result
+
+
 def actions():
     result = [dict(frame=0, action="focus", focused=True)]
     for key, spans in KEYS.items():
@@ -53,16 +77,8 @@ def actions():
     for (start, x, y, r), (end, x1, y1, r1) in zip(CAMERA, CAMERA[1:]):
         first = frame(start)
         steps = frame(end) - first
-        prev = 0.
-        for i in range(1, steps + 1):
-            t = i / steps
-            s = t * t * (3 - 2 * t)
-            change = s - prev
-            prev = s
-            if first + i >= WARMUP + COUNT:
-                break
-            result.append(dict(frame=first + i, action="camera", x=(x1 - x) * change / .15,
-                               y=(y1 - y) * change / .15, scroll=(r - r1) * change * 2))
+        result.extend(a for a in orbit(first, steps, x1 - x, y1 - y, r - r1)
+                      if a["frame"] < WARMUP + COUNT)
     return dict(schemaVersion=1, actions=sorted(result, key=lambda a: a["frame"]))
 
 

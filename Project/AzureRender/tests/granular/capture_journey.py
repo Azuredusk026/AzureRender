@@ -19,7 +19,7 @@ sys.path[:0] = [str(ENGINE / "tools"), str(PROJECT / "replay")]
 from gpu_environment import RunEnvironmentMonitor, environment_errors, wait_and_record
 from ocean_showcase import Shot, check_capture, digest, encode_options, ffmpeg, reserve, verify_movie
 from stream_capture import PRODUCER_RATE, pipe_command, record, write
-from journey import COUNT, FPS, WARMUP, actions, straight_slide
+from journey import COUNT, FPS, WARMUP, actions, footfalls, straight_slide
 
 
 def trace_inputs(player, project, resources):
@@ -76,7 +76,7 @@ def measure(root, cmd, kind, rate):
     return result
 
 
-def film(root, cmd, shot):
+def film(root, cmd, shot, *, steps=False):
     movie = root / "DuneSea.mp4"
     # PNG 管道的未指定色彩会覆盖输出选项。将 BT.709 同时写入 H.264 码流。
     options = encode_options(shot, bt709=True)
@@ -84,6 +84,10 @@ def film(root, cmd, shot):
     pipe = pipe_command(ffmpeg(), movie, FPS, options)
     write(root / "encoder.json", pipe)
     keys = tuple(range(shot.warmup, shot.frames + shot.warmup, FPS // 2))
+    if steps:
+        # Original frames around three footfalls, including the instant
+        # before contact. Recovery uses the regular half-second samples.
+        keys += (*range(76, 96), *range(106, 128), *range(140, 158))
     kept = record(root, shot, cmd, pipe, keys)
     manifest = json.loads((root / "frames/capture_manifest.json").read_bytes())
     check_capture(shot, manifest)
@@ -94,10 +98,12 @@ def film(root, cmd, shot):
 def capture(args):
     kind = args.mode
     stationary = kind in ("wind", "calm")
-    detail = stationary or kind == "slide"
+    steps = kind in ("steps", "steps-control")
+    detail = stationary or steps or kind == "slide"
     recording = detail or kind in ("film", "control")
     timed = kind in ("budget", "profile")
-    shot = Shot("dune-sea", "dune-sea", 0, 6 * FPS if detail else COUNT, WARMUP, fps=FPS)
+    frames = 16 * FPS if steps else 6 * FPS if detail else COUNT
+    shot = Shot("dune-sea", "dune-sea", 0, frames, WARMUP, fps=FPS)
     count = shot.frames + shot.warmup if recording or kind == "window" else 600
     require(args.name and args.name not in (".", "..") and args.name == Path(args.name).name, "无效目录名")
     run = args.run.resolve()
@@ -106,12 +112,14 @@ def capture(args):
     player, project = args.player.resolve(strict=True), args.project.resolve(strict=True)
     resources = args.resources.resolve(strict=True) if args.resources else player.parent
     root.mkdir()
-    if kind in ("control", "calm"):
+    if kind in ("control", "steps-control", "calm"):
         project = control_project(project, root / "control", kind)
     if stationary:
         replay = [dict(frame=0, action="focus", focused=True)]
     elif kind == "slide":
         replay = straight_slide()
+    elif steps:
+        replay = footfalls()
     else:
         replay = [a for a in actions()["actions"] if a["frame"] < count]
     write(root / "actions.json", dict(schemaVersion=1, actions=replay))
@@ -133,7 +141,7 @@ def capture(args):
     if recording:
         shutil.copyfile(project.parent / "assets/dunes.azurelevel", root / "recorded-level.json")
     write(root / "inputs.json", dict(files=inputs, command=cmd, actions=digest(root / "actions.json")))
-    result = film(root, cmd, shot) if recording else measure(root, cmd, kind, args.rate)
+    result = film(root, cmd, shot, steps=steps) if recording else measure(root, cmd, kind, args.rate)
     require(inputs == trace_inputs(player, project, resources), "采集期间输入发生变化")
     log = (root / "player.log").read_text(encoding="utf-8", errors="replace")
     require("Allocator after unload: buffers=0 images=0" in log and not any(token in log for token in
@@ -143,7 +151,7 @@ def capture(args):
         require("Current Enables: VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT" in log,
                 "同步校验层未启用")
     result.update(mode=kind, inputDigest=digest(root / "inputs.json"),
-                  route=route(root / "runtime.json", replay, count, full=count > 600))
+                  route=route(root / "runtime.json", replay, count, full=kind in ("film", "control", "window")))
     if kind == "profile" and project.name != "snow.azureproject":
         require(result["passes"].get("granular.drift", {}).get("samples") == result["frames"],
                 "沙丘的贴地风沙通道缺帧")
@@ -172,5 +180,5 @@ if __name__ == "__main__":
     parser.add_argument("--producer-rate", type=int, default=PRODUCER_RATE, choices=range(1, PRODUCER_RATE + 1),
                         help="限制录制时每秒输出的原图数。模拟和视频仍为每秒 60 帧")
     parser.add_argument("--mode", choices=("film", "control", "slide", "wind", "calm", "window", "sync",
-                                           "profile", "budget"), required=True)
+                                           "profile", "budget", "steps", "steps-control"), required=True)
     capture(parser.parse_args())

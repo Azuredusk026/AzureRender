@@ -49,16 +49,18 @@ def route(rows):
     return samples
 
 
-def detail_clips(inputs, output):
-    copies = [(Path(__file__).with_name("detail.html"), output / "detail.html")]
-    names = ["Slide-Old", "Slide", "Wind", "Calm"]
-    modes = ["slide", "slide", "wind", "calm"]
+def detail_clips(inputs, output, steps=None):
+    copies = []
+    clips = [("Slide-Old", "slide", 6), ("Slide", "slide", 6),
+             ("Wind", "wind", 6), ("Calm", "calm", 6)]
+    if steps:
+        clips.extend([("Footprints-Old", "steps", 16), ("Footprints", "steps", 16)])
     records = []
-    for root, name, mode in zip(inputs, names, modes, strict=True):
+    for root, (name, mode, seconds) in zip([*inputs, *(steps or [])], clips, strict=True):
         capture = read(root / "summary.json")
         clip = capture["movie"]
-        if capture["mode"] != mode or clip["frames"] != FPS * 6 or clip["fps"] != FPS:
-            raise ValueError(f"需要六秒实录 {name}")
+        if capture["mode"] != mode or clip["frames"] != FPS * seconds or clip["fps"] != FPS:
+            raise ValueError(f"需要 {seconds} 秒实录 {name}")
         verify(root / "inputs.json", capture["inputDigest"])
         inputs_record = read(root / "inputs.json")
         verify(root / "actions.json", inputs_record["actions"])
@@ -67,10 +69,14 @@ def detail_clips(inputs, output):
         records.append((inputs_record["actions"], capture["route"]))
     if records[0][0] != records[1][0] or records[2] != records[3]:
         raise ValueError("两版滑行输入或风沙对照机位不一致")
+    if steps and records[4] != records[5]:
+        raise ValueError("足迹对照的动作或机位不一致")
     return copies
 
 
-def export(film, control, output, detail=None):
+def export(film, control, output, detail=None, steps=None):
+    if steps and not detail:
+        raise ValueError("足迹对照与滑痕、风沙共用近景回看页，请同时指定 --detail")
     a, b = [read(p / "summary.json") for p in (film, control)]
     if a["mode"] != "film" or b["mode"] != "control" or a["route"] != b["route"]:
         raise ValueError("需要同一条路线的主片和对照")
@@ -92,13 +98,33 @@ def export(film, control, output, detail=None):
     html = html.replace("__SHOTS__", "[\n" + shots + "\n]")
     html = html.replace("__ROUTE__", json.dumps(track, separators=(",", ":")))
     if detail:
-        copies.extend(detail_clips(detail, output))
-        html = html.replace("<!-- detail -->", '<a class="detail" href="detail.html">滑痕与风沙</a>')
+        copies.extend(detail_clips(detail, output, steps))
+        target = "detail.html#steps" if steps else "detail.html"
+        html = html.replace("<!-- detail -->", f'<a class="detail" href="{target}">近景对照</a>')
     output.mkdir()
     (output / "frames").mkdir()
     for source, target in copies:
         shutil.copyfile(source, target)
+    if detail:
+        page = Path(__file__).with_name("detail.html").read_text(encoding="utf-8")
+        if steps:
+            rows = read(steps[1] / "runtime.json")["routeFrames"]
+            contact = first_strike(rows)
+            page = page.replace('id="steps" hidden', f'id="steps" data-touch="{contact}"')
+        (output / "detail.html").write_text(page, encoding="utf-8")
     (output / "index.html").write_text(html, encoding="utf-8")
+
+
+def first_strike(rows):
+    """按实际接触信号定位迈步后的第一枚新脚印，跳过预热阶段的站立。"""
+    previous = [True, True]
+    for frame, row in enumerate(rows[WARMUP:]):
+        feet = row["animations"][0]["footPlant"]
+        down = [foot["down"] for foot in feet["feet"]]
+        if feet["surface"]["speed"] > 1 and any(b and not a for a, b in zip(previous, down)):
+            return frame
+        previous = down
+    raise ValueError("没有可用于定格的落脚帧")
 
 
 if __name__ == "__main__":
@@ -107,5 +133,6 @@ if __name__ == "__main__":
     parser.add_argument("control", type=Path)
     parser.add_argument("output", type=Path, help="受管运行内的新目录")
     parser.add_argument("--detail", nargs=4, type=Path, metavar=("旧版滑行", "新版滑行", "有风", "无风"))
+    parser.add_argument("--steps", nargs=2, type=Path, metavar=("旧版落脚", "新版落脚"))
     args = parser.parse_args()
-    export(args.film, args.control, args.output, args.detail)
+    export(args.film, args.control, args.output, args.detail, args.steps)
