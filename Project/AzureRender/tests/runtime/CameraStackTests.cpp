@@ -6,11 +6,15 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/camera/GameCameraService.hpp"
+#include "../support/FourNodeOrders.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using namespace azurerender;
@@ -45,6 +49,66 @@ Ids ids(const CameraStack& stack) {
     Ids result;
     for (const auto& camera : stack.ordered) result.push_back(camera.cameraId);
     return result;
+}
+
+void checkCycle(std::string_view message, const test::FourNodeOrders& graph) {
+    constexpr std::string_view prefix = "Camera dependency cycle: ";
+    check(message.substr(0, prefix.size()) == prefix, "Missing camera cycle description");
+    message.remove_prefix(prefix.size());
+    check(message.size() >= 11 && message.front() == message.back(), "Camera cycle is not closed");
+    std::array<bool, 4> seen{};
+    while (message.size() > 1) {
+        check(message.size() >= 6 && message.substr(1, 4) == " -> ", "Malformed dependency chain");
+        const auto a = static_cast<unsigned>(message[0] - 'a');
+        const auto b = static_cast<unsigned>(message[5] - 'a');
+        check(a < seen.size() && b < seen.size() && !seen[a] && graph.before[b][a],
+              "Cycle includes a repeated or unrelated camera");
+        seen[a] = true;
+        message.remove_prefix(5);
+    }
+}
+
+void checkCameraOrder(const test::FourNodeOrders& input, Type type, bool reverse) {
+    const bool overlay = type == Type::Overlay;
+    constexpr std::array<std::int64_t, 4> priorities{INT64_MAX, INT64_MIN, 7, 7};
+    constexpr std::array<const char*, 4> names{"a", "b", "c", "d"};
+    CameraRegistry registry;
+    if (overlay) registry.submit(make("main"));
+    for (auto i : input.nodes) {
+        const auto n = reverse ? 3 - i : i;
+        auto camera = make(names[n], type, 0, overlay ? 0 : n + 1);
+        camera.priority = priorities[n];
+        camera.volumeMask = 1u << (28 + n);
+        for (auto p : input.nodes) {
+            if (!input.before[p][n]) continue;
+            camera.dependsOn.push_back(names[p]);
+            if (reverse) camera.dependsOn.push_back(names[p]);
+        }
+        registry.submit(std::move(camera));
+    }
+    if (input.valid.empty()) {
+        try { (void)registry.resolve(); }
+        catch (const std::invalid_argument& error) { return checkCycle(error.what(), input); }
+        throw std::runtime_error("Accepted a cyclic camera stack");
+    }
+
+    const auto earlier = [&](auto a, auto b) {
+        if (priorities[a] == priorities[b]) return a < b;
+        return overlay ? priorities[a] < priorities[b] : priorities[a] > priorities[b];
+    };
+    const auto& best = *std::min_element(input.valid.begin(), input.valid.end(), [&](const auto& a, const auto& b) {
+        return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(), earlier);
+    });
+    const auto stack = registry.resolve();
+    registry.clear();
+    const auto offset = overlay ? 1u : 0u;
+    check(stack.ordered.size() == best.size() + offset, "Wrong camera count");
+    for (auto i : input.nodes) {
+        const auto& camera = stack.ordered[i + offset];
+        const auto n = best[i];
+        check(camera.cameraId == names[n] && camera.volumeMask == (1u << (28 + n)) &&
+              camera.targetHandle == (overlay ? 0 : n + 1), "Camera order or output metadata changed");
+    }
 }
 
 void topology() {
@@ -256,6 +320,10 @@ int main() try {
     errors();
     perCameraShadowRange();
     sceneAndViewport();
+    azurerender::test::forEachFourNodeGraph([](const auto& input) {
+        for (const auto type : {Type::TargetTexture, Type::Overlay})
+            for (const auto reverse : {false, true}) checkCameraOrder(input, type, reverse);
+    });
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

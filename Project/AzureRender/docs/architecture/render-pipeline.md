@@ -58,6 +58,10 @@
 图编译器根据读写冲突和显式依赖决定执行顺序。
 多个通道同时就绪时，优先执行声明编号较小的通道。
 
+[调度用例](../../tests/render/RenderPassEventTests.cpp)遍历四个通道间的 4,096 种无自环依赖图。
+[参考计算](../../tests/support/FourNodeOrders.hpp)对每张图枚举全部 24 种排列。
+可执行时核对声明顺序与 NullRhi 录制顺序。有环时检查执行表为空。
+
 [事件调度](../../src/extensions/RenderFeatureSchedule.cpp)统一计算场景功能的声明顺序。
 [视图渲染器](../../src/render/ViewRenderer.cpp)在当前图内发布附件和解析结果。
 [屏幕功能](../../src/render/features/screen_effects/ScreenFeatures.cpp)通过同一块黑板消费当前视图的资源。

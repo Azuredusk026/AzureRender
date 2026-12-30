@@ -1,6 +1,7 @@
 #include "extensions/RenderPipeline.hpp"
 #include "render/graph/RenderGraphSnapshot.hpp"
 #include "rhi/NullRhi.hpp"
+#include "../support/FourNodeOrders.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -82,6 +83,33 @@ void mixedEvents() {
     pipeline->onUnload(context);
 }
 
+void checkPassOrder(const test::FourNodeOrders& input) {
+    RenderGraph graph;
+    for (auto i : input.nodes)
+        graph.addCommandPass(std::to_string(i), [i](auto& cmd) { cmd.draw(i + 1); }, true);
+    for (auto a : input.nodes)
+        for (auto b : input.nodes)
+            if (input.before[a][b]) graph.dependsOn(b, a);
+
+    std::string error;
+    const bool compiled = graph.compile(error);
+    if (input.valid.empty()) {
+        check(!compiled && error.find("cycle") != std::string::npos && graph.executionOrder().empty(),
+              "Cyclic pass graph published an execution plan");
+        return;
+    }
+    const auto& first = input.valid.front();
+    const auto& order = graph.executionOrder();
+    check(compiled && std::equal(first.begin(), first.end(), order.begin(), order.end()),
+          "The earliest legal declaration order was lost");
+    rhi::NullCommandRecorder recorder;
+    graph.execute(&recorder);
+    std::vector<std::string> draws;
+    for (const auto& call : recorder.calls) if (call.name == "draw") draws.push_back(call.detail);
+    check(draws.size() == first.size(), "Incorrect NullRhi draw count");
+    for (auto i : input.nodes) check(draws[i] == std::to_string(first[i] + 1), "Incorrect NullRhi draw order");
+}
+
 void topology() {
     ExecutableRenderFeatureRegistry features;
     const auto add = [&](std::string id, Event event) {
@@ -147,6 +175,7 @@ void topology() {
 int main() try {
     topology();
     mixedEvents();
+    azurerender::test::forEachFourNodeGraph(checkPassOrder);
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
