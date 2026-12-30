@@ -1,7 +1,8 @@
 #include "render/RenderViewService.hpp"
 #include "render/ColorGradingLut.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
-#include "support/VulkanComputeFixture.hpp"
+#include "support/MaterialViewBackend.hpp"
+#include "render/RecordingWorkerPool.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -29,7 +30,13 @@ int main(int argc,char** argv)try{
     const std::array<float,3> constant{.03F,.05F,.08F};
     for(std::size_t i=0;i<lut.image.rgba32.size();i+=4)for(unsigned c=0;c<3;++c)lut.image.rgba32[i+c]=constant[c];
     saveColorGradingLut(output/"constant.azlut",lut);
-    RenderContext base;base.rhi=host.backend.get();base.allocator=&host.allocator;base.device=host.device;
+    test::MaterialViewBackend viewBackend(host, argv[1]);
+    RecordingWorkerPool preparation(3);
+    RenderContext base;
+    base.preparationWorkers = &preparation;
+    base.rhi = &viewBackend.get();
+    base.allocator = &host.allocator;
+    base.device = host.device;
     base.physicalDevice=host.physical;base.graphicsQueueFamily=host.family;
     base.descriptorLimits=host.properties.limits;base.shadowMapSize=32;base.shaderDirectory=argv[1];base.cullingEnabled=false;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;
@@ -95,6 +102,7 @@ int main(int argc,char** argv)try{
     }
     require(host.errors.load()==0,"Display views report no Vulkan validation errors");
     require(!host.allocator.statistics().liveImages&&!host.allocator.statistics().liveBuffers,"Display views retire all GPU allocations");
+    viewBackend.finish(receipt);
     receipt["status"]="passed";std::ofstream(output/"summary.json")<<receipt.dump(2)<<'\n';
     std::cout<<"Material display views: real character renderer, LUT controls, temporal, multisampling, resize, recreation and retirement passed\n";return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

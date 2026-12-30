@@ -1,8 +1,7 @@
 #include "render/RenderViewService.hpp"
 #include "render/MaterialUvGradients.hpp"
-#include "rhi/VulkanPipelineCache.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
-#include "support/VulkanComputeFixture.hpp"
+#include "support/MaterialViewBackend.hpp"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -58,14 +57,9 @@ int main(int argc,char** argv)try{
         catch(const test::VulkanFeatureUnavailable&){owner=std::make_unique<test::VulkanComputeFixture>(true);}
     }else owner=std::make_unique<test::VulkanComputeFixture>(true);
     auto& host=*owner;
-    // Rebuild each renderer while reusing this device's compiled pipeline data.
-    rhi::VulkanPipelineCache cache(host.device,host.physical,{});
-    rhi::VulkanRhiOptions options;
-    options.enabledFeatures = host.enabledFeatures;
-    options.pipelineCache = cache.handle();
-    rhi::VulkanRhi viewBackend(host.device, host.physical, host.queue, host.pool, host.allocator, options);
+    test::MaterialViewBackend viewBackend(host, argv[1]);
     const bool fragmentQuads = computedView && queryMaterialUvGradientSupport(host.physical).fragmentQuads();
-    RenderContext base;base.rhi=&viewBackend;base.allocator=&host.allocator;
+    RenderContext base;base.rhi=&viewBackend.get();base.allocator=&host.allocator;
     base.device=host.device;base.physicalDevice=host.physical;
     base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
     base.shadowMapSize=32;base.cullingEnabled=false;base.computeShaders=true;base.rgba16fStorageImage=true;
@@ -140,6 +134,7 @@ int main(int argc,char** argv)try{
     nlohmann::json result={{"device",host.properties.deviceName},{"pixelsCompared",pixelsCompared},
         {"validationErrors",host.errors.load()},{"zeroAllocator",true},{"status","passed"},
         {"computedViewMode",computedView},{"computedCapable",computedCapable},{"fragmentQuads",fragmentQuads},{"eligibleChecks",eligibleChecks},{"fallbackChecks",fallbackChecks}};
+    viewBackend.finish(result);
     if(singleCase)result["matrixCase"]={{"lighting",firstLighting},{"setting",firstSetting}};
     std::ofstream(output/"results.json")<<result.dump(2)<<'\n';std::cout<<result.dump()<<'\n';
     return 0;
