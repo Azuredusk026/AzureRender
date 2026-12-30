@@ -328,6 +328,7 @@
           "scope": "四时段各一盏有效主光，坐姿头发探针有效。源 Toon 不透明前向通道有球谐参数，每时段另有 43 个运行时 Toon 节点使用光照图。副本仅切换其间接光输入，待固定镜头对照。",
           "probeGrid": [69, 14, 23],
           "sourcePrograms": {"vertex": 10, "fragment": 36},
+          "scenarioSwitch": {"report": "switch40.json", "coefficientsPerPeriod": 8127, "stableToonObjects": 43, "matchedEndpoints": 4},
           "comparisonInputs": {"changed": 172, "total": 6343}
         }
       },
