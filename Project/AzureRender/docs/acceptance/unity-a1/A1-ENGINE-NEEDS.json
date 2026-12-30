@@ -361,7 +361,7 @@
           "brightness",
           "saturate"
         ],
-        "repro": "多云使用源云量 2、雾密度 0.5、亮度 0.63 和饱和度 0。保留天空与云层独立网格。按天气滤色、雾、后期的顺序核查输出，夜晚另核对星图和银河的采样坐标。",
+        "repro": "固定包的多云输入为云量 2、雾深度系数 0.5、遮盖强度 1.31、亮度 0.63 和饱和度 0。保持天空与云层独立，按天气滤色、雾、后期的顺序核查输出，夜晚另核对星图和银河的采样坐标。",
         "observed": "多云 [281,50,397,112) 和 [210,185,284,237) 两区亮度分别比原图低 55.2 和 65.2 级。大雨、雷雨左上窗格也偏暗。夜间星点可见，分布偏集中。",
         "accept": "多云天空、云层、雨窗与原图分区对照。复核四时段室内暗部和夜间星群分布，保持四时段的源光强与色阶。",
         "evidence": [
@@ -369,7 +369,19 @@
           "native11-source-limits.json",
           "native11-frequency.json",
           "native11-sky-contract.json"
-        ]
+        ],
+        "fogSourceAudit": {
+          "scope": "原工程四个时段的满权重天气，已核对绑定和输入差异。画面复核独立记录。",
+          "reference": "docs/acceptance/a2-dome-weather-2026-12-30.md",
+          "evidence": "20261230-212357-a2-dome-weather-15af69/bindings27.json",
+          "sha256": "341927e83d56aa73ed019048eb7324c6c1633f21d9c63ceef4f61025d498fa4e",
+          "defaultDensity": 1,
+          "composition": "从默认天气的雾密度开始，按效果曲线叠加已启用的密度。fog.intensity 取合成密度，fog.density 取合成密度乘大气倍率。",
+          "day": { "density": 1.31, "intensity": 1 },
+          "sunset": { "density": 0.82, "intensity": 1 },
+          "night": { "density": 1.31, "intensity": 1 },
+          "cloudy": { "density": 1.965, "intensity": 1.5 }
+        }
       },
       {
         "id": "environment-shader-graphs",
