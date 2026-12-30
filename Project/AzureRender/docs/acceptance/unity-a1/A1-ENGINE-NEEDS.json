@@ -404,7 +404,13 @@
           "day": { "density": 1.31, "intensity": 1 },
           "sunset": { "density": 0.82, "intensity": 1 },
           "night": { "density": 1.31, "intensity": 1 },
-          "cloudy": { "density": 1.965, "intensity": 1.5 }
+          "cloudy": { "density": 1.965, "intensity": 1.5 },
+          "nativeReplay": {
+            "task": 17179,
+            "report": "build/runs/20261230-212357-a2-dome-weather-15af69/sky27/fog-response.json",
+            "sha256": "2b8d1d405bc7aeaad78615c187bd4a7f4926a6f5076084d2b71c37bf8035409a",
+            "scope": "独立工程仅切换八项雾参数。多云天空、云层亮度差分别为 -8.72 和 -9.87。白天偏差略有增加，夜间三窗峰值共 304 个。星点位置与投影单列核对。"
+          }
         },
         "domeGeometryAudit": {
           "scope": "CPU 坐标核查。四时段共用源网格与相机枢轴，偏移图的原生实拍另行验收。",
