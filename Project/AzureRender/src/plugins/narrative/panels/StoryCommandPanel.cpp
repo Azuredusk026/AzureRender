@@ -1,41 +1,33 @@
-#include "NarrativeWorkspace.hpp"
+#include "StoryCommandPanel.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "StoryCommandWidgets.hpp"
 #include "StoryGraphView.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
-#include "narrative/CommandValidation.hpp"
 #include "ui/Widgets.hpp"
 
 #include <algorithm>
 #include <map>
 
-namespace azurerender {
+namespace azurerender::story {
 using Json=nlohmann::json;
 
-namespace story {
-struct CommandDraft {
-    std::string node, search;
-    Json params;
-};
-}
-
-bool NarrativeWorkspace::drawCommandCatalog(const Json& node) {
-    const auto& catalog=narrative::source(*session_).commands();
-    if (catalog.entries().empty()) return false;
-    if (!commands_) commands_=std::make_shared<story::CommandDraft>();
-    auto& draft=*commands_;
+std::string CommandPanel::create(const NodeEdit& edit,const GraphView& graph) {
+    const auto& catalog=graph.catalog();
+    if (!catalog || catalog->entries().empty()) return {};
+    const auto dpi=edit.ui.dpi;
     if (ui::button("+ Command",{ui::ButtonVariant::Primary})) {
-        draft.search.clear();
+        search_.clear();
         ImGui::OpenPopup("##commands");
     }
-    observeWidget("story.command.add");
-    ImGui::SetNextWindowSizeConstraints({258*dpi_,0},{412*dpi_,420*dpi_});
-    if (!ImGui::BeginPopup("##commands")) return false;
-    ui::inputText("Find",draft.search);
-    observeWidget("story.command.search");
+    edit.ui.observe("story.command.add");
+    ImGui::SetNextWindowSizeConstraints({258*dpi,0},{412*dpi,420*dpi});
+    if (!ImGui::BeginPopup("##commands")) return {};
+    ui::inputText("Find",search_);
+    edit.ui.observe("story.command.search");
     std::map<std::string,std::vector<const narrative::CommandSchema*>> categories;
-    for (const auto& [id,schema] : catalog.entries()) {
-        if (draft.search.empty() || id.find(draft.search)!=id.npos ||
-            schema.title.find(draft.search)!=id.npos || schema.category.find(draft.search)!=id.npos)
+    for (const auto& [id,schema] : catalog->entries()) {
+        if (search_.empty() || id.find(search_)!=id.npos ||
+            schema.title.find(search_)!=id.npos || schema.category.find(search_)!=id.npos)
             categories[schema.category].push_back(&schema);
     }
     std::string selected;
@@ -43,54 +35,46 @@ bool NarrativeWorkspace::drawCommandCatalog(const Json& node) {
         ImGui::SeparatorText(name.c_str());
         for (const auto* entry : entries) {
             ImGui::PushID(entry->id.c_str());
-            ImGui::ColorButton("##color",story::commandTint(entry->rgb),
-                ImGuiColorEditFlags_NoTooltip|ImGuiColorEditFlags_NoDragDrop,{12*dpi_,12*dpi_});
+            ImGui::ColorButton("##color",commandTint(entry->rgb),
+                ImGuiColorEditFlags_NoTooltip|ImGuiColorEditFlags_NoDragDrop,{12*dpi,12*dpi});
             ImGui::SameLine();
             const auto label=entry->title==entry->id ? entry->id : entry->title+"  /  "+entry->id;
             if (ImGui::Selectable(label.c_str())) selected=entry->id;
-            observeWidget("story.command.create."+entry->id);
+            edit.ui.observe("story.command.create."+entry->id);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",entry->handler.c_str());
             ImGui::PopID();
         }
     }
     ImGui::EndPopup();
-    if (selected.empty()) return false;
-    const auto& graph=*narrative::sequence(*session_).graph();
-    auto next=graph.nodes().size()+1;
+    if (selected.empty()) return {};
+    auto next=graph.order().size()+1;
     std::string id;
-    do { id="cmd-"+std::to_string(next++); } while (graph.contains(id));
-    if (!nodeEdit().apply("story.command.insert",{{"node",node.at("id")},{"type",selected},{"id",id}})) return false;
-    // Display the new node without adding a second entry to content history.
-    narrative::sequence(*session_).seek({id,0});
-    storyDraftNode_=id;
-    storyGraphState_.focus=ui::GraphFocus::Selected;
-    return true;
+    do { id="cmd-"+std::to_string(next++); } while (graph.find(id)!=ui::noGraphId);
+    if (!edit.apply("story.command.insert",{{"node",edit.id},{"type",selected},{"id",id}})) return {};
+    return id;
 }
 
-void NarrativeWorkspace::drawCommandInspector(const Json& node, const Json& nodes) {
-    const auto& catalog=narrative::source(*session_).commands();
-    const auto& call=node.at("command");
-    const auto& schema=catalog.at(call.at("type"));
-    if (!commands_) commands_=std::make_shared<story::CommandDraft>();
-    auto& edit=*commands_;
-    if (node.at("id")!=edit.node) {
-        edit.node=node.at("id");
-        edit.params=call.at("params");
+void CommandPanel::inspect(const NodeEdit& edit,const GraphView& graph,const Json& call,const Json& nodes) {
+    const auto& schema=graph.catalog()->at(call.at("type"));
+    if (edit.id!=node_ || revision_!=edit.revision) {
+        node_=edit.id;
+        revision_=edit.revision;
+        params_=call.at("params");
     }
-    ImGui::PushID(edit.node.c_str());
-    ImGui::TextColored(story::commandTint(schema.rgb),"%s / %s",schema.category.c_str(),schema.title.c_str());
+    ImGui::PushID(node_.c_str());
+    ImGui::TextColored(commandTint(schema.rgb),"%s / %s",schema.category.c_str(),schema.title.c_str());
     ImGui::TextDisabled("%s",schema.handler.c_str());
     if (!schema.parameters.entries().empty()) {
         ImGui::SeparatorText("Parameters");
-        const bool valid=story::commandFields(schema.parameters,edit.params,
-            [&](const std::string& name){ observeWidget("story.command.param."+name); });
-        if (ui::button("Apply",{ui::ButtonVariant::Primary,false,!valid || edit.params==call.at("params")}))
-            nodeEdit().apply("story.command.params",{{"node",edit.node},{"type",schema.id},
-                        {"expected",call.at("params")},{"params",edit.params}});
-        observeWidget("story.command.apply");
+        const bool valid=commandFields(schema.parameters,params_,
+            [&](const std::string& name){ edit.ui.observe("story.command.param."+name); });
+        if (ui::button("Apply",{ui::ButtonVariant::Primary,false,!valid || params_==call.at("params")}))
+            edit.apply("story.command.params",{{"node",node_},{"type",schema.id},
+                        {"expected",call.at("params")},{"params",params_}});
+        edit.ui.observe("story.command.apply");
         ImGui::SameLine();
-        if (ui::button("Reset")) edit.params=schema.parameters.defaults();
-        observeWidget("story.command.reset");
+        if (ui::button("Reset")) params_=schema.parameters.defaults();
+        edit.ui.observe("story.command.reset");
     }
     ImGui::SeparatorText("Branches");
     for (const auto& output : schema.outputs) {
@@ -98,9 +82,9 @@ void NarrativeWorkspace::drawCommandInspector(const Json& node, const Json& node
         ImGui::PushID(output.id.c_str());
         ImGui::TextUnformatted(output.label.c_str());
         ImGui::SetNextItemWidth(-1);
-        story::drawRoute(nodeEdit(),*storyGraph_,nodes,route,output.id);
+        drawRoute(edit,graph,nodes,route,output.id);
         ImGui::PopID();
     }
     ImGui::PopID();
 }
-} // namespace azurerender
+} // namespace azurerender::story

@@ -1,4 +1,7 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryCanvasTools.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 
 #include "assets/Layered2DProjection.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -34,29 +37,29 @@ void selectProperty(const char* label, Json& row, const char* field,
 
 } // namespace
 
-void NarrativeWorkspace::commitStoryHotspot(const char* action, const Json& value) {
-    auto& s = storyHotspot_;
+void story::HotspotTool::commit(const NodeEdit& ctx,const char* action,const Json& value) {
+    auto& s = state_;
     const auto id = value.at("id").get<std::string>();
     Json request = {{"action", action}, {"id", id}};
     if (request.at("action") != "add") request["expected"] = s.original;
     if (request.at("action") != "remove") request["value"] = value;
-    const auto result = session_->edit("story.hotspot.edit", request);
+    const auto result = ctx.session.edit("story.hotspot.edit", request);
     if (!result) {
-        storyError_ = session_->lastError();
+        ctx.error = ctx.session.lastError();
         return;
     }
     s.selected = id;
     s.original = s.draft = Json();
-    storyError_.clear();
-    storySnapshotRevision_ = 0;
+    ctx.error.clear();
+    ctx.revision = 0;
 }
 
-void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
-    auto& s = storyHotspot_;
-    auto& sequence = narrative::sequence(*session_);
+void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
+    auto& s = state_;
+    auto& sequence = narrative::sequence(ctx.session);
     const auto& scene = *sequence.scene();
     const auto rows = document.value("hotspots", Json::array());
-    if (s.node != storyDraftNode_) { s = {}; s.node = storyDraftNode_; }
+    if (s.node != ctx.id) { s = {}; s.node = ctx.id; }
     auto row = std::find_if(rows.begin(), rows.end(), [&](const auto& item) {
         return item.at("id") == s.selected && belongs(item, s.node);
     });
@@ -75,13 +78,13 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
     if (current == nodes.end()) return;
     float seconds = static_cast<float>(sequence.cursor().seconds);
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(std::max(87*dpi_, ImGui::GetContentRegionAvail().x - 5*dpi_));
+    ImGui::SetNextItemWidth(std::max(87*ctx.ui.dpi, ImGui::GetContentRegionAvail().x - 5*ctx.ui.dpi));
     if (ImGui::SliderFloat("##regionFrame", &seconds, 0, static_cast<float>(std::max(.01, current->duration)), "%.3f s")) {
         auto cursor = sequence.cursor();
         cursor.seconds = seconds;
         sequence.seek(cursor);
     }
-    observeWidget("story.hotspot.time");
+    ctx.ui.observe("story.hotspot.time");
     const auto begin = [&](bool copy) {
         auto& value = s.drawn;
         std::string id;
@@ -95,15 +98,15 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
         value["source"] = s.node;
         s.create = true;
         s.drag = -1;
-        storyError_.clear();
+        ctx.error.clear();
     };
     ImGui::BeginDisabled(s.drag >= 0 || rows.size() >= 256);
     if (ui::button("Draw new", {s.create ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default})) begin(false);
-    observeWidget("story.hotspot.add");
+    ctx.ui.observe("story.hotspot.add");
     ImGui::SameLine();
     ImGui::BeginDisabled(s.draft.is_null());
     if (ui::button("Draw copy", {ui::ButtonVariant::Default})) begin(true);
-    observeWidget("story.hotspot.copy");
+    ctx.ui.observe("story.hotspot.copy");
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     if (s.create) {
@@ -114,8 +117,8 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
     }
     if (s.draft.is_null()) { ImGui::TextDisabled("No hotspots on this node."); return; }
     const float width = ImGui::GetContentRegionAvail().x;
-    if (width > 435*dpi_) ImGui::SameLine();
-    ImGui::SetNextItemWidth(std::min(176*dpi_, ImGui::GetContentRegionAvail().x));
+    if (width > 435*ctx.ui.dpi) ImGui::SameLine();
+    ImGui::SetNextItemWidth(std::min(176*ctx.ui.dpi, ImGui::GetContentRegionAvail().x));
     if (ImGui::BeginCombo("##region", s.selected.c_str())) {
         for (const auto& r : rows) {
             if (!belongs(r, s.node)) continue;
@@ -124,33 +127,33 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
                 s.selected = id;
                 s.original = s.draft = r;
             }
-            observeWidget("story.hotspot.choose." + id);
+            ctx.ui.observe("story.hotspot.choose." + id);
         }
         ImGui::EndCombo();
     }
-    observeWidget("story.hotspot.selector");
-    if (width > 605*dpi_) ImGui::SameLine();
+    ctx.ui.observe("story.hotspot.selector");
+    if (width > 605*ctx.ui.dpi) ImGui::SameLine();
     ImGui::BeginDisabled(s.original == s.draft);
     const bool apply = ui::button("Apply", {ui::ButtonVariant::Primary});
-    observeWidget("story.hotspot.apply");
+    ctx.ui.observe("story.hotspot.apply");
     ImGui::SameLine();
     if (ui::button("Reset", {ui::ButtonVariant::Default})) s.draft = s.original;
     ImGui::EndDisabled();
     ImGui::SameLine();
     const bool remove = ui::button("Delete", {ui::ButtonVariant::Danger});
-    observeWidget("story.hotspot.remove");
-    if (width > 906*dpi_) {
+    ctx.ui.observe("story.hotspot.remove");
+    if (width > 906*ctx.ui.dpi) {
         ImGui::SameLine();
         ImGui::TextDisabled("Drag to move. Pull a corner to resize.");
     }
     if (apply || remove) {
-        commitStoryHotspot(remove ? "remove" : "set", s.draft);
+        commit(ctx,remove ? "remove" : "set", s.draft);
         return;
     }
 
     // Fit the docked Story Writing pane. With a narrow dock the same groups
     // wrap onto separate rows, while the edit controls stay above the fold.
-    const int columns = width >= 900*dpi_ ? 4 : width >= 480*dpi_ ? 2 : 1;
+    const int columns = width >= 900*ctx.ui.dpi ? 4 : width >= 480*ctx.ui.dpi ? 2 : 1;
     if (!ImGui::BeginTable("story.hotspot.properties", columns,
         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchSame)) return;
     ImGui::TableNextColumn();
@@ -158,7 +161,7 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
     for (const auto& line : nodes) ids.push_back(line.id);
     for (const auto& item : scene.items) layers.push_back(item.id);
     const auto fieldWidth = [&] {
-        ImGui::PushItemWidth(std::max(60*dpi_, ImGui::GetContentRegionAvail().x - 64*dpi_));
+        ImGui::PushItemWidth(std::max(60*ctx.ui.dpi, ImGui::GetContentRegionAvail().x - 64*ctx.ui.dpi));
     };
     fieldWidth();
     auto label = s.draft.value("label", "");
@@ -180,28 +183,29 @@ void NarrativeWorkspace::drawStoryHotspots(const Json& document) {
     }
     ImGui::PopItemWidth();
     const auto vars = document.value("variables", Json::object());
-    const auto observe = [&](const std::string& name) { observeWidget(name); };
+    const auto observe = [&](const std::string& name) { ctx.ui.observe(name); };
     ImGui::TableNextColumn();
     ImGui::TextDisabled("CONDITIONS");
-    story::editExpressions(s.draft, vars, true, dpi_, "story.hotspot.", observe);
+    story::editExpressions(s.draft, vars, true, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::TableNextColumn();
     ImGui::TextDisabled("ON CLICK");
-    story::editExpressions(s.draft, vars, false, dpi_, "story.hotspot.", observe);
+    story::editExpressions(s.draft, vars, false, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::EndTable();
 }
 
-void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
-    auto& s = storyHotspot_;
-    auto& sequence = narrative::sequence(*session_);
-    if (s.node != storyDraftNode_ || !sequence.frame() || sequence.cursor().id != s.node ||
-        !viewportWidth_ || !viewportHeight_) return;
+void story::HotspotTool::overlay(const NodeEdit& ctx,const Json& document,const EditorViewportCanvas& canvas) {
+    const bool hovered=canvas.hovered;
+    auto& s = state_;
+    auto& sequence = narrative::sequence(ctx.session);
+    if (s.node != ctx.id || !sequence.frame() || sequence.cursor().id != s.node ||
+        !canvas.width || !canvas.height) return;
     const auto& scene = *sequence.scene();
     const auto& frame = *sequence.frame();
-    const auto rows = storySnapshot_.at("document").value("hotspots", Json::array());
+    const auto rows = document.value("hotspots", Json::array());
     const auto ioMouse = ImGui::GetMousePos();
-    const ImVec2 corner{imageRect_[0], imageRect_[1]};
-    const Point extent{static_cast<float>(viewportWidth_), static_cast<float>(viewportHeight_)};
-    const Point scale{imageRect_[2]/extent[0], imageRect_[3]/extent[1]};
+    const ImVec2 corner{canvas.image[0], canvas.image[1]};
+    const Point extent{static_cast<float>(canvas.width), static_cast<float>(canvas.height)};
+    const Point scale{canvas.image[2]/extent[0], canvas.image[3]/extent[1]};
     const auto mapping = [&](const Json& region) {
         return Layered2DProjection::make(scene, frame, extent, region.value("layer", ""));
     };
@@ -237,9 +241,9 @@ void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
         }
         candidate["rect"] = result;
     }
-    const float radius = 5*dpi_;
+    const float radius = 5*ctx.ui.dpi;
     auto* draw = ImGui::GetWindowDrawList();
-    draw->PushClipRect(corner, {corner.x+imageRect_[2], corner.y+imageRect_[3]}, true);
+    draw->PushClipRect(corner, {corner.x+canvas.image[2], corner.y+canvas.image[3]}, true);
     struct ScreenRect { ImVec2 lo, hi; bool visible; };
     const auto bounds = [&](const Json& row) {
         const auto p = mapping(row);
@@ -255,17 +259,17 @@ void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
         const auto box = bounds(row);
         const auto lo = box.lo, hi = box.hi;
         const ImU32 color = selected ? IM_COL32(255,197,111,255) : IM_COL32(112,186,255,235);
-        if (selected) draw->AddRectFilled(lo, hi, IM_COL32(255,169,70,36), 3*dpi_);
-        draw->AddRect(lo, hi, IM_COL32(18,19,44,225), 3*dpi_, 0, selected ? 4*dpi_ : 3*dpi_);
-        draw->AddRect(lo, hi, color, 3*dpi_, 0, selected ? 2*dpi_ : dpi_);
-        observeWidget("story.hotspot.box." + id, {lo.x,lo.y,hi.x-lo.x,hi.y-lo.y});
+        if (selected) draw->AddRectFilled(lo, hi, IM_COL32(255,169,70,36), 3*ctx.ui.dpi);
+        draw->AddRect(lo, hi, IM_COL32(18,19,44,225), 3*ctx.ui.dpi, 0, selected ? 4*ctx.ui.dpi : 3*ctx.ui.dpi);
+        draw->AddRect(lo, hi, color, 3*ctx.ui.dpi, 0, selected ? 2*ctx.ui.dpi : ctx.ui.dpi);
+        ctx.ui.observeRect("story.hotspot.box." + id, {lo.x,lo.y,hi.x-lo.x,hi.y-lo.y});
         if (hovered && ImGui::IsMouseHoveringRect(lo,hi)) { hit = row; handle = 0; }
         if (!selected) return;
         for (int k = 0; k < 4; ++k) {
             const ImVec2 c{k&1 ? hi.x : lo.x, k&2 ? hi.y : lo.y};
-            draw->AddRectFilled({c.x-radius,c.y-radius}, {c.x+radius,c.y+radius}, IM_COL32(20,22,46,255), dpi_);
-            draw->AddRectFilled({c.x-radius+dpi_,c.y-radius+dpi_}, {c.x+radius-dpi_,c.y+radius-dpi_}, color, dpi_);
-            observeWidget("story.hotspot.corner." + std::to_string(k), {c.x-radius,c.y-radius,2*radius,2*radius});
+            draw->AddRectFilled({c.x-radius,c.y-radius}, {c.x+radius,c.y+radius}, IM_COL32(20,22,46,255), ctx.ui.dpi);
+            draw->AddRectFilled({c.x-radius+ctx.ui.dpi,c.y-radius+ctx.ui.dpi}, {c.x+radius-ctx.ui.dpi,c.y+radius-ctx.ui.dpi}, color, ctx.ui.dpi);
+            ctx.ui.observeRect("story.hotspot.corner." + std::to_string(k), {c.x-radius,c.y-radius,2*radius,2*radius});
             if (hovered && std::abs(ioMouse.x-c.x) <= radius*1.6F && std::abs(ioMouse.y-c.y) <= radius*1.6F) {
                 hit = row;
                 handle = k+1;
@@ -283,20 +287,20 @@ void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
     const auto label = [&](const Json& row, bool selected) {
         const auto id = row.at("id").get<std::string>();
         const auto [lo, hi, visible] = bounds(row);
-        if (hi.x < corner.x || hi.y < corner.y || lo.x > corner.x + imageRect_[2] ||
-            lo.y > corner.y + imageRect_[3]) return;
+        if (hi.x < corner.x || hi.y < corner.y || lo.x > corner.x + canvas.image[2] ||
+            lo.y > corner.y + canvas.image[3]) return;
         const auto caption = id + "  >  " + row.at("node").get<std::string>() + (visible ? "" : "  [hidden]");
         const auto size = ImGui::CalcTextSize(caption.c_str());
-        const float width = size.x + 10*dpi_, height = size.y + 4*dpi_;
-        const float x = std::max(corner.x, std::min(lo.x, corner.x + imageRect_[2]-width));
+        const float width = size.x + 10*ctx.ui.dpi, height = size.y + 4*ctx.ui.dpi;
+        const float x = std::max(corner.x, std::min(lo.x, corner.x + canvas.image[2]-width));
         const auto overlaps = [&](float y) {
-            if (y < corner.y || y+height > corner.y + imageRect_[3]) return true;
+            if (y < corner.y || y+height > corner.y + canvas.image[3]) return true;
             return std::any_of(labels.begin(), labels.end(), [&](const Rect& box) {
                 return x < box[2] && x+width > box[0] && y < box[3] && y+height > box[1];
             });
         };
         for (int i = 0; i < 8; ++i) {
-            const float gap = 7*dpi_ + (i/2)*(height+2*dpi_);
+            const float gap = 7*ctx.ui.dpi + (i/2)*(height+2*ctx.ui.dpi);
             const float y = i%2 ? hi.y + gap : lo.y - gap - height;
             if (overlaps(y)) continue;
             labels.push_back({x, y, x+width, y+height});
@@ -305,9 +309,9 @@ void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
             if (hot) labelHit = &row;
             const auto color = selected ? IM_COL32(255,197,111,255) : IM_COL32(142,203,255,255);
             draw->AddRectFilled({x,y}, {x+width, y+height},
-                hot ? IM_COL32(52,59,94,255) : IM_COL32(20,22,46,246), 3*dpi_);
-            draw->AddText({x+5*dpi_,y+2*dpi_}, color, caption.c_str());
-            observeWidget("story.hotspot.tag." + id, {x,y,width,height});
+                hot ? IM_COL32(52,59,94,255) : IM_COL32(20,22,46,246), 3*ctx.ui.dpi);
+            draw->AddText({x+5*ctx.ui.dpi,y+2*ctx.ui.dpi}, color, caption.c_str());
+            ctx.ui.observeRect("story.hotspot.tag." + id, {x,y,width,height});
             break;
         }
     };
@@ -353,7 +357,7 @@ void NarrativeWorkspace::drawStoryHotspotOverlay(bool hovered) {
     auto& candidate = s.create ? s.drawn : s.draft;
     const auto result = candidate.at("rect").get<Rect>();
     const bool valid = result[2] >= 1 && result[3] >= 1 && Layered2DProjection::valid(result, scene.size);
-    if (valid && (s.create || result != s.rect)) commitStoryHotspot(s.create ? "add" : "set", candidate);
+    if (valid && (s.create || result != s.rect)) commit(ctx,s.create ? "add" : "set", candidate);
     else if (!s.create) candidate["rect"] = s.rect;
     s.create = false;
     s.drag = -1;

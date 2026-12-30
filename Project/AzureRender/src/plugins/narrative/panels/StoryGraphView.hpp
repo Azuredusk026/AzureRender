@@ -22,6 +22,7 @@ public:
     };
     using Catalog=std::shared_ptr<const narrative::NarrativeCommandRegistry>;
     explicit GraphView(const Json& snapshot, Catalog catalog = {});
+    const Catalog& catalog() const { return catalog_; }
     const std::vector<narrative::Port>& inputs(const Json& node) const;
     // Prefix sums index all valid inputs in reading order. The inspector can
     // clip a long target menu without building one row per command port.

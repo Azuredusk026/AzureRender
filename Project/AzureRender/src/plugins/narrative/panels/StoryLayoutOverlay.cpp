@@ -1,4 +1,8 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryCanvasTools.hpp"
+#include "runtime/GameUi.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/authoring/StoryLayoutPreview.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/localization/Localization.hpp"
@@ -76,17 +80,18 @@ Rect adjusted(const Preview& state,const Space& space,Point now,float threshold,
 }
 } // namespace
 
-void NarrativeWorkspace::drawStoryLayoutOverlay(bool hovered) {
-    if (!storyLayout_ || !gameUi_ || !gameUi_->isPreview() || !viewportWidth_ || !viewportHeight_) return;
-    auto& s=*storyLayout_;
-    const auto& sequence=narrative::sequence(*session_);
+void story::LayoutTool::overlay(const NodeEdit& ctx,const nlohmann::json& document,const EditorViewportCanvas& canvas) {
+    const bool hovered=canvas.hovered;
+    if (!preview_ || !canvas.gameUi || !canvas.gameUi->isPreview() || !canvas.width || !canvas.height) return;
+    auto& s=*preview_;
+    const auto& sequence=narrative::sequence(ctx.session);
     if (!s.error().empty() || !sequence.frame() || !sequence.scene() || s.node()!=sequence.cursor().id) return;
-    const Point extent{static_cast<float>(viewportWidth_),static_cast<float>(viewportHeight_)};
-    try {s.measure(*gameUi_,extent);}
+    const Point extent{static_cast<float>(canvas.width),static_cast<float>(canvas.height)};
+    try {s.measure(*canvas.gameUi,extent);}
     catch (const std::exception& failure) {s.failed(failure.what());return;}
     if (!s.guides) return;
     const auto& scene=*sequence.scene();
-    const Space screen{{imageRect_[0],imageRect_[1]},{imageRect_[2],imageRect_[3]}};
+    const Space screen{{canvas.image[0],canvas.image[1]},{canvas.image[2],canvas.image[3]}};
     const auto stageProjection=Layered2DProjection::make(scene,*sequence.frame(),extent);
     Space stage=screen;
     for (unsigned i=0;i<2;++i) {
@@ -99,17 +104,17 @@ void NarrativeWorkspace::drawStoryLayoutOverlay(bool hovered) {
     if (s.gesture && s.gesture->handle>=0) {
         if (ImGui::IsKeyPressed(ImGuiKey_Escape) || !ImGui::IsWindowFocused()) {s.cancel();return;}
         const auto& active=space(s.gesture->role);
-        const auto tolerance=s.snap && !ImGui::GetIO().KeyAlt ? 5*dpi_ : 0.F;
+        const auto tolerance=s.snap && !ImGui::GetIO().KeyAlt ? 5*ctx.ui.dpi : 0.F;
         s.adjust(adjusted(s,active,active.pointer(pos),tolerance,guides));
     }
 
     const ImVec2 a{screen.origin[0],screen.origin[1]},b{a.x+screen.size[0],a.y+screen.size[1]};
     const auto theme=ui::ThemeTokens::dark();
-    const auto font=ImGui::GetFontSize(), radius=5*dpi_;
+    const auto font=ImGui::GetFontSize(), radius=5*ctx.ui.dpi;
     const auto dark=IM_COL32(13,21,38,240);
     const bool zh=ui::language()==ui::Language::Chinese;
     const char* labels[]={"对话框","立绘区","选项框","存档按钮","读档按钮"};
-    const bool hasCast=!storySnapshot_.at("document").at("cast").empty();
+    const bool hasCast=!document.at("cast").empty();
     auto* draw=ImGui::GetWindowDrawList();
     draw->PushClipRect(a,b,true);
     L::Role hit=L::Count;
@@ -123,17 +128,17 @@ void NarrativeWorkspace::drawStoryLayoutOverlay(bool hovered) {
         if (!selected) tint.w*=.82F;
         const auto color=ImGui::GetColorU32(tint);
         const auto id=std::string("story.layout.box.")+L::roles[role].name;
-        observeWidget(id,r);
-        draw->AddRect(lo,hi,dark,0,0,selected ? 4*dpi_ : 2*dpi_);
-        draw->AddRect(lo,hi,color,0,0,selected ? 2*dpi_ : dpi_);
+        ctx.ui.observeRect(id,r);
+        draw->AddRect(lo,hi,dark,0,0,selected ? 4*ctx.ui.dpi : 2*ctx.ui.dpi);
+        draw->AddRect(lo,hi,color,0,0,selected ? 2*ctx.ui.dpi : ctx.ui.dpi);
         const auto* title=zh ? labels[role] : L::roles[role].name;
-        const auto w=ImGui::CalcTextSize(title).x+12*dpi_;
-        const auto h=font+7*dpi_;
-        const float x=std::max(a.x,std::min(lo.x+8*dpi_,b.x-w));
+        const auto w=ImGui::CalcTextSize(title).x+12*ctx.ui.dpi;
+        const auto h=font+7*ctx.ui.dpi;
+        const float x=std::max(a.x,std::min(lo.x+8*ctx.ui.dpi,b.x-w));
         const float y=lo.y>a.y+h ? lo.y-h : a.y;
         const ImVec2 tag{x,y},end{x+w,y+h};
-        draw->AddRectFilled(tag,end,dark,2*dpi_);
-        draw->AddText({tag.x+6*dpi_,tag.y+3*dpi_},color,title);
+        draw->AddRectFilled(tag,end,dark,2*ctx.ui.dpi);
+        draw->AddText({tag.x+6*ctx.ui.dpi,tag.y+3*ctx.ui.dpi},color,title);
         if (hovered && (ImGui::IsMouseHoveringRect(lo,hi) || ImGui::IsMouseHoveringRect(tag,end))) hit=role;
     };
     for (auto role : {L::Actors,L::Dialog,L::Choices,L::Save,L::Load}) drawBox(role);
@@ -148,10 +153,10 @@ void NarrativeWorkspace::drawStoryLayoutOverlay(bool hovered) {
                 return std::clamp(value,screen.origin[i]+margin,screen.origin[i]+screen.size[i]-margin);
             };
             const float x=edge(0),y=edge(1);
-            draw->AddRectFilled({x-radius,y-radius},{x+radius,y+radius},dark,dpi_);
-            draw->AddRectFilled({x-radius+dpi_,y-radius+dpi_},{x+radius-dpi_,y+radius-dpi_},
-                                ImGui::GetColorU32(theme.warning),dpi_);
-            observeWidget("story.layout.handle."+std::to_string(k),{x-radius,y-radius,2*radius,2*radius});
+            draw->AddRectFilled({x-radius,y-radius},{x+radius,y+radius},dark,ctx.ui.dpi);
+            draw->AddRectFilled({x-radius+ctx.ui.dpi,y-radius+ctx.ui.dpi},{x+radius-ctx.ui.dpi,y+radius-ctx.ui.dpi},
+                                ImGui::GetColorU32(theme.warning),ctx.ui.dpi);
+            ctx.ui.observeRect("story.layout.handle."+std::to_string(k),{x-radius,y-radius,2*radius,2*radius});
             if (hovered && std::abs(pos.x-x)<=radius*1.7F && std::abs(pos.y-y)<=radius*1.7F) {
                 hit=s.selected;
                 handle=static_cast<int>(mask);
@@ -159,15 +164,15 @@ void NarrativeWorkspace::drawStoryLayoutOverlay(bool hovered) {
             }
         }
     }
-    if (guides[0]>=0) draw->AddLine({guides[0],a.y},{guides[0],b.y},IM_COL32(247,153,192,245),dpi_);
-    if (guides[1]>=0) draw->AddLine({a.x,guides[1]},{b.x,guides[1]},IM_COL32(247,153,192,245),dpi_);
+    if (guides[0]>=0) draw->AddLine({guides[0],a.y},{guides[0],b.y},IM_COL32(247,153,192,245),ctx.ui.dpi);
+    if (guides[1]>=0) draw->AddLine({a.x,guides[1]},{b.x,guides[1]},IM_COL32(247,153,192,245),ctx.ui.dpi);
     draw->PopClipRect();
     if (hit!=L::Count && !handle) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
     if (!s.gesture && hit!=L::Count && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         s.selected=hit;
         s.begin(handle,space(hit).pointer(pos));
     }
-    if (s.gesture && s.gesture->handle>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) commitStoryLayout();
+    if (s.gesture && s.gesture->handle>=0 && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) commit(ctx,document);
 }
 } // namespace azurerender
 #endif

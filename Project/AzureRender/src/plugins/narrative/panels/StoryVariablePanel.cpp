@@ -1,4 +1,6 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryWritingTools.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/panels/StoryExpressionControls.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 #include "plugins/narrative/panels/StoryListItem.hpp"
@@ -268,20 +270,21 @@ const char* invalidValue(const Draft& s,const Json& vars) {
 }
 } // namespace
 
-std::string NarrativeWorkspace::drawStoryVariables(const Json& doc,const Json& node,bool idle) {
+std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDraft>& dialog,const GraphView& graph,
+                                 const Json& doc,const Json& node,bool idle) {
     static const auto empty=Json::object();
     const auto& vars=doc.contains("variables") ? doc.at("variables") : empty;
     const auto* label=tr("剧本变量","Variables");
     const auto* title=tr("剧本变量与赋值###Variables","Variables and assignments###Variables");
-    const auto observe=[&](const std::string& key){ observeWidget("story.variable."+key); };
+    const auto observe=[&](const std::string& key){ ctx.ui.observe("story.variable."+key); };
     ui::nextToolbarItem(ui::buttonWidth(label));
     if (ui::button(label,{Kind::Default,false,!idle})) {
-        auto scan=session_->edit("story.variable.references");
+        auto scan=ctx.session.edit("story.variable.references");
         if (scan) {
-            storyVariables_=std::make_shared<Draft>();
-            auto& s=*storyVariables_;
-            s.source=storyDraftNode_;
-            s.generation=storySnapshotRevision_;
+            dialog=std::make_shared<Draft>();
+            auto& s=*dialog;
+            s.source=ctx.id;
+            s.generation=ctx.revision;
             s.catalog=std::move(scan.value);
             s.pageSize=s.catalog.at("pageSize");
             s.filter(vars);
@@ -289,16 +292,16 @@ std::string NarrativeWorkspace::drawStoryVariables(const Json& doc,const Json& n
             s.entry=Json::object();
             if (!s.initialSet.empty()) s.entry["set"]=s.initialSet;
             ImGui::OpenPopup(title);
-        } else storyError_=session_->lastError();
+        } else ctx.error=ctx.session.lastError();
     }
     observe("open");
-    if (!storyVariables_ || !ImGui::IsPopupOpen(title)) return {};
-    auto& s=*storyVariables_;
+    if (!dialog || !ImGui::IsPopupOpen(title)) return {};
+    auto& s=*dialog;
     const auto size=ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowSize({std::min(1030*dpi_,size.x*.92F),std::min(623*dpi_,size.y*.90F)},ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize({std::min(1030*ctx.ui.dpi,size.x*.92F),std::min(623*ctx.ui.dpi,size.y*.90F)},ImGuiCond_Appearing);
     ImGui::SetNextWindowPos({size.x*.5F,size.y*.5F},ImGuiCond_Appearing,{.5F,.5F});
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return {};
-    if (s.generation!=storySnapshotRevision_ || s.source!=storyDraftNode_) {
+    if (s.generation!=ctx.revision || s.source!=ctx.id) {
         ImGui::TextWrapped("%s",tr("剧本已经更新。关闭后重新选择。","Story changed. Reopen this window."));
         if (ui::button(tr("关闭","Close"))) ImGui::CloseCurrentPopup();
         observe("cancel");
@@ -314,35 +317,35 @@ std::string NarrativeWorkspace::drawStoryVariables(const Json& doc,const Json& n
     if (ui::button(tr("进入本句时赋值","On entry"),{Kind::Toolbar,s.assigning,s.pending() || vars.empty()}))
         s.assigning=true;
     observe("entry");
-    ui::nextToolbarItem(225*dpi_);
-    ImGui::TextColored(theme.accent,"%s    /    %s",storyGraph_->section(storyGraph_->find(s.source)).c_str(),s.source.c_str());
+    ui::nextToolbarItem(225*ctx.ui.dpi);
+    ImGui::TextColored(theme.accent,"%s    /    %s",graph.section(graph.find(s.source)).c_str(),s.source.c_str());
     ImGui::Separator();
     const auto room=ImGui::GetContentRegionAvail();
-    const auto height=std::max(126*dpi_,room.y-82*dpi_);
+    const auto height=std::max(126*ctx.ui.dpi,room.y-82*ctx.ui.dpi);
     std::string located;
     if (s.assigning) {
         ImGui::BeginChild("onEntry",{0,height},ImGuiChildFlags_Borders);
-        ImGui::BeginChild("line",{0,50*dpi_});
+        ImGui::BeginChild("line",{0,50*ctx.ui.dpi});
         ImGui::TextWrapped("%s",node.value("text",std::string{}).c_str());
         ImGui::EndChild();
         ImGui::TextColored(theme.accent,"%s",tr("每次进入时执行一次。回退和读档恢复原值。",
                                               "Run once on entry. Returning or loading restores saved values."));
-        ImGui::SetNextItemWidth(std::min(310*dpi_,room.x*.65F));
+        ImGui::SetNextItemWidth(std::min(310*ctx.ui.dpi,room.x*.65F));
         ui::inputText(tr("查找变量","Find"),s.entrySearch);
         observe("entry.search");
         ImGui::Separator();
-        story::editExpressions(s.entry,vars,false,dpi_,"",observe,s.entrySearch);
+        story::editExpressions(s.entry,vars,false,ctx.ui.dpi,"",observe,s.entrySearch);
         ImGui::EndChild();
     } else {
-        ImGui::BeginChild("variables",{std::min(314*dpi_,room.x*.33F),height});
-        drawCatalog(s,vars,dpi_,observe);
+        ImGui::BeginChild("variables",{std::min(314*ctx.ui.dpi,room.x*.33F),height});
+        drawCatalog(s,vars,ctx.ui.dpi,observe);
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("details",{0,height},ImGuiChildFlags_Borders);
         ImGui::PushID(s.creating ? "##create" : s.name.c_str());
         if (s.creating || !s.name.empty()) {
-            editInitial(s,dpi_,observe);
-            if (!s.creating) located=drawSites(s,*session_,*storyGraph_,dpi_,observe);
+            editInitial(s,ctx.ui.dpi,observe);
+            if (!s.creating) located=drawSites(s,ctx.session,graph,ctx.ui.dpi,observe);
         } else ImGui::TextDisabled("%s",tr("查找变量或新建声明。","Find a variable or create one."));
         ImGui::PopID();
         ImGui::EndChild();
@@ -365,9 +368,9 @@ std::string NarrativeWorkspace::drawStoryVariables(const Json& doc,const Json& n
     const auto* submit=s.removing ? tr("确认删除","Confirm removal") : s.creating ? tr("创建变量","Create") :
                        s.assigning ? tr("应用赋值","Apply assignments") : tr("应用初值","Apply value");
     if (ui::button(submit,{s.removing ? Kind::Danger : Kind::Primary,false,!idle || !s.pending() || warning}) &&
-        s.submit(*session_)) {
-        storySnapshotRevision_=0;
-        storyError_.clear();
+        s.submit(ctx.session)) {
+        ctx.revision=0;
+        ctx.error.clear();
         ImGui::CloseCurrentPopup();
     }
     observe("apply");

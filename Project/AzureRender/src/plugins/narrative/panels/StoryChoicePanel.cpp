@@ -1,4 +1,6 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryWritingTools.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/panels/StoryExpressionControls.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
 #include "plugins/narrative/panels/StoryListItem.hpp"
@@ -292,20 +294,21 @@ void drawSelection(Draft& state,const Json& doc,const story::GraphView& graph,fl
 }
 } // namespace
 
-void NarrativeWorkspace::drawStoryChoices(const Json& doc,const Json& node,bool idle) {
+void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog,const GraphView& graph,
+                        const Json& doc,const Json& node,bool idle) {
     static const auto empty=Json::array();
     const auto& rows=node.contains("choices") ? node.at("choices") : empty;
     const auto limit=doc.value("choiceSlots",512u);
     const auto* title=tr("选项与分支###StoryChoices","Choices and branches###StoryChoices");
     const auto label=std::string(tr("编辑选项  ","Choices  "))+std::to_string(rows.size());
-    const auto observe=[&](const std::string& id){ observeWidget("story.choice."+id); };
+    const auto observe=[&](const std::string& id){ ctx.ui.observe("story.choice."+id); };
     ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
     const bool unavailable=node.value("ending",false) || limit==0;
     if (ui::button(label.c_str(),{ui::ButtonVariant::Default,false,!idle || unavailable})) {
-        storyChoices_=std::make_shared<Draft>();
-        auto& state=*storyChoices_;
-        state.node=storyDraftNode_;
-        state.generation=storySnapshotRevision_;
+        dialog=std::make_shared<Draft>();
+        auto& state=*dialog;
+        state.node=ctx.id;
+        state.generation=ctx.revision;
         state.select(rows,0);
         state.filter(rows);
         ImGui::OpenPopup(title);
@@ -313,15 +316,15 @@ void NarrativeWorkspace::drawStoryChoices(const Json& doc,const Json& node,bool 
     observe("open");
     if (unavailable && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("%s",tr("检查结局标记和工程的选项上限。","Check the ending flag and choice limit."));
-    if (!storyChoices_ || !ImGui::IsPopupOpen(title)) return;
-    auto& state=*storyChoices_;
+    if (!dialog || !ImGui::IsPopupOpen(title)) return;
+    auto& state=*dialog;
     const auto display=ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowSize({std::min(1160*dpi_,display.x*.94F),std::min(654*dpi_,display.y*.91F)},ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize({std::min(1160*ctx.ui.dpi,display.x*.94F),std::min(654*ctx.ui.dpi,display.y*.91F)},ImGuiCond_Appearing);
     ImGui::SetNextWindowPos({display.x*.5F,display.y*.5F},ImGuiCond_Appearing,{.5F,.5F});
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
     const auto theme=ui::ThemeTokens::dark();
-    const bool stale=state.generation!=storySnapshotRevision_ || state.node!=storyDraftNode_;
-    ImGui::TextColored(theme.accent,"%s    /    %s",storyGraph_->section(storyGraph_->find(state.node)).c_str(),state.node.c_str());
+    const bool stale=state.generation!=ctx.revision || state.node!=ctx.id;
+    ImGui::TextColored(theme.accent,"%s    /    %s",graph.section(graph.find(state.node)).c_str(),state.node.c_str());
     ImGui::Separator();
     if (stale) {
         ImGui::TextWrapped("%s",tr("剧本已经更新。关闭后重新选择要编辑的选项。",
@@ -332,13 +335,13 @@ void NarrativeWorkspace::drawStoryChoices(const Json& doc,const Json& node,bool 
         return;
     }
     const auto room=ImGui::GetContentRegionAvail();
-    const auto height=std::max(125*dpi_,room.y-82*dpi_);
-    ImGui::BeginChild("options",{std::min(350*dpi_,room.x*.33F),height});
-    drawList(state,rows,limit,dpi_,observe);
+    const auto height=std::max(125*ctx.ui.dpi,room.y-82*ctx.ui.dpi);
+    ImGui::BeginChild("options",{std::min(350*ctx.ui.dpi,room.x*.33F),height});
+    drawList(state,rows,limit,ctx.ui.dpi,observe);
     ImGui::EndChild();
     ImGui::SameLine();
     ImGui::BeginChild("details",{0,height},ImGuiChildFlags_Borders);
-    drawSelection(state,doc,*storyGraph_,dpi_,observe);
+    drawSelection(state,doc,graph,ctx.ui.dpi,observe);
     ImGui::EndChild();
 
     ImGui::Separator();
@@ -365,12 +368,12 @@ void NarrativeWorkspace::drawStoryChoices(const Json& doc,const Json& node,bool 
                        : state.adding() ? tr("添加选项","Add choice") : tr("应用更改","Apply changes");
     if (ui::button(apply,{state.removing ? ui::ButtonVariant::Danger : ui::ButtonVariant::Primary,false,
                          applyLocked})) {
-        const auto changed=session_->edit("story.choice.edit",state.request(rows));
+        const auto changed=ctx.session.edit("story.choice.edit",state.request(rows));
         if (changed) {
-            storySnapshotRevision_=0;
-            storyError_.clear();
+            ctx.revision=0;
+            ctx.error.clear();
             ImGui::CloseCurrentPopup();
-        } else state.message=session_->lastError();
+        } else state.message=ctx.session.lastError();
     }
     observe("apply");
     ImGui::SameLine();

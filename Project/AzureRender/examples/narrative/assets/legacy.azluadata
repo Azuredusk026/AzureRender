@@ -8,7 +8,8 @@
     "charactersPerSecond": 32,
     "chapters": [{"id":"one","title":"Board","scenes":[{"id":"play","title":"Stage","nodes":["start","end"]}]}],
     "variables": {"visits":0},
-    "skin": {"ui":"dialog.rml","root":"dialog","themes":["plain"],"theme":"plain","colors":{}},
+    "skin": {"ui":"dialog.rml","root":"dialog","themes":["plain"],"theme":"plain","colors":{},
+             "layout":{"targets":{"choices":"options","dialog":"dialog"}}},
     "cast": {},
     "presets": {"still":[["camera",0,0]]},
     "nodes": [

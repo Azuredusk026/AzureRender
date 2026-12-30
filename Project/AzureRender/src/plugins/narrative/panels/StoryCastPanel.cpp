@@ -1,4 +1,7 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryWritingTools.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
+#include "StoryLineInspector.hpp"
 #include "plugins/narrative/panels/StoryListItem.hpp"
 #include "ui/localization/Localization.hpp"
 
@@ -316,30 +319,31 @@ const char* warning(const Draft& s,const Json& cast) {
 }
 } // namespace
 
-void NarrativeWorkspace::drawStoryCast(const Json& document,const Json& node,bool idle) {
+void story::drawCast(const NodeEdit& ctx,std::shared_ptr<CastDraft>& dialog,LayeredLineInspector& layers,
+                     const Json& document,const Json& node,bool idle) {
     if (!document.contains("cast") || document.at("cast").empty()) return;
     const auto& cast=document.at("cast");
-    const auto observe=[&](const std::string& key){ observeWidget("story.cast."+key); };
+    const auto observe=[&](const std::string& key){ ctx.ui.observe("story.cast."+key); };
     const auto* label=tr("角色与立绘","Cast");
     const auto* title=tr("角色与立绘###StoryCast","Cast and staging###StoryCast");
     ui::nextToolbarItem(ui::buttonWidth(label));
     if (ui::button(label,{Kind::Default,false,!idle})) {
-        storyCastDraft_=std::make_shared<Draft>();
-        auto& s=*storyCastDraft_;
-        s.node=storyDraftNode_;
-        s.generation=storySnapshotRevision_;
+        dialog=std::make_shared<Draft>();
+        auto& s=*dialog;
+        s.node=ctx.id;
+        s.generation=ctx.revision;
         s.placements=node.value("actors",Json::array());
-        s.select(cast.contains(inspector_.layers.castId) ? inspector_.layers.castId : cast.begin().key(),cast,*session_);
+        s.select(cast.contains(layers.castId) ? layers.castId : cast.begin().key(),cast,ctx.session);
         ImGui::OpenPopup(title);
     }
     observe("open");
-    if (!storyCastDraft_ || !ImGui::IsPopupOpen(title)) return;
-    auto& s=*storyCastDraft_;
+    if (!dialog || !ImGui::IsPopupOpen(title)) return;
+    auto& s=*dialog;
     const auto size=ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowSize({std::min(952*dpi_,size.x*.92F),std::min(596*dpi_,size.y*.90F)},ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize({std::min(952*ctx.ui.dpi,size.x*.92F),std::min(596*ctx.ui.dpi,size.y*.90F)},ImGuiCond_Appearing);
     ImGui::SetNextWindowPos({size.x*.5F,size.y*.5F},ImGuiCond_Appearing,{.5F,.5F});
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
-    if (s.generation!=storySnapshotRevision_ || s.node!=storyDraftNode_) {
+    if (s.generation!=ctx.revision || s.node!=ctx.id) {
         ImGui::TextWrapped("%s",tr("剧本已更新，请关闭后重开。","Story changed. Reopen this window."));
     } else {
         const auto theme=ui::ThemeTokens::dark();
@@ -348,14 +352,14 @@ void NarrativeWorkspace::drawStoryCast(const Json& document,const Json& node,boo
                            s.node.c_str(),s.placements.size(),cast.size());
         ImGui::Separator();
         const auto room=ImGui::GetContentRegionAvail();
-        const auto h=std::max(115*dpi_,room.y-82*dpi_);
+        const auto h=std::max(115*ctx.ui.dpi,room.y-82*ctx.ui.dpi);
         ImGui::BeginChild("roster",{room.x*.30F,h});
-        drawRoster(s,cast,*session_,dpi_,observe);
+        drawRoster(s,cast,ctx.session,ctx.ui.dpi,observe);
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("staging",{0,h},ImGuiChildFlags_Borders);
         ImGui::PushID(s.actor.c_str());
-        drawAction(s,cast,dpi_,observe);
+        drawAction(s,cast,ctx.ui.dpi,observe);
         ImGui::PopID();
         ImGui::EndChild();
         ImGui::Separator();
@@ -371,11 +375,11 @@ void NarrativeWorkspace::drawStoryCast(const Json& document,const Json& node,boo
                             s.mode==Mode::Remove ? tr("确认移出","Remove actor") :
                             s.mode==Mode::Replace ? tr("确认替换","Replace actor") : tr("应用表情","Apply expression");
         if (ui::button(confirm,{s.mode==Mode::Remove ? Kind::Danger : Kind::Primary,false,!idle || alert}) &&
-            s.submit(cast,*session_)) {
-            inspector_.layers.castId=s.mode==Mode::Copy ? s.id : s.actor;
-            if (s.mode!=Mode::Copy && s.mode!=Mode::Remove) inspector_.layers.actor=s.actor;
-            storySnapshotRevision_=0;
-            storyError_.clear();
+            s.submit(cast,ctx.session)) {
+            layers.castId=s.mode==Mode::Copy ? s.id : s.actor;
+            if (s.mode!=Mode::Copy && s.mode!=Mode::Remove) layers.actor=s.actor;
+            ctx.revision=0;
+            ctx.error.clear();
             ImGui::CloseCurrentPopup();
         }
         observe("apply");

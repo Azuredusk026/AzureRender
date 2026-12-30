@@ -1,6 +1,8 @@
 #include "plugins/narrative/panels/NarrativeWorkspace.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
-#include "plugins/narrative/authoring/StoryLayoutPreview.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "ui/localization/Localization.hpp"
 #include "StoryGraphView.hpp"
 #include "StoryGraphPane.hpp"
@@ -14,38 +16,39 @@
 #include <string>
 
 namespace azurerender {
-void NarrativeWorkspace::drawStoryWritingPanel() {
+void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
+    const auto edit=nodeEdit(controls);
     using Json = nlohmann::json;
     if (storyDocumentId_ != session_->context().documentId()) {
         storyDocumentId_ = session_->context().documentId();
         storySnapshot_ = nullptr;
         storyGraphState_ = {};
         storyGraphSearch_.clear();
-        commands_.reset();
+        commands_ = {};
         storyChoices_.reset();
         storyVariables_.reset();
         storyCastDraft_.reset();
         inspector_ = {};
-        storyLayout_.reset();
+        layout_ = {};
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
-        storyHotspot_ = {};
+        hotspots_ = {};
         storyDraftNode_.clear();
-        storyViewportPoseDrag_ = false;
+        pose_ = {};
     }
     const bool opening = storyDraftNode_.empty() || storyActiveFrame_ + 1 != ImGui::GetFrameCount();
     storyActiveFrame_ = ImGui::GetFrameCount();
     auto& source = narrative::source(*session_);
     const bool idle = !session_->playing() && !session_->building() && !session_->reimporting() &&
-        !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
-        !storyTimeline_.busy() && storyHotspot_.drag < 0 &&
-        (!storyLayout_ || !storyLayout_->editing());
+        !session_->context().importing() && !session_->gizmo().active() && !pose_.busy() &&
+        !storyTimeline_.busy() && !hotspots_.busy() &&
+        !layout_.busy();
     if (idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
         source.poll(std::chrono::steady_clock::now());
     bool refreshed = false;
     const auto refresh = [&] {
         storyGraph_.reset();
-        commands_.reset();
+        commands_ = {};
         const auto result = session_->edit("story.describe");
         if (!result) {
             // Cache a failed read for this revision. Retry explicitly or on
@@ -68,7 +71,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     const auto reload = [&] {
         ImGui::BeginDisabled(!idle);
         const bool requested = ui::button("Refresh story", {ui::ButtonVariant::Default});
-        observeWidget("story.source.reload");
+        controls.observe("story.source.reload");
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Reload the story, schemas and stage. Replaced files retire their story edits.");
         ImGui::EndDisabled();
@@ -79,11 +82,11 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         return requested;
     };
     if (!storySnapshot_.contains("document") || storySnapshot_.at("document").value("storyVersion", 1) != 2) {
-        storyLayout_.reset();
+        layout_ = {};
         if (storySnapshot_.contains("document")) ImGui::TextDisabled("Use Workbench to inspect a Story v1 sequence");
         else if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
         else ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
-        if (!reload()) drawStoryChecks(idle);
+        if (!reload()) story::drawChecks(edit,*storyGraph_,storySnapshot_,idle);
         return;
     }
     const auto& document = storySnapshot_.at("document");
@@ -125,20 +128,20 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         if (ui::button(label, {style}) && storyMode_ != page) {
             storyTimeline_.stop();
             storyTimeline_ = {};
-            storyHotspot_ = {};
-            storyLayout_.reset();
+            hotspots_ = {};
+            layout_ = {};
             storyMode_ = page;
             if (page == StoryMode::Explore || page == StoryMode::Layout) expanded_ = false;
             storyError_.clear();
-            storyViewportPoseDrag_ = false;
+            pose_={};
         }
-        observeWidget(id);
+        controls.observe(id);
     };
     if (storyMode_ == StoryMode::Writing || storyMode_ == StoryMode::Timeline) {
         const bool chineseUi = ui::language() == ui::Language::Chinese;
         if (ui::button(expanded_ ? (chineseUi ? "还原" : "Restore") : (chineseUi ? "展开" : "Expand")))
             expanded_ = !expanded_;
-        observeWidget("story.workspace.expand");
+        controls.observe("story.workspace.expand");
         ImGui::SameLine();
     }
     mode(StoryMode::Writing, "Writing", "story.mode.writing");
@@ -158,7 +161,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
     ImGui::BeginDisabled(!idle);
     if (ImGui::Checkbox("Auto reload", &watch) && !session_->edit("story.source.watch", {{"enabled", watch}}))
         storyError_ = session_->lastError();
-    observeWidget("story.source.watch");
+    controls.observe("story.source.watch");
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("Watch the manifest, data, chapters and stage. Keep the last good frame on errors.");
     ImGui::EndDisabled();
@@ -169,51 +172,51 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             if (!narrative::playFrom(*session_, storyDraftNode_)) storyError_ = session_->lastError();
             else { storyError_.clear(); session_->workspace().setVisible("workbench-presets", true); }
         }
-        observeWidget("story.play-current");
+        controls.observe("story.play-current");
         ui::nextToolbarItem(ui::buttonWidth("Play story"));
         if (ui::button("Play story")) static_cast<void>(session_->execute(EditorCommand::Play));
-        observeWidget("story.play-story");
-        const auto located=drawStoryChecks(idle);
+        controls.observe("story.play-story");
+        const auto located=story::drawChecks(edit,*storyGraph_,storySnapshot_,idle);
         if (!located.empty()) {
             select(located);
             storyGraphState_.focus=ui::GraphFocus::Selected;
             ImGui::EndDisabled();
             return;
         }
-        drawStoryChoices(document,*current,idle);
-        const auto reference=drawStoryVariables(document,*current,idle);
+        story::drawChoices(edit,storyChoices_,*storyGraph_,document,*current,idle);
+        const auto reference=story::drawVariables(edit,storyVariables_,*storyGraph_,document,*current,idle);
         if (!reference.empty()) {
             select(reference);
             storyGraphState_.focus=ui::GraphFocus::Selected;
             ImGui::EndDisabled();
             return;
         }
-        if (layered) drawStoryCast(document,*current,idle);
-        drawWritingTools(document);
+        if (layered) story::drawCast(edit,storyCastDraft_,inspector_.layers,document,*current,idle);
+        story::drawWritingTools(edit,storySnapshot_);
         ImGui::EndDisabled();
     }
     if (!source.diagnostic().empty() && source.diagnostic() != storyError_)
         ui::statusText(source.diagnostic().c_str(), ui::StatusKind::Error);
     if (storyMode_ != StoryMode::Writing) {
-        if (ImGui::GetContentRegionAvail().x > 440.F*dpi_) ImGui::SameLine();
-        ImGui::SetNextItemWidth(120.F * dpi_);
+        if (ImGui::GetContentRegionAvail().x > 440.F*controls.dpi) ImGui::SameLine();
+        ImGui::SetNextItemWidth(120.F * controls.dpi);
         if (ImGui::BeginCombo("##storyNode", storyDraftNode_.c_str())) {
             for (const auto& item : nodes) {
                 const auto id = item.at("id").get<std::string>();
                 if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
                     storyTimeline_.stop();
                     storyTimeline_ = {};
-                    storyHotspot_ = {};
+                    hotspots_ = {};
                     select(id);
                 }
-                observeWidget("story.node." + id);
+                controls.observe("story.node." + id);
             }
             ImGui::EndCombo();
         }
-        observeWidget("story.node");
+        controls.observe("story.node");
         if (current->at("id") != storyDraftNode_) return;
         if (session_->playing() || session_->building() || !narrative::sequence(*session_).graph()) {
-            storyLayout_.reset();
+            layout_ = {};
             ImGui::TextDisabled("Return to Edit with a bound story.");
             return;
         }
@@ -222,27 +225,29 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
             return;
         }
         if (storyMode_ == StoryMode::Timeline)
-            story::drawTimeline(nodeEdit(),storyTimeline_,storySnapshot_,*current);
-        else if (storyMode_ == StoryMode::Explore) drawStoryHotspots(document);
-        else if (storyMode_ == StoryMode::Layout) drawStoryLayout(document);
+            story::drawTimeline(edit,storyTimeline_,storySnapshot_,*current);
+        else if (storyMode_ == StoryMode::Explore) hotspots_.draw(edit,document);
+        else if (storyMode_ == StoryMode::Layout) layout_.draw(edit,document);
         if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
         return;
     }
     if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
 
     if (ImGui::BeginTable("story.writing.columns", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
-        ImGui::TableSetupColumn("Outline", ImGuiTableColumnFlags_WidthFixed, 220 * dpi_);
+        ImGui::TableSetupColumn("Outline", ImGuiTableColumnFlags_WidthFixed, 220 * controls.dpi);
         ImGui::TableSetupColumn("Story Graph", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Inspector", ImGuiTableColumnFlags_WidthFixed, 310 * dpi_);
+        ImGui::TableSetupColumn("Inspector", ImGuiTableColumnFlags_WidthFixed, 310 * controls.dpi);
 
         ImGui::TableNextColumn();
         ImGui::BeginChild("story.outline");
-        if (drawCommandCatalog(*current)) {
+        if (auto created=commands_.create(edit,*storyGraph_); !created.empty()) {
+            narrative::sequence(*session_).seek({created,0});
+            storyDraftNode_=std::move(created);
+            storyGraphState_.focus=ui::GraphFocus::Selected;
             ImGui::EndChild();
             ImGui::EndTable();
             return;
         }
-        const auto edit=nodeEdit();
         story::drawOutline(edit,document,*current,layered,select);
         ImGui::EndChild();
 
@@ -257,7 +262,7 @@ void NarrativeWorkspace::drawStoryWritingPanel() {
         ImGui::SeparatorText("Node Inspector");
         ImGui::TextDisabled("%s",storyGraph_->section(storyGraph_->find(storyDraftNode_)).c_str());
         ImGui::Text("Node  %s", storyDraftNode_.c_str());
-        if (current->contains("command")) drawCommandInspector(*current,nodes);
+        if (current->contains("command")) commands_.inspect(edit,*storyGraph_,current->at("command"),nodes);
         else inspector_.draw(edit,document,*current,*storyGraph_,layered);
         ImGui::EndChild();
         ImGui::EndTable();

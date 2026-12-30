@@ -1,4 +1,7 @@
-#include "plugins/narrative/panels/NarrativeWorkspace.hpp"
+#include "StoryCanvasTools.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/authoring/StoryLayoutPreview.hpp"
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include "ui/Widgets.hpp"
@@ -19,50 +22,52 @@ const char* label(const char* zh,const char* en) {
 }
 }
 
-GameUiPreview* NarrativeWorkspace::uiPreview() {
-    if (storyMode_!=StoryMode::Layout || !storyLayout_ || !storyLayout_->error().empty() ||
-        session_->playing() || session_->building() || storyDocumentId_!=session_->context().documentId()) return nullptr;
-    return storyLayout_.get();
+bool story::LayoutTool::busy() const {
+    return preview_ && preview_->editing();
 }
 
-void NarrativeWorkspace::commitStoryLayout(bool reset) {
-    auto& s=*storyLayout_;
+GameUiPreview* story::LayoutTool::preview() const {
+    return preview_ && preview_->error().empty() ? preview_.get() : nullptr;
+}
+
+void story::LayoutTool::commit(const NodeEdit& ctx,const Json& document,bool reset) {
+    auto& s=*preview_;
     if (!reset && (!s.gesture || s.gesture->original==s.gesture->draft)) {s.cancel();return;}
     const auto role=reset ? s.selected : s.gesture->role;
     auto params=Json{{"role",L::roles[role].name},
-                     {"expected",reset ? L::current(storySnapshot_.at("document"),role) : s.gesture->expected}};
+                     {"expected",reset ? L::current(document,role) : s.gesture->expected}};
     if (!reset) {
         auto rect=Json::array();
         for (const auto component : s.gesture->draft)
             rect.push_back(std::round(static_cast<double>(component)*1000000.)/1000000.);
         params["value"]=std::move(rect);
     }
-    const auto result=session_->edit("story.layout.edit",params);
+    const auto result=ctx.session.edit("story.layout.edit",params);
     if (!result) {
-        storyError_=session_->lastError();
+        ctx.error=ctx.session.lastError();
         s.cancel();
         return;
     }
-    storyError_.clear();
-    storySnapshotRevision_=0;
+    ctx.error.clear();
+    ctx.revision=0;
     s.gesture.reset();
-    s.sync(narrative::sequence(*session_));
+    s.sync(narrative::sequence(ctx.session));
 }
 
-void NarrativeWorkspace::drawStoryLayout(const Json& document) {
-    const auto& sequence=narrative::sequence(*session_);
+void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
+    const auto& sequence=narrative::sequence(ctx.session);
     if (!sequence.graph() || !sequence.frame() || sequence.cursor().id.empty()) {
-        storyLayout_.reset();
+        preview_.reset();
         ImGui::TextDisabled("%s",label("请选择预览节点。","Select a preview node."));
         return;
     }
-    if (!storyLayout_) storyLayout_=std::make_shared<story::LayoutPreview>(sequence);
-    auto& s=*storyLayout_;
+    if (!preview_) preview_=std::make_shared<story::LayoutPreview>(sequence);
+    auto& s=*preview_;
     s.sync(sequence);
     if (!s.error().empty()) {
         ui::statusText(s.error().c_str(),ui::StatusKind::Error);
         if (ui::button(label("重新载入皮肤","Retry skin"))) s.retry();
-        observeWidget("story.layout.retry");
+        ctx.ui.observe("story.layout.retry");
         return;
     }
     if (s.editing() && ImGui::IsKeyPressed(ImGuiKey_Escape)) s.cancel();
@@ -79,21 +84,21 @@ void NarrativeWorkspace::drawStoryLayout(const Json& document) {
             s.selected=static_cast<L::Role>(i);
             if (i==L::Choices && !s.choices()) s.toggleChoices();
         }
-        observeWidget(std::string("story.layout.select.")+L::roles[i].name);
+        ctx.ui.observe(std::string("story.layout.select.")+L::roles[i].name);
     }
-    ui::nextToolbarItem(110*dpi_);
+    ui::nextToolbarItem(110*ctx.ui.dpi);
     if (ImGui::Checkbox(label("显示边框","Guides"),&s.guides)) s.cancel();
-    observeWidget("story.layout.guides");
-    ui::nextToolbarItem(100*dpi_);
+    ctx.ui.observe("story.layout.guides");
+    ui::nextToolbarItem(100*ctx.ui.dpi);
     ImGui::Checkbox(label("吸附对齐","Snap"),&s.snap);
-    observeWidget("story.layout.snap");
+    ctx.ui.observe("story.layout.snap");
     if (!s.choiceNode().empty()) {
-        ui::nextToolbarItem(112*dpi_);
+        ui::nextToolbarItem(112*ctx.ui.dpi);
         bool show=s.choices();
         if (ImGui::Checkbox(label("显示选项","Show choices"),&show)) s.toggleChoices();
-        observeWidget("story.layout.choices");
+        ctx.ui.observe("story.layout.choices");
         if (s.choices() && s.choiceNode()!=s.node()) {
-            ui::nextToolbarItem(150*dpi_);
+            ui::nextToolbarItem(150*ctx.ui.dpi);
             ImGui::TextDisabled(label("选项取自 %s","Choices from %s"),s.choiceNode().c_str());
         }
     }
@@ -101,44 +106,44 @@ void NarrativeWorkspace::drawStoryLayout(const Json& document) {
     const auto role=s.selected;
     const char* keys[]={label("左","Left"),label("上","Top"),label("宽","Width"),label("高","Height")};
     for (unsigned i=0; i<4; ++i) {
-        if (i) ui::nextToolbarItem(143*dpi_);
+        if (i) ui::nextToolbarItem(143*ctx.ui.dpi);
         const auto current=s.box(role);
         float value=100*current[i];
         const auto limit=i<2 ? 1-current[i+2] : 1-current[i-2];
-        ImGui::SetNextItemWidth(86*dpi_);
+        ImGui::SetNextItemWidth(86*ctx.ui.dpi);
         const bool changed=ImGui::DragFloat(keys[i],&value,.1F,i<2 ? 0.F : .1F,100*limit,
                                             "%.2f %%",ImGuiSliderFlags_AlwaysClamp);
-        observeWidget("story.layout.value."+std::to_string(i));
+        ctx.ui.observe("story.layout.value."+std::to_string(i));
         if (ImGui::IsItemActivated()) s.begin(-1,{});
         if (changed && s.gesture && s.gesture->handle==-1) {
             auto next=current;
             next[i]=std::clamp(value/100.F,i<2 ? 0.F : .001F,std::max(i<2 ? 0.F : .001F,limit));
             s.adjust(next);
         }
-        if (ImGui::IsItemDeactivated() && s.gesture && s.gesture->handle==-1) commitStoryLayout();
+        if (ImGui::IsItemDeactivated() && s.gesture && s.gesture->handle==-1) commit(ctx,document);
     }
-    ui::nextToolbarItem(110*dpi_);
+    ui::nextToolbarItem(110*ctx.ui.dpi);
     if (ui::button(label("水平居中","Center X"))) {
         auto next=s.box(role);
         s.begin(-1,{});
         next[0]=(1-next[2])*.5F;
         s.adjust(next);
-        commitStoryLayout();
+        commit(ctx,document);
     }
-    observeWidget("story.layout.center");
-    ui::nextToolbarItem(135*dpi_);
+    ctx.ui.observe("story.layout.center");
+    ui::nextToolbarItem(135*ctx.ui.dpi);
     if (ui::button(label("恢复皮肤默认值","Clear override"),{ui::ButtonVariant::Default,false,!s.layout().authored[role]}))
-        commitStoryLayout(true);
-    observeWidget("story.layout.reset");
-    ui::nextToolbarItem(220*dpi_);
+        commit(ctx,document,true);
+    ctx.ui.observe("story.layout.reset");
+    ui::nextToolbarItem(220*ctx.ui.dpi);
     ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s   /   %s",names[role],
                        role==L::Actors ? label("场景画布","Stage canvas") : s.layout().targets[role].c_str());
     const auto factor=[&](const char* caption,const char* field,double original,float low,float high) {
-        ui::nextToolbarItem(192*dpi_);
-        ImGui::SetNextItemWidth(104*dpi_);
+        ui::nextToolbarItem(192*ctx.ui.dpi);
+        ImGui::SetNextItemWidth(104*ctx.ui.dpi);
         float value=static_cast<float>(s.style && s.style->field==field ? s.style->draft : original);
         const bool changed=ImGui::DragFloat(caption,&value,.01F,low,high,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        observeWidget(std::string("story.layout.")+field);
+        ctx.ui.observe(std::string("story.layout.")+field);
         if (ImGui::IsItemActivated()) {
             s.cancel();
             s.style=story::LayoutPreview::StyleChange{field,original,original};
@@ -149,10 +154,10 @@ void NarrativeWorkspace::drawStoryLayout(const Json& document) {
         const auto change=*s.style;
         s.style.reset();
         if (change.draft==change.original) return;
-        const auto result=session_->edit("story.layout.style",
+        const auto result=ctx.session.edit("story.layout.style",
             {{"field",field},{"expected",change.original},{"value",change.draft}});
-        if (!result) storyError_=session_->lastError();
-        else { storySnapshotRevision_=0; storyError_.clear(); s.sync(sequence); }
+        if (!result) ctx.error=ctx.session.lastError();
+        else { ctx.revision=0; ctx.error.clear(); s.sync(sequence); }
     };
     factor(label("正文字号倍率","Text scale"),"fontScale",s.layout().fontScale,.25F,4.F);
     factor(label("底色不透明度","Panel alpha"),"panelOpacity",s.layout().panelOpacity,0.F,1.F);
@@ -165,6 +170,7 @@ void NarrativeWorkspace::drawStoryLayout(const Json& document) {
 } // namespace azurerender
 #else
 namespace azurerender {
-GameUiPreview* NarrativeWorkspace::uiPreview() {return nullptr;}
+GameUiPreview* story::LayoutTool::preview() const {return nullptr;}
+bool story::LayoutTool::busy() const {return false;}
 }
 #endif
