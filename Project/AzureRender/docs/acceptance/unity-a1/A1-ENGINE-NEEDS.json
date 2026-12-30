@@ -413,6 +413,14 @@
           "scope": "仅核对源程序与固定资产。双面头发屏蔽背面逆光并保留边缘光，身体同时屏蔽两项。原图观感仍需实拍复核。",
           "report": "docs/acceptance/a2-toon-emission-2026-12-30.md"
         },
+        "radianceReplay": {
+          "task": 17321,
+          "review": "docs/acceptance/a2-source-response-2026-12-30.md",
+          "report": "build/runs/20261230-200929-a2-environment-unlit-4e6754/transfer66c/radiance-verified.json",
+          "sha256": "5c2a634820e7e00c2c413194fd032e330eb82f5b82288c65f7a7108573095def",
+          "scope": "独立诊断副本两张白天图。发区 810 点在场景阶段均有信号。显示界面时，161 点在对比度后三通道均非正，另 588 点经红色提升归零，合计 749 点到达显示底值。普通图为 721 点，固定包为 358 点，原图为 0 点。",
+          "limit": "逐段测量定位当前回放的暗部损失。原版逐绘制辐亮度未知，保留源色轮，正式包观感仍待复核。"
+        },
         "coverageGpuReplay": {
           "commit": "4b6a489cb",
           "tasks": [17252, 17260, 17262],
