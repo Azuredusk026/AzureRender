@@ -58,8 +58,8 @@
 - [探索模块](examples/exploration/README.md)在装配时登记收集物、门、检查点和任务状态。
   存档保留原有类型与版本。屏幕特效参数和跟随目标由场景指定。
 - [会话服务](docs/architecture/runtime-services.md)按需装配物理、相机控制、交互和日历。
-- [组件注册测试](docs/architecture/build-targets.md#构建入口)独立组装编辑宿主，核对组件保存、重开和运行恢复。
   空项目可独立执行固定步。带物理组件的场景在准备查询或步进时创建模拟后端。
+- [组件注册测试](docs/architecture/build-targets.md#构建入口)独立组装编辑宿主，核对组件保存、重开和运行恢复。
 - [工具归档](archive/README.md)保存房间与原生资产分析脚本共 648 个文件。
   归档入口保留模块名与依赖搜索路径，捕获记录继续核对实际加载的文件。
 - 项目生成、播放验证和[渲染夹具](tools/fixtures/README.md)使用独立模块。命令行工具可以在测试目录之外生成输入。
@@ -68,6 +68,7 @@
 - [维护命令](tools/cli/maintenance/)管理检索、产物与边界检查。调度器和独立调用共用服务模块。
 - [模块检查器](tools/cli/maintenance/check_module_boundaries.py)统一供 CTest 和原有构建入口使用。
 - [发布命令](tools/cli/release/)统一构建与打包。安装目录保留独立运行所需的脚本及同级依赖。
+- [游戏打包回归](tests/python/README.md#游戏打包复验)支持分段核对发布和回放。程序、脚本、游戏清单与回滚日志共同确定可接续的批次。
 - 资产转换、Windows 工具及发布清单按职责与 Python 命令同目录维护。公开脚本保留原调用路径。
 - [架构验收](docs/acceptance/render-core/2026-12-29-engine-contracts.md)记录渲染图、相机顺序、会话服务、测试发现与发布复验。
 

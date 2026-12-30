@@ -50,7 +50,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 运行 Python 测试 | [用例与发现规则](tests/python/README.md)、[CTest 登记](tests/cmake/Workspace.cmake) |
 | 制作项目与资产 | [生产命令](tools/cli/README.md)、[资产制作](tools/cli/assets/) |
 | 检查仓库和管理产物 | [维护命令](tools/cli/maintenance/)、[协作流程](docs/development-workflow.md) |
-| 构建与发布工程 | [发布命令](tools/cli/release/)、[交付说明](docs/runtime/engine-delivery.md) |
+| 构建与发布工程 | [发布命令](tools/cli/release/)、[交付说明](docs/runtime/engine-delivery.md)、[游戏打包复验](tests/python/README.md#游戏打包复验) |
 | 核对发布清单 | [候选包清单](tools/cli/release/write_rc_manifest.cmake)、[安装验证](tools/cli/release/verify_install_manifest.cmake) |
 | 复查渲染、相机与运行时契约 | [实施索引](docs/plans/2026-12-29-engine-contracts.md)、[验收结果](docs/acceptance/render-core/2026-12-29-engine-contracts.md) |
 | 定位工具与测试 | [职责与入口](tools/README.md)、[命令行](tools/cli/README.md)、[Python 用例](tests/python/README.md) |

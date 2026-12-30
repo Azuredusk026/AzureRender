@@ -3,9 +3,13 @@
 ## 注册范围
 
 一个 [CameraRegistry](../../src/runtime/camera/CameraRegistry.hpp) 对应一次输出组装。
-`registerSource` 同步收集来源发出的请求。
+`registerSource` 同步调用 `ICameraSource::collect`，收集 `CameraRenderRequest` 值。
 `submit` 可直接登记单个请求，`clear` 开始新一轮收集。
 来源抛出异常或出现重复编号时，保留注册前的请求集合。
+
+`primary` 返回指向主相机请求的指针，须在注册表清空或销毁前读取。
+`resolve` 校验活动请求的依赖和目标，返回独立的 `CameraStack`。
+`ordered` 按执行顺序保存各请求。仅含离屏输出时，`base()` 返回空指针。
 
 [游戏相机来源](../../src/runtime/camera/GameCameraService.cpp)使用节点编号标识相机。
 它按插值后的场景求世界变换，从当前世界读取启用状态和优先级。
