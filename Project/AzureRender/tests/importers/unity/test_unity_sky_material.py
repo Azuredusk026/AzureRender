@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
+import struct
 import sys
 import tempfile
 import unittest
@@ -79,6 +80,84 @@ class SkyMaterialTests(unittest.TestCase):
         service.weather["a"] = {"effects": [dict(overrides={"cumulusCoverage": 2, "fogDensity": .35,
                                                             "cloudFilter": rgb(.25, .5, 1), "filterSaturation": -.4})]}
         return service
+
+    def dome(self, key, radius, *, mirrored=False):
+        points = [(0, 1, 0), (1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 0, -1)]
+        # The lower hemisphere has a seam and is not part of the lens.
+        vertices = [(x, y, z, .4 + radius * x, .55 + radius * z * (-1 if mirrored else 1))
+                    for x, y, z in points] + [(0, -1, 0, 4, 7)]
+        channels = [dict(stream=0, offset=0, dimension=3, format=0), *[dict(dimension=0)] * 3,
+                    dict(stream=0, offset=12, dimension=2, format=0)]
+        stream = b"".join(struct.pack("<5f", *v) for v in vertices).hex()
+        mesh = block(43, "Mesh", m_VertexData=dict(m_VertexCount=len(vertices), m_Channels=channels,
+                                                 _typelessdata=stream))
+        guid = self.asset(key, "asset", mesh)
+        return dict(fileID=43, guid=guid)
+
+    def test_independent_sky_and_cloud_domes_use_mesh_uv_and_parent_rotation(self):
+        self.desktop()
+        sphere = self.dome(55, .35)
+        shell = self.dome(56, .23)
+        path = self.assets / "Resource-11.mat"
+        service = self.select()
+        props = service.project.objects(path)["21"].data["m_SavedProperties"]
+        props["m_Floats"] = [{"_AlphaCutoff": .27}, {"_AlphaCutoffEnable": 1}, {"_Cutoff": .78}]
+        compiler = service.images.compiler
+        self.docs["20"].data["m_GameObject"] = ref(2)
+        self.docs["10"].data["m_GameObject"] = ref(3)
+        compiler.owners.update({"2": "5", "3": "6"})
+        compiler.components = {
+            "2": {"MeshFilter": [Object("MeshFilter", {"m_Mesh": sphere}, self.scene, "7")]},
+            "3": {"MeshFilter": [Object("MeshFilter", {"m_Mesh": shell}, self.scene, "8")]}}
+        compiler.transforms = {
+            "4": Object("Transform", {"m_LocalRotation": dict(x=0, y=1, z=0, w=1)}, self.scene, "4"),
+            "5": Object("Transform", {"m_Father": ref(4), "m_LocalPosition": dict(x=33)}, self.scene, "5"),
+            "6": Object("Transform", {"m_LocalScale": dict(x=7, y=7, z=7)}, self.scene, "6")}
+        layer, audit = service.select("a", {})
+        sky, clouds = (layer["material"][group] for group in ("sky", "clouds"))
+        self.assertAlmostEqual(sky["domeRadius"], .35)
+        self.assertAlmostEqual(sky["domeCenter"][0], .4)
+        self.assertAlmostEqual(sky["domeCenter"][1], .45)
+        self.assertAlmostEqual(sky["domeRotationDegrees"], -90, places=4)
+        self.assertAlmostEqual(clouds["domeRadius"], .23)
+        self.assertAlmostEqual(clouds["domeRotationDegrees"], 0, places=4)
+        self.assertEqual(clouds["cutoff"], .27)
+        self.assertNotIn("starTiling", sky)
+        self.assertEqual(audit["skyLayers"]["skyMesh"]["dome"]["source"], "Assets/Resource-55.asset")
+        self.assertEqual(audit["skyLayers"]["cloudMesh"]["dome"]["samples"], 5)
+        self.assertLess(audit["skyLayers"]["cloudMesh"]["dome"]["maxUvError"], 1e-6)
+        self.assertEqual(service.select("a", {})[0], layer)
+        props["m_Floats"][1]["_AlphaCutoffEnable"] = 0
+        self.assertNotIn("cutoff", service.select("a", {})[0]["material"]["clouds"])
+        props["m_Floats"].append({"_ClippingThreshold": .15})
+        self.assertEqual(service.select("a", {})[0]["material"]["clouds"]["cutoff"], .15)
+
+    def test_mirrored_projection_does_not_turn_a_spherical_map_into_a_disc(self):
+        self.desktop()
+        ref_mesh = self.dome(57, .33, mirrored=True)
+        service = self.select()
+        compiler = service.images.compiler
+        self.docs["20"].data["m_GameObject"] = ref(2)
+        compiler.owners["2"] = "5"
+        compiler.transforms = {"5": Object("Transform", {}, self.scene, "5")}
+        compiler.components = {"2": {"MeshFilter": [Object("MeshFilter", {"m_Mesh": ref_mesh}, self.scene, "7")]}}
+        layer, audit = service.select("a", {})
+        self.assertNotIn("domeRadius", layer["material"]["sky"])
+        self.assertNotIn("dome", audit["skyLayers"]["skyMesh"])
+        self.assertIn("unsupported-sky-projection", {row["reason"] for row in service.project.warnings})
+
+    def test_dome_and_star_frequency_limits_are_checked_independently(self):
+        from unity_sky_material import checked_material
+        patch = {"sky": {"domeCenter": [0, 1], "domeRadius": .3, "domeRotationDegrees": -360,
+                          "starTiling": 3, "galaxyTiling": [2, 3, 4]},
+                 "clouds": {"domeCenter": [.3, .6], "domeRotationDegrees": 360, "cutoff": 1}}
+        self.assertEqual(checked_material(patch), patch)
+        for group, key, invalid in (("sky", "domeCenter", [1]), ("sky", "domeRadius", -1),
+                                    ("sky", "starTiling", 0), ("sky", "galaxyTiling", [1, 1, 65]),
+                                    ("clouds", "domeRotationDegrees", 361), ("clouds", "cutoff", 1.01),
+                                    ("clouds", "starTiling", 1)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                checked_material({group: {key: invalid}})
 
     def test_shared_texture_encoding_and_weather_patch_preserve_original_ranges(self):
         self.desktop()

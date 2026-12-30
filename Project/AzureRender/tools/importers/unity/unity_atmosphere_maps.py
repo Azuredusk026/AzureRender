@@ -6,6 +6,8 @@ import re
 
 from PIL import Image
 
+from unity_sky_program import SkyPrograms
+from unity_sky_projection import read_dome
 from unity_shaderlab import saved_properties, texture_encoding, texture_settings
 from unity_source import external, local
 
@@ -38,9 +40,10 @@ def _bindings(compiler, sphere, profile):
             obj = external(project, ref, "Material") if ref.get("guid") else compiler.docs.get(local(ref))
             if not obj or obj.kind != "Material":
                 raise ValueError("Missing atmosphere material on " + name)
-            # Colors and scalars are driven by the atmosphere module. Stale
-            # fields in those tables must not shadow the shader's local maps.
-            saved = saved_properties(project, obj, pattern, groups=("m_TexEnvs",))
+            # Atmosphere controls come from the sphere. The cloud cutout
+            # threshold is local to the shell material.
+            groups = ("m_TexEnvs", "m_Floats", "m_Ints") if name == "cloudMesh" else ("m_TexEnvs",)
+            saved = saved_properties(project, obj, pattern, groups=groups)
             if not saved:
                 continue
             if name in layers:
@@ -48,6 +51,18 @@ def _bindings(compiler, sphere, profile):
             shader, properties = saved
             layers[name] = {"renderer": renderer.source_id, "material": project.relative(obj.path),
                             "fileID": obj.source_id, "shader": shader}
+            if name in ("skyMesh", "cloudMesh"):
+                dome = read_dome(compiler, renderer)
+                if dome:
+                    layers[name]["dome"] = dome
+            if name == "cloudMesh" and "_ClippingThreshold" in properties:
+                layers[name]["cutoff"] = float(properties["_ClippingThreshold"][1])
+            elif name == "cloudMesh" and "_AlphaCutoff" in properties:
+                enabled = float(properties.get("_AlphaCutoffEnable", (None, 1))[1])
+                if enabled not in (0, 1):
+                    raise ValueError("Invalid cloud alpha cutoff switch")
+                if enabled:
+                    layers[name]["cutoff"] = float(properties["_AlphaCutoff"][1])
             for key, prop in slots.items():
                 if key in profile:
                     texture, origin = profile[key], "profile"
@@ -97,6 +112,8 @@ class AtmosphereMaps:
     """Lighting presets share a level descriptor. Only parameters change with the preset."""
     def __init__(self, compiler):
         self.compiler = compiler
+        bindings = getattr(compiler, "runtime_config", {}).get("sourceLighting", {})
+        self.programs = SkyPrograms(compiler.project, bindings.get("shaderBundle"))
         self.identities = None
         self.images = {}
         self.settings = None
@@ -109,6 +126,11 @@ class AtmosphereMaps:
         self.identities = ids
         if not slots:
             return {}
+        if "skyMesh" in layers:
+            layer = layers["skyMesh"]
+            program = self.programs.resolve(layer["shader"]["name"])
+            if program:
+                layer["program"] = program
         records, maps = {}, {}
         for key, identity in ids.items():
             reference, origin = slots[key]

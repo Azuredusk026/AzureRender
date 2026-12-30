@@ -282,8 +282,9 @@ def compile_lighting(compiler, *, refresh_probes=False):
         return None
     spec = config["sourceLighting"]
     if (not isinstance(spec, dict) or spec.get("schemaVersion") != 1
-            or spec.keys() - {"schemaVersion", "activationSources", "weatherEnum"}
+            or spec.keys() - {"schemaVersion", "activationSources", "weatherEnum", "shaderBundle"}
             or not isinstance(spec.get("activationSources", []), list)
+            or ("shaderBundle" in spec and (not isinstance(spec["shaderBundle"], str) or not spec["shaderBundle"]))
             or not isinstance(spec.get("weatherEnum", ""), str)):
         raise ValueError("Expected Unity sourceLighting version 1 and source bindings only")
     source = SourceScenarios(compiler, spec)

@@ -4,8 +4,14 @@ from math import isfinite
 
 # (serialized property, component count, native minimum, native maximum).
 # Bounds mirror SkyMaterial.hpp. They reject invalid inputs without recoloring them.
+_DOME = {
+    "domeRadius": (None, 1, 0, 2), "domeCenter": (None, 2, 0, 1),
+    "domeRotationDegrees": (None, 1, -360, 360),
+}
 _FIELDS = {
     "sky": {
+        **_DOME,
+        "starTiling": ("starTiling", 1, .01, 64), "galaxyTiling": ("galaxyTiling", 3, .01, 64),
         "filter": ("filterColor", 3, 0, 16), "stars": ("starColor", 3, 0, 256),
         "scatter": ("lightScatteringColor", 3, 0, 64),
         **{name: (f"galaxy{i}Color", 3, 0, 64)
@@ -14,6 +20,7 @@ _FIELDS = {
         "exponent": ("gradientExponent", 1, .01, 32), "galaxyIntensity": ("galaxyIntensity", 1, 0, 64),
     },
     "clouds": {
+        **_DOME, "cutoff": (None, 1, 0, 1),
         "filter": ("cloudFilter", 3, 0, 16), "sunFilter": ("sunFilter", 3, 0, 16),
         "coverage": ("cumulus", 1, 0, 4), "mainScale": ("cloudMainScale", 1, .01, 256),
         "detailScale": ("cloudDetailScale", 1, .01, 256), "detailAmount": ("cloudDetailAmount", 1, 0, 100),
@@ -79,17 +86,27 @@ def apply_material(sky, atmosphere, weather, effects, audit):
     patch = {}
     for group, fields in _FIELDS.items():
         for name, (prop, channels, _, _) in fields.items():
-            if prop not in values:
+            if prop is None or prop not in values:
                 continue
             raw = values[prop]
             if channels == 1:
                 # Source saturation is an offset. The native multiplier is neutral at one.
                 value = float(raw) + (1 if name == "saturation" else 0)
+            elif prop == "galaxyTiling":
+                value = [float(raw[k]) for k in "xyz"]
             elif prop == "fogStarts":
                 value = raw
             else:
                 value = [float(raw[k]) for k in "rgba"[:channels]]
             patch.setdefault(group, {})[name] = value
+    for group, name in (("sky", "skyMesh"), ("clouds", "cloudMesh")):
+        layer = audit["skyLayers"].get(name, {})
+        if "dome" in layer:
+            patch.setdefault(group, {}).update(layer["dome"]["parameters"])
+        if "program" in layer:
+            patch.setdefault(group, {}).update(layer["program"]["parameters"])
+        if group == "clouds" and "cutoff" in layer:
+            patch.setdefault(group, {})["cutoff"] = layer["cutoff"]
     sky["material"] = checked_material(patch)
     if patch.get("clouds", {}).get("coverage", 0) > 0 and "cloudTexture" not in audit["skyImages"]:
         raise ValueError("Positive cloud coverage needs a cloudTexture")

@@ -94,7 +94,8 @@
 - `LightingDataAsset` 提供烘焙记录与探针来源。光照切换组件的 `sceneLightingData` 提供各时段的光照贴图、渲染器索引与环境光。固定包复用时逐项核对烘焙布局，按源探针拓扑和各时段的球谐系数重新生成辐照度网格。装配时按场景资源路径与文件标识关联环境记录、关卡中的烘焙目录与导入清单，三处共用同一组网格和采样参数。混用多套拓扑、探针数量不一致或旧网格失去来源时停止装配。渲染器与贴图的绑定布局发生变化后需要重新导入几何。
 - `unity_source_atmosphere` 依据天气键解析大气配置与天气效果。配置可用时，`unity_atmosphere_profile` 用原始时刻或太阳高度修正时刻采样常量、渐变和曲线。缺少可用时刻或属性时沿用场景快照。审计字段 `sampleTime` 和 `sampled` 记录采样依据。环境光和云色分别应用一次天气滤色。
 - 星光、银河、散射、云形和五段雾色使用同一时刻采样。Unity 渐变的颜色与透明度分别使用 `ctime` 和 `atime`，各自只读取有效键。雾色的后四个距离来自 `fogStart1` 至 `fogStart4`。基础大气属性与天气覆盖独立保留。
-- `unity_atmosphere_maps` 沿天空、云层和雾的渲染器读取材质与 ShaderLab 声明。COZY 桌面材质按大气配置、场景组件、材质贴图槽的顺序解析引用。共享解析器 `unity_shaderlab` 为星图、云图、雾扰动图和物体材质读取一致的导入色彩空间。桌面天空的运行参数由大气和天气组件驱动，材质只读取 `m_TexEnvs`。
+- `unity_atmosphere_maps` 沿天空、云层和雾的渲染器读取材质与 ShaderLab 声明。COZY 桌面材质按大气配置、场景组件、材质贴图槽的顺序解析引用。共享解析器 `unity_shaderlab` 为星图、云图、雾扰动图和物体材质读取一致的导入色彩空间。大气和天气组件驱动时段参数。云层裁剪优先读取材质的 `_ClippingThreshold`，缺失时检查启用的 `_AlphaCutoff`。
+- `unity_sky_projection` 分别沿天空和云层的 `MeshFilter` 读取网格，按世界变换和第一套纹理坐标求取穹顶中心、半径与旋转。天顶与赤道环决定投影，报告记录样本数和上半球 UV 残差。无法用立体投影表达的网格保留角度采样并报告 `unsupported-sky-projection`。
 - 关卡的 `renderSettings.skyMaterial` 保存一套按内容摘要去重的图像。各时段用 `sky.material` 分别声明星光、积云光学覆盖量、云色过滤和雾色。云层高光沿太阳轨迹计算，室内主光来自场景灯。天空背景与环境光分别应用亮度。天空渐变的原始顶色权重为 `1 − pow(径向距离平方的归一值, 指数)`。指数为零时两端均取地平线色，`constantGradient` 保留源指数与两端原色。
 - 共用图集的时段须引用同一组图像。遇到图像集不一致、雾色距离逆序或用户另行编辑了已发布的天空材质，导入器停止替换并报告原因。普通天空和窗景的独立参数沿用原有范围。字段见[天空材质](../../../docs/runtime/sky-material.md)，独立夹具见 [test_unity_sky_material.py](../../../tests/importers/unity/test_unity_sky_material.py)。
 - 各时段的主相机提供抗锯齿模式。活动渲染器的 `renderPassEvent` 早于 550 且全局 Beautify 为线性时，启用 `sceneLinearGrade`，按相对色度、滤色、对比度、亮度、暗角、URP 色阶的顺序处理。`camera.contrastBeforeGrade` 记录选择结果。空间叠层、顺序不明或非线性曲线沿用常规显示通道。参见[场景线性调色](../../../docs/runtime/lighting-scenarios.md#场景线性调色)。
@@ -105,6 +106,12 @@
 `unity-import.json` 的 `sourceLighting` 记录来源、平台开关、烘焙索引、Volume 和逐时段显隐。独立关卡与常驻切换共用同一份编译结果。合成场景测试见 [test_unity_source_scenarios.py](../../../tests/importers/unity/test_unity_source_scenarios.py)。
 
 大型固定包可在完整装配命令附加 `--defer-inventory`。装配成功后清单标记为 `inventoryPending`，使用相同的位置参数执行 `--finish-inventory`，按项目标识登记产物与摘要，再执行完整性校验并启动。普通导入一次完成装配与登记。
+
+### 已编译的天空程序
+
+当星图和银河的平铺系数保存在 D3D11 像素程序中时，可在 `sourceLighting.shaderBundle` 指定 `Assets/` 下的 UnityFS 资源包。此项使用 Windows 系统的 `d3dcompiler_47.dll`，导入环境执行 `python -m pip install UnityPy==1.26.2 lz4==4.4.5`。普通材质、场景和未指定资源包的天空导入使用原有依赖。
+
+单独的只读进程按 ShaderLab 声明解析 Unity 的着色器对象，读取默认像素变体与绑定表，追踪星图和银河各色层的采样坐标。四个系数由贴图名称、颜色常量和指令操作数确定。支持单段 D3D11 像素程序。缺失绑定、变体分歧或输入越界会使显式请求的导入停止。报告的 `skyLayers.skyMesh.program` 保存源文件、对象摘要、变体索引和数值。运行包只消费这些数值，不携带编译器依赖或字节码。独立夹具见 [test_unity_sky_program.py](../../../tests/importers/unity/test_unity_sky_program.py)。
 
 ## 窗景材质与装备重建
 

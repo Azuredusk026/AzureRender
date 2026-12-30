@@ -4,6 +4,7 @@
   "sourceLighting": {
     "schemaVersion": 1,
     "activationSources": ["Assets/Scripts/Assembly-CSharp/Bulbul/MapModelPlatformActiveSwitcher.cs"],
+    "shaderBundle": "Assets/StreamingAssets/Recovery/original-shaders.bundle",
     "weatherEnum": "Assets/Scripts/Assembly-CSharp/Bulbul/WeatherType.cs"
   },
   "materialProfiles": "roomscene_chiyin_materials.json",
