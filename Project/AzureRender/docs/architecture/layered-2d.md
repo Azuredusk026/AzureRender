@@ -161,7 +161,7 @@
 合成在线性 HDR 中进行，沿用预乘透明度。
 镜头、泛光与调色处理合成后的画面。对话界面在其后绘制。
 
-[工作台](../../src/editor/panels/LayeredPreviewControls.hpp)提供离场节点与转场模式选择。
+[工作台](../../src/plugins/narrative/panels/LayeredPreviewControls.hpp)提供离场节点与转场模式选择。
 选择 `Bypass screen transition` 查看同一时刻的入场画面。
 法线、遮罩、深度和天气前视图直接显示当前图层。
 

@@ -24,3 +24,16 @@
 相机注册和渲染数据向这些入口提供可独立接入的公共契约。
 叙事、共享玩法、动画及 Unity 导入器由各所属工作线维护。
 运行时服务拆分前核对当前提交和工作区占用。
+
+## 使用入口
+
+| 任务 | 契约与验证 |
+| --- | --- |
+| 编写通道 | [通道事件](../architecture/render-pipeline.md)、[帧数据](../architecture/render-view-resources.md)、[体积注册](../architecture/volume-components.md) |
+| 组织镜头 | [相机栈](../architecture/camera-stack.md)、[相机用例](../../tests/runtime/CameraStackTests.cpp) |
+| 安装项目组件与会话服务 | [源码定位](../development/source-navigation.md)、[服务生命周期](../architecture/runtime-services.md) |
+| 执行命令与复验 | [工具命令](../../tools/cli/README.md)、[测试发现](../../tests/python/README.md)、[冻结脚本](../../archive/README.md) |
+
+通道用例验证依赖和就绪顺序，设备耗时单独计量。
+相机栈用例验证请求顺序。叠加合成效果需要对应宿主的画面证据。
+空会话检查实例和物理后端分配，宿主可主动请求服务。

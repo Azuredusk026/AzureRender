@@ -69,6 +69,7 @@
 - [模块检查器](tools/cli/maintenance/check_module_boundaries.py)统一供 CTest 和原有构建入口使用。
 - [发布命令](tools/cli/release/)统一构建与打包。安装目录保留独立运行所需的脚本及同级依赖。
 - 资产转换、Windows 工具及发布清单按职责与 Python 命令同目录维护。公开脚本保留原调用路径。
+- [架构验收](docs/acceptance/render-core/2026-12-29-engine-contracts.md)记录渲染图、相机顺序、会话服务、测试发现与发布复验。
 
 ## 2026-12-29 剧本创作与玩家界面
 

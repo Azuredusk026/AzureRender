@@ -52,6 +52,8 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 检查仓库和管理产物 | [维护命令](tools/cli/maintenance/)、[协作流程](docs/development-workflow.md) |
 | 构建与发布工程 | [发布命令](tools/cli/release/)、[交付说明](docs/runtime/engine-delivery.md) |
 | 核对发布清单 | [候选包清单](tools/cli/release/write_rc_manifest.cmake)、[安装验证](tools/cli/release/verify_install_manifest.cmake) |
+| 复查渲染、相机与运行时契约 | [实施索引](docs/plans/2026-12-29-engine-contracts.md)、[验收结果](docs/acceptance/render-core/2026-12-29-engine-contracts.md) |
+| 定位工具与测试 | [职责与入口](tools/README.md)、[命令行](tools/cli/README.md)、[Python 用例](tests/python/README.md) |
 | 管理会话服务 | [挂载顺序与生命周期](docs/architecture/runtime-services.md)、[固定步调度](src/runtime/GameRuntime.cpp) |
 | 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp) |
 | 引擎与项目 | [构建目标](docs/architecture/build-targets.md)、[系统装配](docs/runtime/system-composition.md)、[源码导航](docs/development/source-navigation.md) |

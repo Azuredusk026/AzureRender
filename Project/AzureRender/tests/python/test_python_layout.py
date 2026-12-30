@@ -55,6 +55,19 @@ if Path('tools').resolve() in map(Path, sys.path):
                 self.assertNotRegex(text, r"(?m)^\s*(?:import|from) (?:npr_room|test_notes_player|test_original_music_player|test_pomodoro_runtime)\b")
                 self.assertNotRegex(text, r"sys\.path\.insert\(.*archive[/\\]npr_room")
 
+    def test_interface_catalog_includes_the_implementation_behind_each_cli_entry(self):
+        import json
+
+        catalog = ROOT / "docs/plans/engine-evolution-manifest.json"
+        for item in json.loads(catalog.read_text(encoding="utf-8-sig"))["items"]:
+            sources = {ROOT / path for path in item["implementation"]["interfaceFiles"]}
+            for entry in sources:
+                if entry.parent != TOOLS or entry.suffix != ".py":
+                    continue
+                for implementation in (TOOLS / "cli").glob("*/" + entry.name):
+                    with self.subTest(item=item["id"], entry=entry.name):
+                        self.assertIn(implementation, sources)
+
     def test_live_test_registrations(self):
         cmake = [ROOT / "CMakeLists.txt", *sorted((ROOT / "cmake").glob("*.cmake")),
                  *sorted((ROOT / "tests/cmake").glob("*.cmake")),

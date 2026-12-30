@@ -536,9 +536,9 @@ flowchart TB
 
 | 契约 | 权威定义 | 检查位置 |
 | --- | --- | --- |
-| 场景渲染器接口 | [SceneRendererCapabilities::kApiVersion](../src/render/RenderContext.hpp) | [扩展注册表](../src/extensions/ExtensionRegistry.hpp)核对声明的 API 版本 |
+| 场景渲染器接口 | [SceneRendererCapabilities::kApiVersion](../src/render/SceneRendererCapabilities.hpp) | [扩展注册表](../src/extensions/ExtensionRegistry.hpp)核对声明的 API 版本 |
 | 相机组件 | [组件登记与校验](../src/runtime/RuntimeComponentRegistry.cpp) | [反射迁移](../src/reflection/Registry.cpp)与[相机测试](../tests/CameraSystemTests.cpp) |
-| 渲染视图 | [CameraViewDescriptor::kLayoutVersion](../src/render/CameraViewDescriptor.hpp) | [视图能力检查](../src/render/RenderContext.hpp)核对参考相机等条件 |
+| 渲染视图 | [CameraViewDescriptor::kLayoutVersion](../src/render/CameraViewDescriptor.hpp) | [视图能力检查](../src/render/SceneRendererCapabilities.hpp)核对参考相机等条件 |
 | 场景文档 | [SceneDocument::kSchemaVersion](../src/runtime/SceneDocument.hpp) | [场景读写](../src/runtime/SceneDocument.cpp)检查 `schemaVersion` |
 | 渲染设置 | [RenderSettings::kSchemaVersion](../src/render/RenderSettings.hpp) | 场景读写另行检查 `renderSettingsVersion` |
 | glTF 材质描述 | [材质 Schema](../schemas/azure_render_material.schema.json) | [材质解析](../src/assets/GltfMaterials.cpp)按字段和版本检查 |
@@ -567,7 +567,7 @@ flowchart TB
 - GPU 显存由 VMA 分配器管理。预算追踪与碎片分析按实测需求扩展。
 - 公共环境光包含 GPU 预过滤 IBL，环境资源格式与降级规则见 [环境资源](runtime/environment-assets.md)。
 - 编辑器热重载会在安全边界等待 GPU idle，正确但不适合高频自动监听。
-- [能力集合](../src/render/RenderContext.hpp)描述渲染器支持的输入和输出。通道级依赖由场景与特性逐项声明，图编译器只能分析已登记的访问。
+- [能力集合](../src/render/SceneRendererCapabilities.hpp)描述渲染器支持的输入和输出。通道级依赖由场景与特性逐项声明，图编译器只能分析已登记的访问。
 - RenderDoc GPU Marker/Object Name 尚应进一步系统化，外部帧分析的可读性仍有提升空间。
 
 这些边界是后续演进方向，不影响当前 Character、Blackhole、Capture 和发布树的既有契约。

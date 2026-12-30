@@ -1428,6 +1428,7 @@
         "scope": "checked shared scalar types; optional two-strategy Bloom Slang module; default GLSL renderer",
         "interfaceFiles": [
           "tools/compile_shader_module.py",
+          "tools/cli/assets/compile_shader_module.py",
           "src/render/ShaderSharedTypes.hpp",
           "shaders/modules/interfaces/BlockSamples.slang"
         ],

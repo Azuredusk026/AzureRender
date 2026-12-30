@@ -27,7 +27,7 @@
 
 ## 输出视口与内部栅格
 
-主视图使用输出视口的宽高比建立投影。编辑器使用场景面板内的图像区域，独立渲染视图使用自己的输出尺寸。[SceneFrameData](../../src/render/RenderContext.hpp) 通过 `projectionExtent` 传递这组尺寸。独立调用方未设置时，`projectionAspect()` 取当前栅格的宽高比。
+主视图使用输出视口的宽高比建立投影。编辑器使用场景面板内的图像区域，独立渲染视图使用自己的输出尺寸。[SceneFrameData](../../src/render/SceneFrameData.hpp) 通过 `projectionExtent` 传递这组尺寸。独立调用方未设置时，`projectionAspect()` 取当前栅格的宽高比。
 
 场景的颜色、深度、运动矢量和雾体纹理按实际栅格寻址。1280×720 视口以 69% 渲染时，场景栅格为 883×497，相机、天空和解析雾射线均使用 16∶9。
 

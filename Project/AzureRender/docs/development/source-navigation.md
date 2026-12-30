@@ -33,7 +33,7 @@
 | 开发工具 | [着色器快照](../../src/devtools/ShaderCompileJob.cpp)、[几何生成](../../src/devtools/GeometryProcessCompiler.cpp) | `AzureDevtools`、`AzureGeometryProcess` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
-| 通道事件与帧数据 | [组合管线](../../src/extensions/RenderPipeline.cpp)、[三层上下文](../architecture/render-view-resources.md)、[标准黑板键](../../src/render/UniversalFrameData.hpp) | `AzureRenderFeatures`、`AzureRenderCore` |
+| 通道事件与帧数据 | [组合管线](../../src/extensions/RenderPipeline.cpp)、[事件排序](../../src/extensions/RenderFeatureSchedule.cpp)、[三层上下文](../architecture/render-view-resources.md)、[标准黑板键](../../src/render/UniversalFrameData.hpp) | `AzureRenderFeatures`、`AzureRenderCore` |
 | 体积组件与混合 | [注册](../../src/runtime/VolumeComponents.hpp)、[求值](../../src/runtime/VolumeComponents.cpp)、[设置快照](../../src/render/FeatureSettingsBag.hpp) | `AzureRuntime` |
 | 相机来源与顺序 | [输出约定](../architecture/camera-stack.md)、[注册表](../../src/runtime/camera/CameraRegistry.cpp)、[游戏相机](../../src/runtime/camera/GameCameraService.cpp)、[视口](../../src/runtime/camera/ViewportCameraSource.cpp) | `AzureRuntime` |
 | 通道分组与快照 | [组编译](../../src/render/graph/RenderGraphGroups.cpp)、[同步契约](../../src/rhi/LocalReadDependency.hpp)、[序列化](../../src/render/RenderGraphJson.cpp) | `AzureGraph`、`AzureRhiContracts`、`AzureRenderCore` |
@@ -64,6 +64,7 @@
 | 自动验证服务 | `src/validation/` | `AzureValidation` |
 | 历史项目工具 | [归档索引](../../archive/README.md)、[独立运行](../../archive/run.py) | 原生资产分析与房间复验 |
 | 工具输入与公共夹具 | [夹具索引](../../tools/fixtures/README.md)、[通信](../../tools/validation_endpoint.py) | 项目生成、运行验证、渲染实验 |
+| 工具职责与导入器 | [分区索引](../../tools/README.md)、[Unity 导入](../../tools/importers/unity/README.md) | 定位命令、导入器、回归和冻结资料 |
 
 ## 宿主构建与运行入口
 

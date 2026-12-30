@@ -40,6 +40,8 @@ Release 用例 `AzureRender.RenderGraphBlackboard` 覆盖双视图隔离、缺�
 | --- | --- | --- |
 | `universal::camera` | `UniversalCameraData` | 相机快照、投影尺寸、光栅尺寸、采样、帧槽和[体积设置](volume-components.md) |
 | `universal::resources` | `UniversalResourceData` | 本图的颜色、深度、法线、阴影与可选运动、遮罩资源。未提供的句柄为 `UINT32_MAX` |
+| `universal::resolved` | [UniversalResourceData](../../src/render/UniversalResourceData.hpp) | [视图渲染器](../../src/render/ViewRenderer.cpp)在屏幕功能声明前发布解析后的附件。启用多重采样时，场景写入源附件，显示功能读取解析结果 |
+| `universal::opaqueColor` | `std::uint32_t` | [表面快照](../../src/scenes/mesh/SurfaceSnapshot.cpp)发布可选颜色编号。[屏幕功能](../../src/render/features/screen_effects/ScreenFeatures.cpp)用 `find` 检查可用性 |
 | `universal::lighting` | `UniversalLightData` | 共享冻结场景中的灯光数组，缺失快照时读取视图灯光。空指针表示没有灯光输入 |
 | `universal::shadows` | `UniversalShadowData` | 阴影资源编号、图集尺寸、级联数、过滤模式和阴影设置 |
 

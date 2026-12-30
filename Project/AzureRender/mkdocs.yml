@@ -52,6 +52,11 @@ nav:
       - 渲染器架构: architecture.md
       - 构建目标与资源格式: architecture/build-targets.md
       - 渲染管线与可执行功能: architecture/render-pipeline.md
+      - 视图资源与帧契约: architecture/render-view-resources.md
+      - 体积组件: architecture/volume-components.md
+      - 相机栈: architecture/camera-stack.md
+      - 中层解耦计划: plans/2026-12-29-engine-contracts.md
+      - 中层架构验收: acceptance/render-core/2026-12-29-engine-contracts.md
       - 构建范围与源码导出: development/build-scopes.md
       - Filament 借鉴评估: research/2026-12-20-filament.md
       - 渲染核心与引擎分层: plans/2026-12-20-render-core.md
@@ -127,6 +132,7 @@ nav:
       - 反射与序列化: runtime/reflection.md
       - 引擎基础与 Player: runtime/engine-foundation.md
       - 运行系统装配: runtime/system-composition.md
+      - 运行时会话服务: architecture/runtime-services.md
       - 编辑操作与文档事务: runtime/edit-operations.md
       - 渲染图: runtime/render-graph.md
       - RHI 同步: runtime/rhi-synchronization.md

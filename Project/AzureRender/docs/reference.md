@@ -305,7 +305,13 @@ capabilities -> onLoad -> (updateFrame -> recordScene)*
 
 `SceneFrameData` 提供时间、RenderSettings、相机、旋转、QA、Capture、编辑器选择/Gizmo 和 Swapchain 尺寸。
 
-`RenderContext` 提供 Device、Physical Device、Graphics Queue/Family 和 Command Pool。它也提供当前 Command Buffer、格式、Extent、公共 Render Pass 和 Framebuffer。其他字段包括 Shadow Map、环境、Shader 目录、Ramp 和 Timing Query。Renderer 只借用这些对象，不能销毁它们。
+[RenderContext](../src/render/RenderContext.hpp) 为场景宿主保留直接字段访问。
+[设备层](../src/render/RenderDeviceContext.hpp)提供设备、后端、分配器和容量上限。
+[视图层](../src/render/RenderViewContext.hpp)提供尺寸、格式、采样和目标。
+[帧层](../src/render/RenderFrameContext.hpp)在声明期间借用录制绑定与黑板。
+
+资源由原所有者回收。图回调按值捕获执行时所需的句柄。
+各层的使用期限见[视图资源](architecture/render-view-resources.md)。
 
 场景渲染器按 API 19 注册。视图通过 `RenderViewContext` 提供特性清单和目标相机解析函数。
 
@@ -354,7 +360,7 @@ prefabSource, instanceOf
 | App 与帧循环 | `src/app/AzureRenderApp.*`、`AzureRenderFrame.cpp` |
 | Vulkan 资源 | `src/app/AzureRenderResources.cpp`、`AzureRenderPipeline.cpp`、`AzureRenderDescriptors.cpp` |
 | Capture/Timing | `src/app/AzureRenderCapture.cpp` |
-| Renderer 契约 | `src/extensions/ISceneRenderer.hpp`、`src/render/RenderContext.hpp` |
+| Renderer 契约 | [场景接口](../src/extensions/ISceneRenderer.hpp)、[设备、视图与帧](architecture/render-view-resources.md)、[黑板键](../src/render/UniversalFrameData.hpp) |
 | Registry | `src/extensions/ExtensionRegistry.hpp`、`src/scenes/BuiltinRendererCatalog.cpp` |
 | Settings | `src/render/RenderSettings.*` |
 | glTF | `src/assets/GltfLoader.*` |

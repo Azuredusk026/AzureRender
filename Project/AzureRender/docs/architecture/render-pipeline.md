@@ -58,6 +58,10 @@
 图编译器根据读写冲突和显式依赖决定执行顺序。
 多个通道同时就绪时，优先执行声明编号较小的通道。
 
+[事件调度](../../src/extensions/RenderFeatureSchedule.cpp)统一计算场景功能的声明顺序。
+[视图渲染器](../../src/render/ViewRenderer.cpp)在当前图内发布附件和解析结果。
+[屏幕功能](../../src/render/features/screen_effects/ScreenFeatures.cpp)通过同一块黑板消费当前视图的资源。
+
 跨阶段独立工作可以同时就绪，事件本身不产生依赖边。
 需要保留外部副作用的通道调用 `markSideEffect`。
 外部顺序约束可用 `dependsOn` 表达，图编译器会拒绝环。

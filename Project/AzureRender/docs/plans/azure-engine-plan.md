@@ -29,7 +29,7 @@
 | 2D 高表现力渲染与轻玩法运行时 | 主线 B 集成验收 | 基于[二维内容](../runtime/scene-2d.md)与工作台打造演出运行时 |
 | 01 中庭交互与光照 | 已封板交付 | [中庭计划](2026-12-20-atrium-rendering.md)、[正式包验收](../acceptance/nr/atrium-motion-and-lighting.md) |
 | 渲染核心分层（RC） | 基线已归档 | [分层计划](2026-12-20-render-core.md)、[源码审阅](../acceptance/render-core/2026-12-20-source-review.md) |
-| 引擎中层解耦 | 分阶段实施 | [渲染事件、相机栈、运行时服务和工具分区](2026-12-29-engine-contracts.md) |
+| 引擎中层解耦 | 四项实现已接入 | [渲染事件、相机栈、运行时服务和工具分区](2026-12-29-engine-contracts.md)、[验收与限制](../acceptance/render-core/2026-12-29-engine-contracts.md) |
 | 02 聪音房间旧手写胶水线 | 已止损冻结 | 保留既有交付，后续改由主线 A 驱动。[原移植计划](2026-11-16-npr-room-reproduction.md) |
 | 04 第三人称物理游乐场 | 冻结维护 | 保留既有回归与展示。[接入指南](../runtime/reusable-3c-physics-module.md) |
 | 论文三路径基准（Thesis） | 待人工交件 | V4 复测与核验完成，待签字与查重。[实验状态](../../experiments/thesis/docs/status.md) |

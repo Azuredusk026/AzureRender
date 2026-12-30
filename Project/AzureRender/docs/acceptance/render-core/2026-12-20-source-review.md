@@ -16,7 +16,7 @@
 | 谁决定项目内容 | [纯渲染项目](../../../examples/render-only/RenderOnlyModule.cpp)和[项目装配](../../../src/app/ProjectRuntimeAssembly.cpp) | 空白模板的系统列表为空。星轨仪仅提供模型、相机和灯光等场景数据 |
 | 谁声明资源依赖 | [场景帧图](../../../src/scenes/CharacterGraph.cpp)与[调度器](../../../src/render/graph/RenderGraphSchedule.cpp) | 主通道位于第 5 个执行位置，读 19 项，写 4 项 |
 | 谁把材质送进着色器 | [材质帧](../../../src/render/scene_passes/SceneMaterialFrame.hpp)与[主绘制](../../../src/scenes/CharacterDraws.cpp) | 主绘制、深度、轮廓与阴影共用 128 字节布局 |
-| 谁接收颜色 | [主帧录制](../../../src/app/AzureRenderFrame.cpp)与[显示管线](../../../src/app/DisplayPipelines.cpp) | `post-process-grade` 读取场景颜色、深度、法线和显示遮罩 |
+| 谁接收颜色 | [主帧录制](../../../src/app/AzureRenderFrame.cpp)与[显示管线](../../../src/render/features/screen_effects/DisplayPipelines.cpp) | `post-process-grade` 读取场景颜色、深度、法线和显示遮罩 |
 
 图中有 10 个执行通道、25 项资源、24 条依赖记录和 31 条屏障记录。
 通道名称沿用场景渲染器的名称。图中声明蒙皮或编辑器界面不代表发生了对应绘制。
