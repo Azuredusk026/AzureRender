@@ -549,6 +549,15 @@
           "cloudRadius": 1149.438770,
           "rays": 11550,
           "constraint": "星图外环按 2048 宽和 4 次平铺折算，1024² 偏移图仍有 17 条射线跨接缝插值误差超过 10 个纹素。"
+        },
+        "domeSamplingReplay": {
+          "reference": "docs/acceptance/a2-dome-projection-2026-12-31.md",
+          "report": "build/runs/20261230-213959-a2-sky-coordinates-af54f4/dome-verified90.json",
+          "sha256": "55921395b9db729dc0c9934f22f3ea3ad3b302aec0fb7e3f9a9fec4ee7e06a72",
+          "nativeCommit": "a97d74e2d",
+          "contracts": [17360, 17364, 17365],
+          "captures": [17368, 17372, 17374, 17377, 17379],
+          "scope": "固定输入 9 张逐像素相同。天气组改善多云窗区。原始星图层级叠加最近层选择后，三处夜窗局部亮峰从穹顶组 309 增至 355，原图 137。两套独立试验关卡仅用于采样和材质验证。"
         }
       },
       {
