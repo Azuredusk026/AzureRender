@@ -8,24 +8,34 @@ import json
 from pathlib import Path
 import re
 import struct
-import subprocess
-import tempfile
 import numpy as np
 from PIL import Image
+from gpu_capture_prefix import CapturePrefix
+from project_capture import capture_project, temporary_captures
 from test_screen_space_reflections_gpu import prepare, measure_reflection, polygon_mask, SOURCE_RGB
 from test_unlit_texture_layers_gpu import profile, layer, png_uri, linear
 
 
-def run(player, output, validation, anti_aliasing=0, capture_only=None):
+def run(player, output, validation, anti_aliasing=0, capture_only=None, stage=0):
     output.mkdir(parents=True,exist_ok=False)
     inputs=[player,Path(__file__),Path(__file__).with_name('test_screen_space_reflections_gpu.py'),
             Path(__file__).with_name('test_unlit_texture_layers_gpu.py'),*sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     frozen=fingerprint();images={};records=[]
     cases=['reflection-off','reflection-black','reflection-transparent','reflection-overlay','beauty-transparent','beauty-overlay','beauty-overlay-inspection','beauty-overlay-transparent-sheet']
+    # The report also contains one aggregate per backend. Only rendered
+    # images count towards a stage, in their actual insertion order.
+    def observed():
+        return [f"{backend}-{case}" for backend, case in images]
+
+    names = [capture_only] if capture_only is not None else cases
+    plan = [f"{backend}-{case}" for backend in ("indexed", "fixed") for case in names]
+    prefix = CapturePrefix(player, __file__, plan, dict(validation=validation, antiAliasing=anti_aliasing), stage)
+    if capture_only is not None and prefix.enabled:
+        raise ValueError("A staged capture requires all overlay cases")
     for fixed in [False,True]:
         backend='fixed' if fixed else 'indexed'
-        for case in cases if capture_only is None else [capture_only]:
+        for case in names:
             name=backend+'-'+case;folder=output/name
             project,expected=prepare(folder,dict(name=name,enabled=case!='reflection-off',antiAliasing=anti_aliasing))
             source=project.parent/'assets/target.gltf';model=json.loads(source.read_text())
@@ -92,12 +102,8 @@ def run(player, output, validation, anti_aliasing=0, capture_only=None):
                 '--capture-dir',str((folder/'frames').resolve()),'--capture-frames','1','--fixed-frame-step',
                 '--qa-camera','scene','--qa-light','scene','--qa-isolation',isolation]
             if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-            startup=None
-            if hasattr(subprocess,'STARTUPINFO'):
-                startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-            result=subprocess.run(command,capture_output=True,timeout=180,startupinfo=startup)
-            log=result.stdout+result.stderr;(folder/'player.log').write_bytes(log);text=log.decode(errors='replace')
-            assert result.returncode==0 and 'Allocator after unload: buffers=0 images=0' in text,(name,text[-1000:])
+            folder, command, code, text = capture_project(prefix, folder, command)
+            assert code==0 and 'Allocator after unload: buffers=0 images=0' in text,(name,text[-1000:])
             assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',text),name
             if validation!='any':assert ('Validation layer: enabled' in text)==(validation=='enabled'),name
             access=[line for line in text.splitlines() if 'Character texture access:' in line]
@@ -108,6 +114,9 @@ def run(player, output, validation, anti_aliasing=0, capture_only=None):
             images[backend,case]=image
             if fixed:assert np.array_equal(image,images['indexed',case]),name
             records.append(dict(name=name,command=command));print(name,'captured',flush=True)
+            if stage and len(images) == stage:
+                prefix.finish(output, observed())
+                return
         if capture_only is not None:
             if capture_only!='beauty-overlay-transparent-sheet':
                 raise ValueError('Focused support is limited to the transparent-sheet oracle')
@@ -127,6 +136,7 @@ def run(player, output, validation, anti_aliasing=0, capture_only=None):
             error=float(abs(linear(images[backend,case])[source_mask]-expected_color).max())
             assert error<=.008,(backend,case,error)
         records.append(report)
+    prefix.finish(output, observed())
     assert fingerprint()==frozen
     (output/'report.json').write_text(json.dumps(dict(status='passed',frames=len(images),antiAliasing=anti_aliasing,descriptorExact=True,
         records=records,inputFingerprints=frozen),indent=2)+'\n')
@@ -137,8 +147,11 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path);parser.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any')
     parser.add_argument('--anti-aliasing',type=int,choices=[0,4],default=0)
     parser.add_argument('--capture-only',choices=['beauty-overlay-transparent-sheet'])
+    parser.add_argument('--stage-count', type=int, default=0)
     args=parser.parse_args()
-    if args.output:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.anti_aliasing,args.capture_only)
+    if args.stage_count and (not args.output or args.capture_only):
+        parser.error('--stage-count needs an output directory and the full suite')
+    if args.output:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.anti_aliasing,args.capture_only, args.stage_count)
     else:
-        with tempfile.TemporaryDirectory(prefix='surface-overlay-',dir=engine_paths.ROOT/'build/runs') as temp:
+        with temporary_captures('surface-overlay-') as temp:
             run(args.executable.resolve(),Path(temp)/'check',args.expected_validation,args.anti_aliasing,args.capture_only)

@@ -52,6 +52,57 @@ class CapturePrefixTests(unittest.TestCase):
         self.manifest = self.root / "prefix.json"
         self.use(self.manifest)
 
+    def test_project_capture_rechecks_regenerated_inputs_and_command(self):
+        from project_capture import capture_project
+
+        name, folder, _, inputs, _ = self.fixture("indexed")
+
+        def command(directory):
+            return [str(self.program), "--project", str(directory / "input.bin"),
+                    "--capture-dir", str(directory / "frames"), "--capture-frames", "2",
+                    "--runtime-report", str(directory / "runtime.json")]
+
+        stage = self.segment(1)
+        stage.collect(name, folder, command(folder), inputs, 0)
+        stage.finish(self.root, self.plan[:1])
+        self.use(self.root / "prefix.json")
+        fresh = self.root / "next" / name
+        fresh.mkdir(parents=True)
+        source = fresh / "input.bin"
+        source.write_bytes((folder / "input.bin").read_bytes())
+        final = self.segment()
+        with patch("project_capture.subprocess.run", side_effect=AssertionError("Unexpected launch")):
+            root, argv, code, log = capture_project(final, fresh, command(fresh))
+            self.assertEqual((root, argv, code), (folder, command(folder), 0))
+            self.assertEqual(log, (folder / "player.log").read_text())
+            with self.assertRaisesRegex(ValueError, "command"):
+                capture_project(final, fresh, command(fresh) + ["--disable-bindless"])
+            with self.assertRaisesRegex(ValueError, "Player differs"):
+                capture_project(final, fresh, [str(self.library), *command(fresh)[1:]])
+            with self.assertRaises(ValueError):
+                capture_project(final, fresh, command(folder))
+            source.write_bytes(b"different")
+            with self.assertRaisesRegex(ValueError, "Regenerated"):
+                capture_project(final, fresh, command(fresh))
+
+    def test_project_capture_records_a_failed_launch_without_publishing(self):
+        from project_capture import capture_project
+
+        fresh = self.root / "indexed"
+        self.write("indexed/input.bin")
+        argv = [str(self.program), "--project", str(fresh / "input.bin"),
+                "--capture-dir", str(fresh / "frames"), "--capture-frames", "1"]
+        prefix = self.segment(1)
+        with patch("project_capture.subprocess.run") as launch:
+            launch.return_value.returncode = 5
+            launch.return_value.stdout = b"out"
+            launch.return_value.stderr = b"error"
+            with self.assertRaisesRegex(ValueError, "did not complete"):
+                capture_project(prefix, fresh, argv)
+        self.assertEqual((fresh / "player.log").read_bytes(), b"outerror")
+        self.assertFalse((self.root / "prefix.json").exists())
+        self.assertEqual(prefix.prefix, [])
+
     def test_default_runs_without_prefetch_or_manifest(self):
         prefix = CapturePrefix(None, self.script, self.plan, {})
         self.assertFalse(prefix.enabled)

@@ -41,6 +41,20 @@ CTest 优先使用本次配置传入的目录与工具。
 3. 回放检查通过后以 CTest 结果和 `summary.json` 为准。
    发布阶段的输出仅用于接续，任一输入变化须重新发布。
 
+## 分段采集
+
+[面部边缘光](test_face_masked_rim_gpu.py)与[表面叠加](test_opaque_surface_overlays_gpu.py)可在多次调度中采集。
+默认 CTest 直接执行全部场景。接续时保持主程序、脚本、着色器和运行目录一致。
+
+1. 沿用 CTest 的解释器、工作目录和参数，附加 `--output <新目录> --stage-count <累计数量>`。
+   数量必须小于完整计划，并为最后一次运行保留新场景。
+2. 记录新目录中的 `prefix.json` 及命令输出的 SHA-256。
+   下一阶段只向当前进程传入 `AZURE_CAPTURE_PREFIX` 和 `AZURE_CAPTURE_PREFIX_SHA256`。
+   继续采集时指定新的目录和更大的累计数量。
+3. 最后一批执行原 CTest。[采集入口](project_capture.py)重新生成每个项目，核对输入文件、命令与已有帧。
+   [完整性检查](../../tools/gpu_capture_prefix.py)拒绝缺页或输入变化。
+   全部像素、日志和跨场景断言通过后，才计入整项结果。
+
 ## 添加用例
 
 1. 以 `test_` 开头命名。命令参数解析和进程启动放在主入口内。

@@ -7,16 +7,16 @@ import json
 import math
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 import numpy as np
 from PIL import Image
+from gpu_capture_prefix import CapturePrefix
+from project_capture import capture_project, temporary_captures
 from native_render.light_lab import generate
 from test_npr_diffuse_gpu import linear
 from create_visibility_fixture import pad_material_profile_index
 
 
-def run(player, output, validation, aa):
+def run(player, output, validation, aa, stage=0):
     output.mkdir(parents=True,exist_ok=False)
     inputs=[player,Path(__file__),Path(__file__).with_name('test_npr_diffuse_gpu.py'),
         engine_paths.TOOLS/'native_render/light_lab.py',*sorted((player.parent/'shaders').glob('*.spv'))]
@@ -28,6 +28,8 @@ def run(player, output, validation, aa):
         dict(name='back-aligned',mask=255,angle=180),dict(name='near-depth',mask=255,depth=-.05),
         dict(name='far-depth',mask=255,depth=-.3),dict(name='no-receiver',mask=255,receiver=False),
         dict(name='disabled',mask=255,enabled=False),dict(name='effect-disabled',mask=255,effect=False)]
+    plan = [f"{backend}-{case['name']}" for backend in ("indexed", "fixed") for case in cases]
+    prefix = CapturePrefix(player, __file__, plan, dict(validation=validation, antiAliasing=aa), stage)
     for fixed in [False,True]:
         backend='fixed' if fixed else 'indexed'
         for case in cases:
@@ -69,12 +71,8 @@ def run(player, output, validation, aa):
                 '--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--set','render.antiAliasing='+str(aa)]
             if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
             if case.get('effect') is False:command+=['--qa-effect','rim','--qa-effect-state','disabled']
-            startup=None
-            if hasattr(subprocess,'STARTUPINFO'):
-                startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-            result=subprocess.run(command,capture_output=True,startupinfo=startup,timeout=180)
-            log=result.stdout+result.stderr;(folder/'player.log').write_bytes(log);text=log.decode(errors='replace')
-            assert result.returncode==0 and 'Allocator after unload: buffers=0 images=0' in text,(name,text[-1500:])
+            folder, command, code, text = capture_project(prefix, folder, command)
+            assert code==0 and 'Allocator after unload: buffers=0 images=0' in text,(name,text[-1500:])
             assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',text),name
             assert f'Character texture access: {backend}' in text,name
             if validation!='any':assert ('Validation layer: enabled' in text)==(validation=='enabled'),name
@@ -97,15 +95,23 @@ def run(player, output, validation, aa):
             expected=np.mean(expected,axis=0);error=float(abs(linear(image[64,84])-expected).max());assert error<=.008,(name,error,linear(image[64,84]).tolist(),expected.tolist())
             if fixed:assert np.array_equal(image,images['indexed',case['name']]),name
             records.append(dict(name=name,maximumLinearError=error,expected=expected.tolist(),command=command));print(name,'passed',flush=True)
+            if stage and len(records) == stage:
+                prefix.finish(output, [row["name"] for row in records])
+                return
         assert np.array_equal(images[backend,'near-depth'][64,84],images[backend,'far-depth'][64,84])
+    prefix.finish(output, [row["name"] for row in records])
     assert fingerprint()==frozen
     (output/'report.json').write_text(json.dumps(dict(status='passed',frames=len(cases)*2,antiAliasing=aa,descriptorExact=True,cases=records,inputFingerprints=frozen),indent=2)+'\n')
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(__doc__);p.add_argument('--executable',type=Path,required=True);p.add_argument('--output',type=Path)
-    p.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any');p.add_argument('--anti-aliasing',type=int,choices=[0,4],default=0);a=p.parse_args()
-    if a.output:run(a.executable.resolve(),a.output.resolve(),a.expected_validation,a.anti_aliasing)
+    p.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any');p.add_argument('--anti-aliasing',type=int,choices=[0,4],default=0)
+    p.add_argument('--stage-count', type=int, default=0)
+    a = p.parse_args()
+    if a.stage_count and not a.output:
+        p.error('--stage-count needs an output directory')
+    if a.output:run(a.executable.resolve(),a.output.resolve(),a.expected_validation,a.anti_aliasing, a.stage_count)
     else:
-        with tempfile.TemporaryDirectory(prefix='face-rim-',dir=engine_paths.ROOT/'build/runs') as temporary:
+        with temporary_captures('face-rim-') as temporary:
             run(a.executable.resolve(),Path(temporary)/'check',a.expected_validation,a.anti_aliasing)
