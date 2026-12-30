@@ -392,12 +392,21 @@ void verifyRenderer(const char* shaders, bool indexed, bool compute, bool outlin
         manifest << std::fixed << std::setprecision(6);
         renderer.appendCaptureManifestFields(manifest);
         const auto fields = manifest.str();
+        const std::string submissions = "  \"shadowSubmissions\": ";
+        const auto separator = fields.find(",\n");
+        require(fields.compare(0, submissions.size(), submissions) == 0 && separator != std::string::npos,
+                "renderer diagnostics must start with shadow submissions");
+        const auto shadows = nlohmann::json::parse(fields.substr(submissions.size(), separator - submissions.size()));
+        require(shadows.size() == 2 && shadows.at("overflowFrames") == 0 &&
+                    shadows.at("runs") == nlohmann::json::array(),
+                "a fresh renderer must have no submitted or dropped shadow runs");
+        const auto counters = separator + 2;
         const std::string reuse =
             "  \"staticOpaqueHits\": 0,\n"
             "  \"staticShadowHits\": 0,\n";
-        require(fields.compare(0, reuse.size(), reuse) == 0,
+        require(fields.compare(counters, reuse.size(), reuse) == 0,
                 "fresh renderer must report both reuse counters in order and at zero");
-        const auto values = parse(fields.substr(reuse.size()));
+        const auto values = parse(fields.substr(counters + reuse.size()));
         require(hud.str().find("ANIM : NONE  0.00/0.00 S  ") == 0 && values.at("animation") == "" &&
                     values.at("animationIndex") == 0,
                 "no animation");
