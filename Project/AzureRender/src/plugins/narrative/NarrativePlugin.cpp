@@ -62,6 +62,7 @@ public:
         });
         ctx.overlays.addCanvas("narrative", [this](const EditorViewportCanvas& canvas) { panel_->drawCanvas(canvas); });
         ctx.views.endFrame.add("narrative", [this] { panel_->endFrame(); });
+        ctx.views.observations.add("storySource", [&session=ctx.session] { return source(session).status(); });
         ctx.views.observations.add("storyTimeline", [this] { return panel_->timelineObservation(); });
         ctx.views.previews.add("narrative", [this] { return panel_->uiPreview(); });
     }

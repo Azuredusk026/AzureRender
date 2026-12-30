@@ -75,6 +75,11 @@
 示例见 [最小工程](../../examples/narrative/README.md)。
 关闭插件后继续使用普通关卡、资源与视口服务。
 
+`editor.workspace` 在同一次观察中返回 `document` 和当前文档的 `storySource`。
+观察热重载时固定 `document.documentId`，按 `storySource.generation` 和 `rejected` 判断替换结果。
+`storyTimeline` 只在时间轴工具中出现。卸载插件后，两项观察值一起移除。
+编辑请求仍携带基准版本，热重载前取得的旧版本会被拒绝。
+
 应用入口调用构建时生成的工厂目录。
 核心 `AzureEditor` 提供编辑上下文和扩展点。
 `AzureRenderHost` 通过可选服务获取分层预览帧。

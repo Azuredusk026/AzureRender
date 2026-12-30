@@ -85,9 +85,17 @@ def click(host, widget):
 
 
 def wait_source(host, check, timeout=7):
+    # Hot reload can invalidate the version between two IPC messages. The
+    # workspace returns the active document and its status in one observation.
     until = time.monotonic() + timeout
+    expected = None
     while True:
-        status = host.edit("story.source.status")
+        snapshot = host.workspace()
+        document = snapshot["document"]["documentId"]
+        if expected is None:
+            expected = document
+        require(document == expected, ("Document changed while watching source", expected, document))
+        status = snapshot["storySource"]
         if check(status):
             host.frames()
             return status

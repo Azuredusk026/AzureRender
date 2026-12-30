@@ -31,11 +31,15 @@ def inspect(host, active):
     assert not workspace["uiErrors"], workspace["uiErrors"]
     assert host.edit("plugin.describe")["active"] == workspace["plugins"] == (["narrative"] if active else [])
     assert ("story-writing" in workspace["panels"]) == active
+    assert ("storySource" in workspace) == active
     if active:
         assert workspace["panels"]["story-writing"]["docked"]
         assert aliases <= commands, aliases - commands
         assert {"story.describe", "story.check", "story.node.patch", "workbench.sequence.seek"} <= set(owned)
         assert host.edit("story.describe")["bound"]
+        status = host.workspace()["storySource"]
+        assert status["bound"] and not status["diagnostic"]
+        assert status["generation"] == host.edit("story.source.status")["generation"]
         check = host.edit("diagnostic.provider", id="narrative")
         assert check == host.edit("story.check") and check["errors"] == 0, check
         assert host.edit("workbench.sequence")["node"] == "start"

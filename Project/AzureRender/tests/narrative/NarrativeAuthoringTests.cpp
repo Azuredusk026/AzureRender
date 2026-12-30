@@ -1,4 +1,5 @@
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/NarrativePlugin.hpp"
 #include "plugins/narrative/preview/SceneStagePreview.hpp"
@@ -344,6 +345,8 @@ void exercise(const fs::path& root) {
         current=source.document();
         const auto before=bytes(table);
         const auto generation=source.generation();
+        const auto observed=session.edits().version();
+        const bool watching=source.watching();
         auto file=Json::parse(bytes(catalog));
         auto extra=file.at("value").at("commands")[0];
         extra["id"]="ProjectOnly";
@@ -355,6 +358,15 @@ void exercise(const fs::path& root) {
         run("story.source.reload");
         require(source.generation()>generation && source.commands().at("ProjectOnly").handler=="project.handler" &&
                 !session.edit("history.undo"),"Schema replacement did not retire old history");
+        // A file replacement can occur between reading a version and sending
+        // a command. Observations still report the newly accepted document.
+        const auto published=session.edits().version();
+        const auto stale=session.edits().execute({"obsolete","story.source.watch",{{"enabled",!watching}},observed,{}});
+        require(stale.status==EditStatus::Stale && source.watching()==watching,"Replayed an edit after hot reload");
+        Json workspaceObservation=Json::object();
+        session.plugins().observe(workspaceObservation);
+        require(workspaceObservation.at("storySource")==source.status() && session.edits().version()==published,
+                "Observation missed the new source or mutated the document");
         const auto good=source.generation();
         file["value"]["commands"][0]["parameters"][1]["maximum"]=2;
         std::ofstream(catalog)<<file;
