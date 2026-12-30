@@ -61,7 +61,8 @@
           -0.1198561
         ]
       ],
-      "bytes": 5533712
+      "bytes": 5533712,
+      "sphereSha256": "803fea40e944166e830767bf785402abc3f09d9e8bba29f54648a2d8fc1a72cf"
     },
     {
       "id": "brown_photostudio_05",
@@ -123,7 +124,8 @@
           -0.0621414
         ]
       ],
-      "bytes": 8755910
+      "bytes": 8755910,
+      "sphereSha256": "2d205e42db55141fa276c0258ae39cc3813517628f8c4d1eb7e45991778f6a35"
     },
     {
       "id": "photo_studio_loft_hall",
@@ -185,7 +187,8 @@
           -0.158743
         ]
       ],
-      "bytes": 38415435
+      "bytes": 38415435,
+      "sphereSha256": "79c78bd93040050322ac39ecad911aa9eb080f53546fd561d197c11899bc8b8d"
     },
     {
       "id": "pine_attic",
@@ -247,7 +250,8 @@
           -0.1265434
         ]
       ],
-      "bytes": 13215156
+      "bytes": 13215156,
+      "sphereSha256": "cb250bbac6772f9ec10c9f71e187fe9af6023dc53cf6a94c86c252b4d2dddfb9"
     },
     {
       "id": "wooden_lounge",
@@ -309,7 +313,8 @@
           -0.0934485
         ]
       ],
-      "bytes": 9767546
+      "bytes": 9767546,
+      "sphereSha256": "0ab177e3e61bc144a976815b0e5572ffb4b66266f4edaf256fd6471aa6d2b55c"
     },
     {
       "id": "lythwood_lounge",
@@ -371,7 +376,8 @@
           -0.0997193
         ]
       ],
-      "bytes": 12524503
+      "bytes": 12524503,
+      "sphereSha256": "7c5c26c4b4ed472391dc4e1165921ec90154658ddb9d8f1116edda44e13ad340"
     },
     {
       "id": "events_hall_interior",
@@ -433,7 +439,8 @@
           -0.2602954
         ]
       ],
-      "bytes": 12722561
+      "bytes": 12722561,
+      "sphereSha256": "5236c55b176a9442273147f437d865b1c36676679ea6e1434de9ffc6febbaccd"
     },
     {
       "id": "evening_museum_courtyard",
@@ -495,7 +502,8 @@
           0.1294893
         ]
       ],
-      "bytes": 12414642
+      "bytes": 12414642,
+      "sphereSha256": "fc4f886837f2b732f72eff6daecff7b2ef6a99ebb983569eef72c3a94052020e"
     },
     {
       "id": "venice_sunset",
@@ -557,7 +565,8 @@
           -0.0069594
         ]
       ],
-      "bytes": 11126409
+      "bytes": 11126409,
+      "sphereSha256": "8d82848903d553f282733b0f91f8fa65d581ea77fd00a0342cadfa106b76ab9d"
     },
     {
       "id": "forest_slope",
@@ -619,7 +628,8 @@
           0.1499624
         ]
       ],
-      "bytes": 20551430
+      "bytes": 20551430,
+      "sphereSha256": "1436dad6a73b4c0bb8790c9e25b6c3b3119ef534f1cc330ced15e4d7d5c6089b"
     },
     {
       "id": "mossy_forest",
@@ -681,7 +691,8 @@
           0.1202445
         ]
       ],
-      "bytes": 17056151
+      "bytes": 17056151,
+      "sphereSha256": "7be9c76008ff7d0e4cdcfac58537a9cf38a498de682b0d50af5ca5d9c545cf46"
     },
     {
       "id": "autumn_crossing",
@@ -743,7 +754,8 @@
           0.3666879
         ]
       ],
-      "bytes": 19200496
+      "bytes": 19200496,
+      "sphereSha256": "518baba17c423f687b38c3db2fda87dcb7dbb900ea11eb0f5f0a83e8a5288c0c"
     },
     {
       "id": "kloofendal_overcast_puresky",
@@ -805,7 +817,8 @@
           5.4e-06
         ]
       ],
-      "bytes": 1570754
+      "bytes": 1570754,
+      "sphereSha256": "03ba0ed71974f8053e37cc946a8663a11eb4bdd46f420eea51899754df3c3cc0"
     },
     {
       "id": "kloppenheim_07_puresky",
@@ -867,7 +880,8 @@
           -0.0078661
         ]
       ],
-      "bytes": 1338386
+      "bytes": 1338386,
+      "sphereSha256": "5df62ce880a17fa8ee5c76fe5279705340250d3d8e86b33089e4da8dde256a3f"
     },
     {
       "id": "qwantani_dusk_1_puresky",
@@ -929,7 +943,8 @@
           -0.0301191
         ]
       ],
-      "bytes": 1462392
+      "bytes": 1462392,
+      "sphereSha256": "1f1be034379c3c62ece8016b1f190ded7c03c311c5ac73f3e40468f7e25cfbe3"
     },
     {
       "id": "syferfontein_0d_clear_puresky",
@@ -991,7 +1006,8 @@
           -0.1175672
         ]
       ],
-      "bytes": 1584219
+      "bytes": 1584219,
+      "sphereSha256": "82738c1b332b5802255701d7f2fb60948c8bde476ac122dced32437329190602"
     },
     {
       "id": "evening_007b",
@@ -1053,7 +1069,8 @@
           -0.0001692
         ]
       ],
-      "bytes": 3456512
+      "bytes": 3456512,
+      "sphereSha256": "9e1b185b123df7ab6a67161815d2616e76f104907a7465f5f24b42ac14b42af5"
     },
     {
       "id": "evening_007b_ldr",
@@ -1115,7 +1132,8 @@
           0.0028212
         ]
       ],
-      "bytes": 710228
+      "bytes": 710228,
+      "sphereSha256": "ea17824745a2618898888c97928f2ab9fd4910af1a0087da9a5223cfc2ada608"
     }
   ]
 }

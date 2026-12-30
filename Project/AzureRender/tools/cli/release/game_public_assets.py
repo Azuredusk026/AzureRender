@@ -158,6 +158,11 @@ def _world_selection(public, sources, progress):
                 public[path].stat().st_size != row["bytes"]):
             raise ValueError(f"Incomplete studio light: {row['id']}")
         retained.update((path, preview))
+        if row.get("sphereSha256"):
+            sphere = _WORLD_ROOT + "/previews/" + row["id"] + ".png"
+            if sphere not in public:
+                raise ValueError(f"Incomplete studio sphere: {row['id']}")
+            retained.add(sphere)
     if dynamic or len(selected) == len(catalog["worlds"]):
         return set(), None
     if not retained:

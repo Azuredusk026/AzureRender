@@ -42,10 +42,13 @@ def verify(folder, catalog):
             raise ValueError(f"环境图大小不符，{image}")
         if fingerprint(image) != item["sha256"] or fingerprint(preview) != item["previewSha256"]:
             raise ValueError(f"环境图或预览变更，请复核后重新生成，{key}")
+        icon = preview.with_suffix(".png")
+        if fingerprint(icon) != item["sphereSha256"]:
+            raise ValueError(f"材质球缩略图已变更，{key}")
         sh = item["diffuse"]
         if len(sh) != 9 or not all(len(rgb) == 3 and all(map(math.isfinite, rgb)) for rgb in sh):
             raise ValueError(f"漫反射系数无效，{key}")
-        total += item["bytes"] + preview.stat().st_size
+        total += item["bytes"] + preview.stat().st_size + icon.stat().st_size
     print(f"已核对 {len(ids)} 组全景与预览，共 {total / 1024**2:.2f} MiB")
 
 
@@ -63,6 +66,35 @@ def project(rgb):
                       3.75*z*x, .9375*(x*x-z*z), .3125*(3*y*y-1)])
     result = np.einsum("iyx,yxc->ic", basis * ring, rgb.astype(np.float64)) / (np.sum(ring) * w)
     return [[round(float(value), 7) for value in term] for term in result]
+
+
+def save_sphere(rgb, path):
+    """在球面法线的反射方向取样。每个像素计算 16 个覆盖样本。"""
+    import cv2
+    import numpy as np
+    side, samples = 80, 4
+    axis = ((np.arange(side * samples, dtype=np.float32) + .5) / samples - side * .5) / 39
+    x, y = np.meshgrid(axis, -axis)
+    depth = 1 - x*x - y*y
+    z = np.sqrt(np.maximum(0, depth))
+    u = .5 + np.arctan2(1 - 2*z*z, -2*x*z) / (2*np.pi)
+    v = np.arccos(np.clip(2*y*z, -1, 1)) / np.pi
+    h, w = rgb.shape[:2]
+    ray = cv2.remap(np.ascontiguousarray(rgb, np.float32), u*w-.5, np.clip(v*h-.5, 0, h-1),
+                    cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    light = np.maximum(ray * .9, 0)
+    color = np.clip(light*(2.51*light+.03) / (light*(2.43*light+.59)+.14), 0, 1)
+    coverage = (depth > 0).astype(np.float32)
+    alpha = cv2.resize(coverage, (side, side), interpolation=cv2.INTER_AREA)
+    mean = cv2.resize(color*coverage[:, :, None], (side, side), interpolation=cv2.INTER_AREA)
+    c = mean / np.maximum(alpha[:, :, None], 1e-5)
+    srgb = np.where(c <= .0031308, c*12.92, 1.055*c**(1/2.4)-.055)
+    pixels = np.dstack((srgb[:, :, ::-1], alpha))
+    ok, data = cv2.imencode(".png", np.rint(pixels*255).clip(0, 255).astype(np.uint8))
+    if not ok:
+        raise ValueError(f"无法编码材质球缩略图，{path}")
+    path.write_bytes(data.tobytes())
+    return fingerprint(path)
 
 
 def refresh(root, item):
@@ -93,7 +125,7 @@ def refresh(root, item):
     OpenEXR.File(header, {"RGB": np.ascontiguousarray(thumb, np.float16)}).write(str(preview))
     rgb = OpenEXR.File(str(preview)).channels()["RGB"].pixels
     item.update(width=width, bytes=size, sha256=fingerprint(image), previewSha256=fingerprint(preview),
-                diffuse=project(rgb))
+                sphereSha256=save_sphere(rgb, preview.with_suffix(".png")), diffuse=project(rgb))
 
 
 def main():

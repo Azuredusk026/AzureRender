@@ -651,7 +651,8 @@ class GamePackageRules(unittest.TestCase):
         (root / "previews").mkdir(parents=True)
         rows = []
         for name in ["loft", "sky", "forest", "hall"]:
-            rows.append(dict(id=name, image=name + ".exr", bytes=3))
+            rows.append(dict(id=name, image=name + ".exr", bytes=3, sphereSha256="a"*64))
+            (root / "previews" / (name + ".png")).write_bytes(b"icon")
             (root / (name + ".exr")).write_bytes(b"rgb")
             (root / "previews" / (name + ".exr")).write_bytes(b"small")
         (root / "catalog.json").write_text(json.dumps(dict(schemaVersion=1, worlds=rows)))
@@ -672,6 +673,8 @@ class GamePackageRules(unittest.TestCase):
                          ["loft", "sky", "hall"])
         self.assertEqual(sorted(f.name for f in result.glob("*.exr")), ["hall.exr", "loft.exr", "sky.exr"])
         self.assertTrue((result / "previews/sky.exr").is_file())
+        self.assertTrue((result / "previews/sky.png").is_file())
+        self.assertFalse((result / "previews/forest.png").exists())
         self.assertFalse((result / "previews/forest.exr").exists())
         self.assertEqual(len(json.loads((source / "catalog.json").read_bytes())["worlds"]), 4)
 
