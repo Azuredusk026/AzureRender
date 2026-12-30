@@ -413,6 +413,13 @@
           "scope": "仅核对源程序与固定资产。双面头发屏蔽背面逆光并保留边缘光，身体同时屏蔽两项。原图观感仍需实拍复核。",
           "report": "docs/acceptance/a2-toon-emission-2026-12-30.md"
         },
+        "coverageGpuReplay": {
+          "commit": "4b6a489cb",
+          "tasks": [17252, 17260, 17262],
+          "report": "build/runs/20261230-200929-a2-environment-unlit-4e6754/material-samples63.json",
+          "sha256": "8f3281279c9a479ef05f2ce3d76250c2915e00e7d1f899a291a81b383c42e6a8",
+          "scope": "双面直接与间接边缘光、逆光透射遮罩和色阶导数在索引、固定两种绑定下分别验证。色阶最大误差 1 级，背面遮罩颜色吻合。固定包角色观感另行对照。"
+        },
         "coverageSourceAudit": {
           "report": "docs/acceptance/a2-toon-emission-2026-12-30.md#材质原图与色阶覆盖",
           "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
@@ -575,7 +582,15 @@
           "native11-source-limits.json",
           "track11-views.json",
           "core-track11-weather-live-sakura.png"
-        ]
+        ],
+        "environmentMaterialReplay": {
+          "commit": "4b6a489cb",
+          "contract": "docs/runtime/environment-unlit.md",
+          "review": "docs/acceptance/a2-environment-sampling-2026-12-31.md",
+          "report": "build/runs/20261230-200929-a2-environment-unlit-4e6754/source-player-15-verified.json",
+          "sha256": "7e11f719ce9b364a52f2728868c2251860d8f0981d862b69d732e3759497195b",
+          "scope": "环境主光着色、顶点色、自发光与有序裁剪的色块通过。默认房间九图、视觉小说十七图与基线逐像素一致。樱花夜分量与正式包画面另行对照。"
+        }
       },
       {
         "id": "renderer-emission-curves",
