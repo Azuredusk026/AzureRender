@@ -26,6 +26,10 @@ struct BloomLayout {
 // a per-step blend. Convert it once when preparing the display pass.
 [[nodiscard]] float bloomLevelSpread(float scatter, unsigned levels, bool wide);
 
+// A view may select its bright-pass signal independently of the blur kernel.
+// FilterDefault preserves the established tent / wide extraction pairing.
+enum class BloomExtraction { FilterDefault, PerChannel, Peak };
+
 // The source view and every output mip are bound once for each swapchain
 // image. Only the threshold, strength and choice of path vary per frame.
 class BloomPyramid final {
@@ -46,8 +50,9 @@ public:
     [[nodiscard]] bool wide() const { return wide_; }
     [[nodiscard]] VkImageView view(unsigned slot) const { return slots_.at(slot).all; }
     [[nodiscard]] VkSampler sampler() const { return linear_; }
-    [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot,
-                                  RenderGraph::ResourceId source, float threshold, float softKnee = 0.F) const;
+    [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot, RenderGraph::ResourceId source,
+                                  float threshold, float softKnee = 0.F,
+                                  BloomExtraction signal = BloomExtraction::FilterDefault) const;
 private:
     struct Level {
         VkImageView view{};

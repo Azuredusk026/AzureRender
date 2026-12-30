@@ -15,6 +15,18 @@ struct Parameters {
     std::uint32_t extractBright;
 };
 static_assert(sizeof(Parameters) == 8);
+
+// Bit 1 selects peak weighting during extraction and the wide kernel
+// during reduction. Build the two words independently for each view.
+std::uint32_t extractionFlags(BloomExtraction signal, bool wide, float knee) {
+    const auto perChannel = 1U | (static_cast<unsigned>(knee * 255.F + .5F) << 8U);
+    switch (signal) {
+    case BloomExtraction::FilterDefault: return perChannel | (wide ? 2U : 0U);
+    case BloomExtraction::PerChannel: return perChannel;
+    case BloomExtraction::Peak: return perChannel | 2U;
+    }
+    throw std::invalid_argument("Unknown bloom extraction signal");
+}
 } // namespace
 
 VkExtent2D BloomLayout::extent(unsigned level) const {
@@ -121,14 +133,14 @@ void BloomPyramid::release() noexcept {
     if (linear_) backend_.destroySampler(linear_);
 }
 
-BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index,
-                                            RenderGraph::ResourceId source, float threshold, float softKnee) const {
+BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index, RenderGraph::ResourceId source,
+                                            float threshold, float softKnee, BloomExtraction signal) const {
     const auto& slot = slots_.at(index);
     if (!std::isfinite(softKnee) || softKnee < 0.F || softKnee > 1.F ||
         !std::isfinite(threshold) || threshold < 0.F || graph.imageView(source) != slot.source ||
         graph.image(source) == slot.image.image)
         throw std::invalid_argument("Invalid bloom extraction parameters or source image");
-    const auto extraction = 1U | (static_cast<unsigned>(softKnee * 255.F + .5F) << 8U);
+    const auto extraction = extractionFlags(signal, wide_, softKnee);
     Inputs inputs;
     auto previous = source;
     for (unsigned level = 0; level < layout_.levels; ++level) {
@@ -139,9 +151,9 @@ BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index,
         const auto name = "bloom-level-" + std::to_string(level);
         const auto output = graph.importImage(name, image, target.view);
         const auto size = layout_.extent(level);
-        const auto pass = graph.addCommandPass(name, [this, size, level, threshold, extraction, set = target.set](
+        const Parameters values{threshold, level == 0 ? extraction : (wide_ ? 2U : 0U)};
+        const auto pass = graph.addCommandPass(name, [this, size, values, set = target.set](
             rhi::ICommandRecorder& commands) {
-            const Parameters values{threshold, (level ? 0U : extraction) | (wide_ ? 2U : 0U)};
             commands.pushConstants(layoutHandle_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &values, sizeof(values));
             ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_, layoutHandle_, set);
         });

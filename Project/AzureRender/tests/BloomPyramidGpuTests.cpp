@@ -31,7 +31,8 @@ std::vector<float> signal(VkExtent2D size, unsigned slot) {
     return values;
 }
 
-std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout& layout, float threshold, bool wide) {
+std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout& layout, float threshold,
+                             bool wide, bool peakWeighted) {
     std::vector<Pixel> result;
     VkExtent2D prior = layout.source;
     std::size_t start = 0;
@@ -62,8 +63,9 @@ std::vector<Pixel> reference(const std::vector<float>& input, const BloomLayout&
                             const float peak = std::max({input[index*4], input[index*4+1], input[index*4+2]});
                             for (unsigned c = 0; c < 3; ++c) {
                                 const float value = input.at(index * 4 + c);
-                                pixel[c] += .25F * (wide ? value * (1.F - threshold / std::max(peak, threshold))
-                                                        : std::max(0.F, value - threshold));
+                                const auto excess = peakWeighted ? value * (1.F - threshold / std::max(peak, threshold))
+                                                                 : std::max(0.F, value - threshold);
+                                pixel[c] += .25F * excess;
                             }
                         }
                     }
@@ -140,7 +142,19 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
     const auto shape = pyramid.layout();
     float peak = 0.F;
     std::size_t pixels = 0;
-    for (const auto threshold : {.25F, 1.5F}) {
+    struct Case {
+        float threshold;
+        BloomExtraction signal;
+        bool peakWeighted;
+    };
+    std::vector<Case> cases{{.25F, BloomExtraction::FilterDefault, wide}};
+    // Toggle the signal on the same pyramid. Keep the previous kernel and
+    // verify the result again after restoring the original view profile.
+    if (size.width == 65) {
+        cases.push_back({1.5F, wide ? BloomExtraction::PerChannel : BloomExtraction::Peak, !wide});
+    }
+    cases.push_back({1.5F, BloomExtraction::FilterDefault, wide});
+    for (const auto& probe : cases) {
         host.submit([&](rhi::ICommandRecorder& recorder, VkCommandBuffer) {
             for (unsigned slot = 0; slot < 2; ++slot) {
                 RenderGraph graph;
@@ -150,7 +164,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
                 hdr.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
                 hdr.dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
                 const auto source = graph.importImage("source", hdr, sources[slot]->view);
-                const auto chain = pyramid.schedule(graph, slot, source, threshold);
+                const auto chain = pyramid.schedule(graph, slot, source, probe.threshold, 0.F, probe.signal);
                 const auto pass = graph.addCommandPass("readback", [&](rhi::ICommandRecorder& cmd) {
                     readback.record(cmd, slot, shape);
                 });
@@ -163,7 +177,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
             }
         });
         for (unsigned slot = 0; slot < 2; ++slot) {
-            const auto expected = reference(inputs[slot], shape, threshold, wide);
+            const auto expected = reference(inputs[slot], shape, probe.threshold, wide, probe.peakWeighted);
             auto& buffer = readback.results[slot];
             require(expected.size() * sizeof(Pixel) == buffer.size, "Missing level or invalid readback size");
             host.allocator.invalidate(buffer, 0, buffer.size);
@@ -174,7 +188,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
                     const float target = expected[i][c];
                     const float error = std::abs(actual[c] - target);
                     // Inputs are multiples of one eighth. Extraction, constant fields and alpha are exactly representable.
-                    const bool exact = c == 3 || (!wide && (i < shape.base.width * shape.base.height || c == 0));
+                    const bool exact = c == 3 || (!probe.peakWeighted && (i < shape.base.width * shape.base.height || c == 0));
                     require(std::isfinite(actual[c]) && error <= (exact ? 0.F : .005F * std::max(1.F, target)),
                             "Unexpected bloom reduction or clipped edge");
                     peak = std::max(peak, error);
@@ -200,7 +214,7 @@ int main(int argc, char** argv) try {
         require(!host.errors && !host.allocator.statistics().liveBuffers && !host.allocator.statistics().liveImages,
                 "Bloom validation or resource retirement failure");
     }
-    std::cout << "PASS: two slots, two thresholds, every mip, validation=0 resources=0\n";
+    std::cout << "PASS: two slots, two thresholds, independent extraction and blur, every mip, validation=0 resources=0\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

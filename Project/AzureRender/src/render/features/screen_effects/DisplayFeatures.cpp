@@ -52,9 +52,12 @@ public:
     void declarePasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext& context,
                        RenderGraphBlackboard& board) override {
         if (!enabled) return;
-        const auto& bloom = scope.settings().bloom;
+        const auto& settings = scope.settings();
+        const auto& bloom = settings.bloom;
+        // Match the scene-linear local fallback, including isolated bloom views.
+        const auto signal = settings.grade.sceneLinear ? BloomExtraction::PerChannel : BloomExtraction::FilterDefault;
         const auto inputs = pyramid->schedule(graph, context.imageIndex, board.require(universal::resolved).color,
-                                              bloom.threshold, bloom.softKnee);
+                                              bloom.threshold, bloom.softKnee, signal);
         scope.status.appliedLevels = inputs.count;
         board.publish(bloomInputs, inputs);
     }

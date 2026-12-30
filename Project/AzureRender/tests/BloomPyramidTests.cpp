@@ -104,6 +104,7 @@ void resources() {
             const auto scene = graph.importImage("hdr", hdr, inputs.at(i));
             rejects([&] { (void)pyramid.schedule(graph, 2, scene, 0.F); });
             rejects([&] { (void)pyramid.schedule(graph, 1 - i, scene, 1.F); });
+            rejects([&] { (void)pyramid.schedule(graph, i, scene, 1.F, 0.F, static_cast<BloomExtraction>(99)); });
             for (float f : {-1.F, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity()})
                 rejects([&] { (void)pyramid.schedule(graph, i, scene, f); });
             require(graph.passes().empty(), "Rejected input must not partially populate the graph");
