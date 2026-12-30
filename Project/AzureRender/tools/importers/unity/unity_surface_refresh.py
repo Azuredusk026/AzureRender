@@ -43,7 +43,7 @@ def _plan_images(root, files, images):
         images[name] = identity, raw
 
 
-def _templates(compiler, report, images, updates):
+def _templates(compiler, report, images, updates, registry):
     project, root = compiler.project, compiler.output
     indexed = {path: guid for guid, path in project.paths.items()}
     templates, rows = {}, []
@@ -65,13 +65,42 @@ def _templates(compiler, report, images, updates):
         material, = single.data["materials"]
         if previous["surface"]["materials"][0].get("doubleSided"):
             material["doubleSided"] = True
-        doc, files = surface_document(single)
+        doc, files = surface_document(single, registry)
         _plan_images(root, files, images)
         updates[target] = doc
         single.data = dict(doc["surface"], images=[{"uri": name} for name, _, _ in files])
         templates[key] = single, target.stem.removeprefix("material-")
         rows.append(dict(row, asset=old["asset"]))
     return templates, rows
+
+
+def _sampling_edits(root, report, registry):
+    """Validate every existing sidecar before updating any material or image."""
+    previous = {name: options for row in report["materials"]
+                for name, options in row.get("imageSamplers", {}).items()}
+    previous.update(report.get("sourceMaterials", {}).get("samplers", {}))
+    edits = {}
+    for name, requested in registry.items():
+        meta = _file(root, name + ".azmeta", ".azmeta")
+        if not meta.exists():
+            continue
+        raw = meta.read_bytes()
+        _check(report["outputs"], meta, raw)
+        data = json.loads(raw)
+        settings = data.get("settings", {})
+        if not isinstance(settings, dict):
+            raise ValueError("Invalid image settings: " + name)
+        actual = settings.get("texture")
+        if actual == (requested or None):
+            continue
+        if "assets/" + meta.name not in report["outputs"] or (actual and actual != previous.get(name)):
+            raise ValueError("Refusing to overwrite unowned texture settings: " + name)
+        if requested:
+            settings["texture"] = requested
+        else:
+            settings.pop("texture", None)
+        edits[meta] = dict(data, settings=settings)
+    return edits
 
 
 def _models(root, report):
@@ -196,7 +225,8 @@ def bind_baked_slots(compiler, report, level):
 def _producer():
     parents = ("unity_surface_refresh", "unity_material", "unity_shaderlab", "unity_liltoon", "unity_stylized_toon",
                "unity_toon_lighting", "unity_stencil", "unity_material_profiles", "unity_animation", "unity_skin",
-               "unity_environment_program", "unity_environment_surface", "unity_shader_program", "unity_sky_program")
+               "unity_environment_program", "unity_environment_surface", "unity_shader_program", "unity_sky_program",
+               "unity_texture_sampling")
     return sha256(b"".join(Path(__file__).with_name(k + ".py").read_bytes() for k in parents)).hexdigest()
 
 
@@ -208,9 +238,15 @@ def _current(compiler, report, producer):
     for key, digest in saved["inputs"].items():
         if sha256(project.read(project.root / key)).hexdigest() != digest:
             return False
+    registry = {}
     for name in saved["published"]:
         path = _file(compiler.output, name, Path(name).suffix)
         _check(report["outputs"], path, path.read_bytes())
+        if name.startswith("image-"):
+            meta = _file(compiler.output, name + ".azmeta", ".azmeta")
+            _check(report["outputs"], meta, meta.read_bytes())
+            registry[name] = saved.get("samplers", {}).get(name, {})
+    compiler._unity_image_settings = registry
     return True
 
 
@@ -228,7 +264,9 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
         return report["sourceMaterials"]
     targets = list(_models(root, report))
     images, updates, baked = {}, {}, defaultdict(set)
-    templates, rows = _templates(compiler, report, images, updates)
+    registry = {}
+    templates, rows = _templates(compiler, report, images, updates, registry)
+    sampling_edits = _sampling_edits(root, report, registry)
     for path, node, bindings in targets:
         raw = path.read_bytes()
         _check(report["outputs"], path, raw)
@@ -236,6 +274,7 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
         _rebind(compiler, doc, bindings, templates, baked[node])
         updates[path] = doc
     summary = {"producer": producer, "models": len(targets), "materials": len(rows), "images": len(images),
+               "samplers": {k: v for k, v in sorted(registry.items()) if v},
                "inputs": dict(project.dependencies), "published": sorted([p.name for p in updates] + list(images)),
                "bakedSlots": {k: sorted(v) for k, v in sorted(baked.items()) if v}}
     if bundle_source(project):
@@ -247,7 +286,9 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
         target = root / name
         if not target.exists():
             target.write_bytes(raw)
-            sidecar(target, identity)
+            sidecar(target, identity, registry[name])
+        elif (meta := target.with_suffix(target.suffix + ".azmeta")) in sampling_edits:
+            write_json(meta, sampling_edits[meta])
         outputs["assets/" + name] = sha256(raw).hexdigest()
         outputs["assets/" + name + ".azmeta"] = sha256((root / (name + ".azmeta")).read_bytes()).hexdigest()
     for path, doc in updates.items():
@@ -256,5 +297,6 @@ def refresh_surfaces(compiler, report, *, dry_run=False):
     report["materials"] = rows
     report["sourceMaterials"] = summary
     report.setdefault("dependencies", {}).update(project.dependencies)
+    compiler._unity_image_settings = registry
     compiler.refreshed_materials = {key for _, key in templates.values()}
     return summary

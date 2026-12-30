@@ -383,6 +383,101 @@ class LilToonTests(unittest.TestCase):
         self.material.write_text("--- !u!21 &2100000\n" + yaml.safe_dump({"Material": src}))
         return compiler, report, original, alt, mat
 
+    def set_sampling(self, i, mip, wrap=0):
+        meta = self.assets / f"{i}.png.meta"
+        source = {"TextureImporter": {
+            "mipmaps": {"enableMipMap": mip},
+            "textureSettings": {"filterMode": 1, "wrapU": wrap, "wrapV": wrap, "aniso": 1, "mipBias": 0},
+        }}
+        meta.write_text("guid: " + str(i) * 32 + "\n" + yaml.safe_dump(source))
+        return meta
+
+    def test_direct_and_standalone_materials_share_source_sampling_per_view_of_identical_bytes(self):
+        (self.assets / "2.png").write_bytes((self.assets / "1.png").read_bytes())
+        self.set_sampling(1, 0)
+        self.set_sampling(2, 1, 1)
+        self.compile({"m_TexEnvs": [{"_MainTex": self.slot()}, {"_ShadowColorTex": self.slot(2)}]})
+        names = [row["uri"] for row in self.model.data["images"]]
+        self.assertEqual(len(set(names)), 2)
+        ids = set()
+        for index, name in enumerate(names):
+            self.assertEqual(Path(name).name, name)
+            self.assertEqual((self.root / name).read_bytes(), (self.assets / "1.png").read_bytes())
+            meta = json.loads((self.root / (name + ".azmeta")).read_bytes())
+            ids.add(meta["id"])
+            self.assertEqual(self.document["textures"][str(index)]["asset"], meta["id"])
+            policy = meta["settings"]["texture"]
+            self.assertNotIn("colorSpace", policy)
+            self.assertEqual(policy["mipPolicy"], ("none", "generate")[index])
+            self.assertEqual(policy["wrapV"], ("repeat", "clamp")[index])
+            self.assertEqual(policy["anisotropy"], 1)
+        self.assertEqual(len(ids), 2)
+
+    def test_first_refresh_accepts_recorded_sampler_and_preserves_unrelated_settings(self):
+        from hashlib import sha256
+        from unity_surface_refresh import refresh_surfaces
+        self.set_sampling(1, 0)
+        c, report, _, _, _ = self.refresh_fixture()
+        name = self.model.data["images"][0]["uri"]
+        self.assertIn(name, report["materials"][0].get("imageSamplers", {}))
+        path = self.root / (name + ".azmeta")
+        values = json.loads(path.read_bytes())
+        values["settings"]["extra"] = {"stable": 1}
+        path.write_text(json.dumps(values))
+        report["outputs"]["assets/" + path.name] = sha256(path.read_bytes()).hexdigest()
+        self.set_sampling(1, 1)
+        c.project = Project(self.root)
+        refresh_surfaces(c, report)
+        current = json.loads(path.read_bytes())["settings"]
+        self.assertEqual(current["extra"], {"stable": 1})
+        self.assertEqual(current["texture"]["mipPolicy"], "generate")
+
+    def test_refresh_rejects_unowned_sampling_and_writes_nothing(self):
+        from hashlib import sha256
+        from unity_surface_refresh import refresh_surfaces
+        c, report, original, _, mat = self.refresh_fixture()
+        path, = self.root.glob("image-*.png.azmeta")
+        values = json.loads(path.read_bytes())
+        values["settings"]["texture"] = {"anisotropy": 8}
+        path.write_text(json.dumps(values))
+        report["outputs"]["assets/" + path.name] = sha256(path.read_bytes()).hexdigest()
+        self.set_sampling(1, 1)
+        c.project = Project(self.root)
+        before = [p.read_bytes() for p in (path, original, mat)]
+        with self.assertRaisesRegex(ValueError, "unowned texture"):
+            refresh_surfaces(c, report)
+        self.assertEqual(before, [p.read_bytes() for p in (path, original, mat)])
+
+    def test_refresh_detects_a_sampler_only_edit_and_protects_locally_modified_metadata(self):
+        from unity_surface_refresh import refresh_surfaces
+        c, report, original, _, _ = self.refresh_fixture()
+        refresh_surfaces(c, report)
+        before = original.read_bytes()
+        meta = self.set_sampling(1, 0)
+        c.project = Project(self.root)
+        options = refresh_surfaces(c, report, dry_run=True)["samplers"]
+        name, = options
+        path = self.root / (name + ".azmeta")
+        self.assertEqual(json.loads(path.read_bytes())["settings"], {})
+        self.assertEqual(options[name]["mipPolicy"], "none")
+        c.project = Project(self.root)
+        refresh_surfaces(c, report)
+        self.assertEqual(original.read_bytes(), before)
+        self.assertEqual(json.loads(path.read_bytes())["settings"], {"texture": options[name]})
+        self.assertIn(meta.relative_to(self.root).as_posix(), report["sourceMaterials"]["inputs"])
+        self.set_sampling(1, 1, 2)
+        c.project = Project(self.root)
+        changed = refresh_surfaces(c, report)
+        self.assertEqual(changed["samplers"][name]["mipPolicy"], "generate")
+        self.assertEqual(changed["samplers"][name]["wrapU"], "mirror")
+        self.assertEqual(original.read_bytes(), before)
+        edited = path.read_bytes() + b"\n"
+        path.write_bytes(edited)
+        c.project = Project(self.root)
+        with self.assertRaisesRegex(ValueError, "modified"):
+            refresh_surfaces(c, report)
+        self.assertEqual(path.read_bytes(), edited)
+
     def test_source_refresh_rebinds_both_surfaces_and_preserves_atlas_indices(self):
         from unity_surface_refresh import refresh_surfaces
         c, report, original, alt, mat = self.refresh_fixture()

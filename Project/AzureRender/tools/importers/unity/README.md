@@ -19,6 +19,21 @@
 
 重复字段、非有限数值、循环继承和无法解析的贴图会使导入停止。独立夹具见 [test_unity_liltoon.py](../../../tests/importers/unity/test_unity_liltoon.py)。
 
+## 材质贴图采样
+
+材质贴图按引用读取 `TextureImporter` 的 `mipmaps` 和 `textureSettings`。内嵌 `Texture2D` 读取 `m_MipCount` 和 `m_TextureSettings`。导入器把采样策略写入图像旁的 `.azmeta` 文件，glTF 与独立材质引用同一份图像。贴图的颜色空间仍由材质槽位和源纹理决定。
+
+| Unity 参数 | 运行时行为 |
+| --- | --- |
+| `enableMipMap`、`m_MipCount` | 关闭多级贴图或只有一级时采样原始分辨率。启用时根据导出的基础图生成多级贴图 |
+| `filterMode` | 点采样使用最近纹素，双线性使用单级线性过滤，三线性在线性过滤的相邻两级之间插值 |
+| `wrapU`、`wrapV`、`wrapMode` | 两轴独立设置重复、钳制或镜像寻址。缺少轴向参数时读取统一寻址方式 |
+| `aniso`、`mipBias` | 各向异性关闭对应倍率 1。多级偏移按原值传递 |
+
+相同图像采用不同采样策略时分别分配资产标识。同一策略重复使用原有标识。只有颜色空间而无采样设置的图像沿用运行时默认采样。带专用查表或覆盖规则的旧材质配置继续由对应材质通道管理。
+
+刷新时在 `sourceMaterials.samplers` 记录每份图像的有效选项。提交前核对原始贴图、元数据与已发布文件的摘要，保留其他图像设置。采样参数超出引擎支持范围或发布文件有本地改动时，导入器报告具体字段或路径。
+
 ## Volume 与 Beautify
 
 导入器沿场景的 `sharedProfile` 解析独立或内嵌组件。脚本类型按程序集与 MonoScript 文件 ID、完整类标识或脚本命名空间识别。报告的 `effects` 同时保留组件来源、完整参数和启用的覆盖项。
@@ -165,7 +180,7 @@ Unity 的 [HumanPose](https://docs.unity3d.com/cn/6000.0/ScriptReference/HumanPo
   空间叠层、顺序不明或非线性曲线沿用常规显示通道。参见[场景线性调色](../../../docs/runtime/lighting-scenarios.md#场景线性调色)。
 - 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
 - 开启泛光的时段共用项目级金字塔。导入器从混合后的有效开关和分辨率生成 `render.bloomPyramidLevels`、`render.bloomReconstruction` 和 `render.bloomResolution`。各时段的强度、阈值和扩散率仍由各自的场景参数控制。运行要求见[逐级重建](../../../docs/runtime/render-quality.md#逐级重建)。
-- 多个时段请求不同的金字塔、使用自定义权重、替代模糊、抗闪烁、保守阈值、排除图层或额外降采样时，导入器记录警告并采用归一化广域滤波。仅有权重槽的旧组件使用连续槽数作为归一化层数上限。组件的完整覆盖信息保留在 `sourceLighting.scenarios` 的 `volumes` 中。
+- 多个时段请求不同的金字塔时，导入器记录警告并采用归一化广域滤波。自定义权重、替代模糊、抗闪烁、保守阈值、排除图层和额外降采样也采用此规则。仅有权重槽的旧组件使用连续槽数作为归一化层数上限。组件的完整覆盖信息保留在 `sourceLighting.scenarios` 的 `volumes` 中。
 
 独立窗景与时段组同时包含同名静态贴片时，编译器核对原始网格、材质槽顺序及世界矩阵。仅在存在唯一匹配的独立窗景时，由该窗景控制重合贴片。`runtimeAdapters.scenery.imageOwners` 记录时段、窗景和两个源渲染器。不同位置、不同材质及蒙皮物件分别保留。
 

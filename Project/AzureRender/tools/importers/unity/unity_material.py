@@ -16,6 +16,7 @@ from unity_environment_surface import surface as environment_surface
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
 from unity_stencil import bind_stencil
+from unity_texture_sampling import image_key, source_sampling
 
 
 def image_bytes(image):
@@ -24,9 +25,13 @@ def image_bytes(image):
     return out.getvalue()
 
 
-def texture(model, data, mime):
+def texture(model, data, mime, sampling=None):
     images = model.data.setdefault("images", [])
     textures = model.data.setdefault("textures", [])
+    if sampling:
+        if not hasattr(model, "unity_sampling"):
+            model.unity_sampling = {}
+        model.unity_sampling[len(images)] = sampling
     images.append({"uri": "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")})
     textures.append({"source": len(images)-1})
     return len(textures)-1
@@ -74,7 +79,7 @@ def compile_material(project, model, obj, report, reference=None):
     def add_image(ref):
         raw = texture_source(project, ref)
         with Image.open(io.BytesIO(raw)) as image:
-            return texture(model, *_image_payload(raw, image))
+            return texture(model, *_image_payload(raw, image), sampling=source_sampling(project, ref))
 
     if not toon and not match:
         surface = environment_surface(project, obj, add_image, report)
@@ -260,7 +265,8 @@ def compile_material(project, model, obj, report, reference=None):
                     raw, mime = image_bytes(red.convert("RGB")), "image/png"
                 else:
                     raw, mime = _image_payload(raw, image)
-            idx = texture(model, raw, mime)
+            # Legacy profiles may reserve their own lookup and coverage samplers.
+            idx = texture(model, raw, mime, None if match else source_sampling(project, ref))
         seen.add(target)
         mapped[key] = target
         scale = vector(env.get("m_Scale", {}), "xy", [1, 1])
@@ -349,8 +355,9 @@ def compile_material(project, model, obj, report, reference=None):
     return len(mats)-1
 
 
-def sidecar(path, identity):
-    write_json(path.with_suffix(path.suffix + ".azmeta"), {"schemaVersion": 1, "id": identity, "settings": {}})
+def sidecar(path, identity, sampling=None):
+    settings = {"texture": sampling} if sampling else {}
+    write_json(path.with_suffix(path.suffix + ".azmeta"), {"schemaVersion": 1, "id": identity, "settings": settings})
 
 
 def _force_environment_surface(compiler, single, identity):
@@ -366,8 +373,10 @@ def _force_environment_surface(compiler, single, identity):
         write_json(path, document)
 
 
-def surface_document(single):
+def surface_document(single, registry=None):
     """Build one portable surface and a content-addressed publication plan without touching files."""
+    if registry is None:
+        registry = {}
     source, = single.data["materials"]
     files = []
     surface = {"asset": {"version": "2.0"}, "materials": [deepcopy(source)]}
@@ -378,7 +387,8 @@ def surface_document(single):
         raw = base64.b64decode(encoded, validate=True)
         fingerprint = sha256(raw).hexdigest()
         extension = ".jpg" if mime.startswith("data:image/jpeg") else ".png"
-        name = "image-" + fingerprint[:20] + extension
+        sampling = getattr(single, "unity_sampling", {}).get(index, {})
+        name, fingerprint = image_key(fingerprint, extension, sampling, registry)
         identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:image:" + fingerprint))
         files.append((name, identity, raw))
         images[str(index)] = {"asset": identity, "usage": "linear"}
@@ -422,11 +432,18 @@ def material_slot(compiler, model, reference, slot, *, environment=False):
         source["doubleSided"] = True
     if "materialStencil" in source["extras"]["azureRenderMaterial"]:
         compiler.material_stencil = True
-    document, files = surface_document(single)
-    for name, image_id, raw in files:
+    if not hasattr(compiler, "_unity_image_settings"):
+        compiler._unity_image_settings = {}
+    registry = compiler._unity_image_settings
+    document, files = surface_document(single, registry)
+    for index, (name, image_id, raw) in enumerate(files):
         path = compiler.output / name
         path.write_bytes(raw)
-        sidecar(path, image_id)
+        sidecar(path, image_id, registry[name])
+        if registry[name]:
+            # Both glTF slots and standalone materials must resolve the same image metadata.
+            single.data["images"][index] = {"uri": name}
+            compiler.materials[-1].setdefault("imageSamplers", {})[name] = registry[name]
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:material:" + reference["guid"] + ":" + local(reference)))
     if str(source.get("name", "")).casefold() in {"skybox", "skydome"}:
         compiler.sky_shell_materials.add(identity)
