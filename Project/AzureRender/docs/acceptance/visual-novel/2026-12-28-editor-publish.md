@@ -33,12 +33,12 @@ Windows x64，Release 安装树，独立的项目、编辑器设置与试玩存�
 
 ```powershell
 $editor = "$install/bin/AzureRender.exe"
-python -B tools/test_editor_publish_receipt.py `
+python -B tests/python/test_editor_publish_receipt.py `
   --executable $editor --install $install --output "$out/story" `
   --project $project --archive --test-launch
-python -B tools/test_editor_publish_receipt.py `
+python -B tests/python/test_editor_publish_receipt.py `
   --executable $editor --install $install --output "$out/inspector" --play --tamper
-python -B tools/test_editor_publish_failure.py `
+python -B tests/python/test_editor_publish_failure.py `
   --executable $editor --install $install --output "$out/recovery"
 ```
 

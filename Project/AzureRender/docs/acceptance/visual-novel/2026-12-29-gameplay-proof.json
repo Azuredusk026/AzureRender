@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "run": "20261229-183258-narrative-plugins-af26d6",
+  "player": "796dc8e32af2c0e439950308a8286cc4f4434c355029393bcce3dce46899f110",
+  "shared": {
+    "shop-commands.azluadata": "d80094c3ab4a72c2c0d6ccd2da3fd783a4f7874f12569c369ee2a4acf05a2164",
+    "shop-gameplay.azluadata": "4861e59e4bb2c061f5fa8f6504ef37879f932edb99a86605a88550ad07962f4b",
+    "shop-stage.azluadata": "1613a50a43681b5cdd687ca26029f06817b7832f39c9e891cd3ff101a837ee7c",
+    "shop.azluadata": "5497f1d3db288ba55d629305827b812157f496ac91bd62f4409aec08080891f3",
+    "shop.rml": "6fcb9b62c5e86d39a3edc5770e1b03dc07b382fe556ed5a9966eae89010170b4",
+    "shop.azure2d": "5c673a1dd17ee04880aa5d4eed83b73e1a11d4cf0fcd0ab96882ae7aa8401921",
+    "shop.azlualibs": "3caf18539a7b86a236d12fc4656b5bf57162f2ace0537eb2193c8e4514d76524"
+  },
+  "assembly": "404c95f768ec3f7038a19462267d37a085ec396dec7b6e7e182b964b9785f003",
+  "captures": {
+    "intro": {
+      "file": "decline/intro.png",
+      "sha256": "8f393f91957720e43e018c07b39487fa6f0a084577fbcb9ddad29ac59ade6d84"
+    },
+    "left": {
+      "file": "decline/left.png",
+      "sha256": "075ef3b369205c9d0dedb7549419e71a8d71b694303003b02acb8cae25cd50f4"
+    },
+    "offer": {
+      "file": "suspend/offer.png",
+      "sha256": "29468c56a86f3fb737045f1fdadd965126f4b0627f92dc86009058a3aee3baff"
+    },
+    "selected": {
+      "file": "suspend/selected.png",
+      "sha256": "301f97d50a39a1df8b396cdd16800e5e37d85bc2fe66110d74dbe38fa6ba003c"
+    },
+    "restored": {
+      "file": "suspend/restored.png",
+      "sha256": "301f97d50a39a1df8b396cdd16800e5e37d85bc2fe66110d74dbe38fa6ba003c"
+    },
+    "interrupt": {
+      "file": "suspend/interrupt.png",
+      "sha256": "001af8b63ed748ef51da44c1b058c34bb45103278ef7f004d2d222cbea76be1a"
+    },
+    "reopened": {
+      "file": "resume/reopened.png",
+      "sha256": "001af8b63ed748ef51da44c1b058c34bb45103278ef7f004d2d222cbea76be1a"
+    },
+    "paid": {
+      "file": "resume/paid.png",
+      "sha256": "c2210d6571f0df937b7171f00c1a25ba234ea60112a3c952f529ab7700c9a529"
+    },
+    "bell": {
+      "file": "resume/bell.png",
+      "sha256": "4456110c75d6e0110ea29bba7fc767d113c013b6c76a421603ac6f4545366cda"
+    },
+    "used": {
+      "file": "resume/used.png",
+      "sha256": "27f631e742baa50607c3a2f5bd70852e70faaae1a9b6dad59c26febf8128d8c1"
+    },
+    "after-finish": {
+      "file": "resume/after-finish.png",
+      "sha256": "4456110c75d6e0110ea29bba7fc767d113c013b6c76a421603ac6f4545366cda"
+    }
+  },
+  "changedPixels": {
+    "cancel": 878,
+    "selected": 9899,
+    "restored": 9899,
+    "interrupt": 176904,
+    "purchase": 1283,
+    "signal": 1508,
+    "conditional": 1326
+  },
+  "sessions": {
+    "lua": {
+      "decline": {
+        "checks": 8,
+        "revision": 2
+      },
+      "suspend": {
+        "checks": 13,
+        "revision": 2,
+        "keys": [
+          83,
+          76,
+          83
+        ]
+      },
+      "resume": {
+        "checks": 25,
+        "revision": 2
+      }
+    },
+    "coreclr": {
+      "decline": {
+        "checks": 8,
+        "revision": 2
+      },
+      "suspend": {
+        "checks": 13,
+        "revision": 2,
+        "keys": [
+          83,
+          76,
+          83
+        ]
+      },
+      "resume": {
+        "checks": 25,
+        "revision": 2
+      }
+    }
+  },
+  "checks": {
+    "cancelled": {
+      "board": {
+        "coins": 5,
+        "events": 0,
+        "notices": 0,
+        "owned": false,
+        "prepared": true
+      },
+      "frames": [
+        "left"
+      ],
+      "signal": {},
+      "result": {
+        "item": "",
+        "paid": 0
+      },
+      "work": []
+    },
+    "held": {
+      "board": {
+        "coins": 5,
+        "events": 0,
+        "notices": 0,
+        "owned": false,
+        "prepared": true
+      },
+      "frames": [
+        "shop"
+      ],
+      "signal": {},
+      "result": {},
+      "work": [
+        {
+          "frame": 0,
+          "module": "shop",
+          "state": {
+            "selected": true
+          },
+          "type": "Trade"
+        }
+      ]
+    },
+    "interrupted": {
+      "board": {
+        "coins": 5,
+        "events": 1,
+        "notices": 0,
+        "owned": false,
+        "prepared": true
+      },
+      "frames": [
+        "shop",
+        "ping"
+      ],
+      "signal": {
+        "fields": {
+          "balance": 5
+        },
+        "source": "shop",
+        "topic": "bell"
+      },
+      "result": {},
+      "work": [
+        {
+          "frame": 0,
+          "module": "shop",
+          "state": {
+            "selected": true
+          },
+          "type": "Trade"
+        }
+      ]
+    },
+    "purchase": {
+      "board": {
+        "coins": 3,
+        "events": 1,
+        "notices": 1,
+        "owned": true,
+        "prepared": true
+      },
+      "frames": [
+        "paid"
+      ],
+      "signal": {},
+      "result": {
+        "item": "Key",
+        "paid": 2
+      },
+      "work": []
+    },
+    "consumed": {
+      "board": {
+        "coins": 3,
+        "events": 1,
+        "notices": 1,
+        "owned": false,
+        "prepared": true
+      },
+      "frames": [
+        "used"
+      ],
+      "signal": {},
+      "result": {
+        "item": "Key",
+        "paid": 2
+      },
+      "work": []
+    },
+    "final": {
+      "board": {
+        "coins": 3,
+        "events": 2,
+        "notices": 1,
+        "owned": false,
+        "prepared": true
+      },
+      "frames": [
+        "ping"
+      ],
+      "signal": {
+        "fields": {
+          "balance": 3
+        },
+        "source": "shop",
+        "topic": "bell"
+      },
+      "result": {
+        "item": "Key",
+        "paid": 2
+      },
+      "work": []
+    }
+  }
+}
