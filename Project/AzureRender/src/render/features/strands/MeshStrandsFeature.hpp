@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/IExecutableRenderFeature.hpp"
+#include "extensions/IStudioLightReceiver.hpp"
 #include <memory>
 
 namespace azurerender {
@@ -11,6 +12,7 @@ public:
     ~MeshStrandsFeature() override;
     std::string_view name() const noexcept override { return "mesh.strands"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::Transparent; }
+    std::vector<std::string> capabilities() const override { return {kPerFrameStudioLight}; }
     bool supportsMultisampleShading() const noexcept override { return false; }
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;

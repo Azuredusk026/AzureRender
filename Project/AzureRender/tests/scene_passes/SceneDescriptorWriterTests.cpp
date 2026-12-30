@@ -121,6 +121,36 @@ Writer::Buffer buffer(unsigned id) {
     return b;
 }
 
+void environment(Probe& gpu, const Bindings& owner, bool indexed) {
+    const auto old = image(1), next = image(77);
+    const auto update = [&]{ Writer::updateEnvironment(gpu, owner, indexed, old, next); };
+    const auto& sets = owner.sets();
+    const auto verify = [&](std::size_t at, std::size_t slot, Writer::Texture expected) {
+        const auto& row = gpu.writes.at(at);
+        require(row.set == sets.at(slot) && row.id == (indexed ? 1U : 4U), "Wrong environment destination");
+        require(row.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER && row.images.size() == 1,
+                "Updating world also replaced a material");
+        const auto& value = row.images.front();
+        require(value.imageView == expected.view && value.sampler == expected.sampler &&
+                value.imageLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, "Incorrect environment map");
+    };
+    for (std::size_t failure = 1; failure <= sets.size(); ++failure) {
+        gpu.writes.clear();
+        gpu.failAt = failure;
+        reject<Probe::Failure>(update);
+        require(gpu.writes.size() == failure * 2, "Incomplete rollback");
+        for (std::size_t i = 0; i < failure; ++i) {
+            verify(i, i, next);
+            verify(failure + i, failure - 1 - i, old);
+        }
+    }
+    gpu.failAt = 0;
+    gpu.writes.clear();
+    update();
+    require(gpu.writes.size() == sets.size(), "Missed an environment descriptor");
+    for (std::size_t i = 0; i < sets.size(); ++i) verify(i, i, next);
+}
+
 void runtime(Probe& gpu, const Bindings& owner, unsigned count) {
     const auto a = buffer(1), b = buffer(2), c = buffer(3), d = buffer(4);
     const auto view = image(721).view;
@@ -258,6 +288,7 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full, unsigned reserve = 0) 
             require(view(41) == image(43).view && gpu.find(set,43).buffer == d.buffer, "Surface radiance");
         } else if (indexed) require(gpu.find(set,38).buffer == b.buffer, "Opaque radiance");
     }
+    environment(gpu, owner, indexed);
     if (full) runtime(gpu, owner, plan.setsPerSlot);
     for (std::size_t f = 1; f <= n; ++f) {
         gpu.writes.clear();

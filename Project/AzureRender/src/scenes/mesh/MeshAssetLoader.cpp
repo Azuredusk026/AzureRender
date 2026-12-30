@@ -157,30 +157,6 @@ void mesh::MeshAssetLoader::releaseAssets() {
         for (auto& prepared : material.preparedPixels)
             prepared.reset();
     data_.inventory.pixels.reset();
-    if (data_.bindings.iblPrefilterPipeline != VK_NULL_HANDLE) {
-        data_.device.rhi->destroyPipeline(data_.bindings.iblPrefilterPipeline);
-        data_.bindings.iblPrefilterPipeline = VK_NULL_HANDLE;
-    }
-    if (data_.bindings.iblPrefilterPipelineLayout != VK_NULL_HANDLE) {
-        data_.device.rhi->destroyPipelineLayout(data_.bindings.iblPrefilterPipelineLayout);
-        data_.bindings.iblPrefilterPipelineLayout = VK_NULL_HANDLE;
-    }
-    if (data_.bindings.iblPrefilterPool != VK_NULL_HANDLE) {
-        data_.device.rhi->destroyDescriptorPool(data_.bindings.iblPrefilterPool);
-        data_.bindings.iblPrefilterPool = VK_NULL_HANDLE;
-    }
-    if (data_.bindings.iblPrefilterSetLayout != VK_NULL_HANDLE) {
-        data_.device.rhi->destroyDescriptorSetLayout(data_.bindings.iblPrefilterSetLayout);
-        data_.bindings.iblPrefilterSetLayout = VK_NULL_HANDLE;
-    }
-    for (VkImageView view : data_.bindings.environmentPrefilterViews) {
-        data_.device.rhi->destroyImageView(view);
-    }
-    data_.bindings.environmentPrefilterViews.clear();
-    if (data_.bindings.environmentBaseMipView != VK_NULL_HANDLE) {
-        data_.device.rhi->destroyImageView(data_.bindings.environmentBaseMipView);
-        data_.bindings.environmentBaseMipView = VK_NULL_HANDLE;
-    }
     data_.device.rhi->destroySampler(data_.bindings.environmentTexture.sampler);
     data_.bindings.environmentCube.reset();
     data_.bindings.probeFieldTexture.reset();

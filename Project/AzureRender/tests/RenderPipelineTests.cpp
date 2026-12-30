@@ -1,4 +1,6 @@
 #include "extensions/RenderPipeline.hpp"
+#include "extensions/IStudioLightReceiver.hpp"
+#include "render/EnvironmentAsset.hpp"
 #include "render/RenderViewService.hpp"
 #include "render/features/EnvironmentLighting.hpp"
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
@@ -40,7 +42,7 @@ void rejected(Action action, std::string_view diagnostic) {
     throw std::runtime_error("Expected rejection");
 }
 
-class Legacy final : public ISceneRenderer {
+class Legacy : public ISceneRenderer {
 public:
     explicit Legacy(Events& events) : events_(events) {}
     std::string_view name() const noexcept override { return "legacy"; }
@@ -94,6 +96,10 @@ public:
     Feature(Events& events, std::string id, bool& failAttach)
         : events_(events), id_(std::move(id)), failAttach_(failAttach) {}
     std::string_view name() const noexcept override { return id_; }
+    std::vector<std::string> capabilities() const override {
+        if (id_ == "first") return {kPerFrameStudioLight};
+        return {};
+    }
     RenderFeatureStage stage() const noexcept override {
         return id_ == "first" ? RenderFeatureStage::BeforeScene : RenderFeatureStage::AfterScene;
     }
@@ -183,6 +189,45 @@ Events record(ISceneRenderer& renderer, const RenderContext& context, unsigned w
         if (call.name == "draw") result.push_back(call.detail);
     }
     return result;
+}
+
+void studioLightDispatch() {
+    struct Dynamic final : Legacy, IStudioLightReceiver {
+        explicit Dynamic(Events& events) : Legacy(events), trace(events) {}
+        bool acceptsStudioLight(const SkySettings&) const override { return true; }
+        void replaceStudioLight(const SkySettings&, const EnvironmentImage& image) override {
+            trace.push_back("update." + image.description);
+        }
+        Events& trace;
+    };
+    Fixture f;
+    SkySettings sky;
+    EnvironmentImage image;
+    image.description = "studio";
+    const auto update = [&](ISceneRenderer& renderer, bool permitted) {
+        auto& target = dynamic_cast<IStudioLightReceiver&>(renderer);
+        require(!target.acceptsStudioLight(sky), "Closed view accepted a light");
+        renderer.onLoad(f.context);
+        require(target.acceptsStudioLight(sky) == permitted, "Incorrect light refresh capability");
+        const auto count = f.events.size();
+        if (permitted) {
+            target.replaceStudioLight(sky, image);
+            require(f.events.size() == count + 1 && f.events.back() == "update.studio", "Expected one update");
+        } else {
+            rejected([&]{ target.replaceStudioLight(sky, image); }, "full environment reload");
+            require(f.events.size() == count, "Unsupported feature saw a partial light change");
+        }
+        renderer.onUnload(f.context);
+        require(!target.acceptsStudioLight(sky), "Unloaded view accepted a light");
+    };
+    update(*f.make({}), false);
+    const auto make = [&](std::vector<std::string> selected) {
+        return composeRenderPipeline([&]{ return std::make_unique<Dynamic>(f.events); }, f.features,
+                                     {"test.dynamic", std::move(selected)});
+    };
+    update(*make({}), true);
+    update(*make({"first"}), true);
+    update(*make({"first", "second"}), false);
 }
 
 void registryAndRollback() {
@@ -803,6 +848,7 @@ void existingSampleFeatures(const std::string& shaders) {
 int main(int argc, char** argv) try {
     require(argc == 2, "Shader directory required");
     registryAndRollback();
+    studioLightDispatch();
     legacyAndIndependentViews();
     builtinIds();
     existingSampleFeatures(argv[1]);

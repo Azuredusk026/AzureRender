@@ -17,15 +17,40 @@ struct PrefilterParameters {
     WorldDiffuse irradiance;
 };
 static_assert(sizeof(PrefilterParameters) == 120);
+
+// GPU execution is synchronous here. Release the scratch pool, per-level
+// views and prefilter program as soon as the image is ready for sampling.
+struct PrefilterResources {
+    explicit PrefilterResources(rhi::IRhi& device) : gpu(device) {}
+    PrefilterResources(const PrefilterResources&) = delete;
+    PrefilterResources& operator=(const PrefilterResources&) = delete;
+    ~PrefilterResources() {
+        if (pipeline) gpu.destroyPipeline(pipeline);
+        if (pipelineLayout) gpu.destroyPipelineLayout(pipelineLayout);
+        if (pool) gpu.destroyDescriptorPool(pool);
+        if (setLayout) gpu.destroyDescriptorSetLayout(setLayout);
+        for (auto view : levelViews) gpu.destroyImageView(view);
+        if (baseView) gpu.destroyImageView(baseView);
+    }
+    rhi::IRhi& gpu;
+    VkImageView baseView{};
+    std::vector<VkImageView> levelViews;
+    VkDescriptorSetLayout setLayout{};
+    VkDescriptorPool pool{};
+    std::vector<VkDescriptorSet> sets;
+    VkPipelineLayout pipelineLayout{};
+    VkPipeline pipeline{};
+};
 } // namespace
 
-void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
-    if (data_.bindings.environmentTexture.image.image == VK_NULL_HANDLE ||
-        data_.bindings.environmentTexture.view == VK_NULL_HANDLE || mesh::kEnvironmentMipLevels < 2) {
+void mesh::MeshAssetLoader::createEnvironmentPrefilter(const GpuTexture& texture, const WorldRadiance* world) {
+    if (texture.image.image == VK_NULL_HANDLE ||
+        texture.view == VK_NULL_HANDLE || mesh::kEnvironmentMipLevels < 2) {
         return;
     }
+    PrefilterResources scratch(*data_.device.rhi);
     constexpr VkShaderStageFlags kCompute = VK_SHADER_STAGE_COMPUTE_BIT;
-    data_.bindings.iblPrefilterSetLayout = data_.device.rhi->createDescriptorSetLayout({
+    scratch.setLayout = data_.device.rhi->createDescriptorSetLayout({
         {0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, kCompute},
         {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, kCompute},
     });
@@ -36,40 +61,39 @@ void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, prefilterCount},
     };
     pool.maxSets = prefilterCount;
-    data_.bindings.iblPrefilterPool = data_.device.rhi->createDescriptorPool(pool);
-    data_.bindings.iblPrefilterSets = data_.device.rhi->allocateDescriptorSets(
-        data_.bindings.iblPrefilterPool, data_.bindings.iblPrefilterSetLayout, prefilterCount);
+    scratch.pool = data_.device.rhi->createDescriptorPool(pool);
+    scratch.sets = data_.device.rhi->allocateDescriptorSets(
+        scratch.pool, scratch.setLayout, prefilterCount);
 
-    data_.bindings.environmentBaseMipView =
-        data_.device.rhi->createImageView(data_.bindings.environmentTexture.image.image,
+    scratch.baseView =
+        data_.device.rhi->createImageView(texture.image.image,
                                           VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0);
-    const auto* world = data_.view.settings ? data_.view.settings->sky.world.radiance.get() : nullptr;
-    data_.bindings.environmentPrefilterViews.reserve(2 * prefilterCount);
+    scratch.levelViews.reserve(2 * prefilterCount);
     for (std::uint32_t level = 1; level < mesh::kEnvironmentMipLevels; ++level) {
         const VkImageView destinationView =
-            data_.device.rhi->createImageView(data_.bindings.environmentTexture.image.image,
+            data_.device.rhi->createImageView(texture.image.image,
                                               VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, level);
-        data_.bindings.environmentPrefilterViews.push_back(destinationView);
+        scratch.levelViews.push_back(destinationView);
         const std::size_t setIndex = level - 1;
 
         rhi::DescriptorImageWrite source{};
-        source.set = data_.bindings.iblPrefilterSets[setIndex];
+        source.set = scratch.sets[setIndex];
         source.binding = 0;
         source.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        source.view = data_.bindings.environmentBaseMipView;
+        source.view = scratch.baseView;
         // Coarser blit levels still contain the original radiance. Read a
         // disjoint subresource range, then overwrite those levels in order.
         if (world && level < prefilterCount) {
-            source.view = data_.device.rhi->createImageView(data_.bindings.environmentTexture.image.image,
+            source.view = data_.device.rhi->createImageView(texture.image.image,
                 VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, prefilterCount - level, level + 1);
-            data_.bindings.environmentPrefilterViews.push_back(source.view);
+            scratch.levelViews.push_back(source.view);
         }
-        source.sampler = data_.bindings.environmentTexture.sampler;
+        source.sampler = texture.sampler;
         source.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         data_.device.rhi->writeDescriptorImage(source);
 
         rhi::DescriptorImageWrite destination{};
-        destination.set = data_.bindings.iblPrefilterSets[setIndex];
+        destination.set = scratch.sets[setIndex];
         destination.binding = 1;
         destination.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
         destination.view = destinationView;
@@ -82,17 +106,17 @@ void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
         const rhi::ScopedShaderModule shader(*data_.device.rhi, code);
         const rhi::PushConstantRangeDesc pushRange{VK_SHADER_STAGE_COMPUTE_BIT,
                                                    sizeof(PrefilterParameters)};
-        data_.bindings.iblPrefilterPipelineLayout =
-            data_.device.rhi->createPipelineLayout(data_.bindings.iblPrefilterSetLayout, &pushRange);
-        data_.bindings.iblPrefilterPipeline =
-            data_.device.rhi->createComputePipeline({shader.get(), data_.bindings.iblPrefilterPipelineLayout});
+        scratch.pipelineLayout =
+            data_.device.rhi->createPipelineLayout(scratch.setLayout, &pushRange);
+        scratch.pipeline =
+            data_.device.rhi->createComputePipeline({shader.get(), scratch.pipelineLayout});
     }
 
-    data_.device.rhi->executeOneShot([this, world](rhi::ICommandRecorder& commands) {
+    data_.device.rhi->executeOneShot([&scratch, &texture, world](rhi::ICommandRecorder& commands) {
         // Transfer-produced levels will be sampled in compute before they are
         // filtered. Keep level 0 untouched and preserve the first sharp mip.
         rhi::ImageBarrierDesc ready{};
-        ready.image = data_.bindings.environmentTexture.image.image;
+        ready.image = texture.image.image;
         ready.oldLayout = ready.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         ready.mipLevels = mesh::kEnvironmentMipLevels;
         ready.srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -102,7 +126,7 @@ void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
         commands.imageBarrier(ready);
         for (std::uint32_t level = world ? 2U : 1U; level < mesh::kEnvironmentMipLevels; ++level) {
             rhi::ImageBarrierDesc toStorage{};
-            toStorage.image = data_.bindings.environmentTexture.image.image;
+            toStorage.image = texture.image.image;
             toStorage.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             toStorage.newLayout = VK_IMAGE_LAYOUT_GENERAL;
             toStorage.mipLevels = 1;
@@ -113,26 +137,26 @@ void mesh::MeshAssetLoader::createEnvironmentPrefilter() {
             toStorage.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
             commands.imageBarrier(toStorage);
 
-            commands.bindComputePipeline(data_.bindings.iblPrefilterPipeline);
-            commands.bindComputeDescriptorSet(data_.bindings.iblPrefilterPipelineLayout,
-                                              data_.bindings.iblPrefilterSets[level - 1]);
+            commands.bindComputePipeline(scratch.pipeline);
+            commands.bindComputeDescriptorSet(scratch.pipelineLayout,
+                                              scratch.sets[level - 1]);
             const PrefilterParameters parameters{
                 static_cast<float>(level) / static_cast<float>(mesh::kEnvironmentMipLevels - 1),
                 world && level > 3 ? 96U : mesh::kIblPrefilterSamples,
                 world ? (level + 1 == mesh::kEnvironmentMipLevels ? 2U : 1U) : 0U,
                 world ? world->diffuse : WorldDiffuse{},
             };
-            commands.pushConstants(data_.bindings.iblPrefilterPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0,
+            commands.pushConstants(scratch.pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                                    &parameters, sizeof(parameters));
             const VkExtent3D extent = {
-                std::max(data_.bindings.environmentTexture.image.width >> level, 1U),
-                std::max(data_.bindings.environmentTexture.image.height >> level, 1U),
+                std::max(texture.image.width >> level, 1U),
+                std::max(texture.image.height >> level, 1U),
                 1,
             };
             commands.dispatch((extent.width + 7) / 8, (extent.height + 7) / 8, 1);
 
             rhi::ImageBarrierDesc toSampled{};
-            toSampled.image = data_.bindings.environmentTexture.image.image;
+            toSampled.image = texture.image.image;
             toSampled.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
             toSampled.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             toSampled.mipLevels = 1;

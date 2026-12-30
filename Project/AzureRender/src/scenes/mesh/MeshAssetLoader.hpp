@@ -22,6 +22,8 @@ public:
     ~MeshAssetLoader() { cancel(); }
     bool prepare(const RenderContext&, double budgetMs);
     bool reuse(const RenderContext&);
+    bool acceptsStudioLight(const SkySettings&) const;
+    void replaceStudioLight(const SkySettings&, const EnvironmentImage&);
     void cancel() noexcept;
     void releaseAssets();
     const SceneDiagnostics::LoadTimings& timings() const noexcept { return loadTimings_; }
@@ -51,7 +53,9 @@ private:
     std::uint64_t decodedMaterialPixelBytes_ = 0;
 
     void createTexture();
-    void createEnvironmentPrefilter();
+    void createEnvironmentPrefilter(const GpuTexture&, const WorldRadiance*);
+    void createEnvironment();
+    void uploadEnvironment(const EnvironmentImage&, GpuTexture&, const WorldRadiance*);
     template <typename Pixels>
     void uploadTextureData(const Pixels& pixels, std::uint32_t width, std::uint32_t height, VkFormat format,
                            bool clampVertical, GpuTexture& texture, std::uint32_t mipLevels = 1,

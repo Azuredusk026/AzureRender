@@ -69,6 +69,16 @@ void checkSettings(const std::filesystem::path& path) {
     }
     check(bool(edit(patch("pine_attic"))),"Could not apply world");
     check(resident.needsReload(context->scene()),"World selection did not invalidate render resources");
+    const auto onlyLight = [&]{
+        return resident.onlyStudioLightChanged(context->scene(), context->renderSettings().pipeline);
+    };
+    check(onlyLight(),"First selection did not isolate the panorama");
+    check(!resident.onlyStudioLightChanged(context->scene(), RenderPipelineSelection{"other", {}}),
+          "Changed pipeline used the light-only path");
+    auto changedMesh = context->scene();
+    changedMesh.resources.at(0).path = "other.gltf";
+    check(!resident.onlyStudioLightChanged(changedMesh, changedMesh.renderSettings.pipeline),
+          "Changed geometry used the light-only path");
     resident.load(context->scene(), []{});
     check(bool(edit({{"schemaVersion",1},{"backgroundExposure",-2.F},{"backgroundBlur",.15F},
                      {"backgroundOpacity",.4F}})),"Background adjustment failed");
@@ -76,7 +86,7 @@ void checkSettings(const std::filesystem::path& path) {
           "Lighting adjustment failed");
     const auto& sky = context->renderSettings().sky;
     check(sky.world.radiance && sky.intensity == 3.F && sky.backgroundGain() == .25F, "Gain leaked to camera");
-    check(!resident.needsReload(context->scene()),"A lighting slider rebuilt textures");
+    check(!resident.needsReload(context->scene()) && !onlyLight(),"A lighting slider rebuilt textures");
     auto serialized = encodeLevelRenderSettings(context->renderSettings());
     check(serialized.dump().find(sky.world.radiance->path)==std::string::npos,"Machine path leaked into project");
     RenderSettings roundtrip;
@@ -88,10 +98,26 @@ void checkSettings(const std::filesystem::path& path) {
     auto reloaded = SceneDocument::load(path);
     check(reloaded.renderSettings.sky.world.radiance == sky.world.radiance &&
           reloaded.renderSettings.sky.world.backgroundBlur==.15F, "Standalone round trip failed");
+    auto visible = context->renderSettings().sky;
+    resident.applyResidentSky(visible);
+    const auto attic = visible.world.radiance;
     check(bool(edit(patch("forest_slope"))) && resident.needsReload(context->scene()),"Switch failed");
+    auto waiting = context->renderSettings().sky;
+    waiting.intensity = .1F;
+    waiting.rotationDegrees = -45.F;
+    waiting.world.backgroundBlur = .9F;
+    resident.applyResidentSky(waiting);
+    check(waiting.world.radiance == attic && waiting.world.studioLight == "pine_attic" &&
+          waiting.intensity == 3.F && waiting.rotationDegrees == 45.F &&
+          waiting.world.backgroundBlur == .15F && waiting.backgroundGain() == .25F,
+          "Pending panorama lost the last visible light or reverted slider values");
+    check(context->renderSettings().sky.world.studioLight == "forest_slope",
+          "Frame preparation overwrote the pending selection");
+    check(onlyLight(),"A second studio light required a full reload");
     check(bool(session.edits().undo()) && !resident.needsReload(context->scene()),"Undo failed");
     check(bool(session.edits().redo()) && resident.needsReload(context->scene()),"Redo failed");
     check(bool(edit(encodeWorldEnvironment({}))) && !context->renderSettings().sky.world.radiance,"Clear failed");
+    check(!onlyLight() && resident.needsReload(context->scene()),"Clear must restore the original sky");
     check(!encodeLevelRenderSettings(context->renderSettings()).contains("worldEnvironment"),"Legacy schema drift");
 }
 void checkProject(const std::filesystem::path& project) {

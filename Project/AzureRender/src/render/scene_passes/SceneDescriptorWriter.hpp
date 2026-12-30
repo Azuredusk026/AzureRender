@@ -84,6 +84,10 @@ public:
     void writeSlot(const Owner::Sets&, unsigned slot, Geometry,
                    Lighting, Shadows, Snapshot, Radiance) const;
 
+    // All slots have retired. Indexed layouts put the world at element 0
+    // of binding 1. Fixed layouts dedicate binding 4 to the same sampler.
+    static void updateEnvironment(rhi::IRhi&, const Owner&, bool indexed, Texture current, Texture replacement);
+
     // Runtime changes target only the retired slot of a published pool.
     static void updateGeometry(rhi::IRhi&, const Owner&, std::size_t slot, const Buffer& joints,
                                const Buffer& instances, const Buffer& weights, const Buffer* vertices);

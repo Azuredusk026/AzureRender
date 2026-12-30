@@ -1,5 +1,6 @@
 #pragma once
 #include "extensions/ISceneRenderer.hpp"
+#include "extensions/IStudioLightReceiver.hpp"
 #include "extensions/RenderFeatureSchedule.hpp"
 #include <memory>
 
@@ -12,7 +13,7 @@ class MeshFrameBuilder;
 class MeshAssetLoader;
 } // namespace mesh
 
-class CharacterSceneRenderer final : public ISceneRenderer {
+class CharacterSceneRenderer final : public ISceneRenderer, public IStudioLightReceiver {
 public:
     explicit CharacterSceneRenderer(bool localLighting = false);
     CharacterSceneRenderer(const CharacterSceneRenderer&) = delete;
@@ -26,6 +27,8 @@ public:
     void onLoad(const RenderContext& context) override;
     bool prepareLoad(const RenderContext& context, double budgetMs) override;
     bool reuseScene(const RenderContext& context) override;
+    bool acceptsStudioLight(const SkySettings&) const override;
+    void replaceStudioLight(const SkySettings&, const EnvironmentImage&) override;
     void onSwapchainRecreate(const RenderContext& context) override;
     void onViewportResize(const RenderContext& context) override;
     void updateFrame(const SceneFrameData& frame) override;

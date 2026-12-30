@@ -16,6 +16,7 @@
 #include "editor/ui/ViewportDesignTokens.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "render/CameraProjection.hpp"
+#include <chrono>
 #include <ostream>
 
 namespace azurerender {
@@ -51,7 +52,14 @@ void EditorFrontend::refreshSceneAssets() {
         if (!session.playing()) {
             if (fullReload || changedAssets)
                 app_.requestEditorSceneReload(!fullReload && state_.previewDocumentRevision==revisionBeforeAssetScan);
-            app_.advanceEditorSceneReload();
+            if (state_.editorLightRequest) {
+                refreshStudioLight();
+                // Reuse the viewport's transient progress label for slow reads.
+                const bool waiting = state_.editorLightRequest && std::chrono::steady_clock::now() -
+                    state_.editorLightRequest->started > std::chrono::milliseconds(180);
+                if (state_.editorLayer) state_.editorLayer->setSceneResourcesPending(waiting);
+            }
+            if (!state_.editorLightRequest) app_.advanceEditorSceneReload();
         } else if (fullReload || changedAssets) {
             if(changedAssets)session.context().log("Asset reload requested; changed files: "+std::to_string(changedAssets));
             app_.invalidatePreviews(!fullReload && state_.previewDocumentRevision==revisionBeforeAssetScan);
@@ -215,8 +223,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         app_.previewBloomOnly_ = preview.postView() == "bloom";
         if (settings.pipeline != loaded) settings.pipeline = loaded;
         // Keep the old HDR and its lighting paired until the replacement is resident.
-        const auto& resident = state_.editorRenderResources.loadedSky();
-        if (resident.world.studioLight != settings.sky.world.studioLight) settings.sky = resident;
+        state_.editorRenderResources.applyResidentSky(settings.sky);
         settings.antiAliasing = sampling;
         if(const auto mode=session->viewportDiagnosticMode()){
             app_.effectiveRenderSettings_.diagnosticView=*mode;

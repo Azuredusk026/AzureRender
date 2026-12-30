@@ -95,6 +95,7 @@ class EditorFrontend final : public ApplicationFrontend {
     std::uint64_t layeredRevision_ = 0, layeredAssets_ = 0;
     ecs::World previewVolumes_;
     void updateGraphCapture();
+    void refreshStudioLight();
     EditorHostState state_;
     AzureRenderApp &app_;
 };

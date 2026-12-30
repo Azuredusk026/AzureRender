@@ -1,6 +1,5 @@
 #include "scenes/mesh/MeshAssetLoader.hpp"
 #include "assets/TextureMipChain.hpp"
-#include "render/EnvironmentCubeTexture.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "render/IrradianceClipmapGpu.hpp"
@@ -8,7 +7,6 @@
 #include "render/IrradianceResource.hpp"
 #include "render/RenderMath.hpp"
 #include "scene/RenderComponentSet.hpp"
-#include "scene/ResidentEnvironment.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,58 +26,11 @@ namespace azurerender {
 using namespace internal;
 
 namespace {
-std::vector<std::uint16_t> makeProceduralEnvironment(std::uint32_t width, std::uint32_t height,
-                                                     const SkySettings& settings) {
-    constexpr float kPi = 3.14159265358979323846F;
-    std::vector<std::uint16_t> pixels(static_cast<std::size_t>(width) * height * 4U);
-    std::array<float, 3> sky = settings.color;
-    const float skyLuma = sky[0] * 0.2126F + sky[1] * 0.7152F + sky[2] * 0.0722F;
-    if (!(skyLuma > 1e-4F)) sky = scene::ResidentEnvironment{}.color;
-    const bool night = sky[2] > sky[0] * 1.8F && sky[1] < 0.20F;
-    const bool warm = sky[0] > sky[2] * 1.6F;
-    const std::array<float, 3> horizon =
-        warm ? std::array<float, 3>{1.0F, 0.32F, 0.12F} : std::array<float, 3>{0.78F, 0.90F, 1.0F};
-    const std::array<float, 3> ground =
-        night ? std::array<float, 3>{0.008F, 0.015F, 0.035F} : std::array<float, 3>{0.025F, 0.040F, 0.060F};
-    const float intensity = std::max(settings.intensity, 0.05F);
-    for (std::uint32_t y = 0; y < height; ++y) {
-        const float v = (static_cast<float>(y) + 0.5F) / static_cast<float>(height);
-        const float theta = v * kPi;
-        const float directionY = std::cos(theta);
-        const float skyAmount = std::clamp(directionY * 0.5F + 0.5F, 0.0F, 1.0F);
-        const float horizonWeight = std::exp(-std::abs(directionY) * 7.0F);
-        for (std::uint32_t x = 0; x < width; ++x) {
-            const float u = (static_cast<float>(x) + 0.5F) / static_cast<float>(width);
-            const float phi = (u - 0.5F) * 2.0F * kPi;
-            const float sun =
-                std::pow(std::max(directionY, 0.0F), 220.0F) * (0.5F + 0.5F * std::max(std::cos(phi), 0.0F));
-            const std::size_t pixel = (static_cast<std::size_t>(y) * width + x) * 4U;
-            for (std::size_t channel = 0; channel < 3; ++channel) {
-                float color = ground[channel] * (1.0F - skyAmount) + sky[channel] * skyAmount;
-                color = color * (1.0F - horizonWeight) + horizon[channel] * horizonWeight * 0.45F;
-                if (!night) color += sun * (warm ? (channel == 0 ? 0.40F : 0.08F) : 0.18F);
-                if (night && directionY > 0.05F) {
-                    const auto hash = std::sin((static_cast<float>(x) + 17.0F) * 12.9898F +
-                                               (static_cast<float>(y) + 3.0F) * 78.233F);
-                    if (hash > 0.9985F) color += 0.65F;
-                }
-                pixels[pixel + channel] = environmentFloatToHalf(std::clamp(color * intensity, 0.0F, 32.0F));
-            }
-            pixels[pixel + 3] = environmentFloatToHalf(1.0F);
-        }
-    }
-    return pixels;
-}
-
-bool hasEnvironmentSignal(const std::vector<std::uint16_t>& pixels) {
-    for (std::size_t index = 0; index + 2 < pixels.size(); index += 4) {
-        if ((pixels[index] & 0x7FFFU) > 0x0010U || (pixels[index + 1] & 0x7FFFU) > 0x0010U ||
-            (pixels[index + 2] & 0x7FFFU) > 0x0010U) {
-            return true;
-        }
-    }
-    return false;
-}
+struct StagingBuffer {
+    rhi::IGpuAllocator& allocator;
+    rhi::GpuBuffer buffer;
+    ~StagingBuffer() { allocator.destroyBuffer(buffer); }
+};
 } // namespace
 
 template <typename Pixels>
@@ -132,10 +83,13 @@ void mesh::MeshAssetLoader::uploadTextureData(const Pixels& pixels, const std::u
     const bool suppliedMips = cpuMips || authoredHalfMips;
     const VkDeviceSize size = static_cast<VkDeviceSize>(cpuMips ? filtered.size() : pixels.size()) *
                               sizeof(typename std::decay_t<Pixels>::value_type);
-    rhi::GpuBuffer staging = data_.device.allocator->createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
+    StagingBuffer transfer{*data_.device.allocator,
+                           data_.device.allocator->createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true)};
+    auto& staging = transfer.buffer;
     std::memcpy(staging.mapped,
                 cpuMips ? static_cast<const void*>(filtered.data()) : static_cast<const void*>(pixels.data()),
                 static_cast<std::size_t>(size));
+    data_.device.allocator->flush(staging, 0, size);
     texture.image = data_.device.allocator->createImage2D(
         width, height, format,
         VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
@@ -154,7 +108,6 @@ void mesh::MeshAssetLoader::uploadTextureData(const Pixels& pixels, const std::u
         data_.device.rhi->transitionImageLayout(texture.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, mipLevels);
     }
-    data_.device.allocator->destroyBuffer(staging);
     texture.view =
         data_.device.rhi->createImageView(texture.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, mipLevels);
     rhi::SamplerDesc samplerDesc{};
@@ -165,6 +118,18 @@ void mesh::MeshAssetLoader::uploadTextureData(const Pixels& pixels, const std::u
     samplerDesc.maxAnisotropy = clampVertical ? 1.0F : 8.0F;
     if (importSettings) samplerDesc = importSettings->sampler(mipLevels, 16);
     texture.sampler = data_.device.rhi->createSampler(samplerDesc);
+}
+
+void mesh::MeshAssetLoader::uploadEnvironment(const EnvironmentImage& image, GpuTexture& texture, const WorldRadiance* world) {
+    const auto levels = image.authoredMipLevels ? image.authoredMipLevels : mesh::kEnvironmentMipLevels;
+    uploadTextureData(image.rgba16f, image.width, image.height, VK_FORMAT_R16G16B16A16_SFLOAT, true, texture, levels);
+    if (image.authoredMipLevels) {
+        RuntimeDiagnostics::instance().info("render", "Environment: preserved authored HDR mip chain; runtime prefilter skipped");
+    } else if (data_.device.rgba16fStorageImage) {
+        createEnvironmentPrefilter(texture, world);
+    } else {
+        RuntimeDiagnostics::instance().info("render", "Character IBL: hardware mip fallback path");
+    }
 }
 
 void mesh::MeshAssetLoader::createTexture() {
@@ -207,123 +172,7 @@ void mesh::MeshAssetLoader::createTexture() {
         return LoadedPpm{std::move(pixels), width, height};
     };
 
-    constexpr std::uint32_t kEnvironmentWidth = 512;
-    constexpr std::uint32_t kEnvironmentHeight = 256;
-    std::vector<std::uint16_t> environmentPixels;
-    std::uint32_t environmentWidth = kEnvironmentWidth;
-    std::uint32_t environmentHeight = kEnvironmentHeight;
-    std::uint32_t authoredEnvironmentMips = 0;
-    bool generatedEnvironment = false;
-    if (!data_.bindings.environmentSource.path.empty()) {
-        try {
-            auto environment = loadEnvironmentImage(data_.bindings.environmentSource);
-            if (environment.projection != EnvironmentProjection::CubeFaces &&
-                hasEnvironmentSignal(environment.rgba16f)) {
-                environmentPixels = std::move(environment.rgba16f);
-                environmentWidth = environment.width;
-                environmentHeight = environment.height;
-                authoredEnvironmentMips = environment.authoredMipLevels;
-                azurerender::RuntimeDiagnostics::instance().print(
-                    "asset", "Environment: " + environment.description + " (" + std::to_string(environmentWidth) +
-                                 "x" + std::to_string(environmentHeight) + ")");
-            }
-        } catch (const std::exception& error) {
-            if (data_.view.settings && data_.view.settings->sky.world.selected()) throw;
-            azurerender::RuntimeDiagnostics::instance().warning("asset", "Environment fallback: " +
-                                                                             std::string(error.what()));
-        }
-    }
-    if (environmentPixels.empty()) {
-        if (data_.view.settings && data_.view.settings->sky.world.selected())
-            throw std::invalid_argument("Selected studio light contains no equirectangular radiance");
-        environmentWidth = kEnvironmentWidth;
-        environmentHeight = kEnvironmentHeight;
-        SkySettings sky = data_.view.settings ? data_.view.settings->sky : SkySettings{};
-        for (const auto& node : data_.view.scene.nodes) {
-            if (!node.renderComponents) continue;
-            if (const auto* basis = node.renderComponents->get<scene::ResidentEnvironment>()) {
-                sky.color = basis->color;
-                sky.intensity = 1.F;
-                RuntimeDiagnostics::instance().info("render", "Character IBL: resident level sky at unit gain");
-                break;
-            }
-        }
-        environmentPixels = makeProceduralEnvironment(environmentWidth, environmentHeight, sky);
-        generatedEnvironment = true;
-        azurerender::RuntimeDiagnostics::instance().warning(
-            "asset", "Environment fallback: generated procedural sky for missing or zero HDR source");
-    }
-    uploadTextureData(environmentPixels, environmentWidth, environmentHeight, VK_FORMAT_R16G16B16A16_SFLOAT, true,
-                      data_.bindings.environmentTexture,
-                      authoredEnvironmentMips ? authoredEnvironmentMips : mesh::kEnvironmentMipLevels);
-    if (authoredEnvironmentMips) {
-        azurerender::RuntimeDiagnostics::instance().info(
-            "render", "Environment: preserved authored HDR mip chain; runtime prefilter skipped");
-    } else if (data_.device.rgba16fStorageImage) {
-        createEnvironmentPrefilter();
-    } else {
-        azurerender::RuntimeDiagnostics::instance().info("render", "Character IBL: hardware mip fallback path");
-    }
-
-    data_.view.scene.reflectionProbe.validate();
-    if (data_.bindings.probeFieldActive) {
-        const auto fieldAsset =
-            OctahedralEnvironment::load(std::filesystem::u8path(data_.view.scene.reflectionProbe.texture));
-        const auto& field = *data_.view.scene.reflectionProbe.field;
-        field.validate(fieldAsset.layers);
-        const auto rows = field.gpuRows(fieldAsset.uvScaleOffset,
-                                        fieldAsset.foldZeroSign == OctahedralEnvironment::FoldZeroSign::Positive);
-        const auto bytes = VkDeviceSize(rows.size() * sizeof(ReflectionProbeField::Row));
-        if (data_.lighting.irradianceBufferBudget && bytes > data_.lighting.irradianceBufferBudget)
-            throw std::runtime_error("Reflection field parameters exceed device storage range");
-        data_.bindings.probeFieldTexture =
-            std::make_unique<OctahedralEnvironmentGpu>(*data_.device.rhi, fieldAsset);
-        data_.bindings.probeFieldBuffer =
-            data_.device.allocator->createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        std::memcpy(data_.bindings.probeFieldBuffer.mapped, rows.data(), std::size_t(bytes));
-        data_.device.allocator->flush(data_.bindings.probeFieldBuffer, 0, bytes);
-        RuntimeDiagnostics::instance().info("render", "Reflection field: " + std::to_string(field.probes.size()) +
-                                                          " local probes");
-    } else {
-        EnvironmentImage probeImage;
-        if (!data_.view.scene.reflectionProbe.texture.empty()) {
-            try {
-                probeImage =
-                    loadEnvironmentImage({data_.view.scene.reflectionProbe.texture, EnvironmentProjection::Auto});
-                if (!hasEnvironmentSignal(probeImage.rgba16f)) {
-                    throw std::runtime_error("reflection probe contains no nonzero HDR signal");
-                }
-                RuntimeDiagnostics::instance().info("render", "Local reflection probe: " + probeImage.description);
-            } catch (const std::exception& error) {
-                probeImage.width = environmentWidth;
-                probeImage.height = environmentHeight;
-                probeImage.authoredMipLevels = generatedEnvironment ? 0 : authoredEnvironmentMips;
-                probeImage.projection = EnvironmentProjection::Equirectangular;
-                probeImage.rgba16f = environmentPixels;
-                RuntimeDiagnostics::instance().warning("render",
-                                                       "Reflection probe fallback: " + std::string(error.what()) +
-                                                           "; using shared procedural environment");
-            }
-        } else if (data_.view.settings && data_.view.settings->sky.world.selected()) {
-            // A disabled local probe still needs a valid descriptor. Global IBL
-            // samples the panorama directly, so it needs no duplicate cube.
-            probeImage.width = probeImage.height = 1;
-            probeImage.projection = EnvironmentProjection::CubeFaces;
-            probeImage.rgba16f.resize(6 * 4);
-            for (unsigned i = 3; i < probeImage.rgba16f.size(); i += 4)
-                probeImage.rgba16f[i] = environmentFloatToHalf(1.F);
-        } else {
-            probeImage.width = environmentWidth;
-            probeImage.height = environmentHeight;
-            probeImage.authoredMipLevels = generatedEnvironment ? 0 : authoredEnvironmentMips;
-            probeImage.projection = EnvironmentProjection::Equirectangular;
-            probeImage.rgba16f = environmentPixels;
-            RuntimeDiagnostics::instance().info("render",
-                                                "Reflection probe fallback: shared procedural environment");
-        }
-        data_.bindings.environmentCube =
-            std::make_unique<EnvironmentCubeTexture>(*data_.device.rhi, std::move(probeImage));
-    }
+    createEnvironment();
     data_.view.scene.irradianceVolume.validate();
     data_.lighting.indirectLight = SceneIndirectLight::create(data_.view.scene);
     const auto fieldBytes = data_.lighting.indirectLight

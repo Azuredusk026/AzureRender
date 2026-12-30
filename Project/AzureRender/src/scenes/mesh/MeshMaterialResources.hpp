@@ -32,13 +32,6 @@ struct MeshMaterialResources {
     rhi::GpuBuffer probeFieldBuffer;
     bool probeFieldActive = false;
     GpuTexture toonRampTexture;
-    VkImageView environmentBaseMipView = VK_NULL_HANDLE;
-    std::vector<VkImageView> environmentPrefilterViews;
-    VkDescriptorSetLayout iblPrefilterSetLayout = VK_NULL_HANDLE;
-    VkDescriptorPool iblPrefilterPool = VK_NULL_HANDLE;
-    std::vector<VkDescriptorSet> iblPrefilterSets;
-    VkPipelineLayout iblPrefilterPipelineLayout = VK_NULL_HANDLE;
-    VkPipeline iblPrefilterPipeline = VK_NULL_HANDLE;
     MeshUniformBuffers uniforms;
     std::unique_ptr<SkyMaterialGpu> sky;
 

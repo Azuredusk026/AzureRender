@@ -28,12 +28,24 @@ public:
 
     using Pipeline = std::optional<RenderPipelineSelection>;
     [[nodiscard]] bool needsReload(const SceneDocument& document, const Pipeline& pipeline) const {
-        return !loaded_ || pipeline_ != pipeline || *loaded_ != signature(document);
+        return !loaded_ || pipeline_ != pipeline || worldChanged(document) || *loaded_ != signature(document);
     }
     const Pipeline& pipeline() const noexcept { return pipeline_; }
     const SkySettings& loadedSky() const noexcept { return sky_; }
+    // Preserve the most recent displayed controls, including edits made after
+    // upload. A pending or rejected image must never borrow their new values.
+    void applyResidentSky(SkySettings& frame) {
+        if (sky_.world.studioLight == frame.world.studioLight) sky_ = frame;
+        else frame = sky_;
+    }
+
     bool worldChanged(const SceneDocument& document) const {
         return sky_.world.studioLight != document.renderSettings.sky.world.studioLight;
+    }
+
+    bool onlyStudioLightChanged(const SceneDocument& document, const Pipeline& pipeline) const {
+        return loaded_ && pipeline_ == pipeline && document.renderSettings.sky.world.selected() &&
+               worldChanged(document) && *loaded_ == signature(document);
     }
 
     template<class Loader>
@@ -62,7 +74,6 @@ private:
             result.append(field);
         };
         append(sceneTypeName(document.renderSettings.sceneType));
-        append(document.renderSettings.sky.world.studioLight);
         const auto referenced = scene::referencedRenderResources(document.nodes);
         const auto isReferenced = [&](const SceneResource& resource) { return referenced.count(resource.id) != 0; };
         append(std::to_string(std::count_if(document.resources.begin(), document.resources.end(), isReferenced)));

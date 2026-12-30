@@ -11,6 +11,9 @@ void AzureRenderApp::requestEditorSceneReload(bool retainCompatiblePreviews) {
     // Refresh the views against the changed assets now. Publishing the pending
     // renderer leaves views created during preparation available.
     editorState_->editorReloadQueued=true;
+    if (editorState_->editorLightRequest && editorState_->editorLayer)
+        editorState_->editorLayer->setSceneResourcesPending(false);
+    editorState_->editorLightRequest.reset();
     editorState_->preservingEditorScene=true;
     invalidatePreviews(retainCompatiblePreviews);
 }
@@ -22,6 +25,7 @@ void AzureRenderApp::discardEditorSceneReload(bool restart) {
         editorState_->editorReloadQueued=restart;
     }
     if (!restart)editorState_->editorReloadQueued=false;
+    editorState_->editorLightRequest.reset();
     if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
 }
 void AzureRenderApp::rebuildEditorSceneRenderer() {
@@ -141,11 +145,17 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
         const auto& document=session.context().scene();
         const auto& pipeline = preview.pipeline(session.context().renderSettings());
-        if (editorState_->editorRenderResources.needsReload(document, pipeline) &&
-            editorState_->rejectedEditorResources.needsReload(document, pipeline)) {
+        if (!editorState_->editorRenderResources.needsReload(document, pipeline)) {
+            // Undoing to the resident map permits one fresh attempt on redo.
+            if (editorState_->rejectedEditorResources.loadedSky().world.selected())
+                editorState_->rejectedEditorResources = {};
+        } else if (editorState_->rejectedEditorResources.needsReload(document, pipeline)) {
             if (pipeline != editorState_->editorRenderResources.pipeline() ||
-                editorState_->editorRenderResources.worldChanged(document)) requestEditorSceneReload(false);
-            else static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
+                editorState_->editorRenderResources.worldChanged(document)) {
+                requestEditorSceneReload(false);
+                if (editorState_->editorRenderResources.onlyStudioLightChanged(document, pipeline))
+                    editorState_->editorLightRequest.emplace();
+            } else static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
         }
     }
     session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));

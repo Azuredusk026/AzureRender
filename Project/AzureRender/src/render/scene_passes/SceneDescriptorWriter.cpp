@@ -102,6 +102,21 @@ void SceneDescriptorWriter::writeTextures(VkDescriptorSet set, std::size_t mater
     texture(backend_, set, 25, entry.slot(8));
 }
 
+void SceneDescriptorWriter::updateEnvironment(rhi::IRhi& gpu, const Owner& owner, bool indexed,
+                                              Texture current, Texture replacement) {
+    const auto& sets = owner.sets();
+    if (sets.empty()) throw std::logic_error("Missing environment descriptor sets");
+    const auto binding = indexed ? 1U : 4U;
+    std::size_t written = 0;
+    try {
+        // Include the attempted set in case the backend throws after writing.
+        while (written < sets.size()) texture(gpu, sets[written++], binding, replacement);
+    } catch (...) {
+        while (written) texture(gpu, sets[--written], binding, current);
+        throw;
+    }
+}
+
 void SceneDescriptorWriter::writeDepthSlot(const Owner::Sets& sets, unsigned slot,
                                             Geometry geometry) const {
     const auto count = images_.empty() ? materials_.entries.size() : std::size_t{1};

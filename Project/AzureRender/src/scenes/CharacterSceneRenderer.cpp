@@ -62,6 +62,15 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     return true;
 }
 
+bool CharacterSceneRenderer::acceptsStudioLight(const SkySettings& sky) const {
+    return loader_->acceptsStudioLight(sky);
+}
+
+void CharacterSceneRenderer::replaceStudioLight(const SkySettings& sky, const EnvironmentImage& image) {
+    loader_->replaceStudioLight(sky, image);
+    invalidateTemporalHistory();
+}
+
 void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == data_->view.features))
         throw std::invalid_argument("Changing mesh features requires reloading the view");

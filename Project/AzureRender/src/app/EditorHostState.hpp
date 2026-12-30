@@ -28,6 +28,7 @@ struct EditorHostState {
     std::unique_ptr<EditorSceneReload> editorSceneReload;
     std::shared_ptr<const scene::SceneDescription> editorDisplayedScene;
     bool editorReloadQueued=false;
+    std::optional<EditorStudioLightRequest> editorLightRequest;
     bool preservingEditorScene=false;
 };
 }

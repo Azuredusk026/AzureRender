@@ -1,4 +1,5 @@
 #include "extensions/RenderPipeline.hpp"
+#include "extensions/IStudioLightReceiver.hpp"
 #include "extensions/RenderFeatureSchedule.hpp"
 #include "render/UniversalFrameData.hpp"
 
@@ -8,7 +9,7 @@ namespace azurerender {
 
 namespace {
 
-class RenderPipeline final : public ISceneRenderer {
+class RenderPipeline final : public ISceneRenderer, public IStudioLightReceiver {
 public:
     RenderPipeline(std::unique_ptr<ISceneRenderer> renderer,
                    std::vector<std::unique_ptr<IExecutableRenderFeature>> features, std::string id = {})
@@ -51,6 +52,20 @@ public:
 
     bool reuseScene(const RenderContext& context) override {
         return features_.empty() && renderer_->reuseScene(context);
+    }
+
+    bool acceptsStudioLight(const SkySettings& sky) const override {
+        const auto* receiver = dynamic_cast<const IStudioLightReceiver*>(renderer_.get());
+        if (state_ != State::Open || !receiver || !receiver->acceptsStudioLight(sky)) return false;
+        return std::all_of(features_.begin(), features_.end(), [](const auto& feature) {
+            const auto flags = feature->capabilities();
+            return std::find(flags.begin(), flags.end(), kPerFrameStudioLight) != flags.end();
+        });
+    }
+
+    void replaceStudioLight(const SkySettings& sky, const EnvironmentImage& image) override {
+        if (!acceptsStudioLight(sky)) throw std::logic_error("Pipeline requires a full environment reload");
+        dynamic_cast<IStudioLightReceiver&>(*renderer_).replaceStudioLight(sky, image);
     }
 
     void onSwapchainRecreate(const RenderContext& context) override {
