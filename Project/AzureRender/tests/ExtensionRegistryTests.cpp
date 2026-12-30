@@ -106,10 +106,10 @@ int main() {
     // Scene renderer registry reuses the same dependency/version contract and
     // the default diagnostic view lookup comes from capabilities.
     azurerender::SceneRendererRegistry sceneRegistry;
-    if(sceneRegistry.kApiVersion!=22||azurerender::SceneRendererCapabilities::kApiVersion!=22){
-        std::cerr<<"Sky image slots require scene renderer API version 22\n";return 1;
+    if(sceneRegistry.kApiVersion!=23||azurerender::SceneRendererCapabilities::kApiVersion!=23){
+        std::cerr<<"Sampler border colours require scene renderer API version 23\n";return 1;
     }
-    for(std::uint32_t legacyApi=1;legacyApi<22;++legacyApi){
+    for(std::uint32_t legacyApi=1;legacyApi<23;++legacyApi){
         bool oldSceneApiRejected=false;
         try{sceneRegistry.registerFactory({"scene.old",legacyApi,{"render"},{}},[]{return std::make_unique<TestSceneRenderer>();});}
         catch(const std::runtime_error&){oldSceneApiRejected=true;}

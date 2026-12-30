@@ -119,6 +119,13 @@ void isolated_keys() {
     check([](auto& r){r.sampler.maxAnisotropy=4;});
     check([](auto& r){r.sampler.mipLodBias=-1;});
     check([](auto& r){r.sampler.magFilter=VK_FILTER_NEAREST;});
+    auto edge=original;
+    edge.sampler.addressU=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+    const auto dark=cache.acquire(pixels,edge);
+    edge.sampler.borderColor=VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+    const auto light=cache.acquire(pixels,edge);
+    require(light.sampler!=dark.sampler && cache.acquire(pixels,edge).sampler==light.sampler,
+            "A depth border must not alias a transparent border");
     auto equivalent=original;equivalent.sampler.magFilter=VK_FILTER_LINEAR;
     require(cache.acquire(pixels,equivalent).view==a.view,"Equivalent effective magnification settings must share the texture binding");
 
@@ -148,6 +155,9 @@ void invalid_inputs() {
     wrong=upload;wrong.alphaCutoff=2;reject([&]{cache.acquire(checker(),wrong);});
     wrong=upload;wrong.sampler.maxAnisotropy=0;reject([&]{cache.acquire(checker(),wrong);});
     wrong=upload;wrong.sampler.magFilter=static_cast<VkFilter>(999);reject([&]{cache.acquire(checker(),wrong);});
+    wrong=upload;wrong.sampler.borderColor=VK_BORDER_COLOR_MAX_ENUM;
+    reject([&]{cache.acquire(checker(),wrong);});
+    reject([&]{backend.createSampler(wrong.sampler);});
     wrong=upload;wrong.sampler.mipLodBias=std::numeric_limits<float>::quiet_NaN();reject([&]{cache.acquire(checker(),wrong);});
     backend.unavailableSampledFormats.insert(upload.format);reject([&]{cache.acquire(checker(),upload);});
     require(backend.allocator().statistics().imageAllocations==0&&backend.allocator().statistics().bufferAllocations==0,"Invalid requests must fail before native allocation");

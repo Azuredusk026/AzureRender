@@ -469,6 +469,7 @@ void VulkanRhi::destroyImageView(const VkImageView view) {
 }
 
 VkSampler VulkanRhi::createSampler(const SamplerDesc& desc) {
+    if (!desc.validBorderColor()) throw std::invalid_argument("Unsupported sampler border colour");
     if(!std::isfinite(desc.mipLodBias))throw std::invalid_argument("Sampler mip bias must be finite");
     if((desc.filter!=VK_FILTER_LINEAR&&desc.filter!=VK_FILTER_NEAREST)
         ||(desc.effectiveMagFilter()!=VK_FILTER_LINEAR&&desc.effectiveMagFilter()!=VK_FILTER_NEAREST))
@@ -479,6 +480,7 @@ VkSampler VulkanRhi::createSampler(const SamplerDesc& desc) {
     samplerInfo.addressModeU = desc.addressU;
     samplerInfo.addressModeV = desc.addressV;
     samplerInfo.addressModeW = desc.addressW;
+    samplerInfo.borderColor = desc.borderColor;
     samplerInfo.mipmapMode = desc.mipmapLinear
         ? VK_SAMPLER_MIPMAP_MODE_LINEAR
         : VK_SAMPLER_MIPMAP_MODE_NEAREST;

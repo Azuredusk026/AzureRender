@@ -229,6 +229,7 @@ void NullRhi::destroyImageView(const VkImageView view) {
 }
 
 VkSampler NullRhi::createSampler(const SamplerDesc& desc) {
+    if (!desc.validBorderColor()) throw std::invalid_argument("Unsupported sampler border colour");
     if((desc.filter!=VK_FILTER_LINEAR&&desc.filter!=VK_FILTER_NEAREST)
         ||(desc.effectiveMagFilter()!=VK_FILTER_LINEAR&&desc.effectiveMagFilter()!=VK_FILTER_NEAREST))
         throw std::invalid_argument("Unsupported sampler filter");
@@ -424,6 +425,8 @@ void NullRhi::destroyRenderPass(const VkRenderPass renderPass) {
 
 VkFramebuffer NullRhi::createFramebuffer(const FramebufferDesc& desc) {
     (void)desc;
+    if (framebufferFailureAfter >= 0 && framebufferFailureAfter-- == 0)
+        throw std::runtime_error("Injected framebuffer creation failure");
     return mint<VkFramebuffer>("createFramebuffer");
 }
 
