@@ -1800,3 +1800,44 @@ Player 报告采用程序天空。12 份光照图与原文件逐字节相同。�
   记录见 `tmp/track11-slots-alpha.log` 和 `tmp/track11-slots-shadowed-name.log`。
 - PowerShell 的 `Test-Json` 无法可靠判别越界样本。保留 `tmp/track11-schema-test-json.log`。
   使用 Draft 2020-12 校验器复查，结果见 `track11-schema.json` 与 `track11-schema-results.json`。
+
+## pack11 人形动作与受光位置
+
+### 重心与髋部轨迹
+
+`4ee10786e` 按 Avatar 的 `m_HumanBoneMass`、`m_Length` 和 `m_PostQ` 估算身体重心。
+骨段中点随关节姿态和层级缩放变化。根位移按 `m_Scale` 还原，手脚目标保持独立。
+字段语义见 [Unity HumanPoseHandler](https://docs.unity3d.com/cn/6000.0/ScriptReference/HumanPoseHandler.SetHumanPose.html)。
+骨段中点是导入器的近似，原图像素和手脚目标均不参与编译。
+
+调度 17000 读取源 Avatar、场景 Animator 和动画片段，按原控制器速度重编。
+调度 17003 登记固定包。清单 SHA-256 为 `8562d86da8970743ae2c5c9983f259d14b2382af54119300deb41578ee6ed134`。
+共 20 个带质量与长度的骨段、330 段含根位移的动作、51,683 个髋部位移采样点。
+其余 20,445 条变换轨道保持原采样时间、插值类型和数值字节。
+相对自发光装配批次，只更新角色网格缓冲与两份 glTF 的位移范围。
+重编前的三份模型文件与导入清单封存在 `tmp/track11-before-motion.zip`。
+装配与片段索引见 `track11-motion-register.json`、`tmp/track11-motion-wave-1.json`。
+
+### 运动学核对
+
+在片段各轨道共有的采样时刻中，每段等距选至多七帧，共 2,302 个时刻。
+按成包模型做前向运动学，计算手关节到同侧源目标的欧氏距离。
+表中记录双手距离的中位数，单位为毫米。
+
+| 范围 | 关节质量点 | 骨段中点 |
+|---|---:|---:|
+| 全部 330 段 | 50.857 | 14.547 |
+| 阅读 | 36.815 | 7.264 |
+| 工作写字 | 54.655 | 21.111 |
+
+330 段的中位数均降低。全样本第 95 百分位从 64.834 毫米降至 31.069 毫米。
+在 854 × 480 客户区按原相机投影，阅读时上胸骨位置中位数向右移动 10.42 像素。
+该值描述关节运动。画面亮区另用相同图框、原图阈值和交并比衡量。
+源数据与成包回读见 `track11-body-probe.json`、`track11-motion-pose.json`。
+
+### 验证记录
+
+- 新增 7 个合成夹具用例。首轮夹具的形变路径未随父节点更新，修正路径后有 5 项按预期失败。实现后 86 项相关回归全部通过。
+- 位移分析保留头骨的独立缩放，并在各轨道共有的时刻采样。调查记录见 `tmp/track11-body-scale.log` 和 `tmp/track11-body-schedule.log`。
+- 16988 在完整回归启动前撤回，避免重复验证旧批次。
+- 16999 遇到离席道具三次样条时停止，未写包。保留 `tmp/track11-dispatch-16999.log`。17000 对髋部位移检查线性采样，其余轨道按各自的插值方式逐项核对。
