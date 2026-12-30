@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "node_opacity.glsl"
 #include "fragment_sampling.glsl"
+#include "material_cutout.glsl"
 #include "material_primary_uv.glsl"
 #if defined(AZURE_SNAPSHOT_DEPTH)
 #include "material_sampling.glsl"
@@ -43,7 +44,7 @@ void main() {
     azurePreparePrimaryUv(textureCoordinate);
     if(!azureNodeOpacityCovered(opacityCoordinate,material.nodeOpacity)) discard;
 #if defined(AZURE_SNAPSHOT_DEPTH)
-    if(material.alphaMode==1){
+    if(azureCutoutMode(material.alphaMode)){
         #if defined(AZURE_GEOMETRY_SAMPLES)
         float alpha=azureTemporalMaskAlpha(BASE,textureCoordinate,azurePrimaryDx(textureCoordinate),azurePrimaryDy(textureCoordinate));
 #else
@@ -51,10 +52,11 @@ void main() {
             ?azureTemporalMaskAlpha(BASE,textureCoordinate,azurePrimaryDx(textureCoordinate),azurePrimaryDy(textureCoordinate))
             :azureSampleCoverageAlpha(BASE,textureCoordinate,material.features);
 #endif
-        if(alpha<material.alphaCutoff)discard;
+        if(!azureCutoutCovered(material.alphaMode, material.alphaCutoff, alpha)) discard;
     }
 #else
-    if(material.alphaMode==1 && azureSampleCoverageAlpha(BASE,textureCoordinate,material.features)<material.alphaCutoff) discard;
+    if(azureCutoutMode(material.alphaMode) && !azureCutoutCovered(material.alphaMode, material.alphaCutoff,
+        azureSampleCoverageAlpha(BASE,textureCoordinate,material.features))) discard;
 #endif
     linearDepth=dot(worldPosition-azureView.cameraPosition.xyz,azureView.cameraForward.xyz);
 }

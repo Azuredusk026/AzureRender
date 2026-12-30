@@ -18,11 +18,13 @@ layout(location=4) in uvec4 joints;
 layout(location=5) in vec4 weights;
 layout(location=6) in vec3 morph0;
 layout(location=7) in vec3 morph1;
+layout(location=9) in vec4 vertexColor;
 
 layout(location=0) out vec2 uv;
 layout(location=1) out vec3 worldNormal;
 layout(location=2) out float clipDistance;
 layout(location=3) out vec3 worldPosition;
+layout(location=4) out vec3 vertexTint;
 
 void main() {
     uvec4 palette = joints + drawData.indices.x;
@@ -36,6 +38,7 @@ void main() {
     gl_Position = azureView.worldToClip * vec4(reflected,1);
     clipDistance = distanceToPlane - azurePlanar.planarFilter.y;
     uv = texcoord;
+    vertexTint = vertexColor.rgb;
     mat3 basis = mat3(world);
     worldNormal = abs(determinant(basis)) > 1.e-9 ? transpose(inverse(basis)) * normal : azurePlanar.planarEquation.xyz;
     worldPosition = incident;

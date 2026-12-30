@@ -96,6 +96,9 @@ void checkEmissionRuns() {
     gains.bind(3, 6, 1.F, std::array{1.F, 0.F, 0.F});
     gains.bind(4, 6, 1.F, std::array{1.F, 0.F, 0.F});
     gains.bind(5, 6, 1.F, std::array{0.F, 0.F, 1.F});
+    if (gains.at(5, 6).tint != std::array{0.F, 0.F, 1.F} || gains.at(5, 3).gain != .25F ||
+        gains.at(1, 6).tint || !(gains.at(5, 13) == MaterialEmissionValue{}))
+        throw std::runtime_error("Reflected draws need the same per-instance values as the main view");
     Rows tints;
     frame.forEachMaterialRun(0, 6, 1, 8, true, [&](const auto& run, const auto& emission) {
         const auto rgb = emission.tint.value_or(std::array{1.F, 1.F, 1.F});

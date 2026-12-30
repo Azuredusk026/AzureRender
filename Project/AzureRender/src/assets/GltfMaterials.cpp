@@ -1,4 +1,5 @@
 #include "assets/GltfImportInternal.hpp"
+#include "assets/EnvironmentUnlit.hpp"
 #include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
@@ -136,6 +137,7 @@ AssetMaterialClass materialClassFromName(const std::string& value) {
     if (normalized == "overlay") return AssetMaterialClass::Overlay;
     if (normalized == "emissive") return AssetMaterialClass::Emissive;
     if (normalized == "showcase") return AssetMaterialClass::Showcase;
+    if (normalized == "environment") return AssetMaterialClass::Environment;
     return AssetMaterialClass::Generic;
 }
 
@@ -151,6 +153,8 @@ std::uint32_t defaultMaterialFeatures(const AssetMaterialClass value) {
             return MaterialFeatureOverlay;
         case AssetMaterialClass::Emissive:
             return MaterialFeatureEmissiveMask;
+        case AssetMaterialClass::Environment:
+            return MaterialFeatureUnlitSurface;
         case AssetMaterialClass::Showcase:
             return 0;
         case AssetMaterialClass::Generic:
@@ -321,10 +325,13 @@ void loadMaterialProfile(
                 ||(profile.at("schemaVersion")!=1&&profile.at("schemaVersion")!=2))
                 throw std::invalid_argument(context+": unsupported schemaVersion");
             const std::set<std::string> fields{"schemaVersion","class","features","styleParameters","featureParameters",
-                "angelRing","softShadow","stylizedToon",
+                "angelRing","softShadow","stylizedToon","environmentUnlit",
                 "faceSdf","hair","diffuseRamp","shadowColorLut","eyeSurface","outlineSurface","specularInput","specularRamp","nprDiffuse","surface","composite","sceneRefraction","radianceScale","displayTransform","colorAdjustment","environmentLighting","mainLightShadow","coverageTexture","blendDepth","referenceNormal","referenceDepthStencil","materialStencil"};
             for(const auto& field:profile.items())if(!fields.count(field.key()))throw std::invalid_argument(context+": unknown field "+field.key());
             if (profile.contains("stylizedToon")) loadStylizedToon(profile, result, context);
+            if (profile.contains("environmentUnlit"))
+                result.environmentUnlit = std::make_shared<const azurerender::EnvironmentUnlit>(
+                    azurerender::EnvironmentUnlit::read(profile, material.alphaMode, context));
             readNprDetail(profile,result,context);
             if (profile.contains("referenceDepthStencil")) {
                 const auto& value = profile.at("referenceDepthStencil");
@@ -559,6 +566,8 @@ void loadMaterialProfile(
     result.materialProfileExplicit = true;
     const std::string className = profile.Get("class").Get<std::string>();
     result.materialClass = materialClassFromName(className);
+    if (result.materialClass == AssetMaterialClass::Environment && !result.environmentUnlit)
+        throw std::invalid_argument("environment requires environmentUnlit for " + result.name);
     std::string normalizedClassName = className;
     std::transform(
         normalizedClassName.begin(),
@@ -720,6 +729,12 @@ void loadUnlitSurface(const tinygltf::Material& material,const tinygltf::Model& 
     if(!material.extras.IsObject()||!material.extras.Has("azureRenderMaterial"))return;
     const auto& profile=material.extras.Get("azureRenderMaterial");
     const bool enabled=(result.materialFeatures&MaterialFeatureUnlitSurface)!=0;
+    if (result.environmentUnlit) {
+        constexpr auto supported = MaterialFeatureUnlitSurface | MaterialFeatureEmissiveMask;
+        if (!enabled || (result.materialFeatures & ~supported) || result.transmission != 0 || result.thickness != 0)
+            throw std::invalid_argument("environmentUnlit requires an ordinary base and optional emission");
+        return;
+    }
     // Authored JSON retains null and unknown fields that TinyGLTF omits.
     nlohmann::json authored;
     if(!material.extras_json_string.empty())authored=nlohmann::json::parse(material.extras_json_string);
@@ -2307,6 +2322,7 @@ const char* assetMaterialClassName(const AssetMaterialClass value) {
         case AssetMaterialClass::Overlay: return "overlay";
         case AssetMaterialClass::Emissive: return "emissive";
         case AssetMaterialClass::Showcase: return "showcase";
+        case AssetMaterialClass::Environment: return "environment";
     }
     return "generic";
 }

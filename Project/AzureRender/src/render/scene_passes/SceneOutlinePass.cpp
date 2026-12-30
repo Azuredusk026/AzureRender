@@ -3,6 +3,7 @@
 #include "render/scene_passes/SceneMaterialSampling.hpp"
 #include "render/scene_passes/SceneMaterialTable.hpp"
 #include "render/PrimitiveOpacity.hpp"
+#include "render/MaterialCutout.hpp"
 #include "render/RenderContext.hpp"
 #include <algorithm>
 #include <stdexcept>
@@ -89,8 +90,8 @@ void SceneOutlinePass::recordSpan(const View& view, const Bindings& bindings,
                 float cutoff;
                 std::uint32_t mode, features;
             };
-            const CoveragePush coverage{material.alphaCutoff, static_cast<std::uint32_t>(material.alphaMode),
-                                        view.material.features(material)};
+            const auto cutout = MaterialCutout::of(material);
+            const CoveragePush coverage{cutout.parameter, cutout.mode, view.material.features(material)};
             const auto coverageBytes = static_cast<std::uint32_t>(
                 referenceDepth ? offsetof(CoveragePush, features) : sizeof(coverage));
             commands.pushConstants(bindings.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,

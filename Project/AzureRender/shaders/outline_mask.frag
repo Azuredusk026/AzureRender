@@ -21,16 +21,17 @@ layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #endif
 #include "material_sampling.glsl"
 #include "fragment_sampling.glsl"
+#include "material_cutout.glsl"
 #include "material_primary_uv.glsl"
 layout(location=2) AZURE_SAMPLE in vec2 textureCoordinate;
 layout(location=0) out float coverage;
 void main() {
     azurePreparePrimaryUv(textureCoordinate);
-    if(material.alphaMode==1){
+    if(azureCutoutMode(material.alphaMode)){
         float alpha=(material.features&0x40000000u)!=0u
             ?azureTemporalMaskAlpha(BASE,textureCoordinate,azurePrimaryDx(textureCoordinate),azurePrimaryDy(textureCoordinate))
             :azureSampleCoverageAlpha(BASE,textureCoordinate,material.features);
-        if(alpha<material.cutoff)discard;
+        if(!azureCutoutCovered(material.alphaMode, material.cutoff, alpha))discard;
     }
     coverage=1.0;
 }

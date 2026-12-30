@@ -106,10 +106,10 @@ int main() {
     // Scene renderer registry reuses the same dependency/version contract and
     // the default diagnostic view lookup comes from capabilities.
     azurerender::SceneRendererRegistry sceneRegistry;
-    if(sceneRegistry.kApiVersion!=20||azurerender::SceneRendererCapabilities::kApiVersion!=20){
-        std::cerr<<"Typed feature settings require scene renderer API version 20\n";return 1;
+    if(sceneRegistry.kApiVersion!=21||azurerender::SceneRendererCapabilities::kApiVersion!=21){
+        std::cerr<<"Environment material storage requires scene renderer API version 21\n";return 1;
     }
-    for(std::uint32_t legacyApi=1;legacyApi<20;++legacyApi){
+    for(std::uint32_t legacyApi=1;legacyApi<21;++legacyApi){
         bool oldSceneApiRejected=false;
         try{sceneRegistry.registerFactory({"scene.old",legacyApi,{"render"},{}},[]{return std::make_unique<TestSceneRenderer>();});}
         catch(const std::runtime_error&){oldSceneApiRejected=true;}

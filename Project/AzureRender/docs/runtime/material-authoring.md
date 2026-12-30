@@ -2,6 +2,7 @@
 
 普通 PBR 输入按[表面纹理坐标](surface-uv-domain.md)规范化。
 独立遮罩按[裁剪图契约](material-coverage.md)声明尺寸和层级。
+[环境材质](environment-unlit.md)使用主光着色、顶点色和可选的有序裁剪。
 跨 UV 的原生材质可通过实际网格烘焙生成统一表面。
 
 > 文档类型：使用说明与接口参考

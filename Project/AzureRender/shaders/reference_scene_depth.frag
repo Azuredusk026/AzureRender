@@ -5,6 +5,7 @@
 #endif
 #include "material_primary_uv.glsl"
 #include "node_opacity.glsl"
+#include "material_cutout.glsl"
 #if defined(AZURE_REFERENCE_SCENE_VISIBILITY)
 #include "character_diffuse.glsl"
 #include "character_surface.glsl"
@@ -125,10 +126,10 @@ void main(){
     vec3 normal=surfaceNormal();
 #endif
     if(!azureNodeOpacityCovered(opacityCoordinate,material.nodeOpacity))discard;
-    if(material.alphaMode==1){
+    if(azureCutoutMode(material.alphaMode)){
         const uint independentCoverageBit=1u<<25u;
         float alpha=(material.features&independentCoverageBit)!=0u?coverageAlpha(COVERAGE):coverageAlpha(BASE);
-        if(alpha<material.alphaCutoff)discard;
+        if(!azureCutoutCovered(material.alphaMode, material.alphaCutoff, alpha))discard;
     }
     referenceDepth=gl_FragCoord.z;
 #if defined(AZURE_REFERENCE_SCENE_VISIBILITY)

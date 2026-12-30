@@ -45,6 +45,13 @@ class MaterialEmissionRuns {
                 throw std::logic_error("Material emission instance outside snapshot");
     }
 
+    [[nodiscard]] MaterialEmissionValue at(std::uint32_t instance, std::uint32_t slot) const noexcept {
+        const auto row = slots_.find(slot);
+        if (row == slots_.end()) return {};
+        const auto found = row->second.find(instance);
+        return found == row->second.end() ? MaterialEmissionValue{} : found->second;
+    }
+
     template <class Emit>
     void forEach(std::uint32_t slot, PrimitiveOpacityRun span, Emit&& emit) const {
         if (!span.instanceCount) return;

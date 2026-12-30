@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace azurerender {class ImmutableBytes; struct StylizedToon;}
+namespace azurerender {class ImmutableBytes; struct StylizedToon; struct EnvironmentUnlit;}
 
 struct AssetVertex {
     std::array<float, 3> position{};
@@ -50,7 +50,10 @@ enum class AssetMaterialClass : std::uint32_t {
     Overlay = 7,
     Emissive = 8,
     Showcase = 9,
+    Environment = 10,
 };
+
+inline constexpr auto kAssetMaterialClassCount = static_cast<unsigned>(AssetMaterialClass::Environment) + 1;
 
 enum AssetMaterialFeature : std::uint32_t {
     MaterialFeatureStylizedShadow = 1U << 0U,
@@ -184,6 +187,7 @@ struct AssetMaterial {
     std::optional<AngelRing> angelRing;
     std::optional<SoftShadow> softShadow;
     std::shared_ptr<const azurerender::StylizedToon> stylizedToon;
+    std::shared_ptr<const azurerender::EnvironmentUnlit> environmentUnlit;
     azurerender::MaterialDisplayTransform displayTransform=azurerender::MaterialDisplayTransform::Scene;
     struct ColorAdjustment {
         bool present=false;

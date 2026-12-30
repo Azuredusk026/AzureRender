@@ -9,6 +9,9 @@
 
 ## 2026-12-30 源材质与光照
 
+- [色阶覆盖](docs/runtime/stylized-toon-material.md#色阶覆盖)可通过 `aaStrength` 统一控制阴影、边缘光和高光的导数扩展。
+- [双面 Toon 材质](docs/runtime/stylized-toon-material.md#光照输入)可分别屏蔽背面边缘光和逆光透射，局部阴影与自发光轨道保持独立。
+- [环境材质](docs/runtime/environment-unlit.md)支持主方向光着色、顶点色和 4 × 4 有序裁剪，主视图与平面反射共享底色响应。场景渲染器 API 更新至 21，C++ 扩展须重新编译。
 - [实例发光](docs/runtime/stylized-toon-material.md#自发光颜色动画)支持同槽共享曲线，通过材质指定静止颜色，按渲染实例设置播放起点和亮度倍率。
 - [自发光颜色动画](docs/runtime/stylized-toon-material.md#自发光颜色动画)支持按材质槽采样阶跃、线性或三次曲线，保留原有遮罩、亮度和实例控制。
 - [材质响应](docs/runtime/stylized-toon-material.md)区分探针取光与色阶方向，支持白色默认 MatCap、背面阴影和直接高光独立控制。

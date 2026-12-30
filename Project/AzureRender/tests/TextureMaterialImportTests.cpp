@@ -4,6 +4,7 @@
 #include "assets/MaterialRefractionFlow.hpp"
 #include "assets/MaterialData.hpp"
 #include "StylizedToonImport.hpp"
+#include "EnvironmentUnlitImport.hpp"
 #include "resources/ResourceLocator.hpp"
 #include <stb_image_write.h>
 #include <webp/encode.h>
@@ -25,6 +26,7 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  const auto noNormal=loadGltfAsset((root/"without-normal.gltf").string());
  const auto withNormal=loadGltfAsset((root/"with-normal.gltf").string());
  checkStylizedToonImport(root, source, texture);
+ checkEnvironmentUnlitImport(root, source, texture);
  {
      if (!withNormal.primitives.at(0).castsShadows) throw std::runtime_error("Expected default shadow casting");
      auto scene = source;

@@ -27,8 +27,20 @@
         "eye",
         "overlay",
         "emissive",
-        "showcase"
+        "showcase",
+        "environment"
       ]
+    },
+    "environmentUnlit": {
+      "type": "object", "additionalProperties": false, "required": ["schemaVersion"],
+      "properties": {
+        "schemaVersion": {"const": 1, "type": "integer"},
+        "lightMix": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+        "normalizeLight": {"type": "number", "minimum": 0, "maximum": 1, "default": 1},
+        "baseIntensity": {"type": "number", "minimum": 0, "maximum": 16, "default": 1},
+        "vertexColor": {"type": "boolean", "default": false},
+        "ditherFade": {"type": "number", "minimum": 0, "maximum": 1}
+      }
     },
     "displayTransform": {
       "type": "string",
@@ -55,7 +67,10 @@
         "shadowStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowMainStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowPostAO": {"type": "boolean"},
+        "aaStrength": {"$ref": "#/$defs/toonUnit"},
         "receiveLocalShadows": {"type": "boolean", "default": true},
+        "rimBackfaceMask": {"type": "boolean", "default": false},
+        "backlightBackfaceMask": {"type": "boolean", "default": false},
         "emissionColorTrack": {"$ref": "#/$defs/emissionColorTrack"},
         "backfaceForceShadow": {"$ref": "#/$defs/toonUnit"},
         "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
@@ -717,6 +732,17 @@
           {"required": ["blendDepth"]}, {"required": ["composite"]},
           {"required": ["sceneRefraction"]}, {"required": ["referenceDepthStencil"]}
         ]}
+      }
+    },
+    {
+      "if": {"anyOf": [
+        {"required": ["environmentUnlit"]},
+        {"properties": {"class": {"const": "environment"}}}
+      ]},
+      "then": {
+        "required": ["environmentUnlit"],
+        "propertyNames": {"enum": ["schemaVersion", "class", "environmentUnlit", "displayTransform", "radianceScale"]},
+        "properties": {"class": {"const": "environment"}, "schemaVersion": {"const": 2}}
       }
     },
     {

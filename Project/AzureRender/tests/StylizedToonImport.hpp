@@ -111,6 +111,25 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
     }
     const auto plain = load(minimal, "OPAQUE");
     require(plain.stylizedToon->receiveLocalShadows, "default local light shadows");
+    require(!plain.stylizedToon->aaStrength, "implicit centered coverage");
+    for (float strength : {0.F, .5F, 1.F}) {
+        auto authored = minimal;
+        authored["stylizedToon"]["aaStrength"] = strength;
+        const auto withCoverage = load(authored);
+        require(withCoverage.stylizedToon->aaStrength == strength, "explicit coverage strength");
+        require(packMaterialSurfaceProfile(withCoverage).rows == packMaterialSurfaceProfile(plain).rows,
+                "coverage has no effect on material texture or response rows");
+    }
+    require(!plain.stylizedToon->rimBackfaceMask && !plain.stylizedToon->backlightBackfaceMask,
+            "unmasked double-sided defaults");
+    for (bool rim : {false, true}) {
+        auto edges = minimal;
+        edges["stylizedToon"].update(Json{{"rimBackfaceMask", rim}, {"backlightBackfaceMask", !rim}});
+        const auto masked = load(edges);
+        require(masked.stylizedToon->rimBackfaceMask == rim &&
+                masked.stylizedToon->backlightBackfaceMask != rim && masked.stylizedToon->receiveLocalShadows,
+                "independent backface controls");
+    }
     auto distanceOnly = minimal;
     distanceOnly["stylizedToon"]["receiveLocalShadows"] = false;
     const auto localReceiver = load(distanceOnly);
@@ -158,6 +177,9 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             Json{{"textureColorSpaces", 1}},
             Json{{"applyReflection", 0}}, Json{{"applySpecular", 1}}, Json{{"shadowPostAO", "true"}},
             Json{{"receiveLocalShadows", 0}},
+            Json{{"aaStrength", -0.01}}, Json{{"aaStrength", 1.01}},
+            Json{{"aaStrength", nullptr}}, Json{{"aaStrength", true}},
+            Json{{"rimBackfaceMask", "true"}}, Json{{"backlightBackfaceMask", 1}},
             Json{{"matcapEnabled", nullptr}}, Json{{"matcapMainStrength", 1.01}},
             Json{{"matcapEnableLighting", -.1}}, Json{{"backfaceForceShadow", true}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},

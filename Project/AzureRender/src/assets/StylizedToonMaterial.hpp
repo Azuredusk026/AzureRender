@@ -21,6 +21,8 @@ inline void validateToonSurface(const AssetMaterial& m) {
     const auto& t = *m.stylizedToon;
     if (!(t.shadowMainStrength >= 0 && t.shadowMainStrength <= 1))
         throw std::invalid_argument(m.name + " stylizedToon invalid shadowMainStrength");
+    if (t.aaStrength && !(*t.aaStrength >= 0 && *t.aaStrength <= 1))
+        throw std::invalid_argument(m.name + " stylizedToon invalid aaStrength");
     for (const auto value : {t.backfaceForceShadow, t.matcapEnableLighting, t.matcapMainStrength})
         if (!(value >= 0 && value <= 1))
             throw std::invalid_argument(m.name + " stylizedToon invalid shading response");

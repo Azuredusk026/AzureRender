@@ -15,7 +15,7 @@ struct ToonEdge {
 struct ToonResponse {
     int matcapBlend;
     bool postAO, applySpecular, applyReflection;
-    float matcapLighting, matcapTint, backfaceShadow;
+    float matcapLighting, matcapTint, backfaceShadow, aaStrength;
 };
 
 struct ToonSurface {
@@ -37,12 +37,24 @@ struct ToonResult {
     vec3 color, bands, diffuse, rim, backlight, specular, directSpecular, environment;
 };
 
-// A step with one fragment footprint of analytic coverage when blur is zero.
-// A constant input, even at the exact threshold, has no partial coverage.
-float toonCut(float value, float border, float blur) {
-    float width = max(blur, fwidth(value));
-    if (width <= 1e-7) return step(border, value);
-    return clamp((value - border) / width + 0.5, 0.0, 1.0);
+// Centered coverage uses a negative sentinel. An explicit strength widens
+// the interval from its lower endpoint. Apply post-band AO before clamping.
+float toonCoverage(float x, float border, float blur, float extension, float mask, float aa) {
+    if (aa < 0.0) {
+        float value = x + extension;
+        float width = max(blur + extension, fwidth(value));
+        if (width <= 1e-7) return step(border, value);
+        return clamp((value - border) / width + 0.5, 0.0, 1.0);
+    }
+    float lo = clamp(border - 0.5 * blur - extension, 0.0, 1.0);
+    float hi = clamp(border + 0.5 * blur, 0.0, 1.0);
+    float width = min(1.0, hi - lo + aa * fwidth(x));
+    float coverage = width > 1e-7 ? (x - lo) / width : step(lo, x);
+    return clamp(coverage * mask, 0.0, 1.0);
+}
+
+float toonCut(float x, float border, float blur, float aa) {
+    return toonCoverage(x, border, blur, 0.0, 1.0, aa);
 }
 
 vec3 toonUnit(vec3 direction) {
@@ -66,32 +78,18 @@ vec3 toonBandAxis(vec3 mainMoment, vec3 gradient, vec3 lamps, vec3 fallback) {
     return dot(axis, axis) > 1e-12 ? toonUnit(axis) : fallback;
 }
 
-// Post-band AO weights the unsaturated coverage before the final clamp.
-// Use the hard step for constant, zero-width input to keep the result finite.
-float toonMaskedCut(float x, float border, float blur, float extension, float mask) {
-    float lo = clamp(border - 0.5 * blur - extension, 0.0, 1.0);
-    float hi = clamp(border + 0.5 * blur, 0.0, 1.0);
-    float width = min(1.0, hi - lo + fwidth(x));
-    float coverage = width > 1e-7 ? (x - lo) / width : step(lo, x);
-    return clamp(coverage * mask, 0.0, 1.0);
-}
-
 vec4 toonBandCoverage(ToonBands b, ToonSurface s, float halfLambert, float visibility) {
     vec3 mask = clamp(s.borderMask * b.maskScale + b.maskBias, 0.0, 1.0);
     vec3 received = mix(vec3(1.0), vec3(visibility), b.receive);
     vec3 v = halfLambert * (s.response.postAO ? vec3(1.0) : mask) * received;
-    vec4 cuts;
-    if (s.response.postAO) {
-        cuts = vec4(toonMaskedCut(v.x, b.border.x, b.blur.x, 0.0, mask.x),
-                    toonMaskedCut(v.y, b.border.y, b.blur.y, 0.0, mask.y),
-                    toonMaskedCut(v.z, b.border.z, b.blur.z, 0.0, mask.z),
-                    toonMaskedCut(v.x, b.border.x, b.blur.x, b.borderRange, mask.x));
-    } else {
-        cuts = vec4(toonCut(v.x, b.border.x, b.blur.x),
-                    toonCut(v.y, b.border.y, b.blur.y),
-                    toonCut(v.z, b.border.z, b.blur.z),
-                    toonCut(v.x + b.borderRange, b.border.x, b.blur.x + b.borderRange));
-    }
+    vec3 weight = s.response.postAO ? mask : vec3(1.0);
+    float aa = s.response.aaStrength;
+    if (aa < 0.0 && s.response.postAO) aa = 1.0;
+    vec4 cuts = vec4(
+        toonCoverage(v.x, b.border.x, b.blur.x, 0.0, weight.x, aa),
+        toonCoverage(v.y, b.border.y, b.blur.y, 0.0, weight.y, aa),
+        toonCoverage(v.z, b.border.z, b.blur.z, 0.0, weight.z, aa),
+        toonCoverage(v.x, b.border.x, b.blur.x, b.borderRange, weight.x, aa));
     return cuts * (1.0 - s.response.backfaceShadow);
 }
 
@@ -112,8 +110,8 @@ vec3 toonRim(ToonEdge e, ToonSurface s, vec3 light, float facing, float ndl, flo
     float fresnel = pow(facing, e.power);
     float direct = mix(1.0, toonDirectional(ndl, e.range), e.directionality);
     float indirect = toonDirectional(1.0 - ndl, e.indirectRange) * e.directionality;
-    float a = toonCut(fresnel * direct, e.border, e.blur);
-    float b = toonCut(fresnel * indirect, e.indirectBorder, e.indirectBlur);
+    float a = toonCut(fresnel * direct, e.border, e.blur, s.response.aaStrength);
+    float b = toonCut(fresnel * indirect, e.indirectBorder, e.indirectBlur, s.response.aaStrength);
     vec3 tint = mix(vec3(1.0), s.albedo, e.tint);
     vec3 energy = mix(vec3(1.0), light, e.lighting) * mix(1.0, lit, e.shadowMask);
     return energy * (tint * e.rim.rgb * e.rim.a * a + e.indirectRim.rgb * e.indirectRim.a * b);
@@ -130,7 +128,7 @@ vec3 toonBacklight(ToonEdge e, ToonSurface s, ToonLight l, vec3 light) {
     vec3 n = mix(s.geometricNormal, s.normal, e.backNormal);
     float incidence = clamp(dot(n, transmission) * 0.5 + 0.5, 0.0, 1.0);
     incidence *= mix(1.0, toonReceiverVisibility(l), e.backReceive);
-    float band = toonCut(incidence, e.backBorder, e.backBlur);
+    float band = toonCut(incidence, e.backBorder, e.backBlur, s.response.aaStrength);
     float gain = pow(clamp(0.5 - 0.5 * dot(s.view, l.direction), 0.0, 1.0), e.backPower);
     vec3 tint = mix(vec3(1.0), s.albedo, e.backTint);
     return e.transmission.rgb * e.transmission.a * tint * light * (band * gain);
@@ -155,7 +153,7 @@ vec3 toonDirectSpecular(ToonSurface s, ToonLight l, vec3 light) {
         // The authored threshold acts on the roughness lobe itself. Do
         // not fold a second Lambert term into this independent colour band.
         float roughness = max(1e-4, (1.0 - s.smoothness) * (1.0 - s.smoothness));
-        float band = toonCut(pow(nh, 1.0 / roughness), s.specularBorder, s.specularBlur);
+        float band = toonCut(pow(nh, 1.0 / roughness), s.specularBorder, s.specularBlur, s.response.aaStrength);
         return light * band;
     }
     float lobe = pow(nh, exp2(1.0 + 9.0 * s.smoothness));
@@ -175,7 +173,7 @@ ToonResult evaluateStylizedToon(ToonBands b, ToonEdge e, ToonSurface s, ToonLigh
     light = min(light, vec3(b.maxLight));
 
     float facing = clamp(1.0 - abs(dot(s.view, s.normal)), 0.0, 1.0);
-    float shade = toonCut(pow(facing, e.shadePower), e.shadeBorder, e.shadeBlur);
+    float shade = toonCut(pow(facing, e.shadePower), e.shadeBorder, e.shadeBlur, s.response.aaStrength);
     result.diffuse *= mix(vec3(1.0), e.shade.rgb, shade * e.shade.a * s.shadeMask);
     result.backlight = toonBacklight(e, s, l, light);
     result.rim = toonRim(e, s, light, facing, ndl, lit);

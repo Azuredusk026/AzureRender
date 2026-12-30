@@ -59,6 +59,7 @@ struct MeshViewData {
     // X/Z define both the turntable axis and showcase-platform centre.
     std::array<float, 3> footPivot{0.0F, 0.0F, 0.0F};
     internal::Vector3 frameCharacterLight{0, 1, 0};
+    std::array<float, 3> surfaceRadiance{};
     std::uint64_t cachedSceneLayoutGeneration = 0;
     RendererSceneState state;
     CameraViewDescriptor cameraView() const {
@@ -74,7 +75,7 @@ struct MeshViewData {
     SceneMaterialFrame materialFrame(bool motionEnabled) const noexcept {
         const bool temporal = motionEnabled && settings && settings->antiAliasing == 3 && state.temporalFrame;
         return {temporal && state.temporalFrame->previous.has_value(),
-                temporal || rasterizationSamples != VK_SAMPLE_COUNT_1_BIT};
+                temporal || rasterizationSamples != VK_SAMPLE_COUNT_1_BIT, {}, surfaceRadiance};
     }
 };
 

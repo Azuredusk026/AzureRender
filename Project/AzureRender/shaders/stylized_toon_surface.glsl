@@ -8,9 +8,11 @@ ToonBands azureToonBands(PackedMaterialSurfaceProfile p) {
         float((uint(p.rows[18].w) >> 10u) & 8191u) / 4096.0);
 }
 
-ToonEdge azureToonEdge(PackedMaterialSurfaceProfile p, uint flags) {
+ToonEdge azureToonEdge(PackedMaterialSurfaceProfile p, uint flags, uint backfaceMasks) {
     vec4 rim = (flags & 128u) != 0u ? azureSamplePrimaryUv(AZ_TEX_FACE_SDF, textureCoordinate) : vec4(1);
     vec4 back = (flags & 64u) != 0u ? azureSamplePrimaryUv(AZ_TEX_HAIR_DATA, textureCoordinate) : vec4(1);
+    if ((backfaceMasks & 2u) != 0u) rim.a = 0.0;
+    if ((backfaceMasks & 4u) != 0u) back.a = 0.0;
     return ToonEdge(p.rows[9] * rim, p.rows[10] * rim, p.rows[20], p.rows[14] * back,
         p.rows[11].z, p.rows[11].w, p.rows[12].w, p.rows[11].y, p.rows[11].x,
         p.rows[12].x, p.rows[12].y, p.rows[12].z, p.rows[13].x, p.rows[13].y, p.rows[13].z,
@@ -18,15 +20,18 @@ ToonEdge azureToonEdge(PackedMaterialSurfaceProfile p, uint flags) {
         p.rows[15].w, p.rows[19].x, p.rows[19].y, p.rows[19].z);
 }
 
-// See packToonResponse. Each strength is independent of the texture flags.
-ToonResponse azureToonResponse(uint word, uint flags, bool front) {
+// See packToonResponse and StylizedToon::lightingWord.
+ToonResponse azureToonResponse(uint word, uint flags, bool front, uint lighting) {
+    uint coverage = lighting >> 3u;
+    float aa = coverage == 0u ? -1.0 : float(coverage - 1u) / 65535.0;
     vec3 factors = vec3((uvec3(word) >> uvec3(3u, 10u, 17u)) & uvec3(127u)) / 127.0;
     return ToonResponse(int(word & 3u), (word & 4u) != 0u,
                         (flags & (1u << 23u)) == 0u, (flags & 2u) == 0u,
-                        factors.x, factors.y, front ? 0.0 : factors.z);
+                        factors.x, factors.y, front ? 0.0 : factors.z, aa);
 }
 
-ToonSurface azureToonSurface(PackedMaterialSurfaceProfile p, uint flags, vec3 albedo, vec3 geom, vec3 n) {
+ToonSurface azureToonSurface(PackedMaterialSurfaceProfile p, uint flags, uint lighting,
+                             vec3 albedo, vec3 geom, vec3 n) {
     vec2 capUv = 0.5 + vec2(dot(n, azureView.cameraRight.xyz), -dot(n, azureView.cameraUp.xyz)) * 0.5;
     vec4 cap = p.rows[16];
     if ((flags & 32u) != 0u) cap *= texture(AZ_TEX_MATCAP, capUv);
@@ -36,7 +41,7 @@ ToonSurface azureToonSurface(PackedMaterialSurfaceProfile p, uint flags, vec3 al
         ? azureSamplePrimaryUv(AZ_TEX_METALLIC_ROUGHNESS, textureCoordinate).rgb : vec3(1);
     float shade = (flags & 16u) != 0u ? azureSamplePrimaryUv(AZ_TEX_STYLE_MASK, textureCoordinate).r : 1.0;
     return ToonSurface(albedo, n, geom, toonUnit(azureView.cameraPosition.xyz - worldPosition),
-        border, shade, cap, reflection, azureToonResponse(uint(p.rows[4].w), flags, gl_FrontFacing),
+        border, shade, cap, reflection, azureToonResponse(uint(p.rows[4].w), flags, gl_FrontFacing, lighting),
         (flags & 1u) != 0u,
         p.rows[18].z, p.rows[18].x, p.rows[18].y);
 }
@@ -135,15 +140,17 @@ ToonLight azureToonLight(SceneLightReceiver lightReceiver, ToonSurface s, bool s
 void azureWriteStylizedToon(SceneLightReceiver lightReceiver, vec3 albedo, vec3 geom, vec3 n) {
     PackedMaterialSurfaceProfile p = materialSurfaceProfiles.profiles[material.materialPadding >> 1u];
     uint flags = uint(p.rows[18].w);
-    ToonSurface s = azureToonSurface(p, flags, albedo, geom, n);
+    uint receiver = uint(material.styleParameters.w);
+    ToonSurface s = azureToonSurface(p, flags, receiver, albedo, geom, n);
     int isolation = int(floor(AZURE_QA_ISOLATION + 0.5));
     bool skipShadow = int(floor(azureSurfaceView.qaParameters.y + 0.5)) == 2 && azureSurfaceView.qaParameters.z < 0.5;
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if (azureReflection.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
 #endif
-    lightReceiver.receiveLocalShadows = material.styleParameters.w > .5;
+    lightReceiver.receiveLocalShadows = (receiver & 1u) != 0u;
+    ToonEdge edge = azureToonEdge(p, flags, gl_FrontFacing ? 0u : receiver);
     ToonLight l = azureToonLight(lightReceiver, s, skipShadow, p.rows[22].y, (flags & 512u) != 0u);
-    ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
+    ToonResult r = evaluateStylizedToon(azureToonBands(p), edge, s, l);
     vec3 color = r.color * p.rows[19].w;
     vec3 emission = vec3(0.0);
     if (material.emissiveStrength > 0.0)

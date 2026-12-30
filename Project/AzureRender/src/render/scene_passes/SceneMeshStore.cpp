@@ -91,6 +91,14 @@ void SceneMeshStore::upload(std::size_t key, const LoadedAsset& mesh) {
         if (!mesh.vertexColors.empty())
             pending.colors = transfer(mesh.vertexColors.data(), mesh.vertexColors.size() * sizeof(std::array<float,4>),
                 VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        else if (std::any_of(mesh.materials.begin(), mesh.materials.end(), [](const auto& m) {
+            return m.materialClass == AssetMaterialClass::Environment;
+        })) {
+            // The environment class reads a per-vertex stream. Missing COLOR_0 is white.
+            const std::vector<std::array<float, 4>> neutral(mesh.vertices.size(), {1, 1, 1, 1});
+            pending.colors = transfer(neutral.data(), neutral.size() * sizeof(neutral.front()),
+                                      VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        }
         meshes_.push_back(pending);
         if (white.buffer) white_ = white;
         uploading_ = false;

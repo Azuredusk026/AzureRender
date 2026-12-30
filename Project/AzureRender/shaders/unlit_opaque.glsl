@@ -1,9 +1,22 @@
-// The plain opaque unlit contract can emit beauty before lighting evaluation.
+#include "material_cutout.glsl"
+#include "environment_unlit.glsl"
+
+// Unlit surfaces can emit beauty before lighting evaluation.
 // Other diagnostics and feature combinations retain their complete entry path.
 bool azureWritePlainUnlitBeauty(vec4 baseColor,vec3 geometricNormal,float platformMask){
     uint features=AZURE_MATERIAL_FEATURES;
-    if(AZURE_ALPHA_MODE!=0||(AZURE_MATERIAL_CLASS!=0U&&AZURE_MATERIAL_CLASS!=8U)
-        ||(features&262144U)==0U||(features&~0xc0040028U)!=0U)return false;
+    bool environment = AZURE_MATERIAL_CLASS == 10U;
+    if (environment) {
+        if (AZURE_ALPHA_MODE == AZURE_CUTOUT_BAYER4) {
+            float alpha = baseColor.a;
+            if ((features & 0x40000000U) != 0U)
+                alpha = azureTemporalMaskAlpha(AZ_TEX_BASE_COLOR, textureCoordinate,
+                                               azurePrimaryDx(textureCoordinate), azurePrimaryDy(textureCoordinate));
+            if (!azureCutoutCovered(AZURE_ALPHA_MODE, material.alphaCutoff, alpha)) discard;
+        }
+        baseColor.rgb = azureEnvironmentBase(baseColor.rgb, vertexColorRgb, material.styleParameters);
+    } else if (AZURE_ALPHA_MODE != 0 || (AZURE_MATERIAL_CLASS != 0U && AZURE_MATERIAL_CLASS != 8U)
+               || (features & 262144U) == 0U || (features & ~0xc0040028U) != 0U) return false;
     int isolation=int(floor(AZURE_QA_ISOLATION+.5));
     int effect=int(floor(azureSurfaceView.qaParameters.y+.5));
     bool disabled=azureSurfaceView.qaParameters.z<.5;

@@ -3,6 +3,7 @@
 #include "render/scene_passes/SceneMeshStore.hpp"
 #include "render/scene_passes/SceneMaterialTable.hpp"
 #include "render/PrimitiveOpacity.hpp"
+#include "render/MaterialCutout.hpp"
 #include "render/OutlineProjectionResources.hpp"
 #include <algorithm>
 #include <cmath>
@@ -248,11 +249,12 @@ void SceneMotionPass::stage(const Geometry& geometry, const Bindings& bindings) 
                         draw.doubleSided = m.doubleSided;
                         draw.shell = shell;
                         auto& push = draw.push;
-                        push.alphaCutoff = m.alphaCutoff;
+                        const auto cutout = MaterialCutout::of(m);
+                        push.alphaCutoff = cutout.parameter;
                         push.material = static_cast<std::uint32_t>(materialBase + primitive.materialIndex);
                         push.primitive = static_cast<unsigned>(primitiveIndex);
                         push.gizmo = primitiveGizmoTransform(snapshot.gizmo, primitiveIndex);
-                        push.flags = static_cast<unsigned>(m.alphaMode) | (reactive ? 16U : 0U) |
+                        push.flags = cutout.mode | (reactive ? 16U : 0U) |
                                      (bindings.outline ? 256U : 0U) | (shell ? 512U : 0U);
                         if (m.outlineSurface.present &&
                             (m.materialFeatures & MaterialFeatureSilhouetteOutline) != 0)

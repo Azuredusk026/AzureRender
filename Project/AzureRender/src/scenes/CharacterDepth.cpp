@@ -164,6 +164,8 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
         const auto textureBase = range.textureBase;
         const auto materialBase = range.first;
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
+        if (colorRequired && !snapshot.buffers.vertexColors.empty())
+            commands.bindVertexStream(1, snapshot.buffers.vertexColors.at(key), 0);
         commands.bindIndexBuffer(snapshot.buffers.indices.at(key), 0);
         for (const auto& primitive : mesh.primitives) {
             const auto& m = mesh.materials[primitive.materialIndex];

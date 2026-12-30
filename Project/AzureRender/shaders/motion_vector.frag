@@ -4,6 +4,7 @@
 #include "motion_projection.glsl"
 #include "node_opacity.glsl"
 #include "material_sampling.glsl"
+#include "material_cutout.glsl"
 layout(binding=5) uniform sampler2D baseColor;
 layout(binding=8) uniform sampler2D coverageMask;
 layout(location=0) in vec2 textureCoordinate;
@@ -27,11 +28,11 @@ void main(){
     if(blend){if(motion.outline.w<=0)discard;}
     else if(!azureNodeOpacityCovered(opacityCoordinate,motion.outline.w))discard;
     uint alphaMode=motion.flags&3u;
-    if(alphaMode==1u){
+    if(azureCutoutMode(int(alphaMode))){
         float alpha=sampledCoverage
             ?azureTemporalMaskAlpha(baseColor,textureCoordinate,alphaUvDx,alphaUvDy)
             :texture(baseColor,textureCoordinate).a;
-        if(alpha<motion.alphaCutoff)discard;
+        if(!azureCutoutCovered(int(alphaMode), motion.alphaCutoff, alpha))discard;
     }
     if((motion.flags&512u)!=0u){
         uint tile=floatBitsToUint(motion.camera.w);

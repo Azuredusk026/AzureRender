@@ -25,7 +25,10 @@ struct StylizedToon {
     float shadowStrength = 1, shadowEnvStrength = 0, shadowBorderRange = 0;
     float shadowMainStrength = 0, backfaceForceShadow = 0;
     bool shadowPostAO = false;
+    std::optional<float> aaStrength;
     bool receiveLocalShadows = true;
+    bool rimBackfaceMask = false;
+    bool backlightBackfaceMask = false;
     std::optional<std::uint32_t> probeAnchor;
     Color shadowBorderColor = disabled;
     Triple shadowMaskScale{1, 1, 1}, shadowMaskBias{};
@@ -64,6 +67,18 @@ struct StylizedToon {
     std::array<int, textureNames.size()> textures{-1, -1, -1, -1, -1, -1, -1};
     static constexpr std::size_t firstSlot = 2;
     static constexpr bool colorSlot(std::size_t slot) { return slot != 2 && slot != 4; }
+    // Exactly representable in the fourth style component. Zero in the
+    // upper field means centered coverage, 1..65536 encode UNORM16 + 1.
+    [[nodiscard]] unsigned lightingWord() const noexcept {
+        unsigned word = (receiveLocalShadows ? 1U : 0U) | (rimBackfaceMask ? 2U : 0U) |
+                        (backlightBackfaceMask ? 4U : 0U);
+        if (aaStrength && *aaStrength >= 0 && *aaStrength <= 1) {
+            const auto quantized = static_cast<unsigned>(*aaStrength * 65535.F + .5F);
+            word |= (quantized + 1U) << 3U;
+        }
+        return word;
+    }
+
     [[nodiscard]] unsigned flags() const {
         // 0: toon lobe, 1: omit environment, 2..8: texture bits, 9: anchor,
         // 10..22: fixed-point shadow strength, 23: omit specular.

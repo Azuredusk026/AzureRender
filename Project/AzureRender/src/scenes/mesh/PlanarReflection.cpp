@@ -6,6 +6,7 @@
 #include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
 #include "render/MotionVectorTarget.hpp"
+#include "assets/EnvironmentUnlit.hpp"
 #include "render/RenderMath.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "scene/RenderComponentSet.hpp"
@@ -36,9 +37,16 @@ void ReflectionFeature::resize(const RenderContext& context) {
 
 void ReflectionFeature::bindDescriptors() {
     reflection_.descriptorPublished.fill(false);
-    if (reflection_.planar)
-        reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.layouts(),
-                                       bindings_.bindlessTextures);
+    if (reflection_.planar) {
+        const auto colored = [](const auto& mesh) {
+            return !mesh.vertexColors.empty() &&
+                   std::any_of(mesh.materials.begin(), mesh.materials.end(), [](const auto& m) {
+                       return m.environmentUnlit && m.environmentUnlit->vertexColor;
+                   });
+        };
+        reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.layouts(), bindings_.bindlessTextures,
+            std::any_of(inventory_.meshes.begin(), inventory_.meshes.end(), colored));
+    }
 }
 
 void ReflectionFeature::detach(const RenderContext&) noexcept {
@@ -139,7 +147,7 @@ std::shared_ptr<const PlanarReflectionGpu::Draws> ReflectionFeature::freezeRefle
     if (!reflection_.planarView) return draws;
     if (!skin_.snapshot) throw std::logic_error("Expected the submitted scene snapshot");
     PlanarReflectionGpu::Inputs inputs{*inventory_.gpu, inventory_.materials, bindings_.descriptors,
-                                       skin_.snapshot->nodeWorldOpacities, slot, bindings_.uniforms.sets(slot)};
+                                       *skin_.snapshot, slot, bindings_.uniforms.sets(slot)};
     bool active = false;
     // The main eye's visible subset omits objects reflected from off screen.
     const auto& instances = skin_.snapshot->instances;

@@ -164,6 +164,9 @@ void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
                                          : lightDirection;
     uniform.lighting.mainLightDirection = {lightDirection[0], lightDirection[1], lightDirection[2],
                                            (frame.qaLightScan || mainSceneLight) ? 1.0F : 0.0F};
+    auto& radiance = data_.view.surfaceRadiance;
+    for (unsigned i = 0; i < radiance.size(); ++i)
+        radiance[i] = mainSceneLight ? mainSceneLight->color[i] * mainSceneLight->intensity : 0.F;
     const auto& npr = settings.nprLighting;
     uniform.lighting.nprDirectionBias = {npr.ambientDirection[0], npr.ambientDirection[1], npr.ambientDirection[2],
                                          npr.directionBias};

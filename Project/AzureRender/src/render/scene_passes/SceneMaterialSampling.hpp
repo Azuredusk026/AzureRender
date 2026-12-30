@@ -155,7 +155,7 @@ private:
     std::array<VkPipeline,4> ordinaryEarlyDepthPipelines_{},ordinaryEarlyDepthSnapshotPipelines_{};
     std::array<VkPipeline,4> opaqueRadianceColor_{},opaqueRadianceSnapshot_{};
     std::array<VkPipeline,4> ordinaryRadiancePipelines_{},ordinaryRadianceValidationPipelines_{};
-    static constexpr unsigned kMaterialClassVariantCount=unsigned(AssetMaterialClass::Showcase)+1;
+    static constexpr unsigned kMaterialClassVariantCount = kAssetMaterialClassCount;
     std::array<bool,kMaterialClassVariantCount> lightingClassesNeeded_{};
     std::array<std::array<VkPipeline,4>,kMaterialClassVariantCount> materialClassPipelines_{};
     std::array<std::array<VkPipeline,4>,kMaterialClassVariantCount> materialClassSnapshotPipelines_{};

@@ -1,6 +1,7 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
 #include "assets/StylizedToon.hpp"
+#include "render/MaterialCutout.hpp"
 #include "render/MaterialEmissionRuns.hpp"
 #include "render/MaterialSampling.hpp"
 #include "render/scene_passes/SceneEmission.hpp"
@@ -31,16 +32,18 @@ struct MaterialPushConstants {
     std::uint32_t indexAndSelection;
 
     MaterialPushConstants(const AssetMaterial& m, std::size_t index) noexcept
-        : alphaCutoff(m.alphaCutoff), alphaMode(static_cast<std::uint32_t>(m.alphaMode)),
-          emissiveStrength(m.emissiveStrength), showcasePlatform(m.showcasePlatform),
+        : emissiveStrength(m.emissiveStrength), showcasePlatform(m.showcasePlatform),
           aoColor(m.aoColor), lamShadowColor(m.lamShadowColor),
           matcapColor(m.materialClass == AssetMaterialClass::Hair ? m.hairViewParameters : m.matcapColor),
           hairParameters(m.hairParameters), styleParameters(m.styleParameters), featureParameters(m.featureParameters),
           materialClass(static_cast<std::uint32_t>(m.materialClass)), materialFeatures(m.materialFeatures),
           materialProfileVersion(m.materialProfileVersion), indexAndSelection(static_cast<std::uint32_t>(index << 1U)) {
+        const auto cutout = MaterialCutout::of(m);
+        alphaCutoff = cutout.parameter;
+        alphaMode = cutout.mode;
         if (m.stylizedToon) {
-            // Toon owns this vector. RGB modulates emission, W selects local shadows.
-            styleParameters = {1.F, 1.F, 1.F, m.stylizedToon->receiveLocalShadows ? 1.F : 0.F};
+            // RGB modulates emission. W carries independent lighting and coverage controls.
+            styleParameters = {1.F, 1.F, 1.F, static_cast<float>(m.stylizedToon->lightingWord())};
         }
         if (m.unlitTextureLayers.present) {
             // Layered surfaces own these two otherwise unused push vectors.
@@ -75,6 +78,7 @@ struct SceneMaterialFrame {
     bool temporalSamples;
     bool alphaCoverage;
     SceneEmissionFrame emission{};
+    std::array<float, 3> surfaceRadiance{};
 
     std::uint32_t features(const AssetMaterial& material) const noexcept {
         constexpr auto customCoverage = MaterialFeatureOverlay | MaterialFeatureSceneTint |
@@ -93,6 +97,12 @@ struct SceneMaterialFrame {
     MaterialPushConstants push(const AssetMaterial& material, std::size_t index) const noexcept {
         MaterialPushConstants result(material, index);
         result.materialFeatures = features(material);
+        if (const auto& env = material.environmentUnlit) {
+            // The environment class owns both vectors. Zero local-light participation.
+            const auto rgb = env->baseMultiplier(surfaceRadiance);
+            result.styleParameters = {rgb[0], rgb[1], rgb[2], env->vertexColor ? 1.F : 0.F};
+            result.featureParameters = {};
+        }
         if (rendererEmission(material)) {
             result.applyEmission(material, {});
         } else if (material.stylizedToon && material.stylizedToon->emissionColorTrack) {

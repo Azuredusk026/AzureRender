@@ -76,11 +76,63 @@ void verifyLayout() {
     auto restored = distanceOnly;
     restored.styleParameters[3] = 1;
     AZURE_TEST_CHECK(std::memcmp(&restored, &withShadow, sizeof(restored)) == 0);
+    for (unsigned word = 0; word < 8; ++word) {
+        toon->receiveLocalShadows = (word & 1U) != 0;
+        toon->rimBackfaceMask = (word & 2U) != 0;
+        toon->backlightBackfaceMask = (word & 4U) != 0;
+        auto masked = frame.push(source, 37);
+        AZURE_TEST_CHECK(masked.styleParameters[3] == static_cast<float>(word));
+        masked.styleParameters[3] = 1;
+        AZURE_TEST_CHECK(std::memcmp(&masked, &withShadow, sizeof(masked)) == 0);
+        for (float strength : {0.F, .5F, 1.F}) {
+            toon->aaStrength = strength;
+            auto scaled = frame.push(source, 37);
+            const unsigned code = static_cast<unsigned>(scaled.styleParameters[3]);
+            AZURE_TEST_CHECK((code & 7U) == word);
+            AZURE_TEST_CHECK((code >> 3U) == (strength == 0 ? 1U : strength == 1 ? 65536U : 32769U));
+            scaled.styleParameters[3] = 1;
+            AZURE_TEST_CHECK(std::memcmp(&scaled, &withShadow, sizeof(scaled)) == 0);
+        }
+        toon->aaStrength.reset();
+    }
     source.stylizedToon.reset();
     source.materialClass = AssetMaterialClass::Overlay;
     AZURE_TEST_CHECK(frame.push(source, 0).materialFeatures == 2);
     AZURE_TEST_CHECK(source.materialFeatures == 2);
 }
+void verifyEnvironmentFrame() {
+    EnvironmentUnlit env;
+    const std::array<float, 3> daylight{3.F, 4.F, 0.F};
+    AZURE_TEST_CHECK((env.baseMultiplier(daylight) == std::array<float, 3>{.6F, .8F, 0.F}));
+    AZURE_TEST_CHECK((env.baseMultiplier({}) == std::array<float, 3>{}));
+    env.lightMix = .5F;
+    env.normalizeLight = .5F;
+    env.baseIntensity = 2.F;
+    env.vertexColor = true;
+    env.ditherFade = .625F;
+    AssetMaterial asset;
+    asset.alphaMode = AssetAlphaMode::Mask;
+    asset.alphaCutoff = .25F;
+    asset.materialClass = AssetMaterialClass::Environment;
+    asset.materialFeatures = MaterialFeatureUnlitSurface;
+    asset.environmentUnlit = std::make_shared<const EnvironmentUnlit>(env);
+    asset.emissiveStrength = .75F;
+    SceneMaterialFrame frame{false, false};
+    frame.surfaceRadiance = daylight;
+    auto lit = frame.push(asset, 1);
+    AZURE_TEST_CHECK(lit.alphaMode == MaterialCutout::kBayer4 && lit.alphaCutoff == .625F);
+    AZURE_TEST_CHECK((lit.styleParameters == std::array<float, 4>{2.8F, 3.4F, 1.F, 1.F}));
+    AZURE_TEST_CHECK(lit.featureParameters[0] == 0.F && lit.emissiveStrength == .75F);
+    frame.surfaceRadiance = {};
+    const auto dark = frame.push(asset, 1);
+    AZURE_TEST_CHECK((dark.styleParameters == std::array<float, 4>{1, 1, 1, 1}));
+    AZURE_TEST_CHECK(lit.styleParameters[0] == 2.8F && dark.emissiveStrength == .75F);
+    env.ditherFade.reset();
+    asset.environmentUnlit = std::make_shared<const EnvironmentUnlit>(env);
+    const auto fixed = frame.push(asset, 1);
+    AZURE_TEST_CHECK(fixed.alphaMode == 1 && fixed.alphaCutoff == .25F);
+}
+
 void verifyEmissionFrame() {
     using Json = nlohmann::json;
     const Json settings{{"interpolation", "linear"}, {"colorSpace", "linear"}, {"loop", true},
@@ -369,6 +421,7 @@ int main(int argc, char** argv) {
         if (argc == 2) checkScenePrograms(argv[1]);
         verifyLayout();
         verifyEmissionFrame();
+        verifyEnvironmentFrame();
         std::cout << "Scene material layout, authored and frame features, selection and coverage passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

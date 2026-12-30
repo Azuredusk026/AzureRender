@@ -1,4 +1,5 @@
 #include "render/PlanarReflectionGpu.hpp"
+#include "render/SceneInstanceSnapshot.hpp"
 
 #include "resources/BinaryFile.hpp"
 #include "assets/GltfLoader.hpp"
@@ -9,6 +10,9 @@ namespace azurerender {
 namespace {
 constexpr auto stages=VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT;
 constexpr auto colorFormat=VK_FORMAT_R32G32B32A32_SFLOAT;
+// indices.z identifies planar_scene.frag inputs. Coverage YZW stores the
+// environment base multiplier or the emission tint of an ordinary surface.
+constexpr std::uint32_t unlit = 1U, environment = 2U, bayer4 = 4U, vertexTint = 8U;
 }
 
 PlanarReflectionGpu::PlanarReflectionGpu(rhi::IRhi& backend,std::size_t frames,VkExtent2D extent,
@@ -47,7 +51,7 @@ PlanarReflectionGpu::PlanarReflectionGpu(rhi::IRhi& backend,std::size_t frames,V
     } catch(...) { release(); throw; }
 }
 
-void PlanarReflectionGpu::initialize(const std::string& shaders,const SceneSetLayouts& sets,bool bindless) {
+void PlanarReflectionGpu::initialize(const std::string& shaders,const SceneSetLayouts& sets,bool bindless,bool colored) {
     if(pipeline_) return;
     VkShaderModule vs{},fs{};
     try {
@@ -63,7 +67,8 @@ void PlanarReflectionGpu::initialize(const std::string& shaders,const SceneSetLa
         // The reflected view reverses handedness. Keep double-sided architectural
         // surfaces and use the explicit world clip plane for sidedness.
         pipeline.cullMode=VK_CULL_MODE_NONE;
-        pipeline.vertexStride=sizeof(AssetVertex);
+        pipeline.vertexBindings = {{0, static_cast<unsigned>(sizeof(AssetVertex)), VK_VERTEX_INPUT_RATE_VERTEX},
+                                   {1, 0, VK_VERTEX_INPUT_RATE_VERTEX}};
         pipeline.vertexAttributes={
             {0,VK_FORMAT_R32G32B32_SFLOAT,offsetof(AssetVertex,position)},
             {1,VK_FORMAT_R32G32B32_SFLOAT,offsetof(AssetVertex,normal)},
@@ -71,9 +76,18 @@ void PlanarReflectionGpu::initialize(const std::string& shaders,const SceneSetLa
             {4,VK_FORMAT_R32G32B32A32_UINT,offsetof(AssetVertex,joints)},
             {5,VK_FORMAT_R32G32B32A32_SFLOAT,offsetof(AssetVertex,weights)},
             {6,VK_FORMAT_R32G32B32_SFLOAT,offsetof(AssetVertex,morph0)},
-            {7,VK_FORMAT_R32G32B32_SFLOAT,offsetof(AssetVertex,morph1)}};
+            {7,VK_FORMAT_R32G32B32_SFLOAT,offsetof(AssetVertex,morph1)},
+            {9,VK_FORMAT_R32G32B32A32_SFLOAT,0,1}};
         pipeline_=rhi_.createGraphicsPipeline(pipeline);
+        if (colored) {
+            pipeline.vertexBindings[1].stride = sizeof(std::array<float, 4>);
+            colorPipeline_ = rhi_.createGraphicsPipeline(pipeline);
+        }
     } catch(...) {
+        if(pipeline_)rhi_.destroyPipeline(pipeline_);
+        if(layout_)rhi_.destroyPipelineLayout(layout_);
+        pipeline_ = VK_NULL_HANDLE;
+        layout_ = VK_NULL_HANDLE;
         if(fs)rhi_.destroyShaderModule(fs);
         if(vs)rhi_.destroyShaderModule(vs);
         throw;
@@ -91,15 +105,23 @@ void PlanarReflectionGpu::append(Draws& list,const Inputs& input,const LoadedAss
         const auto& mat=mesh.materials.at(primitive.materialIndex);
         if(!primitive.indexCount || mat.alphaMode==AssetAlphaMode::Blend ||
            mat.materialClass==AssetMaterialClass::Overlay || mat.showcasePlatform>.5F) continue;
-        const float opacity=planarNodeOpacity(input.opacities,input.instance,primitive.nodeIndex);
+        const float opacity=planarNodeOpacity(input.snapshot.nodeWorldOpacities,input.instance,primitive.nodeIndex);
         if (opacity==0.F) continue;
         const auto set=input.descriptors.at(input.slot,range.first+primitive.materialIndex);
         const auto texture=range.textureBase+primitive.materialIndex*SceneMaterialTable::materialSlots;
-        const auto cutoff=mat.alphaMode==AssetAlphaMode::Mask?mat.alphaCutoff:0.F;
-        const bool unlit=(mat.materialFeatures&MaterialFeatureUnlitSurface)!=0;
-        Push push{model,{jointBase,texture,unlit?1u:0u,input.radiance?1u:0u},
-                  {morph[0],morph[1],cutoff,mat.emissiveStrength},{opacity,0.F,0.F,0.F}};
-        list.push_back({streams.vertices.buffer,streams.indices.buffer,set,input.frame,
+        auto material = input.snapshot.draw.material.push(mat, range.first + primitive.materialIndex);
+        material.applyEmission(mat, input.snapshot.emissionGains.at(input.instance, primitive.materialIndex));
+        auto flags = (mat.materialFeatures & MaterialFeatureUnlitSurface) ? unlit : 0U;
+        if (mat.environmentUnlit) flags |= environment;
+        if (mat.environmentUnlit && mat.environmentUnlit->vertexColor && !mesh.vertexColors.empty())
+            flags |= vertexTint;
+        if (material.alphaMode == MaterialCutout::kBayer4) flags |= bayer4;
+        const float cutoff = mat.alphaMode == AssetAlphaMode::Mask ? material.alphaCutoff : 0.F;
+        const auto color = mat.environmentUnlit || mat.stylizedToon ? material.styleParameters
+                                                                  : std::array<float, 4>{1,1,1,1};
+        Push push{model,{jointBase,texture,flags,input.radiance?1u:0u},
+                  {morph[0],morph[1],cutoff,material.emissiveStrength},{opacity,color[0],color[1],color[2]}};
+        list.push_back({streams.vertices.buffer,streams.indices.buffer,input.meshes.colors(key),set,input.frame,
                         primitive.indexCount,primitive.firstIndex,push});
     }
 }
@@ -116,12 +138,18 @@ void PlanarReflectionGpu::record(rhi::ICommandRecorder& cmd,const Draws& draws) 
     if(draws.empty())return;
     cmd.setViewport(static_cast<float>(extent_.width),static_cast<float>(extent_.height));
     cmd.setScissor(extent_);
-    cmd.bindPipeline(pipeline_);
+    VkPipeline active{};
     VkDescriptorSet descriptor{};
     VkBuffer vertices{};
     for(const auto& d:draws) {
+        const auto pipeline = (d.push.indices[2] & vertexTint) ? colorPipeline_ : pipeline_;
+        if (active != pipeline) {
+            cmd.bindPipeline(pipeline);
+            active = pipeline;
+        }
         if(vertices!=d.vertices) {
             cmd.bindVertexBuffer(d.vertices,0);
+            cmd.bindVertexStream(1,d.colors,0);
             cmd.bindIndexBuffer(d.indices,0);
             vertices=d.vertices;
         }
@@ -135,6 +163,7 @@ void PlanarReflectionGpu::record(rhi::ICommandRecorder& cmd,const Draws& draws) 
 }
 
 void PlanarReflectionGpu::release() noexcept {
+    if(colorPipeline_)rhi_.destroyPipeline(colorPipeline_);
     if(pipeline_)rhi_.destroyPipeline(pipeline_);
     if(layout_)rhi_.destroyPipelineLayout(layout_);
     for(auto& f:frames_) {

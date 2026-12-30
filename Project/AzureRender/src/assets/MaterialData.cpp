@@ -158,6 +158,16 @@ AssetMaterial MaterialData::interpret(const std::function<std::filesystem::path(
     if(!parameterOverride){result.name=typeId;result.materialProfileExplicit=true;}
     if(parameterOverride&&result.unlitTextureLayers.present)
         throw std::invalid_argument("Unlit texture layers require a complete profile document");
+    if (parameterOverride && result.environmentUnlit) {
+        for (const auto& item : parameters.items()) {
+            const auto& key = item.key();
+            if (key != "baseColor" && key != "doubleSided" && key != "emissiveStrength")
+                throw std::invalid_argument("environmentUnlit parameter override conflicts with " + key);
+        }
+        for (const auto& item : textures.items())
+            if (item.key() != "albedo" && item.key() != "emissive")
+                throw std::invalid_argument("environmentUnlit texture override conflicts with " + item.key());
+    }
     if (parameterOverride && result.stylizedToon) {
         for (const auto& item : parameters.items())
             if (item.key() != "baseColor" && item.key() != "doubleSided")

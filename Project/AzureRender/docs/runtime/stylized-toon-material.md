@@ -114,7 +114,10 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 | 功能 | 字段与约定 |
 | --- | --- |
 | 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。三阶受影和逆光按主光与探针修正方向的单位向量距离减弱遮挡。`shadow-visibility` 输出修正前的可见性。 |
+| 色阶抗锯齿 | `aaStrength` 为可选数值，范围为 0 至 1，对应 `_AAStrength`。影响三阶阴影、阴影过渡带、边缘阴影、逆光、阶梯高光和两种边缘光。 |
 | 局部光接收 | `receiveLocalShadows` 为布尔值，默认 `true`。设为 `false` 时，点光和聚光灯保留衰减、光锥、接收范围和方向贡献，跳过当前材质的局部遮挡采样。主光、投影体和相邻材质独立。 |
+| 双面边缘光 | `rimBackfaceMask` 为布尔值，默认 `false`。设为 `true` 时，背面同时屏蔽直接和间接边缘光，保留边缘阴影。对应 `_RimBackfaceMask`。 |
+| 双面逆光 | `backlightBackfaceMask` 为布尔值，默认 `false`。设为 `true` 时，仅屏蔽背面的逆光透射。对应 `_BacklightBackfaceMask`。 |
 | 阴影混合 | `shadowStrength` 默认 1，`shadowEnvStrength` 默认 0。`shadowBorderColor` 与 `shadowBorderRange` 控制交界色。`shadowMaskScale` 和 `shadowMaskBias` 为三个通道的缩放和偏移，分别取自 `_ShadowAOShift` 的 xz、yw 和 `_ShadowAOShift2` 的 x、y。 |
 | 阴影底色 | `shadowMainStrength` 对应 `_ShadowMainStrength`，取 0 到 1，默认 0。取 1 时在环境光混合前，阴影颜色额外乘一次线性底色。 |
 | 光照范围 | `asUnlit` 向单位光照混合。`lightMinLimit` 和 `lightMaxLimit` 在线性空间限制光照，默认 0 和 1，上限也约束叠加高光后的结果。`radianceScale` 在材质输出后生效。 |
@@ -125,6 +128,16 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 | 材质捕获 | `matcapEnabled` 省略时按贴图绑定判断。显式开启且没有绑定贴图时使用白色。`matcapColor` 与贴图相乘，`matcapBlendMode` 可取 `normal`、`add`、`screen`、`multiply`。`matcapEnableLighting` 与 `matcapMainStrength` 分别控制乘入光照和底色的比例，默认均为 0。 |
 | 镜面与环境 | `applySpecular`、`applyReflection` 分别开启主光高光和环境反射，默认均为真。两项共用 `reflectionColor` 与反射贴图。`smoothness`、`specularToon`、`specularBorder`、`specularBlur` 控制高光形状。赛璐璐高光对半角余弦使用平方粗糙度的倒数作指数。独立检查用 `direct-specular` 和 `reflection`。 |
 | 轮廓 | 启用外轮廓的变体写入 `outlineWidth` 和 `outlineColor`，沿用[视距缩放描边](outline-projection.md)的宽度单位，范围 0 至 8。零表示关闭。 |
+
+## 色阶覆盖
+
+省略 `aaStrength` 时，常规阈值以边界为中心，宽度取材质过渡宽度和片元导数宽度的较大值。
+启用 `shadowPostAO` 的阴影从下界开始计算，缺省导数倍率为 1。
+
+显式指定 `aaStrength` 时，先按阈值左右各半个过渡宽度确定上下界，边界色带的下界另减 `shadowBorderRange`。
+两个端点分别限制在 0 至 1。有效宽度为区间长度加 `aaStrength × fwidth(x)`，最大为 1。
+从下界起线性计算覆盖率，后置遮罩在覆盖率限制到 0 至 1 之前相乘。
+有效宽度为零时采用硬切，等于阈值的片元属于亮侧。显式的 0 关闭导数扩展并保留材质过渡宽度。
 
 ## 纹理槽位
 
@@ -156,6 +169,8 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 ## 单帧契约验证
 
 [材质响应](../../tests/python/test_toon_response.py)在一张图中检查 16 个解析色块。
+附加 `--edges` 检查双面光照。上下两组的三角形绕序相反，四列覆盖两种遮罩的全部组合。
+红通道显示透射，绿通道和蓝通道分别显示直接边缘光和间接边缘光。
 覆盖材质捕获的开关、白色默认值、底色与明度乘积、主光高光、遮罩顺序和背面投影。
 `--local-shadows` 在一帧内检查红色主光、绿色点光、八个遮挡片和十六块材质。点光的六个视图同时提交。
 `--lights` 用红色主光、来自背面的蓝绿色附加光和四组探针检查能量、钳制与分阶边界。
@@ -165,6 +180,8 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --output "$run/response"
 python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --fixed --output "$run/response-fixed"
 python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --lights --output "$run/response-lights"
+python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --edges --output "$run/response-edges"
+python -B tests/python/test_toon_response.py --player "$build/AzurePlayer.exe" --coverage --output "$run/response-coverage"
 ```
 
 使用同一份 Release Player，按验证范围在调度器中执行单帧采样。`$run` 指向当前任务的产物目录，每个用例使用独立的空输出路径。

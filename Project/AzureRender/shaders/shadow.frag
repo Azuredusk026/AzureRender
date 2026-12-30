@@ -3,6 +3,7 @@
 #include "node_opacity.glsl"
 #include "material_primary_uv.glsl"
 #include "shadow_coverage.glsl"
+#include "material_cutout.glsl"
 
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
@@ -44,7 +45,7 @@ void main() {
             <shadowPixelNoise(gl_FragCoord.xy))discard;
         return;
     }
-    if (material.alphaMode == 1 && alpha < material.alphaCutoff) {
+    if (!azureCutoutCovered(material.alphaMode, material.alphaCutoff, alpha)) {
         discard;
     }
     if (material.alphaMode == 2 && alpha * material.nodeOpacity < 0.35) {

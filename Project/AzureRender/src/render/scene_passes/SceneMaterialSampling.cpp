@@ -674,11 +674,16 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
                 });
             } else compileLit(base, desc, index, facing, early);
         };
+        const auto setColorStride = [](rhi::GraphicsPipelineDesc& desc, unsigned index) {
+            if (index == static_cast<unsigned>(AssetMaterialClass::Environment))
+                desc.vertexBindings.at(1).stride = sizeof(std::array<float, 4>);
+        };
         for(unsigned index=0;index<classes.size();++index)if(classes[index]){
             const auto policy=fixedMaterialFeatures(intersections[index],combined[index]);
             materialClassFeatureSpecializations_[index]=policy;
             for(unsigned facing=0;facing<4;++facing)if(classFacings[index]&(1U<<facing)){
                 auto desc=color;
+                setColorStride(desc, index);
                 desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
@@ -692,6 +697,7 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
                     prepareLit(materialClassEarlyDepthPipelines_[index][facing], covered, index, facing, true);
                 }
                 desc=snapshot;
+                setColorStride(desc, index);
                 desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};

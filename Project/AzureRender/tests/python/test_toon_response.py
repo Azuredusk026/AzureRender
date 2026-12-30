@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
+import io
 import os
 from pathlib import Path
 import re
@@ -63,6 +65,74 @@ def patches(folder: Path):
             scene["nodes"][i]["rotation"] = [0, 1, 0, 0]
     write(folder / "plane.gltf", scene)
     return {name: rgb for name, _, _, rgb in cases}
+
+
+def coverage_patches(folder: Path):
+    names = build(folder)
+    scene = read(folder / "plane.gltf")
+    ramp = scene["materials"][names.index("hard")]["extras"]["azureRenderMaterial"]["stylizedToon"]["shadowBorderMask"]
+    # One texel per pixel. The middle four texels cover two full derivative quads.
+    image = Image.new("RGB", (128, 1))
+    image.putdata([(min(255, max(0, 32 + (x - 62) * 64)),) * 3 for x in range(128)])
+    png = io.BytesIO()
+    image.save(png, format="PNG")
+    scene["images"][scene["textures"][ramp]["source"]]["uri"] = (
+        "data:image/png;base64," + base64.b64encode(png.getvalue()).decode("ascii"))
+    scene["textures"][ramp]["sampler"] = 0
+    scene["samplers"] = [dict(minFilter=9728, magFilter=9728)]
+    targets = {}
+    for i, mat in enumerate(scene["materials"]):
+        aa = (None, 0, .5, 1)[i // 4]
+        border, blur = ((128, 0), (128, 96), (32, 128), (224, 128))[i % 4]
+        style = dict(schemaVersion=1, shadowColor=[0, 0, 0], shadowBorder=border/255,
+                     shadowBlur=blur/255, shadowBorderMask=ramp)
+        if aa is None:
+            width = max(64, blur)
+            lo = border - width/2
+        else:
+            style["aaStrength"] = aa
+            lo = max(0, border - blur/2)
+            width = min(255, min(255, border + blur/2) - lo + aa*64)
+        def sample(value):
+            if not width:
+                return int(value >= lo)
+            return max(0, min(1, (value - lo) / width))
+        mat["name"] = f"coverage-{i}"
+        mat["pbrMetallicRoughness"]["baseColorFactor"] = [1] * 4
+        mat["extras"] = {"azureRenderMaterial": {"schemaVersion": 2, "class": "generic", "stylizedToon": style}}
+        targets[mat["name"]] = [[sample(v)]*3 for v in (32, 96, 160, 224)]
+    write(folder / "plane.gltf", scene)
+    return targets
+
+
+def edge_patches(folder: Path):
+    # Columns span the two independent masks. Reverse winding in the lower
+    # half and alternate local reception to exercise all eight flag words.
+    build(folder)
+    scene, level = read(folder / "plane.gltf"), read(folder / "level.azurelevel")
+    level["lights"][0]["shape"]["direction"] = [-.8, 0, .6]
+    targets = {}
+    for i, mat in enumerate(scene["materials"]):
+        reverse, receive, rim, back = (bool(i & bit) for bit in (8, 4, 2, 1))
+        if reverse:
+            scene["nodes"][i]["rotation"] = [0, 1, 0, 0]
+        # Isolate red transmission from the black albedo. Direct and
+        # indirect rim use green and blue respectively.
+        style = dict(schemaVersion=1, shadowStrength=0, asUnlit=1, receiveLocalShadows=receive,
+                     backlightColor=[1, 0, 0], backlightDirectivity=.001, backlightBorder=.01,
+                     backlightReceiveShadow=0, backlightViewStrength=0, backlightMainStrength=0,
+                     backlightBackfaceMask=back,
+                     rimColor=[0, 1, 0], rimIndirColor=[0, 0, 1], rimFresnelPower=.01,
+                     rimDirStrength=1, rimBorder=.01, rimIndirBorder=.01, rimBackfaceMask=rim)
+        mat["name"] = f"edge-{i}"
+        mat["doubleSided"] = True
+        mat["pbrMetallicRoughness"]["baseColorFactor"] = [0, 0, 0, 1]
+        mat["extras"] = {"azureRenderMaterial": {
+            "schemaVersion": 2, "class": "generic", "stylizedToon": style}}
+        targets[mat["name"]] = [int(not (reverse and back))] + [int(not (reverse and rim))]*2
+    write(folder / "plane.gltf", scene)
+    write(folder / "level.azurelevel", level)
+    return targets
 
 
 def light_patches(folder: Path):
@@ -171,18 +241,26 @@ def check(folder: Path, targets):
     results, failures = {}, {}
     for i, (name, target) in enumerate(targets.items()):
         y, x = 64 + (i // 4) * 128, 64 + (i % 4) * 128
-        values = pixels[y-3:y+3, x-3:x+3]
-        expected = [round(255 * (12.92*c if c < .0031308 else 1.055*c**(1/2.4)-.055)) for c in target]
+        linear = np.asarray(target)
+        width = 2 if linear.ndim == 2 else 3
+        values = pixels[y-3:y+3, x-width:x+width]
+        expected = np.rint(255 * np.where(linear < .0031308, linear*12.92, 1.055*linear**(1/2.4)-.055)).astype(int)
         error = int(np.max(np.abs(values.astype(np.int32) - expected)))
-        results[name] = dict(expected=expected, sample=np.median(values, axis=(0, 1)).tolist(), error=error)
+        sample = np.median(values, axis=0 if linear.ndim == 2 else (0, 1))
+        results[name] = dict(expected=expected.tolist(), sample=sample.tolist(), error=error)
         if error > 3:
             failures[name] = results[name]
     write(folder / "pixels.json", results)
     assert not failures, failures
 
 
-def run(player: Path, output: Path, fixed: bool, lights: bool, local_shadows: bool = False):
+def run(player: Path, output: Path, fixed: bool, lights: bool, local_shadows: bool = False,
+        edges: bool = False, coverage: bool = False):
     make_board = local_shadow_patches if local_shadows else light_patches if lights else patches
+    if edges:
+        make_board = edge_patches
+    if coverage:
+        make_board = coverage_patches
     targets = make_board(output)
     command = [str(player), "--project", str(output / "lab.azureproject"), "--headless", "--width", "512",
                "--height", "512", "--capture-dir", str(output / "frames"), "--capture-frames", "1",
@@ -203,7 +281,7 @@ def run(player: Path, output: Path, fixed: bool, lights: bool, local_shadows: bo
         lights_in_view = pages["runs"][0]["lights"]
         assert len(lights_in_view) == 1 and lights_in_view[0]["views"] == 6
     write(output / "result.json", dict(status="passed", patches=len(targets), fixed=fixed, lights=lights,
-                                       localShadows=local_shadows,
+                                       localShadows=local_shadows, edges=edges, coverage=coverage,
                                        player=hashlib.sha256(player.read_bytes()).hexdigest()))
 
 
@@ -215,5 +293,7 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--lights", action="store_true")
     group.add_argument("--local-shadows", action="store_true")
+    group.add_argument("--edges", action="store_true")
+    group.add_argument("--coverage", action="store_true")
     args = parser.parse_args()
-    run(args.player.resolve(), args.output.resolve(), args.fixed, args.lights, args.local_shadows)
+    run(args.player.resolve(), args.output.resolve(), args.fixed, args.lights, args.local_shadows, args.edges, args.coverage)

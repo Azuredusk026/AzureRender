@@ -19,7 +19,7 @@ struct GraphicsPipelineDesc;
 struct SceneMaterialViewPolicies {
     void observe(const AssetMaterial& material) noexcept;
     std::uint8_t ordinary = 0;
-    std::array<std::uint8_t, unsigned(AssetMaterialClass::Showcase) + 1> classes{};
+    std::array<std::uint8_t, kAssetMaterialClassCount> classes{};
 };
 
 struct SceneMaterialViewConfig {

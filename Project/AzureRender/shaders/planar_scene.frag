@@ -14,6 +14,8 @@ layout(set=1, binding=4) uniform sampler2D emissiveMap;
 #endif
 
 #include "surface_camera_fields.glsl"
+#include "material_cutout.glsl"
+#include "environment_unlit.glsl"
 layout(set=1, std430,binding=24) readonly buffer IrradianceCells { vec4 irradianceCells[]; };
 #include "dynamic_irradiance.glsl"
 
@@ -27,12 +29,15 @@ layout(location=0) in vec2 uv;
 layout(location=1) in vec3 worldNormal;
 layout(location=2) in float clipDistance;
 layout(location=3) in vec3 worldPosition;
+layout(location=4) in vec3 vertexTint;
 layout(location=0) out vec4 radiance;
 
 void main() {
     vec4 albedo = texture(AZURE_ALBEDO,uv);
     vec3 emission = texture(AZURE_EMISSION,uv).rgb * drawData.controls.w;
-    if (clipDistance < 0.0 || albedo.a < drawData.controls.z) discard;
+    uint flags = drawData.indices.z;
+    int mode = (flags & 4u) != 0u ? AZURE_CUTOUT_BAYER4 : 1;
+    if (clipDistance < 0.0 || !azureCutoutCovered(mode, drawData.controls.z, albedo.a)) discard;
     if (drawData.indices.w == 0u) {
         // A partially faded occluder writes depth only on covered samples.
         // Filtered mirror taps average a fixed 4x4 Bayer pattern.
@@ -55,6 +60,12 @@ void main() {
     diffuse += max(0.0,dot(normal,azureLighting.mainLightDirection.xyz)) * azureLighting.nprMainRadiance.rgb * azureLighting.nprMainRadiance.w;
     if ((uint(azureLighting.irradianceDimensionsEnabled.w+.5)&16u)!=0u)
         diffuse += sampleDynamicIrradiance(worldPosition,normal);
-    if (drawData.indices.z!=0u) diffuse=vec3(1);
+    if ((flags & 1u) != 0u) diffuse = vec3(1);
+    if ((flags & 2u) != 0u) {
+        vec4 factor = vec4(drawData.coverage.yzw, float((flags & 8u) != 0u));
+        albedo.rgb = azureEnvironmentBase(albedo.rgb, vertexTint, factor);
+    } else {
+        emission *= drawData.coverage.yzw;
+    }
     radiance=vec4(albedo.rgb * diffuse + emission,1)*coverage;
 }
