@@ -66,16 +66,6 @@ vec3 mappedCumulus(sampler2D noiseMap, vec3 incoming, SkyDetail d, vec2 uv, floa
     return mix(scattering, incoming, transmission);
 }
 
-// Integrate a finite distant slab. Fog has no access to mesh colour or depth.
-// Foreground geometry is composited by the scene pass after the sky.
-vec4 skyFogRamp(float distanceToEye, vec4 stops, vec4 colors[5], float smoothness) {
-    vec4 left = vec4(0., stops.xyz);
-    vec4 f = clamp((distanceToEye - left) / (stops - left), vec4(0), vec4(1));
-    f = mix(f, f * f * (3. - 2. * f), smoothness);
-    vec4 fog = colors[0];
-    for (int i = 0; i < 4; ++i) fog = mix(fog, colors[i + 1], f[i]);
-    return fog;
-}
 // Angular distance to a light through fog, with an independent vertical
 // scale. Using ray differences avoids an unstable acos near the emitter.
 float skyFogPhase(vec3 delta, float falloff, float squish) {
@@ -83,17 +73,39 @@ float skyFogPhase(vec3 delta, float falloff, float squish) {
     return pow(max(0., 1. - .5 * dot(delta, delta)), falloff);
 }
 
+// The far edge of the fog volume is finite. Integrate the four authored
+// intervals along the ray. A lookup at a single projected end point would
+// turn distance ramp boundaries into horizontal bands in a sky camera.
 vec3 mappedSkyFog(sampler2D noiseMap, vec3 radiance, vec2 ring, float altitude, float footprint,
                   vec4 stops, vec4 colors[5], vec4 settings, vec3 variation, vec3 flare) {
-    if (settings.x * settings.y <= 0.) return radiance;
-    float thickness = settings.z * stops.x;
-    float distanceToEye = min(stops.w, thickness / max(altitude, .0001));
-    float scatter = 1.;
+    float extinction = settings.x * settings.y;
+    if (extinction <= 0.) return radiance;
+    float fluctuation = 0.;
     if (variation.x > 0.) {
         float n = skyRingSample(noiseMap, ring, variation.y, footprint, vec2(.5));
-        scatter += (n * 2. - 1.) * variation.x * smoothstep(0., variation.z, distanceToEye);
+        fluctuation = (n * 2. - 1.) * variation.x;
     }
-    vec4 fog = skyFogRamp(distanceToEye, stops, colors, settings.w);
-    float opticalDepth = settings.x * settings.y * fog.a * scatter * distanceToEye / stops.w;
-    return mix(fog.rgb + flare, radiance, exp(-opticalDepth));
+    // Two-point Gauss quadrature per interval, in world distance.
+    const vec2 t = vec2(.2113248654, .7886751346);
+    vec2 ramp = mix(t, t * t * (3. - 2. * t), settings.w);
+    float falloff = max(0., altitude) / (settings.z * stops.x);
+    vec3 scatter = vec3(0);
+    float transmission = 1.;
+    float start = 0.;
+    for (int i = 0; i < 4; ++i) {
+        float width = stops[i] - start;
+        vec2 distanceToEye = start + t * width;
+        vec2 profile = exp(-distanceToEye * falloff);
+        profile *= 1. + fluctuation * smoothstep(vec2(0), vec2(variation.z), distanceToEye);
+        vec4 left = mix(colors[i], colors[i + 1], ramp.x);
+        vec4 right = mix(colors[i], colors[i + 1], ramp.y);
+        vec2 mass = profile * vec2(left.a, right.a);
+        float total = mass.x + mass.y;
+        vec3 source = (mass.x * left.rgb + mass.y * right.rgb) / max(1.e-8, total);
+        float through = exp(-extinction * (width / stops.w) * .5 * total);
+        scatter += transmission * (1. - through) * (source + flare);
+        transmission *= through;
+        start = stops[i];
+    }
+    return radiance * transmission + scatter;
 }

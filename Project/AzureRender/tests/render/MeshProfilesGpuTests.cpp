@@ -109,8 +109,9 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
     auto components = std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(scene::SkyLayer::kTypeId, sky);
     desc.scene.nodes.at(0).renderComponents = components;
-    std::array<Pixels, 3> captures{};
-    for (int layer = 0; layer < 3; ++layer) {
+    std::array<Pixels, 4> captures{};
+    for (int layer = 0; layer < 4; ++layer) {
+        if (layer == 3) desc.settings.grade.toneMappingEnabled = false;
         desc.settings.sky.material = test::skyFixture(assets, layer);
         const auto view = views.create(desc);
         AZURE_TEST_CHECK(views.describe(view).at("outputFormat") == "rgba8-linear");
@@ -137,7 +138,22 @@ void checkMappedSky(test::VulkanComputeFixture& gpu, RenderContext& base, Render
             AZURE_TEST_CHECK(captures[0][i][0] > 12 && captures[0][i][0] == captures[0][i][1] &&
                              captures[0][i][1] == captures[0][i][2]);
         }
-    std::cout << "Checked star, fog and cloud samples over three views and 144 foreground pixels\n";
+    // With a 90-degree vertical FOV and a 5 m scale height, optical depth
+    // is the exact integral of exp(-altitude * distance / 5) over 40 m.
+    // Check all elevations outside the foreground, including below the horizon.
+    constexpr int column = 12;
+    for (unsigned y = 0; y < kProfileHeight; ++y) {
+        const double rx = (column + .5 - kProfileWidth * .5) / (kProfileHeight * .5);
+        const double ry = (kProfileHeight * .5 - y - .5) / (kProfileHeight * .5);
+        const double falloff = std::max(0., 8. * ry / std::sqrt(1. + rx * rx + ry * ry));
+        const double depth = falloff == 0. ? 1. : -std::expm1(-falloff) / falloff;
+        const auto& p = captures[3][y * kProfileWidth + column];
+        const double expected = 255. * (1. - std::exp(-depth));
+        if (std::abs(p[1] - expected) > 2. || p[0] > 1 || p[2] > 1)
+            throw std::runtime_error("Fog ray " + std::to_string(y) + " expected " + std::to_string(expected) +
+                                     " got " + std::to_string(p[1]));
+    }
+    std::cout << "Checked sky samples in four views, 48 fog ray integrals and 144 foreground pixels\n";
 }}
 
 int main(int argc, char** argv) try {

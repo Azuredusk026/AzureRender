@@ -24,6 +24,14 @@ inline std::shared_ptr<const SkyMaterial> skyFixture(const std::filesystem::path
     } else if (layer == 2) {
         material->clouds.coverage = 2;
         material->clouds.thickness = 6;
+    } else if (layer == 3) {
+        // A uniform green medium isolates integral falloff from ramp
+        // interpolation, cloud cover, texture samples and post grading.
+        material->sky.stars = {};
+        material->fog.density = 1.F;
+        material->fog.height = 1.F;
+        for (auto& color : material->fog.colors)
+            color = {0, 1, 0, 1};
     }
     return material;
 }

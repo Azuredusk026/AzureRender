@@ -60,6 +60,9 @@
 
 `fog.color1` 至 `fog.color5` 为线性 RGBA，透明度范围为 0 至 1。
 首色位于眼点，其余四个距离由 `distances` 指定，均为正数且严格递增。
+相机沿视线对四个区间分别做两点高斯积分，区间透射率按从近到远的顺序相乘。
+雾密度随相对地平线的高度指数衰减。尺度高度为 `height` 乘以首段长度，地平线下使用基准密度。
+在均匀介质中，视线与地平线平行时，最大光学厚度为 `density × intensity × 透明度`。
 `height`、`smoothness`、`density`、`intensity` 控制高度、过渡、密度和光学强度。
 `flareColor` 和 `oppositeFlareColor` 分别表示朝光和背光方向的散射颜色。
 `flareIntensity`、`flareFalloff`、`flareSquish` 分别控制散射强度、角度衰减和垂直压缩。
