@@ -322,6 +322,12 @@
           "scope": "仅核对源程序与固定资产。双面头发屏蔽背面逆光并保留边缘光，身体同时屏蔽两项。原图观感仍需实拍复核。",
           "report": "docs/acceptance/a2-toon-emission-2026-12-30.md"
         },
+        "coverageSourceAudit": {
+          "report": "docs/acceptance/a2-toon-emission-2026-12-30.md#材质原图与色阶覆盖",
+          "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
+          "programs": {"opaque": 36, "transparent": 36, "cutout": 18},
+          "scope": "84 份源材质的 _AAStrength 均为 1。服装遮罩转为线性 8 位时向下取整。基础层、缩小层与片元覆盖率分开验证，静态核对不代表实拍通过。"
+        },
         "indirectSourceAudit": {
           "report": "docs/acceptance/a2-room-indirect-2026-12-30.md",
           "evidenceRoot": "build/runs/20261230-232154-a2-toon-indirect-9a2450",
