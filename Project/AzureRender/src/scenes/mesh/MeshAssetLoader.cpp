@@ -148,6 +148,7 @@ void mesh::MeshAssetLoader::releaseAssets() {
     data_.inventory.meshes.resize(1);
     data_.inventory.gpu.reset();
     data_.inventory.materials.clear();
+    data_.inventory.emissionTracks.clear();
     for (auto& material : data_.inventory.meshes.front().materials)
         for (auto& prepared : material.preparedPixels)
             prepared.reset();

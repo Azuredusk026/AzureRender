@@ -38,6 +38,8 @@ inline void validateToonSurface(const AssetMaterial& m) {
         throw std::invalid_argument(m.name + " stylizedToon requires exclusive opaque or masked shading");
     if (m.emissiveStrength > 0 && t.textures[1] >= 0)
         throw std::invalid_argument(m.name + " stylizedToon outlineTex conflicts with emission");
+    if (t.emissionColorTrack && (!(m.emissiveStrength > 0) || !std::isfinite(m.emissiveStrength)))
+        throw std::invalid_argument(m.name + " stylizedToon.emissionColorTrack requires positive emission");
     if (m.lightmap && (m.materialClass != AssetMaterialClass::Generic || m.alphaMode != AssetAlphaMode::Opaque
         || t.textures[2] >= 0 || m.styleMaskTexturePresent))
         throw std::invalid_argument(m.name + " stylizedToon lightmap requires opaque generic shading and a free rimShadeMask slot");

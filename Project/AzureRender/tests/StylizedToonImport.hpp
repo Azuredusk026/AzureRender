@@ -3,6 +3,7 @@
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialData.hpp"
 #include "assets/MaterialOrigin.hpp"
+#include "ToonEmissionTrackTests.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include <filesystem>
 #include <fstream>
@@ -172,6 +173,14 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
     invalid["softShadow"] = Json::object();
     reject(invalid);
     reject(profile, "BLEND");
+    auto animated = minimal;
+    animated["stylizedToon"]["emissionColorTrack"] = checkToonEmissionTrack();
+    reject(animated); // The base material supplies no emissive radiance.
+    const auto fixture = load(animated, "OPAQUE", true);
+    require(fixture.stylizedToon->emissionColorTrack &&
+            fixture.stylizedToon->emissionColorTrack->sample(1) == ToonEmissionTrack::Color{.5F, .5F, .5F} &&
+            fixture.emissiveStrength == 2.F && !plain.stylizedToon->emissionColorTrack,
+            "material emission track, HDR multiplier and absent default");
     // A single image can back three distinct views, each with independent UVs and encoding.
     auto receiver = minimal;
     receiver["stylizedToon"]["shadowBorderMask"] = texture;

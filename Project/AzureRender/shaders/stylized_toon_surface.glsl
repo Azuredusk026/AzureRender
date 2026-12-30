@@ -147,7 +147,8 @@ void azureWriteStylizedToon(SceneLightReceiver lightReceiver, vec3 albedo, vec3 
     vec3 color = r.color * p.rows[19].w;
     vec3 emission = vec3(0.0);
     if (material.emissiveStrength > 0.0)
-        emission = azureSamplePrimaryUv(AZ_TEX_SPECULAR_EMISSIVE, textureCoordinate).rgb * material.emissiveStrength;
+        emission = azureSamplePrimaryUv(AZ_TEX_SPECULAR_EMISSIVE, textureCoordinate).rgb
+            * material.emissiveStrength * material.styleParameters.rgb;
     color += emission;
     if (isolation == 1) color = albedo;
     if (isolation == 2) color = r.bands;

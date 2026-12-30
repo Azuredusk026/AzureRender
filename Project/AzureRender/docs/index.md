@@ -40,7 +40,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 配置离屏相机与叠加层 | [相机来源与渲染顺序](architecture/camera-stack.md)、[投影偏移](runtime/camera-projection-offset.md)、[参考相机](runtime/scene-reference-camera.md) |
 | 制作并发布首个项目 | [首个游戏教程](tutorials/editor-first-game.md)、[项目中心](tutorials/project-center.md)、[Windows 发布](runtime/game-publishing.md) |
 | 导入 Unity 工程并核对运行结果 | [场景导入](architecture/unity-import.md)、[动画绑定](architecture/unity-animation-binding.md)、[独立 Player 验收](acceptance/unity-a1/2026-12-27.md) |
-| 配置风格化赛璐璐材质 | [阴影、逆光、MatCap 和贴图输入](runtime/stylized-toon-material.md) |
+| 配置风格化赛璐璐材质 | [阴影、逆光、MatCap 和贴图输入](runtime/stylized-toon-material.md)、[自发光颜色动画](runtime/stylized-toon-material.md#自发光颜色动画) |
 | 配置窗外云层、星空与室内灯光 | [关卡光照与窗外天空](runtime/lighting-scenarios.md)、[四时段与角色材质](acceptance/a2-room-lighting-2026-12-29.md)、[天气与剧情特效](acceptance/a2-window-contracts-2026-12-29.md) |
 | 核验角色动作和界面合成 | [五层动画与多槽位装饰](acceptance/a2-room-motion-2026-12-29.md)、[界面与室内遮光](acceptance/a2-roomscene-lighting-2026-12-28.md) |
 | 接入二维内容与演出基础 | [二维内容](runtime/scene-2d.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |

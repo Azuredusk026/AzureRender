@@ -43,6 +43,7 @@ add_library(AzureAssets STATIC
     src/assets/MaterialPixelStorage.cpp
     src/assets/geometry/EmbeddedGltfWriter.cpp
     src/assets/GltfMaterials.cpp
+    src/assets/ToonEmissionTrack.cpp
     src/assets/GltfGeometry.cpp
     src/assets/GltfAnimation.cpp
 )

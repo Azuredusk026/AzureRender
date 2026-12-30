@@ -62,7 +62,7 @@ class SceneMotionPass final {
         const OutlineProjectionResources* outline;
         SampledTextureBinding coverage;
         std::array<float, 3> camera;
-        SceneMaterialFrame materialFrame;
+        const SceneMaterialFrame& materialFrame;
     };
     SceneMotionPass() = default;
     SceneMotionPass(const SceneMotionPass&) = delete;

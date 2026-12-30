@@ -10,6 +10,7 @@
 #include "assets/MaterialRimResponse.hpp"
 #include "assets/ShadowColorLut.hpp"
 #include "assets/StylizedToonMaterial.hpp"
+#include "assets/ToonEmissionTrack.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 

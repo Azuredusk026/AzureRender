@@ -12,7 +12,7 @@ public:
         : data_(data), features_(features), localLighting_(localLighting) {}
     void begin(const SceneFrameData&);
     void buildSceneState();
-    void publishInstanceSnapshot(SceneOcclusionPass::Output, float timeSeconds);
+    void publishInstanceSnapshot(SceneOcclusionPass::Output, const SceneFrameData& frame);
     void prepareLocalTransport(const SceneFrameData&);
 
 private:

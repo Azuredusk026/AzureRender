@@ -2,7 +2,9 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/StylizedToon.hpp"
 #include "render/MaterialSampling.hpp"
+#include "render/scene_passes/SceneEmission.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -36,9 +38,8 @@ struct MaterialPushConstants {
           materialClass(static_cast<std::uint32_t>(m.materialClass)), materialFeatures(m.materialFeatures),
           materialProfileVersion(m.materialProfileVersion), indexAndSelection(static_cast<std::uint32_t>(index << 1U)) {
         if (m.stylizedToon) {
-            // The toon pipeline owns its style vector. The rim and specular
-            // responses already have independent fields in the packed profile.
-            styleParameters[3] = m.stylizedToon->receiveLocalShadows ? 1.F : 0.F;
+            // Toon owns this vector. RGB modulates emission, W selects local shadows.
+            styleParameters = {1.F, 1.F, 1.F, m.stylizedToon->receiveLocalShadows ? 1.F : 0.F};
         }
         if (m.unlitTextureLayers.present) {
             // Layered surfaces own these two otherwise unused push vectors.
@@ -64,6 +65,7 @@ static_assert(offsetof(MaterialPushConstants, indexAndSelection) == 124);
 struct SceneMaterialFrame {
     bool temporalSamples;
     bool alphaCoverage;
+    SceneEmissionFrame emission{};
 
     std::uint32_t features(const AssetMaterial& material) const noexcept {
         constexpr auto customCoverage = MaterialFeatureOverlay | MaterialFeatureSceneTint |
@@ -82,6 +84,10 @@ struct SceneMaterialFrame {
     MaterialPushConstants push(const AssetMaterial& material, std::size_t index) const noexcept {
         MaterialPushConstants result(material, index);
         result.materialFeatures = features(material);
+        if (material.stylizedToon && material.stylizedToon->emissionColorTrack) {
+            const auto color = emission.at(index);
+            std::copy(color.begin(), color.end(), result.styleParameters.begin());
+        }
         return result;
     }
 };

@@ -104,6 +104,11 @@ void loadStylizedToon(const nlohmann::json& profile, AssetMaterial& m, const std
     scalar("backlightViewStrength", t.backlightViewStrength);
     scalar("backlightNormalStrength", t.backlightNormalStrength);
     toggle("matcapEnabled", t.matcapEnabled);
+    if (const auto track = input.find("emissionColorTrack"); track != input.end()) {
+        using Track = azurerender::ToonEmissionTrack;
+        t.emissionColorTrack = std::make_shared<const Track>(Track::read(*track, context));
+        ++consumed;
+    }
     scalar("matcapEnableLighting", t.matcapEnableLighting);
     scalar("matcapMainStrength", t.matcapMainStrength);
     color("matcapColor", t.matcapColor, 16);

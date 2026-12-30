@@ -259,7 +259,8 @@ void mesh::MeshAssetLoader::enqueueLoad(std::string label, double& elapsed, std:
 void mesh::MeshAssetLoader::queueMeshUpload(std::size_t key) {
     auto& mesh = data_.inventory.meshes.at(key);
     data_.inventory.jointBounds.push_back(JointBounds::build(mesh));
-    data_.inventory.materials.registerMesh(key, mesh.materials.size());
+    const auto range = data_.inventory.materials.registerMesh(key, mesh.materials.size());
+    data_.inventory.emissionTracks.append(range.first, mesh.materials);
     decodedMaterialPixelBytes_ += SceneDiagnostics::materialSourcePixelBytes(mesh);
     enqueueLoad("mesh " + std::to_string(key), loadTimings_.meshUploadMs,
                 [this, key] { data_.inventory.gpu->upload(key, data_.inventory.meshes.at(key)); });

@@ -81,6 +81,52 @@ void verifyLayout() {
     AZURE_TEST_CHECK(frame.push(source, 0).materialFeatures == 2);
     AZURE_TEST_CHECK(source.materialFeatures == 2);
 }
+void verifyEmissionFrame() {
+    using Json = nlohmann::json;
+    const Json settings{{"interpolation", "linear"}, {"colorSpace", "linear"}, {"loop", true},
+                        {"keys", Json::array({Json{{"time", 0}, {"value", {1, 0, .25}}},
+                                              Json{{"time", 1}, {"value", {0, 1, .75}}}})}};
+    auto make = [&](double offset, bool receive) {
+        auto input = settings;
+        input["offsetSeconds"] = offset;
+        auto profile = std::make_shared<StylizedToon>();
+        profile->receiveLocalShadows = receive;
+        profile->emissionColorTrack = std::make_shared<const ToonEmissionTrack>(
+            ToonEmissionTrack::read(input, "test"));
+        AssetMaterial material;
+        material.stylizedToon = std::move(profile);
+        material.emissiveStrength = 2;
+        material.materialProfileVersion = 2;
+        material.materialFeatures = MaterialFeatureEmissiveMask;
+        return material;
+    };
+    std::vector<AssetMaterial> first(3), second(2);
+    first[0].stylizedToon = std::make_shared<StylizedToon>();
+    first[1] = make(0, false);
+    second[1] = make(.5, true);
+    SceneEmissionTracks bindings;
+    bindings.append(0, first);
+    bindings.append(first.size(), second);
+    const SceneMaterialFrame start{false, false, bindings.sample(0)};
+    const SceneMaterialFrame later{false, false, bindings.sample(.25)};
+    AZURE_TEST_CHECK(start.emission.samples.size() == 2);
+    AZURE_TEST_CHECK((start.push(first[0], 0).styleParameters == StylizedToon::Color{1, 1, 1, 1}));
+    const auto unchanged = start.push(first[1], 1);
+    AZURE_TEST_CHECK((unchanged.styleParameters == StylizedToon::Color{1, 0, .25F, 0}));
+    AZURE_TEST_CHECK((start.push(second[1], 4).styleParameters == StylizedToon::Color{.5F, .5F, .5F, 1}));
+    const auto current = later.push(first[1], 1);
+    AZURE_TEST_CHECK((current.styleParameters == StylizedToon::Color{.75F, .25F, .375F, 0}));
+    AZURE_TEST_CHECK(current.emissiveStrength == 2 && current.materialFeatures == unchanged.materialFeatures);
+    AZURE_TEST_CHECK(current.indexAndSelection == 2 && second[1].emissiveStrength == 2);
+    bool duplicate = false;
+    try { bindings.append(3, second); }
+    catch (const std::logic_error&) { duplicate = true; }
+    AZURE_TEST_CHECK(duplicate);
+    bindings.clear();
+    AZURE_TEST_CHECK(bindings.sample(0).samples.empty());
+    AZURE_TEST_CHECK(start.push(first[1], 1).styleParameters == unchanged.styleParameters);
+}
+
 using Interface = rhi::SpirvInterface;
 using Field = std::pair<const char*, const void*>;
 
@@ -287,6 +333,7 @@ int main(int argc, char** argv) {
     try {
         if (argc == 2) checkScenePrograms(argv[1]);
         verifyLayout();
+        verifyEmissionFrame();
         std::cout << "Scene material layout, authored and frame features, selection and coverage passed\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

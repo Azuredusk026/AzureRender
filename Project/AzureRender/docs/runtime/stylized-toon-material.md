@@ -31,6 +31,40 @@ UV1 光照贴图替代探针漫反射，保留实时直射、阴影和局部灯�
 自发光使用 glTF 的 `emissiveFactor`、`emissiveTexture` 与 `KHR_materials_emissive_strength`，在受光限幅之后累加。
 启用自发光时可用纯色描边。光照贴图允许使用纯色边缘阴影。每个槽位只能绑定一个来源。
 
+## 自发光颜色动画
+
+`stylizedToon.emissionColorTrack` 可让饰品、灯带或标牌按场景时间变色。示例使用线性插值，在两秒内完成一次循环。
+
+```json
+{
+  "emissionColorTrack": {
+    "colorSpace": "srgb",
+    "interpolation": "linear",
+    "loop": true,
+    "keys": [
+      {"time": 0, "value": [1, 0.25, 0.5]},
+      {"time": 1, "value": [0.25, 0.5, 1]},
+      {"time": 2, "value": [1, 0.25, 0.5]}
+    ]
+  }
+}
+```
+
+每条曲线有 2 至 256 帧。`time` 以秒为单位，首帧为 0，转换为单精度后严格递增，末帧至多为 86400。
+`value` 是范围为 0 至 1 的 RGB。`step` 保持前键值，`linear` 在两键之间插值。
+`cubicSpline` 要求每帧同时提供 `inSlope` 和 `outSlope`，分别为入点和出点的 RGB 每秒变化量，范围为 −4096 至 4096。
+另两种插值方式省略切线。先在 `colorSpace` 声明的 `srgb` 或 `linear` 空间插值，再限幅并转为线性颜色。
+
+渲染器按最终材质槽在准备帧时采样。游戏使用与姿态相同的呈现时间，未提供姿态时钟的视图使用场景时间。
+时间加上可选的 `offsetSeconds` 后按末帧时间循环，关闭 `loop` 时停在最近端点。
+偏移量默认为 0，范围为 −86400 至 86400 秒。共享槽使用同一相位，独立相位可通过不同材质槽设置。
+
+曲线逐通道乘入已有的线性自发光值。直接用曲线指定颜色时，将 `emissiveFactor` 设为 `[1, 1, 1]`，保留遮罩与发光强度。
+材质须启用正强度自发光。透明度与实例发光增益保持独立，省略曲线时颜色乘数恒为白色。
+
+使用 [颜色动画检查](../../tests/python/test_toon_emission_track_gpu.py) 采集六帧，分别验证三种插值、负偏移循环和静态光照贴图。
+默认使用设备选择的绑定路径，附加 `--fixed` 可检查固定绑定与串行录制。
+
 ## 光照输入
 
 网格的 glTF 材质可在 `extras.azureProbeAnchor` 写入同一模型内的节点索引，索引从 0 开始。

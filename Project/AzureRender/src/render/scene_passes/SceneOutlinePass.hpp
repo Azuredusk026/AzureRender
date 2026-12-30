@@ -36,7 +36,7 @@ class SceneOutlinePass final {
         Target target;
         bool projection;
         bool stencil;
-        SceneMaterialFrame material;
+        const SceneMaterialFrame& material;
     };
     static constexpr std::uint32_t materialBytes = sizeof(MaterialPushConstants);
     static constexpr std::uint32_t featuresOffset = offsetof(MaterialPushConstants, materialFeatures);

@@ -143,7 +143,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     frame_->buildSceneState();
     data_->view.playback = frame.playback;
     if (data_->view.features.outline) features_->outline.prepare(frame);
-    frame_->publishInstanceSnapshot(occlusion, static_cast<float>(frame.timeSeconds));
+    frame_->publishInstanceSnapshot(occlusion, frame);
     if (data_->view.features.depthOnly) {
         features_->depth.prepare(frame);
     } else {

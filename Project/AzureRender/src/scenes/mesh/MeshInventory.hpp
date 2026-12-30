@@ -3,6 +3,7 @@
 #include "scenes/mesh/MeshProgramTypes.hpp"
 #include "render/DeformedBounds.hpp"
 #include "render/scene_passes/SceneMeshStore.hpp"
+#include "render/scene_passes/SceneEmission.hpp"
 #include "foundation/ImmutableBytes.hpp"
 #include <unordered_map>
 
@@ -27,6 +28,7 @@ struct MeshInventory {
         1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F,
     };
     SceneMaterialTable materials;
+    SceneEmissionTracks emissionTracks;
     std::unique_ptr<ImmutableBytePool> pixels;
     std::optional<SceneMeshStore> gpu;
     // Loaded bind poses are shared immutable inputs. Animated or edited poses

@@ -3,9 +3,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 namespace azurerender {
+class ToonEmissionTrack;
 
 // Source colors are sRGB; opacity, texture masks and light limits are linear.
 struct StylizedToon {
@@ -53,6 +55,7 @@ struct StylizedToon {
     bool specularToon = false, applySpecular = true, applyReflection = true;
     float outlineWidth = 0;
     Color outlineColor{0, 0, 0, 1};
+    std::shared_ptr<const ToonEmissionTrack> emissionColorTrack;
 
     // Texture indices follow the glTF texture table, not the image table.
     static constexpr std::array<const char*, 7> textureNames{

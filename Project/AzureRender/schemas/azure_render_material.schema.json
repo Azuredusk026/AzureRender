@@ -56,6 +56,7 @@
         "shadowMainStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowPostAO": {"type": "boolean"},
         "receiveLocalShadows": {"type": "boolean", "default": true},
+        "emissionColorTrack": {"$ref": "#/$defs/emissionColorTrack"},
         "backfaceForceShadow": {"$ref": "#/$defs/toonUnit"},
         "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowBorderRange": {"$ref": "#/$defs/toonUnit"},
@@ -1030,6 +1031,40 @@
       ]
     },
     "toonLight": {"type": "number", "minimum": 0, "maximum": 16},
+    "emissionColorTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colorSpace", "interpolation", "loop", "keys"],
+      "properties": {
+        "colorSpace": {"enum": ["linear", "srgb"]},
+        "interpolation": {"enum": ["step", "linear", "cubicSpline"]},
+        "loop": {"type": "boolean"},
+        "offsetSeconds": {"type": "number", "minimum": -86400, "maximum": 86400, "default": 0},
+        "keys": {
+          "type": "array", "minItems": 2, "maxItems": 256,
+          "items": {"$ref": "#/$defs/emissionKey"},
+          "prefixItems": [
+            {"allOf": [{"$ref": "#/$defs/emissionKey"}, {"properties": {"time": {"const": 0}}}]}
+          ]
+        }
+      },
+      "if": {"properties": {"interpolation": {"const": "cubicSpline"}}},
+      "then": {"properties": {"keys": {"items": {"required": ["inSlope", "outSlope"]}}}},
+      "else": {"properties": {"keys": {"items": {"not": {"anyOf": [
+        {"required": ["inSlope"]}, {"required": ["outSlope"]}
+      ]}}}}}
+    },
+    "emissionKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time", "value"],
+      "properties": {
+        "time": {"type": "number", "minimum": 0, "maximum": 86400},
+        "value": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/toonUnit"}},
+        "inSlope": {"$ref": "#/$defs/toonTriple"},
+        "outSlope": {"$ref": "#/$defs/toonTriple"}
+      }
+    },
     "toonTriple": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": -4096, "maximum": 4096}},
     "toonTexture": {"type": "integer", "minimum": 0, "maximum": 2147483647},
     "parameterVector": {

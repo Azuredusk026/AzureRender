@@ -143,12 +143,15 @@ RecordingBufferSet mesh::MeshFrameBuilder::prepareRecordingBuffers(SceneOcclusio
     return buffers;
 }
 
-void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion, float timeSeconds) {
+void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion, const SceneFrameData& frame) {
     SceneInstanceSnapshot snapshot;
     snapshot.settings = *data_.view.settings;
     auto& policy = snapshot.draw;
     policy.material = data_.view.materialFrame(data_.geometry.motion.enabled());
-    policy.timeSeconds = timeSeconds;
+    policy.timeSeconds = static_cast<float>(frame.timeSeconds);
+    if (!data_.view.features.depthOnly)
+        policy.material.emission = data_.inventory.emissionTracks.sample(
+            frame.simulationPresentationSeconds.value_or(frame.timeSeconds));
     policy.samples = data_.view.rasterizationSamples;
     policy.width = data_.view.renderWidth;
     policy.screenReflection = data_.reflection.active[data_.view.currentFrame];
