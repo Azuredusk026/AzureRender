@@ -6,6 +6,7 @@ struct Probe {
     unsigned recordings=0,commits=0,cancels=0;
     std::uint64_t serial=0;
     bool fail=false;
+    bool failUpdate=false,failDeclaration=false;
     bool clearStencil=false;
     unsigned preparationSlices=0;
     decltype(RenderContext::preparedMeshes) expectedMeshes=nullptr;
@@ -32,7 +33,16 @@ public:
         onLoad(context);return true;
     }
     void onSwapchainRecreate(const RenderContext&)override{}
-    void updateFrame(const SceneFrameData& frame)override{p_->scene=frame.sceneSnapshot;p_->camera=frame.camera.view;}
+    void updateFrame(const SceneFrameData& frame) override {
+        p_->scene = frame.sceneSnapshot;
+        p_->camera = frame.camera.view;
+        if (p_->failUpdate) throw std::runtime_error("Injected view update failure");
+    }
+    void registerViewPasses(RenderGraph& graph, const SceneGraphResources& resources,
+                            const RenderContext& context, RenderGraphBlackboard& board) override {
+        ISceneRenderer::registerViewPasses(graph, resources, context, board);
+        if (p_->failDeclaration) throw std::runtime_error("Injected view declaration failure");
+    }
     void recordScene(const RenderContext& context)override{
         if(context.preparedMeshes)throw std::logic_error("Recording retained a borrowed mesh cache");
         if(context.scenePassDescription!=source_||context.sceneDepthImage!=depth_)throw std::logic_error("Borrowed view target identity changed during recording");
@@ -247,6 +257,64 @@ void checkRetirement(RenderContext base) {
     }
 }
 
+// A rejected camera invalidates the whole candidate graph, including cameras
+// which already queued passes. Discard the graph before scheduling the retry.
+void checkPartialScheduling(RenderContext& base, bool duringUpdate) {
+    std::vector<std::shared_ptr<Probe>> probes;
+    unsigned waits = 0;
+    {
+        RenderViewService views(base, [&](const std::string&) {
+            probes.push_back(std::make_shared<Probe>());
+            return std::make_unique<ProbeRenderer>(probes.back());
+        }, [&] { ++waits; });
+        RenderViewDescriptor desc;
+        desc.rendererId = "probe";
+        const auto first = views.create(desc);
+        const auto second = views.create(desc);
+        const auto third = views.create(desc);
+        const std::array handles{first, second, third};
+        auto& inject = duringUpdate ? probes[1]->failUpdate : probes[1]->failDeclaration;
+        SceneFrameData frame;
+        for (unsigned attempt = 0; attempt != 2; ++attempt) {
+            const auto serial = 2 * attempt + 1;
+            for (auto handle : handles) views.request(handle);
+            inject = true;
+            bool rejected = false;
+            try {
+                RenderGraph graph;
+                views.schedule(graph, frame, base, serial);
+            } catch (const std::runtime_error& error) {
+                rejected = std::string(error.what()) == (duringUpdate ? "Injected view update failure"
+                                                                     : "Injected view declaration failure");
+            }
+            checkSubmission(rejected && !views.submitted(serial), "Failed camera cannot publish a partial graph");
+            checkSubmission(probes[0]->cancels == attempt + 1 && probes[1]->cancels == attempt + 1 &&
+                            !probes[2]->cancels, "Roll back each started camera once, including the one that threw");
+            checkSubmission(!views.cancel(serial), "An outer cancellation must not notify cameras twice");
+            inject = false;
+            RenderGraph retry;
+            for (auto handle : handles) {
+                const auto state = views.describe(handle);
+                checkSubmission(state.at("renderCount") == attempt && state.at("submittedRenderCount") == attempt &&
+                                state.at("lastRenderSubmission") == serial - 1, "Restore the previous submission");
+                checkSubmission(views.sampleForGraph(handle, retry, serial + 1).has_value() == (attempt != 0),
+                                "A rejected batch may only expose its last committed output");
+            }
+            views.schedule(retry, frame, base, serial + 1);
+            std::string error;
+            if (!retry.compile(error)) throw std::runtime_error(error);
+            retry.execute(base.commands);
+            checkSubmission(views.submitted(serial + 1), "Every requested camera must retry after a rejected batch");
+            for (const auto& probe : probes)
+                checkSubmission(probe->serial == serial + 1 && probe->commits == attempt + 1 &&
+                                probe->recordings == attempt + 1, "No partial commit or duplicate recording");
+            views.complete(serial + 1);
+        }
+        for (auto handle : handles) views.release(handle);
+    }
+    checkSubmission(!waits, "Rejected candidates require no device wait");
+}
+
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
@@ -254,6 +322,8 @@ int main(int argc,char** argv)try{
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.shaderDirectory=argv[1];
     checkRetirement(base);
+    checkPartialScheduling(base, true);
+    checkPartialScheduling(base, false);
     checkViewDepth(base,false);
     checkViewDepth(base,true);
     checkViewSamples(base,rhi);

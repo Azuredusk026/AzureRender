@@ -134,37 +134,35 @@ void AzureRenderApp::drawFrame() {
     const auto localBeforeRecording=localReadReport_.recorded;
     if (sceneRenderer_) frameData.playback = playback_.prepare(frameData, sceneRenderer_->sceneState());
     const azurerender::RenderFrameSnapshot frameSnapshot(frameData);
-    if (sceneRenderer_ != nullptr) {
-        sceneRenderer_->updateFrame(frameSnapshot.frame());
-        playback_.publish(frameSnapshot.frame().playback);
-    }
-    const auto rendererEnd = sampleTime();
-    applicationFrontend_->updateGizmoScreenData();
-    if (pendingPickRequested_) {
-        pendingPickRequested_ = false;
-        pickPrimitive(pendingPickX_, pendingPickY_);
-    }
-    // The frame fence retired this window's previous contents, so the ring
-    // cursor restarts at the window base before any upload allocates.
-    uploadRing_.beginFrame(static_cast<std::uint32_t>(frameSlot));
-    updateHudBuffer(frameSlot);
-    updateGameUi(frameData.deltaSeconds);
-    const auto abandonRecording = [this] {
-        captureReplay_.cancelUnsubmitted();
-        frameExecution_.abandon();
-        renderPipeline_->abandoned();
-        cameraTargets_.cancel(frameExecution_.nextSubmission());
-        applicationFrontend_->cancelFrameViews();
-        if(sceneRenderer_)sceneRenderer_->onFrameAbandoned();
-        if(sampling_.temporal())sampling_.temporal()->cancel();
-    };
-    std::chrono::steady_clock::time_point recordStart;
     const auto& frame = frameSnapshot.frame();
     azurerender::RenderContext sceneContext;
     azurerender::ScreenFrameInput screen;
     const azurerender::ViewFrameInput frameInput{frame, sceneContext, *sceneTargets_, sceneRenderer_.get(),
         sampling_.multisample(), sampling_.temporal(), {}, frameExecution_.submitted(), &screen};
+    const auto abandonRecording = [this, &frameInput] {
+        captureReplay_.cancelUnsubmitted();
+        frameExecution_.abandon();
+        renderPipeline_->abandoned(frameInput);
+        cameraTargets_.cancel(frameExecution_.nextSubmission());
+        applicationFrontend_->cancelFrameViews();
+    };
+    std::chrono::steady_clock::time_point rendererEnd, recordStart;
     try {
+        if (frameInput.scene) {
+            frameInput.scene->updateFrame(frame);
+            playback_.publish(frame.playback);
+        }
+        rendererEnd = sampleTime();
+        applicationFrontend_->updateGizmoScreenData();
+        if (pendingPickRequested_) {
+            pendingPickRequested_ = false;
+            pickPrimitive(pendingPickX_, pendingPickY_);
+        }
+        // The frame fence retired this window's previous contents, so the ring
+        // cursor restarts at the window base before any upload allocates.
+        uploadRing_.beginFrame(static_cast<std::uint32_t>(frameSlot));
+        updateHudBuffer(frameSlot);
+        updateGameUi(frameData.deltaSeconds);
         buildRenderContext(sceneContext, frame.renderSettings, frame.sceneSnapshot.get(), false);
         sceneContext.currentFrame = static_cast<std::uint32_t>(frameSlot);
         sceneContext.imageIndex = imageIndex;
@@ -208,10 +206,8 @@ void AzureRenderApp::drawFrame() {
     }
     if (!runOptions_.runtimeReportPath.empty()) sceneUpscaling_.submitted(frameExecution_.submitted());
     if (readback) captureReplay_.submitted();
-    renderPipeline_->submitted(frameExecution_.submitted());
+    renderPipeline_->submitted(frameInput, frameExecution_.submitted());
     cameraTargets_.submitted(frameExecution_.submitted());
-    if(sceneRenderer_)sceneRenderer_->onFrameSubmitted(frameExecution_.submitted());
-    if(sampling_.temporal())sampling_.temporal()->commit(frameExecution_.submitted());
     applicationFrontend_->submitFrameViews();
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();

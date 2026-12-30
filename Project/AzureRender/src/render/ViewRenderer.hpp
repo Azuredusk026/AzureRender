@@ -50,8 +50,9 @@ public:
     void closeScreen() noexcept;
     const ScreenStatus& screenStatus() const noexcept;
     void prepareFrame(const ViewFrameInput&);
-    void submitted(std::uint64_t) noexcept;
-    void abandoned() noexcept;
+    // Resolve the same set of participants that prepared this candidate.
+    void submitted(const ViewFrameInput&, std::uint64_t) noexcept;
+    void abandoned(const ViewFrameInput&) noexcept;
     RenderedView renderFrame(const ViewFrameInput&, RenderGraph&);
 
 private:

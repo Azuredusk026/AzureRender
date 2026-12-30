@@ -139,6 +139,10 @@ ScreenSample sampleImage(RenderGraph& graph, const char* name, const SceneTarget
 class OpaqueProducer final : public ISceneRenderer {
 public:
     explicit OpaqueProducer(const SceneTarget& target) : target_(target) {}
+    std::uint64_t lastCommit = 0;
+    unsigned commits = 0, cancellations = 0;
+    void onFrameSubmitted(std::uint64_t serial) noexcept override { lastCommit = serial; ++commits; }
+    void onFrameAbandoned() noexcept override { ++cancellations; }
     std::string_view name() const noexcept override { return "opaque-producer"; }
     SceneRendererCapabilities capabilities() const override { return {false, false, {"Beauty"}}; }
     void onLoad(const RenderContext&) override {}
@@ -220,8 +224,8 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
                     "Unexpected screen layer count");
         for (auto i = calls; i < backend.calls.size(); ++i)
             require(backend.calls[i].name.find("create") == std::string::npos, "Created a resource during recording");
-        if (submit) renderer.submitted(++screen.submitted);
-        else renderer.abandoned();
+        if (submit) renderer.submitted(input, ++screen.submitted);
+        else renderer.abandoned(input);
     };
     record(false, true);
     record(true, true);
@@ -270,12 +274,16 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     screen.secondaryViews = [&](RenderGraph& graph) { return sampleImage(graph, "other-camera", targets.at(3)); };
     screen.completed = screen.submitted;
     record(true, false, 7);
+    require(source.commits == 1 && source.lastCommit == screen.submitted && !source.cancellations,
+            "A submitted screen must publish its source scene with the same serial");
     const auto allocated = backend.allocator().statistics().liveImages;
     // Replace a texture while its last reader is pending. Abandoning the
     // replacement cannot release the old descriptor or extend its retirement.
     context.currentFrame = 1;
     fx.blackout->ramp = textures.make(32, 32);
     record(false, false, 7);
+    require(source.commits == 1 && source.cancellations == 1 && source.lastCommit == screen.submitted,
+            "A discarded screen must abandon only the pending scene");
     require(backend.allocator().statistics().liveImages > allocated, "Released a pending blackout input");
     screen.completed = screen.submitted;
     record(true, false, 7);
@@ -284,6 +292,8 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     input.scene = nullptr;
     screen.completed = screen.submitted;
     record(true, false, 5);
+    require(source.commits == 2 && source.cancellations == 1 && source.lastCommit + 1 == screen.submitted,
+            "A screen without a scene cannot republish a previous source");
     renderer.closeScreen();
     backend.destroyRenderPass(pass);
     backend.destroySampler(sampler);

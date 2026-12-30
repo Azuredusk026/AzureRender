@@ -51,12 +51,16 @@ void ViewRenderer::prepareFrame(const ViewFrameInput& input) {
     screen_->prepare(profile_, input);
 }
 
-void ViewRenderer::submitted(std::uint64_t serial) noexcept {
-    if (screen_) screen_->submitted(serial);
+void ViewRenderer::submitted(const ViewFrameInput& input, std::uint64_t serial) noexcept {
+    if (input.screen && screen_) screen_->submitted(serial);
+    if (input.scene) input.scene->onFrameSubmitted(serial);
+    if (input.temporal) input.temporal->commit(serial);
 }
 
-void ViewRenderer::abandoned() noexcept {
-    if (screen_) screen_->abandoned();
+void ViewRenderer::abandoned(const ViewFrameInput& input) noexcept {
+    if (input.screen && screen_) screen_->abandoned();
+    if (input.scene) input.scene->onFrameAbandoned();
+    if (input.temporal) input.temporal->cancel();
 }
 
 void ViewRenderer::configure(RendererProfile profile) {
