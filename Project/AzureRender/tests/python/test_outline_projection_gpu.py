@@ -9,9 +9,9 @@ import json
 import math
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 import uuid
+from gpu_capture_prefix import CapturePrefix
+from project_capture import capture_project, temporary_captures
 import numpy as np
 from PIL import Image
 from native_render.light_lab import generate
@@ -63,7 +63,8 @@ def reference_bounds(positions,size,distance,fov,width,normals=None):
     return np.array([pixels[:,0].min(),pixels[:,0].max()])
 
 
-def run(player,output,selected=None,validation=None,quality="existing"):
+def run(player,output,selected=None,validation=None,quality="existing",stage=0):
+    filtered = selected is not None
     names=['wide','zero','depth-tested','depth-tested-only','mask-zero','mask-half','fixed','document','uv1-zero','uv1-tilt','depth-only',
            'masked-clear','hidden','near','far','narrow-fov','resize','depth-positive','depth-negative',
            'two-assets','two-assets-fixed','uv1-mirror','fading','near-plane','morph','translated',
@@ -83,6 +84,11 @@ def run(player,output,selected=None,validation=None,quality="existing"):
     frames={};rows=[];report=dict(schemaVersion=1,status='running',qualityMode=quality,playerSha256=digest,captures=rows,
         scope='Public color, coverage and lifecycle controls; raw depth and native rim are separate acceptance evidence.')
     workers=int(os.environ.get('AZURE_OUTLINE_CAPTURE_WORKERS','1'))
+    prefix = CapturePrefix(player, __file__, names, dict(validation=validation, quality=quality, workers=workers), stage)
+    if prefix.enabled:
+        if filtered:
+            raise ValueError("Staged captures require the complete outline plan")
+        workers = 1
     try:
         def capture(name):
             print(name,flush=True);folder=output/name;generate(folder,'directional-near')
@@ -165,7 +171,13 @@ def run(player,output,selected=None,validation=None,quality="existing"):
                 next(node for node in level['nodes'] if node.get('resourceId')=='plane')['components']=transform(-1.1)
                 level['nodes'].append(dict(id='second',resourceId='second',components=transform(1.1)))
             if name=='document':
-                ids={str(i):str(uuid.uuid4()) for i in range(2)};material_id=str(uuid.uuid4())
+                # A staged document must regenerate the same references in every process.
+                def fixture_id(key):
+                    if prefix.enabled:
+                        return str(uuid.uuid5(uuid.NAMESPACE_URL, 'azure://tests/outline/' + key))
+                    return str(uuid.uuid4())
+                ids = {str(i): fixture_id('image/' + str(i)) for i in range(2)}
+                material_id = fixture_id('material')
                 for i,item in enumerate(model['images']):
                     (folder/(item['uri']+'.azmeta')).write_text(json.dumps(dict(schemaVersion=1,id=ids[str(i)],dependencies=[],settings={})),encoding='utf-8')
                 (folder/'outline.azurematerial').write_text(json.dumps(complete_material_document(material,model,ids)),encoding='utf-8')
@@ -180,8 +192,9 @@ def run(player,output,selected=None,validation=None,quality="existing"):
             sampled=quality=='multisample' and not name.startswith('minimum-reference')
             if sampled:command+=['--set','render.antiAliasing=4']
             if name in ['fixed','two-assets-fixed','minimum-supersample-fixed','textured-fixed','textured-coverage-fixed']:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-            with (folder/'player.log').open('w',encoding='utf-8') as log:
-                subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
+            folder, _, code, text = capture_project(prefix, folder, command)
+            if code:
+                raise RuntimeError(f"{name}: Player exited with {code}: {text[-1200:]}")
             return name,folder,sampled,positions,uv1,capture_count,size,distance,base,shape
 
         # Compare in fixture order even when independent Players finish out of order.
@@ -235,6 +248,10 @@ def run(player,output,selected=None,validation=None,quality="existing"):
             rows.append(dict(name=name,outlinePixels=count,playerSha256=digest,imageSha256=hashlib.sha256(frame.read_bytes()).hexdigest(),
                 validationEnabled='Validation layer: enabled' in log,antiAliasing=manifest['antiAliasing'],rasterizationSamples=manifest['rasterizationSamples'],outlineBytes=manifest['outlineProjectionBytes'],size=size,distance=distance,
                 maximumHorizontalBoundaryErrorPixels=boundary_error))
+            if stage and len(rows) == stage:
+                prefix.finish(output, [row['name'] for row in rows])
+                report['status'] = 'partial'
+                return
         if 'minimum-reference' in frames:
             def linear(pixels):
                 value=pixels.astype(float)/255
@@ -261,8 +278,9 @@ def run(player,output,selected=None,validation=None,quality="existing"):
                 return np.where(value<=.04045,value/12.92,((value+.055)/1.055)**2.4)
             reference=temporal_linear(frames[reference_name]).reshape(256,4,256,4,3).mean((1,3))
             reference_mass=np.maximum(reference[:,:,0]-reference[:,:,1],0).sum();ratios=[]
+            source = prefix.folder(name, output / name) / 'frames'
             for index in range(24,32):
-                pixels=temporal_linear(np.asarray(Image.open(output/name/'frames'/f'frame_{index:06d}.png').convert('RGB')))
+                pixels=temporal_linear(np.asarray(Image.open(source/f'frame_{index:06d}.png').convert('RGB')))
                 ratios.append(float(np.maximum(pixels[:,:,0]-pixels[:,:,1],0).sum()/reference_mass))
             report[minimum_key].append(dict(name=name,referenceMass=float(reference_mass),lastEightMassRatios=ratios,meanMassRatio=float(np.mean(ratios))))
             if max(abs(value-1) for value in ratios)>.02:temporal_failures.append((name,ratios))
@@ -289,6 +307,7 @@ def run(player,output,selected=None,validation=None,quality="existing"):
         if 'morph' in frames and 'translated' in frames:
             error=np.abs(frames['morph'].astype(int)-frames['translated'].astype(int))
             report['morphMaximumByteError']=int(error.max());assert error.max()<=1
+        prefix.finish(output, [row['name'] for row in rows])
         assert hashlib.sha256(player.read_bytes()).hexdigest()==digest
         report['status']='passed'
     except Exception as error:
@@ -302,9 +321,11 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path);parser.add_argument('--case',action='append')
     parser.add_argument('--expected-validation','--validation',dest='expected_validation',choices=['enabled','disabled'])
     parser.add_argument('--quality',choices=('existing','multisample'),default='existing')
+    parser.add_argument('--stage-count', type=int, default=0)
     args=parser.parse_args()
-    if args.output:run(args.executable.resolve(),args.output.resolve(),args.case,args.expected_validation,args.quality)
+    if args.stage_count and (not args.output or args.case):
+        parser.error('--stage-count needs an output directory and the full suite')
+    if args.output:run(args.executable.resolve(),args.output.resolve(),args.case,args.expected_validation,args.quality,args.stage_count)
     else:
-        root=engine_paths.ROOT/'build/runs';root.mkdir(parents=True,exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix='outline_projection_',dir=root) as directory:
+        with temporary_captures('outline_projection_') as directory:
             run(args.executable.resolve(),Path(directory)/'captures',args.case,args.expected_validation,args.quality)

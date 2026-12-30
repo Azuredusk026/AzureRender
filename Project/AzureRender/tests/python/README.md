@@ -43,7 +43,9 @@ CTest 优先使用本次配置传入的目录与工具。
 
 ## 分段采集
 
-[面部边缘光](test_face_masked_rim_gpu.py)与[表面叠加](test_opaque_surface_overlays_gpu.py)可在多次调度中采集。
+[面部边缘光](test_face_masked_rim_gpu.py)、[表面叠加](test_opaque_surface_overlays_gpu.py)与[描边投影](test_outline_projection_gpu.py)可在多次调度中采集。
+描边按原场景顺序执行，分段时保持材质引用编号一致。
+中间报告标为 `partial`，最后一批按独立参考图核对每组最后八帧。
 默认 CTest 直接执行全部场景。接续时保持主程序、脚本、着色器和运行目录一致。
 
 1. 沿用 CTest 的解释器、工作目录和参数，附加 `--output <新目录> --stage-count <累计数量>`。
