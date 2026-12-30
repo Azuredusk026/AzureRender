@@ -139,6 +139,68 @@ void sparseLegacyChannels() {
     }
 }
 
+void bloomEnergyAndSparseRegistry() {
+    for (bool wasOn : {false, true}) for (bool on : {false, true}) {
+        for (float weight : {0.F, .25F, .5F, .75F, 1.F}) {
+            BloomSettings authored;
+            authored.enabled = wasOn;
+            authored.strength = 1.5F;
+            BloomSettings to;
+            to.enabled = on;
+            to.strength = .5F;
+            Volume legacy;
+            legacy.channelMask = Volume::Energy;
+            legacy.bloomEnabled = on;
+            legacy.bloomStrength = to.strength;
+            auto typed = authored;
+            typed.blendFrom(to, weight);
+            auto flat = authored;
+            ecs::blendBloomChannels(flat, legacy, weight, .75F);
+            const auto expectedEnergy = (wasOn ? 1.5F : 0.F) * (1 - weight) + (on ? .5F : 0.F) * weight;
+            check(flat.enabled == typed.enabled && flat.strength == typed.strength &&
+                  (typed.enabled ? typed.strength : 0.F) == expectedEnergy, "Bloom energy changed across formats");
+            if (weight == 0.F || weight == 1.F)
+                check(typed.strength == (weight ? to.strength : authored.strength),
+                      "A disabled endpoint lost its editable strength");
+        }
+    }
+
+    // An application may only register the lens extension. Legacy channels
+    // still project onto the camera. Unregistered typed data must stay absent.
+    auto registry = makeRuntimeComponentRegistry();
+    registry.seal();
+    ecs::World world;
+    const auto entity = world.createEntity();
+    registry.install(Volume::kTypeId, world, entity, envelope(Volume::kTypeId,
+        {{"enabled", true}, {"channelMask", Volume::Exposure | Volume::Threshold},
+         {"exposureEv", 2}, {"bloomThreshold", 3}, {"weight", .5}}));
+    registry.install(lens, world, entity, envelope(lens, {{"rain", .5}}));
+    registry.install(BloomSettings::kVolumeId, world, entity,
+                     envelope(BloomSettings::kVolumeId, {{"scatter", 1}, {"threshold", 4}}));
+    const auto& all = registry.volumeRules();
+    const ecs::VolumeRules limited{{lens, all.at(lens)}};
+    RenderSettings view;
+    view.bloom.threshold = 1;
+    auto full = view;
+    auto local = view;
+    local.bloom.scatter = .5F;
+    const auto apply = [&](RenderSettings& target, const auto& rules) {
+        check(ecs::applyActivePostProcessVolume(world, target, 0, .25F, std::nullopt, rules, UINT32_MAX) &&
+              target.featureSettings && target.grade.exposureEv == 1 && target.lens.rain == .25F,
+              "Sparse registry lost the legacy projection");
+    };
+    apply(view, limited);
+    apply(full, all);
+    apply(local, all);
+    check(!view.bloom.scatter && view.bloom.threshold == 2 && full.bloom.threshold == 3 &&
+          full.bloom.scatter == .625F && local.bloom.scatter == .75F,
+          "Typed override ignored the scatter inheritance or legacy priority");
+    const auto* grade = view.featureSettings->find<GradeSettings>();
+    const auto* bloom = view.featureSettings->find<BloomSettings>();
+    check(grade && grade->exposureEv == 1 && bloom && bloom->threshold == 2 && !bloom->scatter,
+          "Legacy projections and the frozen camera diverged");
+}
+
 void builtinVolumes() {
     auto registry = makeRuntimeComponentRegistry();
     registry.seal();
@@ -351,6 +413,7 @@ void resolve() {
 int main() try {
     legacyDocuments();
     sparseLegacyChannels();
+    bloomEnergyAndSparseRegistry();
     builtinVolumes();
     resolve();
     return 0;

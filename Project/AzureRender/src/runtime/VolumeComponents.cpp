@@ -72,29 +72,14 @@ bool applyActivePostProcessVolume(const World& world, RenderSettings& settings, 
     // The typed values win ties on the same entity. Resolve privately so a
     // failed extension cannot publish a partial camera or mutate another view.
     auto result = std::make_shared<FeatureSettingsBag>();
+    const volume::LegacyDisplayChannels channels{world, rules, settings, defaultScatter, *result};
     for (const auto& e : active) {
-        if (e.volume->channelMask & PostProcessVolumeComponent::kGradeChannels) {
-            auto& grade = result->getOrAdd(GradeSettings::kVolumeId, settings.grade);
-            blendGradeChannels(grade, *e.volume, e.weight);
-        }
-        if (e.volume->channelMask & PostProcessVolumeComponent::kBloomChannels) {
-            auto& bloom = result->getOrAdd(BloomSettings::kVolumeId, settings.bloom);
-            blendBloomChannels(bloom, *e.volume, e.weight, defaultScatter);
-        }
-        if (const auto* source = world.tryGet<BloomSettings>(e.entity);
-            source && source->scatter && rules.count(BloomSettings::kVolumeId)) {
-            auto& bloom = result->getOrAdd(BloomSettings::kVolumeId, settings.bloom);
-            if (!bloom.scatter) bloom.scatter = defaultScatter;
-        }
+        channels.blend(*e.volume, e.entity, e.weight);
         for (const auto& rule : rules)
             rule.second->blend(world, e.entity, e.weight, settings, *result);
     }
     RenderSettings next = settings;
-    // Custom registries may lack the built-in projection rules.
-    if (!rules.count(GradeSettings::kVolumeId))
-        if (const auto* grade = result->find<GradeSettings>()) next.grade = *grade;
-    if (!rules.count(BloomSettings::kVolumeId))
-        if (const auto* bloom = result->find<BloomSettings>()) next.bloom = *bloom;
+    channels.projectMissing(next);
     for (const auto& rule : rules) rule.second->project(*result, next);
     next.featureSettings = std::move(result);
     settings = std::move(next);

@@ -8,6 +8,10 @@
 - Windows [编辑器](docs/runtime/editor-game-ui.md)支持含中文和空格的启动动作路径，文件缺失时报告路径。
 - [本机验收](docs/acceptance/strands/2026-12-31-indoor-world.md)覆盖图库逐项选择、异常恢复、光照分离、紧凑窗口、毛发与换装。
 
+## 2026-12-31 视图与体积
+
+- [体积组件](docs/architecture/volume-components.md)统一旧通道和泛光组件的能量插值。零权重保留关闭状态和可编辑强度。
+
 ## 2026-12-30 网格毛发
 
 - [网格制作](projects/ember-grove/authoring/README.md)提供可编辑的小熊猫和通用绒面样件。`azure.mesh-strands` 支持按面积布根、密度切换、长度遮罩和局部梳向。

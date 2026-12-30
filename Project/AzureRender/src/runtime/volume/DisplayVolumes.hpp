@@ -28,6 +28,42 @@ template <class T> std::vector<Property> displayControls() {
     });
     return fields;
 }
+// Only the versioned display component knows about the sparse channels
+// stored in old levels. Typed rules run after those channels on each entity.
+struct LegacyDisplayChannels {
+    const ecs::World& world;
+    const ecs::VolumeRules& rules;
+    const RenderSettings& base;
+    float defaultScatter;
+    FeatureSettingsBag& pending;
+
+    void blend(const ecs::PostProcessVolumeComponent& layer, ecs::Entity entity, float weight) const {
+        const auto edit = [&](auto member) -> auto& {
+            using T = std::decay_t<decltype(base.*member)>;
+            return pending.getOrAdd(T::kVolumeId, base.*member);
+        };
+        ecs::blendVolumeChannels(layer, weight, defaultScatter, edit);
+        // The first explicit scatter fades from the camera's inherited
+        // pyramid spread. Leave an absent override absent on other layers.
+        if (const auto* typed = world.tryGet<BloomSettings>(entity);
+            typed && typed->scatter && rules.count(BloomSettings::kVolumeId)) {
+            auto& bloom = edit(&FeatureDefaults::bloom);
+            if (!bloom.scatter) bloom.scatter = defaultScatter;
+        }
+    }
+
+    void projectMissing(RenderSettings& target) const {
+        // A reduced registry can omit either of the two typed rules.
+        const auto copy = [&](auto& field) {
+            using T = std::decay_t<decltype(field)>;
+            if (rules.count(T::kVolumeId)) return;
+            if (const auto* value = pending.find<T>()) field = *value;
+        };
+        copy(target.grade);
+        copy(target.bloom);
+    }
+};
+
 inline void registerDisplay(ComponentRegistry& registry) {
     define<ScreenLensSettings>(registry, "镜头体积", displayControls<ScreenLensSettings>(), &RenderSettings::lens);
     define<BloomSettings>(registry, "泛光体积", displayControls<BloomSettings>(), &RenderSettings::bloom);

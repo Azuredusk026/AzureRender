@@ -164,6 +164,7 @@ inline void blendGradeChannels(GradeSettings& grade, const PostProcessVolumeComp
 
 inline void blendBloomChannels(BloomSettings& bloom, const PostProcessVolumeComponent& v,
                                float weight, float defaultScatter) noexcept {
+    if (weight == 0) return;
     const auto mix = volumeChannelMixer(weight);
     using V = PostProcessVolumeComponent;
     if (v.affects(V::Threshold)) mix(bloom.threshold, v.bloomThreshold, 0, 8);
@@ -176,25 +177,22 @@ inline void blendBloomChannels(BloomSettings& bloom, const PostProcessVolumeComp
             bloom.scatter = scatter;
         }
     }
-    if (!v.affects(V::Energy)) return;
-    // Fade the emitted energy, not the enable flag. Keep authored strength at
-    // the fully disabled endpoint so a later explicit toggle is reversible.
-    if (weight == 1 || bloom.enabled == v.bloomEnabled) {
-        bloom.enabled = v.bloomEnabled;
-        mix(bloom.strength, v.bloomStrength, 0, 2);
-    } else {
-        if (!bloom.enabled) bloom.strength = 0;
-        mix(bloom.strength, v.bloomEnabled ? v.bloomStrength : 0.F, 0, 2);
-        bloom.enabled = bloom.strength > 0;
-    }
+    if (v.affects(V::Energy)) bloom.blendEnergy(v.bloomEnabled, v.bloomStrength, weight);
+}
+
+// The same channel mask writes either directly to a legacy view or to
+// its typed staging bag. Only request a destination for participating fields.
+template<class Edit>
+void blendVolumeChannels(const PostProcessVolumeComponent& v, float weight, float defaultScatter, Edit edit) {
+    if (v.channelMask & PostProcessVolumeComponent::kGradeChannels)
+        blendGradeChannels(edit(&FeatureDefaults::grade), v, weight);
+    if (v.channelMask & PostProcessVolumeComponent::kBloomChannels)
+        blendBloomChannels(edit(&FeatureDefaults::bloom), v, weight, defaultScatter);
 }
 
 inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVolumeComponent& v,
                                    float weight, float defaultScatter) noexcept {
-    if (v.channelMask & PostProcessVolumeComponent::kGradeChannels)
-        blendGradeChannels(settings.grade, v, weight);
-    if (v.channelMask & PostProcessVolumeComponent::kBloomChannels)
-        blendBloomChannels(settings.bloom, v, weight, defaultScatter);
+    blendVolumeChannels(v, weight, defaultScatter, [&](auto member) -> auto& { return settings.*member; });
 }
 
 // Start each evaluation from the view's authored settings. A zero channel

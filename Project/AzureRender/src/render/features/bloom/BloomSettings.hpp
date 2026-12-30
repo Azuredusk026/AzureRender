@@ -1,5 +1,7 @@
 #pragma once
 #include "render/features/FeatureValue.hpp"
+#include <algorithm>
+#include <cmath>
 #include <optional>
 
 namespace azurerender {
@@ -22,21 +24,24 @@ struct BloomSettings {
         visit(feature::Control{"bloomScatter", "scatter", "扩散比例（-1 继承）"}, &BloomSettings::scatter, 0., 1.);
     }
     void validate() const { feature::validateControls(*this); }
+
+    // Only the transition between on and off uses emitted energy. At both
+    // endpoints a disabled layer keeps its authoring strength for later use.
+    void blendEnergy(bool on, float value, float weight) noexcept {
+        if (weight == 0) return;
+        const bool fading = weight != 1 && enabled != on;
+        if (fading && !enabled) strength = 0;
+        if (fading && !on) value = 0;
+        if (std::isfinite(value)) feature::blend(strength, std::clamp(value, 0.F, 2.F), weight);
+        enabled = fading ? strength > 0 : on;
+    }
+
     void blendFrom(const BloomSettings& source, float weight) {
         source.validate();
+        if (weight == 0) return;
         feature::blend(threshold, source.threshold, weight);
         feature::blend(softKnee, source.softKnee, weight);
-
-        // Preserve authored strength at the disabled endpoint. Interpolate
-        // emitted energy when the enable state changes within a blend.
-        if (weight == 1 || enabled == source.enabled) {
-            enabled = source.enabled;
-            feature::blend(strength, source.strength, weight);
-        } else {
-            if (!enabled) strength = 0;
-            feature::blend(strength, source.enabled ? source.strength : 0.F, weight);
-            enabled = strength > 0;
-        }
+        blendEnergy(source.enabled, source.strength, weight);
         if (source.scatter) {
             if (!scatter)
                 scatter = source.scatter;
