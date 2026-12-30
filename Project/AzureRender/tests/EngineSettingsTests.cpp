@@ -68,6 +68,12 @@ void checkRenderQuality() {
         SettingRegistry registry;
         registerEngineSettings(registry);
         check(registry.get("render.bloomPyramidLevels") == 0, "Local bloom retained by default");
+        check(registry.get("render.bloomReconstruction") == 0 && registry.get("render.bloomResolution") == 1 &&
+              !registry.set("render.bloomReconstruction", 3, SettingSource::Project).passed &&
+              !registry.set("render.bloomReconstruction", 1.5, SettingSource::Project).passed &&
+              !registry.set("render.bloomResolution", 0, SettingSource::Project).passed &&
+              !registry.set("render.bloomResolution", 11, SettingSource::Project).passed,
+              "Progressive bloom is opt-in with bounded resolution");
         check(!registry.set("render.bloomPyramidLevels", 2.5, SettingSource::Project).passed &&
               !registry.set("render.bloomPyramidLevels", 7, SettingSource::Project).passed &&
               !registry.set("render.bloomPyramidLevels", -1, SettingSource::Project).passed &&

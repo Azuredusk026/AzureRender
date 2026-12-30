@@ -1,4 +1,6 @@
 #include "render/BloomPyramid.hpp"
+#include "render/features/bloom/ProgressiveBloom.hpp"
+#include <filesystem>
 #include "render/ComputePass.hpp"
 #include "resources/BinaryFile.hpp"
 #include "support/VulkanComputeFixture.hpp"
@@ -134,7 +136,8 @@ struct Readback {
     Readback(const Readback&) = delete;
     Readback& operator=(const Readback&) = delete;
 
-    void prepare(const BloomPyramid& pyramid, const std::vector<char>& module) {
+    template <class Chain>
+    void prepare(const Chain& pyramid, const std::vector<char>& module, const BloomLayout& size) {
         bindings = rhi.createDescriptorSetLayout({
             {0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_COMPUTE_BIT},
             {1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}});
@@ -143,7 +146,6 @@ struct Readback {
         sets = rhi.allocateDescriptorSets(pool, bindings, 2);
         layout = rhi.createPipelineLayout(bindings, nullptr);
         pipeline = createComputePipelineFromCode(rhi, layout, module, {});
-        const auto size = pyramid.layout();
         const auto bytes = size.bytes / (2 * 8) * sizeof(Pixel);
         for (unsigned i = 0; i < 2; ++i) {
             results[i] = rhi.allocator().createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
@@ -181,7 +183,7 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
             backend, size.width, size.height, 1, 4, VK_FORMAT_R32G32B32A32_SFLOAT, inputs[i]);
     BloomPyramid pyramid(backend, size, 6, 32ULL * 1024 * 1024, {sources[0]->view, sources[1]->view}, downsample, wide);
     Readback readback(backend);
-    readback.prepare(pyramid, inspection);
+    readback.prepare(pyramid, inspection, pyramid.layout());
     const auto shape = pyramid.layout();
     float peak = 0.F;
     std::size_t pixels = 0;
@@ -259,6 +261,75 @@ void check(test::VulkanComputeFixture& host, VkExtent2D size, const std::vector<
     std::cout << size.width << 'x' << size.height << " levels=" << shape.levels << " pixels=" << pixels
               << " maximumError=" << peak << " bytes=" << pyramid.allocatedBytes() << '\n';
 }
+
+// A constant red field checks analytic band gain. Green is a finite
+// emitter. Blue stays below threshold even beside a hot green pixel.
+void checkProgressive(test::VulkanComputeFixture& host, const std::vector<char>& code,
+                      const std::vector<char>& inspection) {
+    constexpr VkExtent2D size{128, 64};
+    auto& backend = *host.backend;
+    std::array<std::unique_ptr<test::ComputeTexture>, 2> sources;
+    for (unsigned slot = 0; slot < 2; ++slot) {
+        std::vector<float> data;
+        for (unsigned y = 0; y < size.height; ++y)
+            for (unsigned x = 0; x < size.width; ++x) {
+                const bool emitter = x >= 56 && x < 72 && y >= 24 && y < 40;
+                data.insert(data.end(), {2.F + slot, emitter ? 5.F : 0.F, .75F, 1.F});
+            }
+        sources[slot] = std::make_unique<test::ComputeTexture>(
+            backend, size.width, size.height, 1, 4, VK_FORMAT_R32G32B32A32_SFLOAT, data);
+    }
+    ProgressiveBloom bloom(backend, size, 4, 8ULL * 1024 * 1024, {sources[0]->view, sources[1]->view},
+                           code, BloomReconstruction::ProgressiveWide, 10);
+    const auto shape = bloomLayout(size, 1, 2);
+    Readback readback(backend);
+    readback.prepare(bloom, inspection, shape);
+    for (const float spread : {0.F, .3713F, .5F, .7763F, 1.F, 0.F}) {
+        host.submit([&](rhi::ICommandRecorder& recorder, VkCommandBuffer) {
+            for (unsigned slot = 0; slot < 2; ++slot) {
+                RenderGraph graph;
+                rhi::ImageBarrierDesc hdr;
+                hdr.image = sources[slot]->image.image;
+                hdr.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                hdr.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+                hdr.dstStageMask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+                const auto input = graph.importImage("scene", hdr, sources[slot]->view);
+                const auto result = bloom.schedule(graph, slot, input, 1, 0, spread);
+                const auto pass = graph.addCommandPass("inspect", [&](rhi::ICommandRecorder& cmd) {
+                    readback.record(cmd, slot, shape);
+                });
+                graph.use(pass, result.images.at(0), RenderGraphUsage::ComputeSampled, false);
+                graph.markSideEffect(pass);
+                std::string error;
+                if (!graph.compile(error)) throw std::runtime_error(error);
+                graph.execute(&recorder);
+            }
+        });
+        float gain = 1;
+        for (int i = 0; i < 3; ++i)
+            gain = spread < .5F ? 1 + 2 * spread * gain : gain + 2 * (1 - spread);
+        for (unsigned slot = 0; slot < 2; ++slot) {
+            auto& buffer = readback.results[slot];
+            host.allocator.invalidate(buffer, 0, buffer.size);
+            float edge = 0, center = 0;
+            for (unsigned y = 0; y < shape.base.height; ++y)
+                for (unsigned x = 0; x < shape.base.width; ++x) {
+                    Pixel pixel;
+                    const auto offset = (y * shape.base.width + x) * sizeof(Pixel);
+                    std::memcpy(&pixel, static_cast<const char*>(buffer.mapped) + offset, sizeof(pixel));
+                    require(std::abs(pixel[0] - gain * (slot + 1)) < .006F * gain && pixel[2] == 0,
+                            "Unexpected band gain or cross-channel leakage");
+                    require(std::isfinite(pixel[1]) && pixel[1] >= 0 && std::isfinite(pixel[3]),
+                            "Invalid progressive bloom value");
+                    if (x < 8) edge = std::max(edge, pixel[1]);
+                    if (x == 32 && y == 16) center = pixel[1];
+                }
+            if (!spread) require(edge == 0 && center == 4, "Zero spread retains only local response");
+            else require(edge > .0001F && center >= edge - .001F, "Missing coarse halo or inverted response");
+        }
+    }
+    std::cout << "Progressive bloom: 24576 pixels, two HDR slots and six spread settings passed\n";
+}
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -266,6 +337,10 @@ int main(int argc, char** argv) try {
     test::VulkanComputeFixture host(true, false, false, false, false, false, true);
     const auto downsample = readBinaryFile(argv[1]);
     const auto inspection = readBinaryFile(argv[2]);
+    const auto shader = std::filesystem::u8path(argv[1]).parent_path() / "bloom_progressive.comp.spv";
+    checkProgressive(host, readBinaryFile(shader.u8string()), inspection);
+    require(!host.errors && !host.allocator.statistics().liveBuffers && !host.allocator.statistics().liveImages,
+            "Progressive bloom validation or retirement failure");
     for (auto extent : {VkExtent2D{1, 1}, VkExtent2D{1, 17}, VkExtent2D{17, 9},
                         VkExtent2D{65, 65}, VkExtent2D{883, 497}, VkExtent2D{1280, 720}}) {
         check(host, extent, downsample, inspection);

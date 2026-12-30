@@ -1,4 +1,5 @@
 #include "render/BloomPyramid.hpp"
+#include "render/features/bloom/ProgressiveBloom.hpp"
 #include "rhi/NullRhi.hpp"
 
 #include <algorithm>
@@ -59,6 +60,89 @@ void layouts() {
 }
 
 constexpr VkDeviceSize budget = 64ULL * 1024 * 1024;
+
+void progressive() {
+    using Mode = BloomReconstruction;
+    using Plan = ProgressiveBloomPlan;
+    const auto fast = Plan::build({1280, 720}, 6, 2, Mode::ProgressiveWide, 1);
+    require(fast.levels == 4 && fast.steps.size() == 13, "Four levels, separable blur and three merges");
+    const VkExtent2D expected[] = {{588, 330}, {147, 82}, {36, 20}, {9, 5}};
+    for (unsigned i = 0; i < fast.levels; ++i) {
+        const auto& step = fast.steps[i * 3];
+        require(step.extent.width == expected[i].width && step.extent.height == expected[i].height,
+                "Progressive width and reference aspect");
+    }
+    for (auto mode : {Mode::Progressive, Mode::ProgressiveWide})
+        for (unsigned levels = 1; levels <= 6; ++levels)
+            for (auto size : {VkExtent2D{1, 1}, {3, 5}, {127, 253}, {1921, 1081}, {8192, 8192}}) {
+                const auto plan = Plan::build(size, levels, 3, mode, 10);
+                const auto end = plan.steps.back().extent;
+                require(end.width == (size.width + 1) / 2 && end.height == (size.height + 1) / 2,
+                        "Odd edges match the display sampler");
+                require(plan.steps.size() == plan.levels * 4 - 3 && plan.levels <= levels, "Bounded work");
+                VkDeviceSize bytes = 0;
+                for (unsigned i = 0; i < plan.steps.size(); ++i) {
+                    const auto& s = plan.steps[i];
+                    require(s.extent.width && s.extent.height && (i ? s.source < i : s.source == Plan::scene),
+                            "Read existing, nonempty sources");
+                    require(s.operation == Plan::Operation::Combine ? s.detail < s.source : s.detail == Plan::scene,
+                            "Only a merge samples fine detail");
+                    bytes += VkDeviceSize(s.extent.width) * s.extent.height * 24;
+                }
+                require(bytes == plan.bytes, "Budget includes every intermediate");
+            }
+    rejects([] { (void)Plan::build({128, 64}, 6, 2, Mode::Normalized, 1); });
+    rejects([] { (void)Plan::build({128, 64}, 6, 2, Mode::Progressive, 11); });
+    rejects([] { (void)Plan::build({128, 64}, 6, 0, Mode::Progressive, 1); });
+
+    rhi::NullRhi backend;
+    auto& allocator = static_cast<rhi::NullGpuAllocator&>(backend.allocator());
+    std::vector<char> code(20);
+    code[0] = 3; code[1] = 2; code[2] = 35; code[3] = 7;
+    const std::vector<VkImageView> sources{reinterpret_cast<VkImageView>(2001), reinterpret_cast<VkImageView>(2002)};
+    const auto make = [&](VkDeviceSize limit) {
+        return ProgressiveBloom(backend, fast.source, 6, limit, sources, code, Mode::ProgressiveWide, 1);
+    };
+    rejects([&] { make(fast.bytes - 1); });
+    for (int failure : {0, 12, 13, 25}) {
+        allocator.allocationFailureAfter = failure;
+        rejects([&] { make(budget); });
+        require(!allocator.statistics().liveImages, "Rollback partially constructed levels and slots");
+    }
+    allocator.allocationFailureAfter = -1;
+    backend.descriptorImageWrites.clear();
+    {
+        const auto chain = make(budget);
+        require(chain.view(0) && chain.view(0) != chain.view(1) && chain.sampler(), "Independent materialized outputs");
+        require(chain.allocatedBytes() == allocator.statistics().liveImageBytes, "Allocation accounting");
+        for (unsigned i = 0; i < sources.size(); ++i) {
+            RenderGraph graph;
+            rhi::ImageBarrierDesc hdr;
+            hdr.image = reinterpret_cast<VkImage>(std::uintptr_t(4001 + i));
+            hdr.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            hdr.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+            hdr.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+            const auto input = graph.importImage("hdr", hdr, sources[i]);
+            rejects([&] { (void)chain.schedule(graph, 1 - i, input, 1, 0, .5F); });
+            rejects([&] { (void)chain.schedule(graph, i, input, 1, 0, std::numeric_limits<float>::quiet_NaN()); });
+            require(graph.passes().empty(), "Failure before publishing a partial graph");
+            const auto result = chain.schedule(graph, i, input, 1.21F, 0, .3713F);
+            const auto grade = graph.addPass("display", [] {});
+            result.sample(graph, grade);
+            graph.markSideEffect(grade);
+            std::string error;
+            if (!graph.compile(error)) throw std::runtime_error(error);
+            require(result.count == 1 && graph.imageView(result.images[0]) == chain.view(i) &&
+                    graph.executionOrder().size() == 14, "One output with complete graph dependencies");
+            rhi::NullCommandRecorder cmd;
+            graph.execute(&cmd);
+            require(std::count_if(cmd.calls.begin(), cmd.calls.end(),
+                    [](const auto& c) { return c.name == "dispatch"; }) == 13, "Record each stage once");
+        }
+        require(backend.descriptorImageWrites.size() == 78, "No descriptor writes while recording");
+    }
+    require(!allocator.statistics().liveImages && !allocator.statistics().liveBuffers, "Progressive bloom released");
+}
 
 void resources() {
     rhi::NullRhi backend;
@@ -142,6 +226,8 @@ void resources() {
 int main() try {
     layouts();
     resources();
+    progressive();
+    std::cout << "Progressive bloom: 60 layouts, 4 failure points, 2 frame slots and 26 dispatches passed\n";
     std::cout << "PASS: 384 layouts, odd edges, budgets, failures, view slots and graph barriers\n";
     return 0;
 } catch (const std::exception& error) {

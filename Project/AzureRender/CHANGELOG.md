@@ -9,6 +9,8 @@
 
 ## 2026-12-30 源材质与光照
 
+- [逐级泛光重建](docs/runtime/render-quality.md#逐级重建)支持二倍与四倍缩小。泛光特性负责注册启动设置、准备各帧槽资源和报告实际预算。
+- [环境材质](docs/runtime/environment-unlit.md#材质声明)分别读取底色和自发光的 glTF 采样器，支持单级过滤。
 - [色阶覆盖](docs/runtime/stylized-toon-material.md#色阶覆盖)可通过 `aaStrength` 统一控制阴影、边缘光和高光的导数扩展。
 - [双面 Toon 材质](docs/runtime/stylized-toon-material.md#光照输入)可分别屏蔽背面边缘光和逆光透射，局部阴影与自发光轨道保持独立。
 - [环境材质](docs/runtime/environment-unlit.md)支持主方向光着色、顶点色和 4 × 4 有序裁剪，主视图与平面反射共享底色响应。场景渲染器 API 更新至 21，C++ 扩展须重新编译。

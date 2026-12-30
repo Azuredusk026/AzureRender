@@ -15,18 +15,13 @@ void AzureRenderApp::openScreen() {
     config.extent = renderExtent_;
     config.sampler = screenAttachmentSampler_;
     config.sampling = screenSampling_;
-    if (engineSettings_) {
-        config.bloomLevels = engineSettings_->get("render.bloomPyramidLevels").get<unsigned>();
-        config.bloomBudget = engineSettings_->get("render.bloomBudgetMiB").get<unsigned>() * 1024ULL * 1024ULL;
-        config.bloomSpread = engineSettings_->get("render.bloomSpread").get<float>();
-        config.wideBloom = engineSettings_->get("render.bloomWide").get<bool>();
-    }
+    if (engineSettings_) config.bloom = azurerender::BloomConfiguration::read(*engineSettings_);
     const auto grade = qa_.showcase ? postProcessRenderPass_ : spatialAntiAliasing_.at(0)->inputPass();
     config.passes = {grade, postProcessRenderPass_, qa_.showcase};
     azurerender::RenderContext context;
     buildRenderContext(context, &effectiveRenderSettings_, nullptr, false);
     renderPipeline_->openScreen(context, *sceneTargets_, config);
-    const auto& fallback = renderPipeline_->screenStatus().bloomFallback;
+    const auto& fallback = renderPipeline_->screenStatus().bloom.fallback;
     if (!fallback.empty())
         azurerender::RuntimeDiagnostics::instance().info("render", "Bloom pyramid unavailable: " + fallback);
 }

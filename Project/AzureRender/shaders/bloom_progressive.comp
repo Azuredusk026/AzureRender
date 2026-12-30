@@ -1,0 +1,61 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "bloom_extract.glsl"
+
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+layout(set=0, binding=0) uniform sampler2D sourceImage;
+layout(set=0, binding=1) uniform sampler2D detailImage;
+layout(set=0, binding=2, rgba16f) writeonly uniform image2D destination;
+layout(push_constant) uniform Controls {
+    uint operation;
+    float threshold;
+    float softKnee;
+    float spread;
+    vec2 inverseExtent;
+} controls;
+
+vec4 tap(vec2 p) {
+    return textureLod(sourceImage, p, 0.0);
+}
+
+// Alpha carries the peak before extraction. Keep it through the blur and
+// reconstruction so a single saturated texel cannot dominate a later level.
+vec4 resample(vec2 p, vec2 d) {
+    vec4 left = tap(p - vec2(d.x, 0));
+    vec4 right = tap(p + vec2(d.x, 0));
+    vec4 top = tap(p - vec2(0, d.y));
+    vec4 bottom = tap(p + vec2(0, d.y));
+    vec4 w = 1.0 / (vec4(1.0) + vec4(left.a, right.a, top.a, bottom.a));
+    return (left * w.x + right * w.y + top * w.z + bottom * w.w) / dot(w, vec4(1.0));
+}
+
+vec4 blur(vec2 p, vec2 axis) {
+    vec2 nearTap = axis * (18.0 / 13.0);
+    vec2 farTap = axis * (42.0 / 13.0);
+    return (tap(p) * 84.0 + (tap(p - nearTap) + tap(p + nearTap)) * 117.0
+           + (tap(p - farTap) + tap(p + farTap)) * 26.0) / 370.0;
+}
+
+vec4 evaluate(vec2 p) {
+    if (controls.operation == 0u) {
+        vec3 color = clamp(tap(p).rgb, vec3(0.0), vec3(1000.0));
+        return vec4(extractBloom(color, controls.threshold, controls.softKnee),
+                    max(color.r, max(color.g, color.b)));
+    }
+    vec2 d = 1.0 / vec2(textureSize(sourceImage, 0));
+    if (controls.operation == 2u) return blur(p, vec2(d.x, 0));
+    if (controls.operation == 3u) return blur(p, vec2(0, d.y));
+    vec4 coarse = resample(p, d);
+    if (controls.operation == 1u) return coarse;
+    vec4 fine = textureLod(detailImage, p, 0.0);
+    // A half spread preserves both bands at full gain.
+    vec2 gain = min(2.0 * vec2(1.0 - controls.spread, controls.spread), vec2(1.0));
+    return fine * gain.x + coarse * gain.y;
+}
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(pixel, imageSize(destination)))) return;
+    vec2 uv = (vec2(pixel) + .5) * controls.inverseExtent;
+    imageStore(destination, pixel, evaluate(uv));
+}

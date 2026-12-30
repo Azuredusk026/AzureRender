@@ -168,9 +168,7 @@ void AzureRenderApp::writeCaptureManifest(
         for (const float channel : grade.lift) qaState << '|' << channel;
         for (const float channel : grade.gamma) qaState << '|' << channel;
     }
-    if (bloom.softKnee != 0.F || bloom.scatter)
-        qaState << "|bloomShape|" << bloom.softKnee << '|' << bloom.scatter.value_or(-1.F);
-    if (renderPipeline_->screenStatus().wideBloom) qaState << "|wideBloom|" << renderPipeline_->screenStatus().appliedLevels;
+    renderPipeline_->screenStatus().bloom.appendCaptureKey(qaState, bloom);
     if (grade.toneCurve != azurerender::ToneCurve::Aces || grade.lutContribution != 1.F ||
         grade.whiteBalance != std::array<float, 2>{})
         qaState << "|displayTransform|" << static_cast<unsigned>(grade.toneCurve) << '|'
@@ -301,19 +299,9 @@ void AzureRenderApp::writeCaptureManifest(
         << renderSettings_.faceSdf.shadowColor[1] << ", "
         << renderSettings_.faceSdf.shadowColor[2] << ", "
         << renderSettings_.faceSdf.shadowColor[3] << "]\n"
-        << "  },\n"
-        << "  \"bloomSettings\": {\n"
-        << "    \"schemaVersion\": "
-        << azurerender::BloomSettings::kSchemaVersion << ",\n"
-        << "    \"enabled\": "
-        << (effectiveRenderSettings_.bloom.enabled ? "true" : "false") << ",\n"
-        << "    \"threshold\": " << effectiveRenderSettings_.bloom.threshold << ",\n"
-        << "    \"strength\": " << effectiveRenderSettings_.bloom.strength << ",\n"
-        << "    \"softKnee\": " << bloom.softKnee << ",\n"
-        << "    \"wide\": " << (renderPipeline_->screenStatus().wideBloom ? "true" : "false") << ",\n"
-        << "    \"levels\": " << renderPipeline_->screenStatus().appliedLevels << ",\n"
-        << "    \"scatter\": " << bloom.scatter.value_or(renderPipeline_->screenStatus().scatter()) << "\n"
-        << "  },\n"
+        << "  },\n";
+    renderPipeline_->screenStatus().bloom.writeCapture(output, bloom);
+    output
         << "  \"outlineSettings\": {\n"
         << "    \"schemaVersion\": "
         << azurerender::OutlineSettings::kSchemaVersion << ",\n"

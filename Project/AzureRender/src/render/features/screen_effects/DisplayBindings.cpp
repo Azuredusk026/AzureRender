@@ -1,6 +1,5 @@
 #include "DisplayBindings.hpp"
 
-#include "render/BloomPyramid.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/RenderTargetPool.hpp"
 
@@ -92,7 +91,7 @@ void DisplayBindings::prepare(std::uint32_t frame, const DisplayImages& images,
             rhi_.writeDescriptorImage({set, 7 + i, sampled, view, images.sampler});
         }
         if (variant && images.bloom)
-            rhi_.writeDescriptorImage({set, 9, sampled, images.bloom->view(images.index), images.bloom->sampler()});
+            rhi_.writeDescriptorImage({set, 9, sampled, images.bloom, images.bloomSampler});
         else rhi_.writeDescriptorImage({set, 9, sampled, source.colorView, images.sampler});
     }
     slot.lut = current_;

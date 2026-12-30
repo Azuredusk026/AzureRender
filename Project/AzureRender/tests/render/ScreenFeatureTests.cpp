@@ -10,6 +10,7 @@
 #include <chrono>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 using namespace azurerender;
@@ -183,11 +184,17 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     context.shadowSampler = sampler;
     context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
     context.sceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+    context.computeShaders = true;
+    context.rgba16fStorageImage = true;
     ScreenConfiguration config;
     config.passes = {pass, pass, true};
     config.sampler = sampler;
     config.format = VK_FORMAT_R8G8B8A8_UNORM;
     config.extent = context.renderExtent;
+    config.bloom.levels = 4;
+    config.bloom.spread = .5F;
+    config.bloom.budget = 4ULL * 1024 * 1024;
+    config.bloom.reconstruction = BloomReconstruction::ProgressiveWide;
     ViewRenderer renderer({"limited", {"display", "frame-hold"}});
     renderer.openScreen(context, targets, config);
     SceneFrameData frame;
@@ -207,6 +214,11 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
         const auto calls = backend.calls.size();
         renderer.renderFrame(input, graph);
         const auto& passes = graph.passes();
+        const auto stages = std::count_if(passes.begin(), passes.end(), [](const auto& p) {
+            return p.name.find("bloom-progressive-") == 0;
+        });
+        const auto& bloom = renderer.screenStatus().bloom;
+        require(stages == (bloom.appliedLevels ? 4 * bloom.appliedLevels - 3 : 0), "Stale bloom pass or output");
         const auto order = std::count_if(passes.begin(), passes.end(),
                                          [](const auto& p) { return p.name == "scene-linear-grade"; });
         const bool sceneLinear = settings.grade.sceneLinear && !settings.diagnosticView &&
@@ -294,6 +306,29 @@ void checkLifecycle(rhi::NullRhi& backend, const char* shaders) {
     record(true, false, 5);
     require(source.commits == 2 && source.cancellations == 1 && source.lastCommit + 1 == screen.submitted,
             "A screen without a scene cannot republish a previous source");
+    const auto& bloom = renderer.screenStatus().bloom;
+    require(bloom.appliedLevels == 3 && bloom.fallback.empty(), "Expected 48, 12 and 3 pixel bloom levels");
+    require(bloom.scatter() == .5F, "Progressive weights must retain the exact midpoint");
+    std::ostringstream capture, identity;
+    bloom.writeCapture(capture, {});
+    bloom.appendCaptureKey(identity, {});
+    require(capture.str().find("\"reconstruction\": 2") != std::string::npos &&
+            capture.str().find("\"resolution\": 1") != std::string::npos &&
+            identity.str().find("|progressiveBloom|2|1|3|0.5") != std::string::npos,
+            "Progressive capture identity requires mode, resolution, bands and effective spread");
+    screen.completed = screen.submitted;
+    renderer.configure({"display-alone", {"display"}});
+    record(true, false);
+    require(!bloom.appliedLevels, "Retired bloom source published in a display-only profile");
+    screen.completed = screen.submitted;
+    renderer.configure({"display-glow", {"bloom", "display"}});
+    screen.bloom = DisplayPipelines::Bloom::Disabled;
+    record(true, false);
+    require(!bloom.appliedLevels, "Disabled bloom was sampled");
+    screen.completed = screen.submitted;
+    screen.bloom = DisplayPipelines::Bloom::Scene;
+    record(true, false);
+    require(bloom.appliedLevels == 3, "Failed to re-enter the prepared bloom profile");
     renderer.closeScreen();
     backend.destroyRenderPass(pass);
     backend.destroySampler(sampler);

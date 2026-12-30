@@ -10,7 +10,6 @@ namespace azurerender {
 
 struct ColorGradingLutSettings;
 struct SceneTarget;
-class BloomPyramid;
 class TemporalReconstruction;
 
 struct DisplayImages {
@@ -19,8 +18,8 @@ struct DisplayImages {
     VkImageView shadowView;
     VkSampler shadowSampler;
     const TemporalReconstruction* temporal;
-    const BloomPyramid* bloom;
-    std::uint32_t index;
+    VkImageView bloom;
+    VkSampler bloomSampler;
     // The plain descriptor samples this image when a linear pass is
     // active. The pyramid descriptor keeps its unmodified HDR input.
     VkImageView sceneGraded = VK_NULL_HANDLE;

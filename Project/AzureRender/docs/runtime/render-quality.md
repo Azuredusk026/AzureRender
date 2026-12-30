@@ -117,14 +117,19 @@
 | `render.bloomPyramidLevels` | 0 | 0 沿用局部滤波，1 至 6 请求相应的缩小层数 |
 | `render.bloomBudgetMiB` | 128 | 1 至 512，所有帧槽合用此显存预算 |
 | `render.bloomSpread` | 0.6 | 0 至 1，决定传递给更粗层的泛光权重 |
-| `render.bloomWide` | `false` | 广域模式扩大缩小滤波范围，扩散量表示最粗层的能量权重 |
+| `render.bloomWide` | `false` | 归一化重建时扩大滤波范围，扩散量表示最粗层的能量权重 |
+| `render.bloomReconstruction` | 0 | 0 归一化，1 逐级二倍缩小，2 逐级四倍缩小 |
+| `render.bloomResolution` | 1 | 1 至 10，逐级重建首层的宽度插值比例，单位为十分之一 |
 
-每个帧槽使用一张带多级纹理的 RGBA16F 图像。
-实际层数受输入短边限制。分配前按形状核算容量，分配中检查实际占用。
+视图准备时按各帧槽的 RGBA16F 图像形状核算容量，分配中检查实际占用。
 预算不足、缺少计算能力或格式不支持时记录原因并使用局部滤波。
 `--runtime-report` 中的 `bloomPyramid` 分别给出请求层数、可用层数、本帧应用层数、纹理数据量、分配字节数和回退原因。
-扩散系数按 255 等分取整，显示流程按实际系数混合，调色前合成。
-UI 保持原输出清晰度。
+界面在泛光合成后绘制。
+
+### 归一化重建
+
+每个帧槽使用一张带多级纹理的图像。实际层数受输入短边限制。
+显示流程将扩散系数按 255 等分取整，在调色前合成。
 
 广域模式适用于窗光、灯罩和明亮的逆光边缘。建议使用四至六层。
 在[场景线性调色](lighting-scenarios.md#场景线性调色)下，首层对每个 HDR 输入样本的红、绿、蓝通道独立提取亮部。
@@ -138,6 +143,28 @@ UI 保持原输出清晰度。
 单层只保留亮部提取。场景的 `bloomScatter` 优先于项目的 `render.bloomSpread`。
 捕获清单的 `bloomSettings.wide` 和 `levels` 记录广域模式与本帧实际层数。
 在启用色调映射的场景中，可选择 `toneCurve: "neutral"`，以保留中间调并平滑压缩高光。
+
+### 逐级重建
+
+模式 1 最多使用六层，每次将宽度除以 2。模式 2 最多使用四层，每次将宽度除以 4。
+两种模式都受 `render.bloomPyramidLevels` 限制，宽度减至零前停止。
+首层宽度在 512 和输入宽度之间按 `render.bloomResolution / 10` 插值，
+向下对齐到四像素，限制在 1 与输入宽度之间。各层高度按输入宽高比取整，至少为 1。
+以 1280 × 720 输入、分辨率档位 1 和模式 2 为例，四层为 588 × 330、147 × 82、36 × 20、9 × 5。
+
+首层对线性 HDR 输入的各通道分别限幅至 0 至 1000，按场景阈值和过渡宽度提取高光。
+粗层按四个相邻采样点的峰值衰减权重，再沿水平和垂直方向分别滤波。
+回升时，设有效扩散量为 `s`，当前细层与已合并的粗层按下式相加。
+
+```text
+result = fine * min(1, 2 * (1 - s)) + coarse * min(1, 2 * s)
+```
+
+场景的 `bloomScatter` 优先于 `render.bloomSpread`。计算阶段使用浮点值。
+当扩散量为 0.5 时，各层都完整参与相加。均匀亮面的总增益等于有效层数。
+最终输出采用向上取整的半分辨率，显示流程只采样一次。
+捕获清单的 `bloomSettings` 保留重建模式 `reconstruction` 和首层分辨率档位 `resolution`。
+用运行报告的 `baseWidth`、`baseHeight` 和 `appliedLevels` 核对实际结果。
 
 布局、预算和资源释放见 [BloomPyramidTests](../../tests/BloomPyramidTests.cpp)，逐层读回见 [BloomPyramidGpuTests](../../tests/BloomPyramidGpuTests.cpp)。
 

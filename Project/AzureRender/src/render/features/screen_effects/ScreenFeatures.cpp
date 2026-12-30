@@ -17,6 +17,7 @@ struct ScreenFeatures::Impl {
         static_cast<RenderDeviceContext&>(generation) = context.deviceContext();
         generation.renderExtent = context.renderExtent;
         generation.shaderDirectory = context.shaderDirectory;
+        scope.status.bloom.requested = config.bloom;
         screen::registerDisplayFeatures(registry, scope);
         screen::registerEffectFeatures(registry, scope);
         screen::registerFrameHold(registry, scope);
@@ -56,6 +57,8 @@ struct ScreenFeatures::Impl {
         scope.view = nullptr;
         scope.composition = {};
         scope.hud = {};
+        scope.bloomView = VK_NULL_HANDLE;
+        scope.bloomSampler = VK_NULL_HANDLE;
     }
 };
 
@@ -75,7 +78,7 @@ void ScreenFeatures::prepare(const RendererProfile& profile, const ViewFrameInpu
     impl_->select(profile);
     s.retired.complete(view.screen->completed);
     s.view = &view;
-    s.status.appliedLevels = 0;
+    s.status.bloom.appliedLevels = 0;
     try {
         for (auto* feature : impl_->active) feature->prepare(view.frame);
     } catch (...) {

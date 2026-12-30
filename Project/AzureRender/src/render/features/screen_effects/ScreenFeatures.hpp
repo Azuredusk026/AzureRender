@@ -1,6 +1,7 @@
 #pragma once
 
 #include "render/ResourceAccessProfile.hpp"
+#include "render/features/bloom/BloomConfiguration.hpp"
 #include "render/features/lens/ScreenLensSettings.hpp"
 #include "render/features/screen_effects/DisplayGeometry.hpp"
 #include "render/features/screen_effects/DisplayPipelines.hpp"
@@ -11,7 +12,6 @@
 
 namespace azurerender {
 
-class BloomPyramid;
 class DisplayBindings;
 class Layered2D;
 struct Layered2DScene;
@@ -36,10 +36,7 @@ struct ScreenConfiguration {
     VkExtent2D extent{};
     VkSampler sampler{};
     RenderDeviceCapabilities::ScreenSampling sampling{};
-    std::uint32_t bloomLevels = 0;
-    VkDeviceSize bloomBudget = 0;
-    float bloomSpread = .6F;
-    bool wideBloom = false;
+    BloomConfiguration bloom;
 };
 
 struct ScreenSample {
@@ -71,15 +68,11 @@ struct ScreenFrameInput {
 };
 
 struct ScreenStatus {
-    std::string bloomFallback;
-    VkExtent2D bloomBase{};
-    VkDeviceSize bloomBytes = 0, bloomAllocated = 0;
-    unsigned bloomSpread = 0, availableLevels = 0, appliedLevels = 0;
-    bool wideBloom = false;
+    BloomStatus bloom;
     std::uint32_t lutDimension = 0;
     ColorGradingInputDomain lutDomain{};
     Layered2D* layers = nullptr;
-    float scatter() const noexcept { return availableLevels ? bloomSpread / 255.F : .6F; }
+    float scatter() const noexcept { return bloom.scatter(); }
 };
 
 class ScreenFeatures final {

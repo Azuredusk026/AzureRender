@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/RenderPipeline.hpp"
+#include "render/BloomPyramid.hpp"
 #include "render/SubmissionRetirement.hpp"
 #include "render/UniversalFrameData.hpp"
 #include "render/ViewRenderer.hpp"
@@ -15,6 +16,7 @@ struct ResolvedDisplay {
 };
 
 inline constexpr RenderGraphKey<ResolvedDisplay> resolvedDisplay{"azure.screen.display"};
+inline constexpr RenderGraphKey<BloomPyramid::Inputs> bloomInputs{"azure.screen.bloom"};
 inline constexpr RenderGraphKey<ScreenSample> secondaryColor{"azure.screen.secondary"};
 inline constexpr RenderGraphKey<ScreenSample> opaqueColor{"azure.screen.opaque"};
 
@@ -29,7 +31,8 @@ struct Scope {
     ScreenComposition composition;
     ScreenDraw hud;
     const DisplayPipelines* display = nullptr;
-    const BloomPyramid* pyramid = nullptr;
+    VkImageView bloomView{};
+    VkSampler bloomSampler{};
 
     const ScreenFrameInput& input() const { return *view->screen; }
     const RenderContext& context() const { return view->context; }
@@ -46,6 +49,7 @@ void install(ExecutableRenderFeatureRegistry& registry, Scope& scope, std::vecto
         [&scope] { return std::make_unique<Feature>(scope); });
 }
 
+void registerBloomFeature(ExecutableRenderFeatureRegistry&, Scope&);
 void registerDisplayFeatures(ExecutableRenderFeatureRegistry&, Scope&);
 void registerEffectFeatures(ExecutableRenderFeatureRegistry&, Scope&);
 void registerFrameHold(ExecutableRenderFeatureRegistry&, Scope&);

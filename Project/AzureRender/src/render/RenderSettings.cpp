@@ -203,6 +203,7 @@ void validateRenderSettings(const RenderSettings& settings) {
 }  // namespace azurerender
 
 #include "foundation/SettingRegistry.hpp"
+#include "render/features/bloom/BloomConfiguration.hpp"
 #include "render/MainLightShadowSettings.hpp"
 #include "render/RenderQuality.hpp"
 namespace azurerender {
@@ -224,14 +225,7 @@ void registerRenderSettings(SettingRegistry& r) {
            false, {}, {}, false, true, true});
     r.add({"render.msaaEdgeFilter", "Apply the display edge filter after multisample resolve",
            false, {}, {}, false, true, false});
-    r.add({"render.bloomPyramidLevels", "HDR bloom levels, zero selects the local filter",
-           0, 0., 6., false, true, true});
-    r.add({"render.bloomWide", "Preserve hue and distribute bloom across the entire pyramid",
-           false, {}, {}, false, true, true});
-    r.add({"render.bloomBudgetMiB", "Maximum bloom image bytes in MiB across the view",
-           128, 1., 512., false, true, true});
-    r.add({"render.bloomSpread", "Fraction of bloom energy retained by the next coarser level",
-           0.6, 0., 1., false, true, true});
+    BloomConfiguration::registerSettings(r);
     r.add({"render.compactObjectShadows", "Trim unused object and spotlight shadow atlas pages at first allocation",
            false, {}, {}, false, true, true});
     r.add({"render.msaaSharedLighting", "Share lighting across covered MSAA samples on eligible opaque materials",

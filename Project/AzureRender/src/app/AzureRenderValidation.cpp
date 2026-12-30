@@ -131,7 +131,7 @@ void AzureRenderApp::initializeValidation() {
                 lights.push_back(it == state->lightVectors.end() ? scene->lights[i].vector : it->second);
             }
             result["layeredLight"] = settings.layered.light;
-            result["post"] = {{"bloomLevels", renderPipeline_->screenStatus().appliedLevels}, {"bloomStrength", settings.bloom.strength},
+            result["post"] = {{"bloomLevels", renderPipeline_->screenStatus().bloom.appliedLevels}, {"bloomStrength", settings.bloom.strength},
                 {"lut", settings.grade.lut.asset}, {"lutDimension", renderPipeline_->screenStatus().lutDimension},
                 {"lutContribution", settings.grade.lutContribution}, {"lensRain", settings.lens.rain},
                 {"lensRipple", settings.lens.ripple}, {"lensRadius", settings.lens.radius},

@@ -246,6 +246,13 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 --set render.antiAliasing=1
 ```
 
+使用[逐级重建](render-quality.md#逐级重建)时，可把泛光配置换为下列启动项。
+强度、阈值、扩散量和过渡宽度继续跟随各光照方案。
+
+```text
+--set render.bloomPyramidLevels=4 --set render.bloomReconstruction=2 --set render.bloomResolution=1
+```
+
 ## 常驻切换
 
 需要连续播放角色动画时，在同一关卡内预载多组光照。

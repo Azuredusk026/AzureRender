@@ -1,4 +1,7 @@
 target_sources(AzureRenderCore PRIVATE
+    src/render/features/bloom/BloomConfiguration.cpp
+    src/render/features/bloom/BloomFeature.cpp
+    src/render/features/bloom/ProgressiveBloom.cpp
     src/render/features/color_grading/SceneLinearPass.cpp
     src/render/features/screen_effects/DisplayBindings.cpp
     src/render/features/screen_effects/DisplayPipelines.cpp

@@ -472,20 +472,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
 
         data["sceneUpscaling"]=azurerender::sceneUpscalingReport(sceneUpscaling_);
-        const auto& screen = renderPipeline_->screenStatus();
-        data["bloomPyramid"] = {
-            {"requestedLevels", engineSettings_->get("render.bloomPyramidLevels")},
-            {"availableLevels", screen.availableLevels},
-            {"appliedLevels", screen.appliedLevels}, {"fallback", screen.bloomFallback},
-            {"wide", screen.wideBloom},
-            {"spread", effectiveRenderSettings_.bloom.scatter.value_or(screen.scatter())},
-            {"softKnee", effectiveRenderSettings_.bloom.softKnee},
-            {"threshold", effectiveRenderSettings_.bloom.threshold},
-            {"budgetMiB", engineSettings_->get("render.bloomBudgetMiB")},
-            {"baseWidth", screen.bloomBase.width},
-            {"baseHeight", screen.bloomBase.height},
-            {"storageBytes", screen.bloomBytes},
-            {"allocatedBytes", screen.bloomAllocated}};
+        data["bloomPyramid"] = renderPipeline_->screenStatus().bloom.report(effectiveRenderSettings_.bloom);
         captureReplay_.appendReplayReport(data);
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())

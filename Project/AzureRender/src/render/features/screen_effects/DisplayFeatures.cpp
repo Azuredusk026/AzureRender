@@ -1,72 +1,11 @@
 #include "render/features/screen_effects/ScreenFeatureContext.hpp"
 
-#include "render/BloomPyramid.hpp"
 #include "render/features/color_grading/SceneLinearPass.hpp"
 #include "render/SpatialAntiAliasing.hpp"
 #include "render/features/screen_effects/DisplayBindings.hpp"
-#include "resources/BinaryFile.hpp"
 
 namespace azurerender::screen {
 namespace {
-constexpr RenderGraphKey<BloomPyramid::Inputs> bloomInputs{"azure.screen.bloom"};
-
-bool usesPyramid(const BloomSettings& bloom, DisplayPipelines::Bloom mode) {
-    return bloom.enabled && bloom.strength > 0 && mode != DisplayPipelines::Bloom::Disabled;
-}
-
-class BloomFeature final : public IExecutableRenderFeature {
-    Scope& scope;
-    std::unique_ptr<BloomPyramid> pyramid;
-    bool enabled = false;
-
-public:
-    static constexpr auto id = "bloom";
-    explicit BloomFeature(Scope& s) : scope(s) {}
-    std::string_view name() const noexcept override { return id; }
-    void attach(const RenderContext& context) override {
-        const auto& config = scope.config;
-        auto& status = scope.status;
-        if (!config.bloomLevels) return;
-        if (!context.computeShaders || !context.rgba16fStorageImage) {
-            status.bloomFallback = "compute-format";
-            return;
-        }
-        try {
-            const auto code = readBinaryFile(context.shaderDirectory + "/bloom_downsample.comp.spv");
-            pyramid = std::make_unique<BloomPyramid>(*context.rhi, context.renderExtent, config.bloomLevels,
-                         config.bloomBudget, scope.targets.colorViews(), code, config.wideBloom);
-            status.bloomSpread = static_cast<unsigned>(config.bloomSpread * 255.F + .5F);
-            scope.pyramid = pyramid.get();
-            status.bloomBase = pyramid->layout().base;
-            status.availableLevels = pyramid->layout().levels;
-            status.bloomBytes = pyramid->layout().bytes;
-            status.bloomAllocated = pyramid->allocatedBytes();
-            status.wideBloom = pyramid->wide();
-        } catch (const std::exception& error) {
-            status.bloomFallback = error.what();
-        }
-    }
-    void prepare(const SceneFrameData& frame) override {
-        enabled = pyramid && usesPyramid(frame.renderSettings->bloom, scope.input().bloom);
-    }
-    void declarePasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext& context,
-                       RenderGraphBlackboard& board) override {
-        if (!enabled) return;
-        const auto& settings = scope.settings();
-        const auto& bloom = settings.bloom;
-        // Match the scene-linear local fallback, including isolated bloom views.
-        const auto signal = settings.grade.sceneLinear ? BloomExtraction::PerChannel : BloomExtraction::FilterDefault;
-        const auto reduction = settings.grade.sceneLinear ? BloomReduction::Karis : BloomReduction::Spatial;
-        const auto inputs = pyramid->schedule(graph, context.imageIndex, board.require(universal::resolved).color,
-                                              bloom.threshold, bloom.softKnee, signal, reduction);
-        scope.status.appliedLevels = inputs.count;
-        board.publish(bloomInputs, inputs);
-    }
-    void detach(const RenderContext&) noexcept override {
-        scope.pyramid = nullptr;
-        pyramid.reset();
-    }
-};
 
 class DisplayFeature final : public IExecutableRenderFeature {
     Scope& scope;
@@ -84,7 +23,7 @@ public:
         const auto& passes = scope.config.passes;
         layout = DisplayBindings::createLayout(*context.rhi);
         const DisplayPipelines::Targets targets{layout, passes.grade, passes.output, passes.showcase,
-                                                 scope.config.bloomLevels > 0};
+                                                 scope.config.bloom.levels > 0};
         pipelines = std::make_unique<DisplayPipelines>(*context.rhi, std::filesystem::u8path(context.shaderDirectory),
                                                        targets);
         bindings = std::make_unique<DisplayBindings>(*context.rhi, layout, context.maxFramesInFlight);
@@ -106,9 +45,8 @@ public:
         useSceneGrade = settings.grade.sceneLinear && !settings.diagnosticView &&
                  input.bloom != DisplayPipelines::Bloom::Isolated;
         if (useSceneGrade && !sceneGrade) sceneGrade = std::make_unique<SceneLinearPass>(ctx, pipelines->layout());
-        const auto* pyramid = usesPyramid(settings.bloom, input.bloom) ? scope.pyramid : nullptr;
         bindings->prepare(ctx.currentFrame, {scope.targets.at(index), scope.config.sampler, ctx.shadowImageView,
-                          ctx.shadowSampler, scope.view->temporal, pyramid, index,
+                          ctx.shadowSampler, scope.view->temporal, scope.bloomView, scope.bloomSampler,
                           useSceneGrade ? sceneGrade->view(ctx.currentFrame) : VK_NULL_HANDLE},
                           input.grid, settings.grade.lut);
         scope.status.lutDimension = bindings->lut().dimension();
@@ -131,8 +69,8 @@ public:
             scope.config.passes.showcase ? 0.F : 1.F + resolved.history, scope.encodeSrgb()};
         grade.bloom = input.bloom;
         grade.bloomLevels = bloom ? bloom->count : 0;
-        grade.bloomSpread = scope.status.bloomSpread;
-        grade.wideBloom = scope.status.wideBloom;
+        grade.bloomSpread = scope.status.bloom.spread;
+        grade.wideBloom = scope.status.bloom.wide;
         auto color = scene.color;
         if (useSceneGrade) {
             color = sceneGrade->schedule(graph, context.currentFrame, bindings->descriptor(context.currentFrame, true),
@@ -181,7 +119,7 @@ void registerSceneColorFeatures(ExecutableRenderFeatureRegistry&, Scope&);
 
 void registerDisplayFeatures(ExecutableRenderFeatureRegistry& registry, Scope& scope) {
     registerSceneColorFeatures(registry, scope);
-    install<BloomFeature>(registry, scope);
+    registerBloomFeature(registry, scope);
     install<DisplayFeature>(registry, scope);
 }
 } // namespace azurerender::screen
