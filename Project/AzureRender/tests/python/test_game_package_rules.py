@@ -646,6 +646,55 @@ class GamePackageRules(unittest.TestCase):
         (root / "project.azureproject").write_bytes(data)
         return root
 
+    def studio_library(self):
+        root = self.install / "share/AzureRender/assets_public/studiolights/world"
+        (root / "previews").mkdir(parents=True)
+        rows = []
+        for name in ["loft", "sky", "forest", "hall"]:
+            rows.append(dict(id=name, image=name + ".exr", bytes=3))
+            (root / (name + ".exr")).write_bytes(b"rgb")
+            (root / "previews" / (name + ".exr")).write_bytes(b"small")
+        (root / "catalog.json").write_text(json.dumps(dict(schemaVersion=1, worlds=rows)))
+        return root, self.output / root.relative_to(self.install)
+
+    def test_studio_library_filters_levels_and_kept_examples(self):
+        source, result = self.studio_library()
+        game = self.project.parent / "content"
+        (game / "start.azurelevel").write_text(
+            r'{"renderSettings":{"worldEnvironment":{"studioLight":"l\u006fft"}}}')
+        (game / "outside.azscene").write_text('worldEnvironment {"schemaVersion":1,"studioLight":"sky"}\n')
+        for name in ("hall", "forest"):
+            (self.example(name) / "day.azurelevel").write_text(
+                json.dumps({"renderSettings": {"worldEnvironment": {"studioLight": name}}}))
+        self.build(filter_examples=True, keep_examples=["hall"], archive=True)
+        build_game.verify_package(self.output, archive=True)
+        self.assertEqual([row["id"] for row in json.loads((result / "catalog.json").read_bytes())["worlds"]],
+                         ["loft", "sky", "hall"])
+        self.assertEqual(sorted(f.name for f in result.glob("*.exr")), ["hall.exr", "loft.exr", "sky.exr"])
+        self.assertTrue((result / "previews/sky.exr").is_file())
+        self.assertFalse((result / "previews/forest.exr").exists())
+        self.assertEqual(len(json.loads((source / "catalog.json").read_bytes())["worlds"]), 4)
+
+    def test_studio_library_respects_full_export_and_script_paths(self):
+        _, result = self.studio_library()
+        self.build()
+        self.assertEqual(len(list(result.glob("*.exr"))), 4)
+        self.build(replace=True, filter_examples=True)
+        self.assertFalse(result.exists())
+        (self.project.parent / "content/sky.lua").write_text('local path="engine:/assets_public/studiolights/world/"')
+        self.build(replace=True, filter_examples=True)
+        self.assertEqual(len(list(result.glob("*.exr"))), 4)
+
+    def test_studio_library_missing_references_stop_publication(self):
+        source, _ = self.studio_library()
+        (source / "loft.exr").write_bytes(b"x")
+        for name, error in (("missing", "Unknown studio lights"), ("loft", "Incomplete studio light")):
+            (self.project.parent / "content/start.azurelevel").write_text(
+                json.dumps({"renderSettings": {"worldEnvironment": {"studioLight": name}}}))
+            with self.assertRaisesRegex(ValueError, error):
+                self.build(filter_examples=True)
+            self.assertFalse(self.output.exists())
+
     def test_example_selection_is_opt_in_and_full_packages_stay_compatible(self):
         self.example("standalone")
         full = self.build()

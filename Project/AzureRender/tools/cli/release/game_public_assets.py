@@ -92,6 +92,8 @@ def _reachable(game_files, groups, roots, pinned, progress):
         owner = pending.pop()
         sources = groups[owner] if owner else (*game_files, *groups[None])
         for file in sources:
+            if file.suffix.casefold() in {".exr", ".jpg"} and "studiolights" in file.parts:
+                continue
             found = set(_references(file, candidates, progress))
             pending.extend(found)
             retained.update(found)
@@ -101,7 +103,70 @@ def _reachable(game_files, groups, roots, pinned, progress):
     return sorted(retained - set(pinned))
 
 
-def select_examples(public, game, keep, include, progress):
+_WORLD_ROOT = "studiolights/world"
+_WORLD_CATALOG = _WORLD_ROOT + "/catalog.json"
+
+
+def _world_references(sources, progress):
+    """Return the scene IDs. A literal public path or dynamic script keeps the full library."""
+    required = set()
+    dynamic = False
+    for file in sources:
+        progress.poll()
+        ext = file.suffix.casefold()
+        if ext in {".exr", ".jpg", ".png", ".wav", ".otf", ".ttf", ".spv"}:
+            continue
+        if any(_references(file, [_WORLD_ROOT], progress)):
+            dynamic = True
+        if ext not in {".azurelevel", ".azscene", ".lua", ".cs", ".json"}:
+            continue
+        data = file.read_bytes()
+        if b"studioLight" not in data and b"\\u" not in data:
+            continue
+        if ext in {".lua", ".cs", ".json"}:
+            dynamic |= b"studioLight" in data
+            continue
+        if ext == ".azscene":
+            worlds = [json.loads(line.split(None, 1)[1]) for line in data.splitlines()
+                      if line.strip().split(None, 1)[:1] == [b"worldEnvironment"]]
+        else:
+            worlds = [json.loads(data).get("renderSettings", {}).get("worldEnvironment", {})]
+        for world in worlds:
+            key = world.get("studioLight", "")
+            if not isinstance(key, str):
+                raise ValueError(f"Invalid studio light in {file}")
+            if key:
+                required.add(key)
+    return required, dynamic
+
+
+def _world_selection(public, sources, progress):
+    """Build an independent catalog. Only copy images and previews it can resolve."""
+    if _WORLD_CATALOG not in public:
+        return set(), None
+    required, dynamic = _world_references(sources, progress)
+    catalog = json.loads(public[_WORLD_CATALOG].read_bytes())
+    selected = [row for row in catalog["worlds"] if row["id"] in required]
+    missing = required.difference(row["id"] for row in selected)
+    if missing:
+        raise ValueError(f"Unknown studio lights: {sorted(missing)}")
+    retained = set()
+    for row in selected:
+        path = _WORLD_ROOT + "/" + row["image"]
+        preview = _WORLD_ROOT + "/previews/" + row["id"] + ".exr"
+        if (path not in public or preview not in public or
+                public[path].stat().st_size != row["bytes"]):
+            raise ValueError(f"Incomplete studio light: {row['id']}")
+        retained.update((path, preview))
+    if dynamic or len(selected) == len(catalog["worlds"]):
+        return set(), None
+    if not retained:
+        return {_WORLD_ROOT}, None
+    omitted = {name for name in public if name.startswith(_WORLD_ROOT + "/")} - retained
+    return omitted, dict(catalog, worlds=selected)
+
+
+def select_public_assets(public, game, keep, include, progress):
     inventory = {}
     for file, size in walk_files(public, include):
         progress.poll()
@@ -117,8 +182,14 @@ def select_examples(public, game, keep, include, progress):
     referenced = _reachable((file for file, _ in walk_files(game)), groups, roots, pinned, progress)
     omitted = sorted(roots.difference(pinned, referenced))
     sizes = [inventory[file.relative_to(public).as_posix()] for root in omitted for file in groups[root]]
-    return dict(schemaVersion=1, pinned=pinned, referenced=referenced, omitted=omitted,
-                omittedFiles=len(sizes), omittedBytes=sum(sizes))
+    report = dict(schemaVersion=1, pinned=pinned, referenced=referenced, omitted=omitted,
+                  omittedFiles=len(sizes), omittedBytes=sum(sizes))
+    shared = {file.relative_to(public).as_posix(): file for owner, files in groups.items()
+              if owner not in omitted for file in files}
+    sources = [file for file, _ in walk_files(game)]
+    sources.extend(file for name, file in shared.items() if not name.startswith(_WORLD_ROOT + "/"))
+    skip, catalog = _world_selection(shared, sources, progress)
+    return report, set(omitted) | skip, catalog
 
 
 def verify_examples(report, actual, progress):
@@ -149,9 +220,16 @@ def verify_examples(report, actual, progress):
         if _owner(name.casefold(), excluded):
             raise ValueError(f"Omitted public example in package: {name}")
         groups[_owner(name, roots)].append(file)
-    game = (file for name, (file, _) in actual.items() if name.startswith("game/"))
+    game = [file for name, (file, _) in actual.items() if name.startswith("game/")]
     if _reachable(game, groups, roots, pinned, progress) != referenced:
         raise ValueError("Public example references differ from selection")
+    sources = game + [file for name, file in public.items() if not name.startswith(_WORLD_ROOT + "/")]
+    if _WORLD_CATALOG in public:
+        unused, _ = _world_selection(public, sources, progress)
+        if unused:
+            raise ValueError("Unreferenced studio lights in filtered package")
+    elif _world_references(sources, progress)[0]:
+        raise ValueError("Missing studio light catalog")
 
 
 def write_catalog(share):

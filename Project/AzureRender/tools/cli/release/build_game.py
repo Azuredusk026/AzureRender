@@ -14,7 +14,7 @@ if __package__:
     from .game_delivery import (BuildCancelled, OutputTransaction, Progress, archive_path, digest,
                                inventory, is_reparse, map_files, read_json, test_start, verify_archive,
                                walk_files, write_archive)
-    from .game_public_assets import select_examples, verify_examples
+    from .game_public_assets import select_public_assets, verify_examples
 else:
     # Installed Python has a restricted ._pth that omits the script directory.
     # Add only this tool's sibling modules, never the user's working directory.
@@ -23,7 +23,7 @@ else:
         from game_delivery import (BuildCancelled, OutputTransaction, Progress, archive_path, digest,
                                    inventory, is_reparse, map_files, read_json, test_start, verify_archive,
                                    walk_files, write_archive)
-        from game_public_assets import select_examples, verify_examples
+        from game_public_assets import select_public_assets, verify_examples
     finally:
         sys.path.pop(0)
 
@@ -88,10 +88,10 @@ def copy_tree(source, destination, progress, copied=None, *, omit=()):
     def include(item, is_dir):
         if not _exportable(item, is_dir):
             return False
+        relative = item.relative_to(source)
+        if relative.as_posix() in omit:
+            return False
         if is_dir:
-            relative = item.relative_to(source)
-            if omit and relative.as_posix() in omit:
-                return False
             (destination / relative).mkdir(exist_ok=True)
         return True
 
@@ -306,11 +306,16 @@ def build_game(project, install, output, replace=False, validator=None, *,
         if entry != command_launcher:
             shutil.copy2(launcher, candidate / command_launcher)
         copied = {}
-        examples = select_examples(share / "assets_public", game, keep_examples,
-                                   _exportable, progress) if filter_examples else None
+        examples, skip, catalog = None, (), None
+        if filter_examples:
+            examples, skip, catalog = select_public_assets(share / "assets_public", game, keep_examples,
+                                                            _exportable, progress)
         for name in ["shaders", "assets_public", "licenses"]:
-            omit = set(examples["omitted"]) if examples and name == "assets_public" else ()
-            copy_tree(share / name, candidate / "share/AzureRender" / name, progress, copied, omit=omit)
+            copy_tree(share / name, candidate / "share/AzureRender" / name, progress, copied,
+                      omit=skip if name == "assets_public" else ())
+        if catalog:
+            path = candidate / "share/AzureRender/assets_public/studiolights/world/catalog.json"
+            path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         shutil.copy2(share / "runtime-build.json", candidate / "share/AzureRender/runtime-build.json")
         for name in ("GAME-GUIDE.md", "QUALITY.json"):
             document = project.parent / name
