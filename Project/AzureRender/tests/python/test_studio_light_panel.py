@@ -26,8 +26,13 @@ def check_panel(editor, root):
         actions.append(dict(frame=frame, action="mouse", target="environment.preview",
                             offset=[dx, 0], down=82 <= frame <= 86))
     actions.extend([dict(frame=93, action="key", key="Z", down=True, ctrl=True),
-                    dict(frame=94, action="key", key="Z", down=False, ctrl=False),
-                    click(102, "save")])
+                    dict(frame=94, action="key", key="Z", down=False, ctrl=False)])
+    # Include a small movement below the drag threshold. The final angle is
+    # relative to the press, including the first few pixels of movement.
+    for frame, dx in enumerate((-30, -30, -27, -17, 2, 20, 20), 101):
+        actions.append(dict(frame=frame, action="mouse", target="environment.preview",
+                            offset=[dx, 0], down=102 <= frame <= 106))
+    actions.append(click(112, "save"))
     size = (1920, 1080)
     data = launch(editor, root, "pick", size, 1.25, actions, capture=False)
     frames = {entry["frame"]: entry for entry in data["history"]}
@@ -36,7 +41,10 @@ def check_panel(editor, root):
     saved = json.loads(level.read_bytes())["renderSettings"]
     world = saved["worldEnvironment"]
     assert world["studioLight"] == "pine_attic" and saved["skyMode"] == 1
-    assert 0 < saved["skyIntensity"] < 1 and abs(saved["skyRotation"]) < .01
+    assert 0 < saved["skyIntensity"] < 1
+    width = data["widgets"]["environment.preview"][2]
+    angle = -50 * (480 * 360 / 1024) / width
+    assert abs(saved["skyRotation"] - angle) < .05, (saved["skyRotation"], angle)
     assert .46 < world["backgroundBlur"] < .54
     expected = {"library", "preview", "probes", "skyIntensity", "skyRotation", "backgroundBlur",
                 "backgroundExposure", "backgroundOpacity", "mode", "rendering"}
@@ -47,6 +55,29 @@ def check_panel(editor, root):
     assert not restored["dirty"]
     log = (root / "restore/stdout.log").read_text(encoding="utf-8")
     assert "pine_attic.exr" in log, "Reopened viewport must load the chosen image"
+    # Exercise the compact dock as a separate workspace to keep the saved
+    # large-screen layout intact. Every tile and the footer must be reachable.
+    small_config = root / "small-config"
+    small_config.mkdir()
+    arrangement = {"version": restored["version"], "preset": "custom",
+                   "panels": {key: key in {"viewport", "environment"} for key in restored["panels"]}}
+    (small_config / "workspace.json").write_text(json.dumps(arrangement), encoding="utf-8")
+    compact = launch(editor, root, "compact", (1280, 720), 1.5, [click(12, "environment.library")],
+                     config=small_config, capture=False)
+    widgets = compact["widgets"]
+    tiles = [key for key in widgets if key.startswith("environment.asset.")]
+    assert compact["panels"]["environment"]["docked"]
+    assert compact["panels"]["environment"]["scrollMax"] == [0, 0]
+    assert len(tiles) == 18
+    for key in [*tiles, "environment.default"]:
+        x, y, w, h = widgets[key]
+        assert x >= 0 and y >= 0 and x + w <= 1280 and y + h <= 720, (key, widgets[key])
+    assert not compact["dirty"]
+    rendering = launch(editor, root, "rendering", size, 1.25, [click(12, "environment.rendering")],
+                       config=root / "pick/config", capture=False)
+    assert rendering["panels"]["settings"]["open"] and "settings.category" in rendering["widgets"]
+    assert "settings.search" not in rendering["widgets"], "Scene settings must open on rendering"
+    assert not rendering["dirty"]
 
 
 if __name__ == "__main__":

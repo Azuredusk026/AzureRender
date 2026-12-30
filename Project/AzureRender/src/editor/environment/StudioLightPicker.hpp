@@ -18,6 +18,7 @@ private:
     std::string group_;
     int page_ = 0;
     bool probes_ = true;
+    float dragStartDegrees_ = 0.F;
     void popup(EditorSession&, const SkySettings&, float dpi, const Observe&);
     void preview(EditorSession&, const SkySettings&, const StudioLight&, float dpi, const Observe&);
 };

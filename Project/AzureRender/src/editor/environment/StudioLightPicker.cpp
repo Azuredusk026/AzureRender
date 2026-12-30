@@ -67,9 +67,15 @@ void StudioLightPicker::preview(EditorSession& session, const SkySettings& sky, 
         ImGui::SetTooltip("%s",tr("拖动旋转环境，双击切换材质球"));
         if (ImGui::IsMouseDoubleClicked(0)) probes_ = !probes_;
     }
+    if (ImGui::IsItemActivated()) dragStartDegrees_ = sky.rotationDegrees;
     if (ImGui::IsItemActive() && ImGui::IsMouseDragging(0)) {
-        const float angle = std::remainder(sky.rotationDegrees - ImGui::GetIO().MouseDelta.x*Preview::spanDegrees/width,360.F);
-        session.edit("render.settings",{{"values",{{"skyRotation",angle}}}},"studio-rotate");
+        // Include motion before Dear ImGui crossed the drag threshold. A
+        // round trip to the press position must restore the exact heading.
+        const float offset = ImGui::GetMouseDragDelta(0).x * Preview::spanDegrees / width;
+        const float raw = dragStartDegrees_ - offset;
+        const float angle = std::abs(raw) > 360.F ? std::fmod(raw,360.F) : raw;
+        if (angle != sky.rotationDegrees)
+            session.edit("render.settings",{{"values",{{"skyRotation",angle}}}},"studio-rotate");
     }
     if (ImGui::IsItemDeactivated()) session.edit("history.end-edit");
 }
@@ -118,9 +124,17 @@ void StudioLightPicker::popup(EditorSession& session, const SkySettings& sky, fl
     ImGui::Spacing();
     const auto tokens = ui::ThemeTokens::dark();
     const float usable = ImGui::GetContentRegionAvail().x;
-    const int columns = std::clamp(int((usable+gap)/(90*dpi+gap)), 1, Preview::columns);
+    const int columns = std::clamp(int((usable+gap)/(76*dpi+gap)), 1, Preview::columns);
     const float cell = std::floor((usable-(columns-1)*gap)/columns);
-    const float side = std::max(1.F,std::min(76*dpi,cell-12*dpi));
+    // Reserve space for the actual filter rows, footer and optional pager.
+    // On very small displays keep legible thumbnails and let the popup scroll.
+    const int rows = std::max(1, (count + columns - 1) / columns);
+    const auto& style = ImGui::GetStyle();
+    const float footer = style.WindowPadding.y + (pages > 1 ? 2.F : 1.F) *
+                         ImGui::GetFrameHeightWithSpacing() + 3.F * style.ItemSpacing.y + 2.F;
+    const float fit = (size.y * .88F - ImGui::GetCursorPosY() - footer) / rows -
+                      ImGui::GetTextLineHeightWithSpacing() - 21*dpi;
+    const float side = std::max(1.F, std::min({76*dpi, cell-12*dpi, std::max(40*dpi, std::floor(fit))}));
     for (int i=0; i<count; ++i) {
         const auto& light = library[lights[first+i]];
         if (i%columns) ImGui::SameLine(0,gap);

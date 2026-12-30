@@ -50,6 +50,13 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
         });
     };
 
+    // Keep the light controls and camera controls together on short docks.
+    const bool compact = ImGui::GetWindowHeight() < 490.F * dpi_;
+    if (compact) {
+        const auto& style = ImGui::GetStyle();
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {style.FramePadding.x, 2.F * dpi_});
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {style.ItemSpacing.x, 2.F * dpi_});
+    }
     ImGui::SeparatorText(tr("环境光"));
     try {
         if (studioLights_) studioLights_->draw(*session_,sky,dpi_,[this](const auto& id){ observeWidget(id); });
@@ -89,12 +96,14 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
               {"skyMode",selected ? 1 : 0},{"worldEnvironment",encodeWorldEnvironment(world)}});
     }
     observeWidget("environment.reset");
-    if (ImGui::GetContentRegionAvail().x > 245*dpi_) ImGui::SameLine();
+    const float actionWidth = ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x + ui::buttonWidth(tr("场景渲染…"));
+    if (ImGui::GetContentRegionAvail().x >= actionWidth) ImGui::SameLine();
     if (ui::button(tr("场景渲染…"))) {
         workspace_.showSettings(EditorSettingsPage::SceneRendering);
         ImGui::SetWindowFocus(tr("设置###settings"));
     }
     observeWidget("environment.rendering");
+    if (compact) ImGui::PopStyleVar(2);
     drawEnvironmentComponents(context);
     ImGui::EndDisabled();
     ImGui::End();
