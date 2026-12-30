@@ -2,6 +2,7 @@
 
 #include "render/RenderGraph.hpp"
 #include "render/RecordingHistory.hpp"
+#include "render/RecordingMetrics.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -11,12 +12,6 @@
 #include <functional>
 
 namespace azurerender {
-
-struct RecordingWorkload {
-    std::size_t passes = 0;
-    std::size_t chunks = 0;
-    std::size_t largestPassChunks = 0;
-};
 
 inline std::size_t recordingChunkCount(const RenderGraphPass& pass, bool splitQueues) noexcept {
     if (!pass.parallelRecording || (splitQueues && pass.queue != RenderGraphQueue::Graphics))

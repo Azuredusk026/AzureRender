@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rhi/GpuAllocator.hpp"
+#include "render/RenderDeviceContext.hpp"
 #include "app/SwapchainTiming.hpp"
 
 #include <cstdint>
@@ -41,6 +42,7 @@ public:
     std::size_t slot() const noexcept { return slot_; }
     VkFence fence() const { return fences_.at(slot_); }
     void wait(const char* operation = "vkWaitForFences") const;
+    void waitSlot(std::size_t slot, const char* operation) const;
     void waitAll() const;
     VkResult acquire(std::uint32_t& image) const;
     void prepareSubmit(VkSubmitInfo& submitInfo, std::uint32_t image) const;
@@ -124,6 +126,7 @@ public:
     void close() noexcept;
 
     const DeviceInfo& info() const noexcept { return info_; }
+    RenderDeviceContext renderDevice(rhi::IRhi&, RecordingWorkerPool* workers) &;
     const PresentationOutput& output() const noexcept { return output_; }
     bool usesWindowSurface() const noexcept { return surface_ != VK_NULL_HANDLE; }
     VkSurfaceKHR surface() const noexcept { return surface_; }

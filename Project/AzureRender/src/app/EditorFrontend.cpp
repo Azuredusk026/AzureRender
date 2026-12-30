@@ -1,7 +1,7 @@
 #include "app/EditorFrontend.hpp"
 #include "app/AzureRenderApp.hpp"
 #include "app/AzureRenderInternal.hpp"
-#include "assets/AssetDeformation.hpp"
+#include "render/ScenePicking.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include "editor/EditorAutomation.hpp"
@@ -115,18 +115,10 @@ void EditorFrontend::attachSession() {
         app_.runOptions_.editorSession->context().attachRenderSettings(app_.renderSettings_);
         app_.runOptions_.editorSession->setPlacementRaycast([this](const auto& origin,const auto& direction)->std::optional<std::array<float,3>> {
             const auto* state=app_.sceneRenderer_?app_.sceneRenderer_->sceneState():nullptr;
-            if(!state)return {};float nearest=std::numeric_limits<float>::max();
-            for(const auto& entry:state->pickables) {
-                const auto& mesh=*entry.asset;
-                for(std::size_t i=0;i+2<mesh.indices.size();i+=3){
-                    const auto a=transformPosition(entry.model,azurerender::deformedVertexPosition(mesh,mesh.indices[i],entry.pose,entry.morph));
-                    const auto b=transformPosition(entry.model,azurerender::deformedVertexPosition(mesh,mesh.indices[i+1],entry.pose,entry.morph));
-                    const auto c=transformPosition(entry.model,azurerender::deformedVertexPosition(mesh,mesh.indices[i+2],entry.pose,entry.morph));
-                    const auto distance=rayTriangleDistance(origin,direction,a,b,c);if(distance>0&&distance<nearest)nearest=distance;
-                }
-            }
-            if(nearest==std::numeric_limits<float>::max())return {};
-            return addVectors(origin,scaleVector(direction,nearest));
+            if (!state) return {};
+            const auto hit = closestPickable(*state, {origin, direction});
+            if (!hit) return {};
+            return addVectors(origin, scaleVector(direction, hit->distance));
         });
     }
 }

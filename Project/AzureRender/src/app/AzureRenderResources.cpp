@@ -48,110 +48,11 @@ void AzureRenderApp::createEditorViewportResources() {
 }
 
 void AzureRenderApp::createSceneTargets() {
-    depthFormat_ = findDepthFormat(materialStencil_);
+    depthFormat_ = azurerender::RenderTargetPool::depthFormat(*rhi_, materialStencil_);
     const azurerender::RenderTargetLayout layout{
         sceneRenderExtent_, kHdrSceneColorFormat, depthFormat_, normalFormat_, materialStencil_};
-    sceneTargets_ = std::make_unique<azurerender::RenderTargetPool>(
+    auto targets = std::make_unique<azurerender::RenderTargetPool>(
         *rhi_, gpu_.allocator(), layout, gpu_.output().images.size());
-}
-
-void AzureRenderApp::createShadowResources() {
-    shadowFormat_ = findDepthFormat();
-    shadowImage_ = gpu_.allocator().createImage2D(
-        mainLightShadow_.storageSize(),
-        mainLightShadow_.storageSize(),
-        shadowFormat_,
-        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
-            | VK_IMAGE_USAGE_SAMPLED_BIT);
-    shadowImageView_ = rhi_->createImageView(
-        shadowImage_.image,
-        shadowFormat_,
-        VK_IMAGE_ASPECT_DEPTH_BIT, 1);
-
-    VkSamplerCreateInfo samplerInfo{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
-    samplerInfo.magFilter = VK_FILTER_LINEAR;
-    samplerInfo.minFilter = VK_FILTER_LINEAR;
-    samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-    samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-    samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-    samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-    samplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-    samplerInfo.maxLod = 1.0F;
-    vkCheck(
-        vkCreateSampler(gpu_.info().device, &samplerInfo, nullptr, &shadowSampler_),
-        "vkCreateSampler(shadow)");
-
-    VkAttachmentDescription depthAttachment{};
-    depthAttachment.format = shadowFormat_;
-    depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
-    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    depthAttachment.finalLayout =
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-
-    VkAttachmentReference depthReference{};
-    depthReference.attachment = 0;
-    depthReference.layout =
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.pDepthStencilAttachment = &depthReference;
-
-    std::array<VkSubpassDependency, 2> dependencies{};
-    dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependencies[0].dstSubpass = 0;
-    // The atlas is shared across frame slots. Bounds compute and arbitrary
-    // fragment samples can read a different texel from the next depth write.
-    constexpr VkPipelineStageFlags tests = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-                                           VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-    constexpr VkPipelineStageFlags readers = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-                                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-    dependencies[0].srcStageMask = readers | tests;
-    dependencies[0].dstStageMask = tests;
-    dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    dependencies[0].dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
-                                    VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    dependencies[1].srcSubpass = 0;
-    dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
-    dependencies[1].srcStageMask = tests;
-    dependencies[1].dstStageMask = readers;
-    dependencies[1].srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-
-    VkRenderPassCreateInfo renderPassInfo{
-        VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO};
-    renderPassInfo.attachmentCount = 1;
-    renderPassInfo.pAttachments = &depthAttachment;
-    renderPassInfo.subpassCount = 1;
-    renderPassInfo.pSubpasses = &subpass;
-    renderPassInfo.dependencyCount =
-        static_cast<std::uint32_t>(dependencies.size());
-    renderPassInfo.pDependencies = dependencies.data();
-    vkCheck(
-        vkCreateRenderPass(
-            gpu_.info().device,
-            &renderPassInfo,
-            nullptr,
-            &shadowRenderPass_),
-        "vkCreateRenderPass(shadow)");
-
-    VkFramebufferCreateInfo framebufferInfo{
-        VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
-    framebufferInfo.renderPass = shadowRenderPass_;
-    framebufferInfo.attachmentCount = 1;
-    framebufferInfo.pAttachments = &shadowImageView_;
-    framebufferInfo.width = mainLightShadow_.storageSize();
-    framebufferInfo.height = mainLightShadow_.storageSize();
-    framebufferInfo.layers = 1;
-    vkCheck(
-        vkCreateFramebuffer(
-            gpu_.info().device,
-            &framebufferInfo,
-            nullptr,
-            &shadowFramebuffer_),
-        "vkCreateFramebuffer(shadow)");
+    scenePass_ = targets->prepareRasterPass(materialStencil_, scenePass_);
+    sceneTargets_ = std::move(targets);
 }

@@ -1,7 +1,7 @@
 #include "render/features/layered2d/Layered2DPost.hpp"
 #include "app/SceneSamplingSettings.hpp"
 #include "render/SceneRenderExtent.hpp"
-#include "assets/AssetDeformation.hpp"
+#include "render/ScenePicking.hpp"
 #include "AzureRenderApp.hpp"
 #include "AzureRenderInternal.hpp"
 #include "app/ViewExecution.hpp"
@@ -34,8 +34,7 @@ using namespace azurerender::internal;
 
 void AzureRenderApp::drawFrame() {
     const auto frameStart = std::chrono::steady_clock::now();
-    const double previousWait=submissionCounters_.frameSlotWaitMilliseconds+submissionCounters_.acquireMilliseconds
-        +submissionCounters_.submitMilliseconds+submissionCounters_.presentMilliseconds;
+    const double previousWait = submissionCounters_.waitsMs();
     ++gameplayFrame_;
     if (runOptions_.gpuTimingEnabled) ++submissionCounters_.frameAttempts;
     auto& sync = gpu_.sync();
@@ -139,14 +138,8 @@ void AzureRenderApp::drawFrame() {
     azurerender::ScreenFrameInput screen;
     const azurerender::ViewFrameInput frameInput{frame, sceneContext, *sceneTargets_, sceneRenderer_.get(),
         sampling_.multisample(), sampling_.temporal(), {}, frameExecution_.submitted(), &screen};
-    const auto abandonRecording = [this, &frameInput] {
-        captureReplay_.cancelUnsubmitted();
-        frameExecution_.abandon();
-        renderPipeline_->abandoned(frameInput);
-        cameraTargets_.cancel(frameExecution_.nextSubmission());
-        applicationFrontend_->cancelFrameViews();
-    };
-    std::chrono::steady_clock::time_point rendererEnd, recordStart;
+    std::chrono::steady_clock::time_point rendererEnd, recordStart, recordEnd;
+    std::uint64_t submission = 0;
     try {
         if (frameInput.scene) {
             frameInput.scene->updateFrame(frame);
@@ -156,7 +149,7 @@ void AzureRenderApp::drawFrame() {
         applicationFrontend_->updateGizmoScreenData();
         if (pendingPickRequested_) {
             pendingPickRequested_ = false;
-            pickPrimitive(pendingPickX_, pendingPickY_);
+            pickPrimitive(frame, pendingPickX_, pendingPickY_);
         }
         // The frame fence retired this window's previous contents, so the ring
         // cursor restarts at the window base before any upload allocates.
@@ -166,51 +159,44 @@ void AzureRenderApp::drawFrame() {
         buildRenderContext(sceneContext, frame.renderSettings, frame.sceneSnapshot.get(), false);
         sceneContext.currentFrame = static_cast<std::uint32_t>(frameSlot);
         sceneContext.imageIndex = imageIndex;
-        sceneContext.sceneFramebuffer = swapchainFramebuffers_[imageIndex];
         sceneContext.localReadReport = &localReadReport_;
         sceneContext.gpuTimingEnabled = timestampActive();
         if (sceneContext.gpuTimingEnabled) sceneContext.timestampQueryPool = timestampQueryPools_[frameSlot];
         screen = screenInputs(frame, sceneContext, readback);
-        const auto renderer = sceneRenderer_ ? sceneRenderer_->name() : std::string_view{};
-        const auto& profile = azurerender::RendererProfile::select(renderer, screen.layers != nullptr);
-        if (profile.id != renderPipeline_->profile().id) renderPipeline_->configure(profile);
-        cameraTargets_.prepareFrame(azurerender::ScreenCameraSource::collect(screen.effects, frame.camera, profile),
-                                    sceneContext, frame, renderer, cameraFactories());
         screen.secondaryViews = [this, &frame, &sceneContext](azurerender::RenderGraph& graph) {
             applicationFrontend_->scheduleFrameViews(graph, frame, sceneContext);
             return azurerender::ScreenCameraSource::sample(
                 cameraTargets_.schedule(graph, frame, sceneContext, frameExecution_.nextSubmission()));
         };
         renderPipeline_->prepareFrame(frameInput);
-        sceneContext.commandBuffer = frameExecution_.begin(frameSlot);
-        recordStart = sampleTime();
-        recordView(frameInput);
+        const auto requests = azurerender::ScreenCameraSource::collect(screen.effects, frame.camera, renderPipeline_->profile());
+        const auto renderer = frameInput.scene ? frameInput.scene->name() : std::string_view{};
+        cameraTargets_.prepareFrame(requests, sceneContext, frame, renderer, cameraFactories());
+        {
+            auto recording = frameExecution_.begin(frameSlot, sceneContext, rhi_->dynamicRenderingCommands(),
+                                                    runOptions_.gpuTimingEnabled);
+            recordStart = sampleTime();
+            recordView(frameInput, recording);
+        }
+        recordEnd = sampleTime();
+        submission = frameExecution_.submit(sync, imageIndex);
     } catch (...) {
-        abandonRecording();
+        captureReplay_.cancelUnsubmitted();
+        frameExecution_.abandon();
+        renderPipeline_->abandoned(frameInput);
+        cameraTargets_.cancel(frameExecution_.nextSubmission());
+        applicationFrontend_->cancelFrameViews();
         throw;
     }
-
-    const auto recordEnd = sampleTime();
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    std::chrono::steady_clock::time_point submitStart;
-    try {
-        sync.prepareSubmit(submitInfo, imageIndex);
-        const auto fence = sync.fence();
-        submitStart = std::chrono::steady_clock::now();
-        frameExecution_.submit(submitInfo, fence);
-    } catch (...) {
-        // A reset fence may never signal and the acquire wait may be unconsumed.
-        // Exit the frame loop. Cleanup waits for device idle and destroys both.
-        abandonRecording();
-        throw;
-    }
-    if (!runOptions_.runtimeReportPath.empty()) sceneUpscaling_.submitted(frameExecution_.submitted());
-    if (readback) captureReplay_.submitted();
-    renderPipeline_->submitted(frameInput, frameExecution_.submitted());
-    cameraTargets_.submitted(frameExecution_.submitted());
-    applicationFrontend_->submitFrameViews();
+    // Publishing an accepted frame is CPU work. Stop the queue timer before
+    // notifying screen features, target views, and the frontend.
     if (runOptions_.gpuTimingEnabled)
-        submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();
+        submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(sampleTime() - recordEnd).count();
+    if (!runOptions_.runtimeReportPath.empty()) sceneUpscaling_.submitted(submission);
+    if (readback) captureReplay_.submitted();
+    renderPipeline_->submitted(frameInput, submission);
+    cameraTargets_.submitted(submission);
+    applicationFrontend_->submitFrameViews();
     if (timestampActive() || graphCapture_) {
         timestampQuerySubmitted_[frameSlot] = timestampActive();
         // The UI can change path before this query slot retires.
@@ -262,52 +248,18 @@ void AzureRenderApp::drawFrame() {
     }
 
     if (runOptions_.gpuTimingEnabled) {
-        ++submissionCounters_.completedCpuFrames;
-        submissionCounters_.cpuFrameMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - frameStart).count();
-        const double total=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-frameStart).count();
-        const double wait=submissionCounters_.frameSlotWaitMilliseconds+submissionCounters_.acquireMilliseconds
-            +submissionCounters_.submitMilliseconds+submissionCounters_.presentMilliseconds-previousWait;
-        if(submissionCounters_.workSamplesMs.size()>=8192){
-            submissionCounters_.workSamplesMs.pop_front();submissionCounters_.totalSamplesMs.pop_front();submissionCounters_.waitSamplesMs.pop_front();
-            for(std::size_t count=0;count<submissionCounters_.physicsStepCounts.front();++count)submissionCounters_.physicsSamplesMs.pop_front();
-            submissionCounters_.physicsStepCounts.pop_front();
-            submissionCounters_.workStagesMs.pop_front();
-            submissionCounters_.sceneFrameTimesMs.pop_front();
-            submissionCounters_.levelPollTimesMs.pop_front();
-        }
-        submissionCounters_.totalSamplesMs.push_back(total);submissionCounters_.waitSamplesMs.push_back(wait);
-        const double work = std::max(0.0, total - wait);
-        submissionCounters_.workSamplesMs.push_back(work);
-        const auto ms = [](auto elapsed) {
-            return std::chrono::duration<double, std::milli>(elapsed).count();
-        };
-        // These spans exclude the fence, acquire, submit and present calls.
-        const double poll = ms(pollEnd - pollStart);
-        const double snapshot = ms(snapshotEnd - pollEnd);
-        const double scene = ms(sceneEnd - sceneStart);
-        const double renderer = ms(rendererEnd - sceneEnd);
-        const double record = ms(recordEnd - recordStart);
-        const double other = work - (poll + snapshot + scene + renderer + record);
-        submissionCounters_.workStagesMs.push_back({poll, snapshot, scene, renderer, record, other});
-        // Keep the original six columns. Subtract nested spans only on successful commits.
-        const double preload = submissionCounters_.preloadMs;
-        const double prepare = committed ? submissionCounters_.rendererCommitMs : 0;
-        const double fallback = committed ? submissionCounters_.rendererFallbackMs : 0;
-        submissionCounters_.levelPollTimesMs.push_back({
-            preload, commitMs - prepare, prepare - fallback, fallback, poll - commitMs - preload});
-        double remainder = scene;
-        for (std::size_t i = 0; i + 1 < sceneTimes.size(); ++i) remainder -= sceneTimes[i];
-        sceneTimes.back() = std::max(0.0, remainder);
-        submissionCounters_.sceneFrameTimesMs.push_back(sceneTimes);
-        auto* game=activeGame();
-        submissionCounters_.physicsStepCounts.push_back(game?game->lastStepSamples().size():0);
-        if(game)for(double sample:game->lastStepSamples())submissionCounters_.physicsSamplesMs.push_back(sample);
+        const auto* game = activeGame();
+        const auto cost = submissionCounters_.completed(
+            {std::chrono::steady_clock::now() - frameStart, pollEnd - pollStart, snapshotEnd - pollEnd,
+             sceneEnd - sceneStart, rendererEnd - sceneEnd, recordEnd - recordStart, previousWait, commitMs, committed},
+            sceneTimes, game ? &game->lastStepSamples() : nullptr);
         const auto revision=activeRuntime()?activeRuntime()->sceneRevision():0;
         if(gameplayFrame_%240==0 || revision!=sampledLevelRevision_){
             const auto& allocation=gpu_.allocator().statistics();
             azurerender::ResourceFrameSample sample;
             sample.frame=gameplayFrame_;sample.revision=revision;
-            sample.workMs=std::max(0.0,total-wait);sample.waitMs=wait;
+            sample.workMs = cost.workMs;
+            sample.waitMs = cost.waitMs;
             sample.physicsMaxMs=game && !game->lastStepSamples().empty()?*std::max_element(game->lastStepSamples().begin(),game->lastStepSamples().end()):0;
             sample.committed=revision!=sampledLevelRevision_;
             sample.commitMs=kernel_.levels?kernel_.levels->lastCommitMilliseconds():0;
@@ -329,66 +281,20 @@ void AzureRenderApp::drawFrame() {
     sync.advance();
 }
 
-void AzureRenderApp::pickPrimitive(
-    const float viewportX,
-    const float viewportY) {
+void AzureRenderApp::pickPrimitive(const azurerender::SceneFrameData& frame, float u, float v) {
     selectedPrimitiveIndex_ = -1;
-    const azurerender::RendererSceneState* sceneState =
-        sceneRenderer_ != nullptr ? sceneRenderer_->sceneState() : nullptr;
-    const auto makePickRay = [&] {
-        const float aspect = static_cast<float>(renderExtent_.width)
-            / static_cast<float>(renderExtent_.height);
-        if (effectiveRenderSettings_.cameraView) {
-            return azurerender::cameraPickRay(*effectiveRenderSettings_.cameraView, viewportX, viewportY, aspect);
-        }
-        return azurerender::CameraPickRay{
-            cameraPosition_, pickRayDirection(cameraPosition_, cameraTarget_, viewportX, viewportY, aspect)};
-    };
-    if(applicationFrontend_->hasDocumentSession() && applicationFrontend_->pickProjectNode(sceneState,makePickRay()))return;
-    if (sceneState == nullptr || sceneState->asset == nullptr
-        || sceneState->modelMatrix == nullptr) {
-        return;
-    }
-    const LoadedAsset& asset = *sceneState->asset;
-    if (asset.indices.empty() || asset.vertices.empty()) {
-        return;
-    }
-    Matrix4 currentModel{};
-    std::memcpy(currentModel.data(), sceneState->modelMatrix, sizeof(Matrix4));
-    // The pick ray uses the same camera and aspect ratio as rendering.
-    const auto ray = makePickRay();
-    const auto& direction = ray.direction;
-    float bestDistance = std::numeric_limits<float>::max();
-    for (std::size_t primitiveIndex = 0;
-         primitiveIndex < asset.primitives.size();
-         ++primitiveIndex) {
-        const AssetPrimitive& primitive = asset.primitives[primitiveIndex];
-        for (std::uint32_t offset = 0; offset + 2 < primitive.indexCount;
-             offset += 3) {
-            const std::uint32_t i0 =
-                asset.indices[primitive.firstIndex + offset];
-            const std::uint32_t i1 =
-                asset.indices[primitive.firstIndex + offset + 1];
-            const std::uint32_t i2 =
-                asset.indices[primitive.firstIndex + offset + 2];
-            const Vector3 v0 = transformPosition(
-                currentModel, asset.vertices[i0].position);
-            const Vector3 v1 = transformPosition(
-                currentModel, asset.vertices[i1].position);
-            const Vector3 v2 = transformPosition(
-                currentModel, asset.vertices[i2].position);
-            // Möller–Trumbore 求交(纯函数,可单测)。
-            const float distance = rayTriangleDistance(
-                ray.origin, direction, v0, v1, v2);
-            if (distance > 0.0F && distance < bestDistance) {
-                bestDistance = distance;
-                selectedPrimitiveIndex_ =
-                    static_cast<std::int32_t>(primitiveIndex);
-            }
-        }
-    }
-    if (selectedPrimitiveIndex_ >= 0
-        && runOptions_.editorSession != nullptr) {
+    const auto* sceneState = sceneRenderer_ ? sceneRenderer_->sceneState() : nullptr;
+    const auto& camera = frame.camera.view;
+    const float aspect = frame.projectionAspect();
+    const auto ray = frame.renderSettings && !frame.renderSettings->cameraView
+        ? azurerender::CameraPickRay{camera.position, pickRayDirection(camera.position, camera.target, u, v, aspect)}
+        : azurerender::cameraPickRay(camera, u, v, aspect);
+    if (applicationFrontend_->hasDocumentSession() && applicationFrontend_->pickProjectNode(sceneState, ray)) return;
+    if (!sceneState) return;
+    const auto hit = azurerender::closestPrimitive(*sceneState, ray);
+    if (!hit || hit->index > std::numeric_limits<std::int32_t>::max()) return;
+    selectedPrimitiveIndex_ = static_cast<std::int32_t>(hit->index);
+    if (runOptions_.editorSession) {
         azurerender::RuntimeDiagnostics::instance().print(
             "editor",
             "Pick: primitive "
@@ -465,27 +371,19 @@ std::string AzureRenderApp::hudText() const {
     return text.str();
 }
 
-void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput) {
-    const auto recordingStart = std::chrono::steady_clock::now();
+void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput, azurerender::ViewRecording& recording) {
     auto& context = frameInput.context;
-    azurerender::rhi::VulkanCommandRecorder commandRecorder(context.commandBuffer, false, rhi_->dynamicRenderingCommands());
-    azurerender::rhi::VulkanCommandRecorder serialSceneRecorder(context.commandBuffer, true, rhi_->dynamicRenderingCommands());
-    context.commands = frameExecution_.serialRecording() ? &serialSceneRecorder : &commandRecorder;
-    azurerender::SceneSubmissionCounters frameCounters;
-    if (runOptions_.gpuTimingEnabled) context.submissionCounters = &frameCounters;
     azurerender::RenderGraph renderGraph;
     const auto result = renderPipeline_->renderFrame(frameInput, renderGraph);
 
     azurerender::ViewRecordingRequest request{};
     if (frameExecution_.usesSplitQueue()) {
         request.setCommandBuffer = [&](VkCommandBuffer next) {
-            context.commandBuffer = next;
             cameraTargets_.setCommandBuffer(next);
             applicationFrontend_->setViewCommandBuffer(next);
         };
     }
     request.scenePassCount = result.scenePassCount;
-    request.recordingStart = recordingStart;
     if (context.gpuTimingEnabled) {
         request.timestamps.pool = timestampQueryPools_[gpu_.sync().slot()];
         request.timestamps.frameQueryCount = kTimestampQueryCount;
@@ -495,11 +393,10 @@ void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput) {
         request.timestamps.passNames = &timestampPassNames_[gpu_.sync().slot()];
     }
     const auto previousLocal = graphCapture_ ? localReadReport_.recorded : 0;
-    const auto metrics = frameExecution_.record(
-        renderGraph, commandRecorder, serialSceneRecorder, std::move(request));
+    const auto metrics = frameExecution_.record(renderGraph, recording, std::move(request));
     if (graphCapture_ || !runOptions_.renderGraphOutput.empty()) {
         const auto cpuMs = context.gpuTimingEnabled || !graphCapture_ ? metrics.recordingMilliseconds :
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - recordingStart).count();
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - recording.start()).count();
         auto snapshot = renderGraph.snapshot();
         if (!runOptions_.renderGraphOutput.empty()) {
             azurerender::writeRenderGraphReport(std::filesystem::u8path(runOptions_.renderGraphOutput),
@@ -511,20 +408,5 @@ void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput) {
                 localReadReport_.recorded > previousLocal ? localReadReport_.recorded : 0);
         }
     }
-    if (runOptions_.gpuTimingEnabled) {
-        submissionCounters_.graphPreparationMilliseconds += metrics.preparationMilliseconds;
-        submissionCounters_.workerWaitMilliseconds += metrics.workerMilliseconds;
-        submissionCounters_.graphExecutionMilliseconds += metrics.executionMilliseconds;
-        ++submissionCounters_.frames;
-        submissionCounters_.instances += frameCounters.instances;
-        submissionCounters_.indirectDrawCalls += frameCounters.indirectDrawCalls;
-        submissionCounters_.visibleInstances += frameCounters.visibleInstances;
-        submissionCounters_.recordingMilliseconds += metrics.recordingMilliseconds;
-        submissionCounters_.workerRecordedPasses += metrics.workerPasses;
-        submissionCounters_.workerRecordedChunks += metrics.workerChunks;
-        submissionCounters_.drawCalls += frameCounters.drawCalls;
-        submissionCounters_.descriptorSetBinds += frameCounters.descriptorSetBinds;
-        submissionCounters_.pipelineBinds += frameCounters.pipelineBinds;
-        submissionCounters_.pushConstantUpdates += frameCounters.pushConstantUpdates;
-    }
+    if (runOptions_.gpuTimingEnabled) submissionCounters_.recorded(metrics, recording.counters());
 }

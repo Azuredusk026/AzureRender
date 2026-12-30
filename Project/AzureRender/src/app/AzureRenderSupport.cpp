@@ -43,13 +43,11 @@ bool AzureRenderApp::recreateSwapchain() {
     createSwapchain();
     createEditorViewportResources();
     createSceneTargets();
-    createRenderPass();
     createPostProcessRenderPass();
     if (gameUiRenderer_ && previousFormat != gpu_.output().format) {
         gameUiRenderer_->recreatePipeline(postProcessRenderPass_, resourceLocator_.shaderDirectory());
     }
     createEditorUiRenderPass();
-    createFramebuffers();
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
     openScreen();
@@ -110,7 +108,6 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     updateSceneRenderExtent();
     createEditorViewportResources();
     createSceneTargets();
-    createFramebuffers();
     createPostProcessFramebuffers();
     openScreen();
     azurerender::RenderContext context;
@@ -146,10 +143,6 @@ void AzureRenderApp::cleanupEditorViewportResources(
     const bool destroySampler) {
     renderPipeline_->closeScreen();
 
-    for (const auto framebuffer : swapchainFramebuffers_) {
-        vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
-    }
-    swapchainFramebuffers_.clear();
     for (const auto framebuffer : postProcessFramebuffers_) {
         vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
     }
@@ -187,10 +180,7 @@ void AzureRenderApp::cleanupSwapchain() {
     }
     editorUiFramebuffers_.clear();
 
-    if (renderPass_ != VK_NULL_HANDLE) {
-        vkDestroyRenderPass(gpu_.info().device, renderPass_, nullptr);
-        renderPass_ = VK_NULL_HANDLE;
-    }
+    scenePass_.reset();
     if (postProcessRenderPass_ != VK_NULL_HANDLE) {
         vkDestroyRenderPass(
             gpu_.info().device,
@@ -203,28 +193,6 @@ void AzureRenderApp::cleanupSwapchain() {
         editorUiRenderPass_ = VK_NULL_HANDLE;
     }
     gpu_.releaseOutput();
-}
-
-VkFormat AzureRenderApp::findDepthFormat(bool stencil) const {
-    constexpr std::array candidates = {
-        VK_FORMAT_D32_SFLOAT,
-        VK_FORMAT_D32_SFLOAT_S8_UINT,
-        VK_FORMAT_D24_UNORM_S8_UINT,
-    };
-    for (const VkFormat format : candidates) {
-        if (stencil && format == VK_FORMAT_D32_SFLOAT) continue;
-        VkFormatProperties properties{};
-        vkGetPhysicalDeviceFormatProperties(gpu_.info().physicalDevice, format, &properties);
-        constexpr VkFormatFeatureFlags requiredFeatures =
-            VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
-            | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
-        if ((properties.optimalTilingFeatures & requiredFeatures)
-            == requiredFeatures) {
-            return format;
-        }
-    }
-    throw std::runtime_error(stencil ? "No supported material stencil target format was found"
-                                     : "No supported depth buffer format was found");
 }
 
 void AzureRenderApp::framebufferResizeCallback(GLFWwindow* window, int, int) {

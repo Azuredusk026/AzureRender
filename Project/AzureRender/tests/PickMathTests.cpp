@@ -1,4 +1,5 @@
 #include "app/AzureRenderInternal.hpp"
+#include "render/ScenePicking.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -16,9 +17,62 @@ bool nearEqual(const float left, const float right) {
     return std::abs(left - right) < kEpsilon;
 }
 
+bool checkSceneHits() {
+    using namespace azurerender;
+    RendererSceneState scene;
+    const CameraPickRay ray{{0, 0, 0}, {0, 0, 1}};
+    if (closestPrimitive(scene, ray) || closestPickable(scene, ray)) return false;
+    internal::Matrix4 identity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    LoadedAsset mesh;
+    for (float depth : {6.F, 4.F}) {
+        for (const auto& v : {Vector3{-1, -1, depth}, Vector3{1, -1, depth}, Vector3{0, 1, depth}}) {
+            AssetVertex vertex{};
+            vertex.position = v;
+            vertex.morph0 = {2, 0, 0};
+            mesh.vertices.push_back(vertex);
+        }
+    }
+    mesh.indices = {0, 1, 2, 3, 4, 5, 0, 1, 99, 0};
+    mesh.primitives.resize(5);
+    mesh.primitives[0].firstIndex = UINT32_MAX;
+    mesh.primitives[0].indexCount = 3;
+    mesh.primitives[1].indexCount = 3;
+    mesh.primitives[2].firstIndex = 3;
+    mesh.primitives[2].indexCount = 3;
+    mesh.primitives[3] = mesh.primitives[2];
+    mesh.primitives[4].firstIndex = 6;
+    mesh.primitives[4].indexCount = 4;
+    scene.asset = &mesh;
+    scene.modelMatrix = identity.data();
+    auto primitive = closestPrimitive(scene, ray);
+    if (!primitive || primitive->index != 2 || !nearEqual(primitive->distance, 4)) return false;
+    if (closestPrimitive(scene, {{0, 0, 0}, {0, 0, -1}})) return false;
+
+    // A morph offsets the triangle. Its joint moves it back onto the
+    // ray before instance translation. Both transforms affect the answer.
+    AssetPose pose;
+    pose.jointMatrices.push_back(identity);
+    pose.jointMatrices.front()[12] = -2;
+    pose.jointMatrices.front()[14] = -1;
+    auto model = identity;
+    model[14] = -1;
+    scene.pickables.push_back({});
+    scene.pickables.push_back({"rest", &mesh, identity, nullptr, {}});
+    scene.pickables.push_back({"posed", &mesh, model, &pose, {1, 0}});
+    auto node = closestPickable(scene, ray);
+    if (!node || node->index != 2 || !nearEqual(node->distance, 2)) return false;
+    scene.pickables.back().pose = nullptr;
+    node = closestPickable(scene, ray);
+    return node && node->index == 1 && nearEqual(node->distance, 4);
+}
+
 }  // namespace
 
 int main() {
+    if (!checkSceneHits()) {
+        std::fprintf(stderr, "Static or deformed scene picking failed\n");
+        return 1;
+    }
     // Ray at the origin pointing +Z. Triangle lying in the XY plane at z=5.
     const Vector3 origin = {0.0F, 0.0F, 0.0F};
     const Vector3 direction = {0.0F, 0.0F, 1.0F};

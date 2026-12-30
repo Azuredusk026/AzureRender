@@ -1,7 +1,7 @@
 #include "app/EditorFrontend.hpp"
 #include "app/AzureRenderApp.hpp"
 #include "app/AzureRenderInternal.hpp"
-#include "assets/AssetDeformation.hpp"
+#include "render/ScenePicking.hpp"
 #include "assets/Scene2D.hpp"
 #include "editor/plugins/EditorPlugins.hpp"
 #include "editor/plugins/EditorPreview.hpp"
@@ -365,21 +365,8 @@ void EditorFrontend::updateGizmoScreenData() {
 bool EditorFrontend::pickProjectNode(const RendererSceneState* sceneState,const CameraPickRay& ray) {
     if (auto* session = app_.runOptions_.editorSession.get(); session && session->context().isProject()) {
         std::string selected;
-        if (sceneState && !sceneState->pickables.empty()) {
-            float bestDistance = std::numeric_limits<float>::max();
-            for (const auto& entry : sceneState->pickables) {
-                const auto& mesh = *entry.asset;
-                for (std::size_t index = 0; index + 2 < mesh.indices.size(); index += 3) {
-                    const auto a = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index], entry.pose, entry.morph));
-                    const auto b = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index + 1], entry.pose, entry.morph));
-                    const auto c = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index + 2], entry.pose, entry.morph));
-                    const float distance = rayTriangleDistance(ray.origin, ray.direction, a, b, c);
-                    if (distance > 0 && distance < bestDistance) {
-                        bestDistance = distance;
-                        selected = entry.node;
-                    }
-                }
-            }
+        if (sceneState) {
+            if (const auto hit = closestPickable(*sceneState, ray)) selected = sceneState->pickables[hit->index].node;
         }
         if (session->references().active()) {
             if (!selected.empty()) {

@@ -1,4 +1,5 @@
 #include "app/FrameExecutionHost.hpp"
+#include "app/DeviceSwapchainHost.hpp"
 #include "app/FramePreparationPolicy.hpp"
 #include "app/FrameExecutionSlots.hpp"
 #include "app/ViewExecution.hpp"
@@ -78,8 +79,6 @@ VkCommandPool FrameExecutionHost::commandPool() const noexcept {
     return state_ ? state_->pool.handle : VK_NULL_HANDLE;
 }
 
-bool FrameExecutionHost::serialRecording() const noexcept { return !state_ || state_->serial; }
-
 bool FrameExecutionHost::usesSplitQueue() const noexcept {
     return state_ && state_->device.compute && state_->device.computeFamily != state_->device.graphicsFamily;
 }
@@ -101,6 +100,13 @@ void FrameExecutionHost::retire(std::size_t slot) {
     if (state_->resources) state_->resources->retireFrame(completed());
 }
 
+void FrameExecutionHost::waitForSubmission(const FrameSynchronization& sync, std::uint64_t serial) {
+    if (const auto slot = requireOpen().slots.pendingSlot(serial)) {
+        sync.waitSlot(*slot, "vkWaitForFences(view readback)");
+        retire(*slot);
+    }
+}
+
 void FrameExecutionHost::retireAll(bool trim) {
     if (!state_) return;
     state_->slots.retireAll();
@@ -114,25 +120,24 @@ void FrameExecutionHost::resetWorkers(std::size_t slot, VkFence signalledFence) 
     requireOpen().secondary->resetFrame(slot, signalledFence);
 }
 
-VkCommandBuffer FrameExecutionHost::begin(std::size_t slot) {
+ViewRecording FrameExecutionHost::begin(std::size_t slot, RenderFrameBindings& bindings,
+                                        rhi::DynamicRenderingCommands dispatch, bool countSubmissions) {
     const auto primary = requireOpen().primary.at(slot);
     state_->slots.begin(slot, primary);
     try {
         vkCheck(vkResetCommandBuffer(primary, 0), "vkResetCommandBuffer");
+        return ViewRecording(bindings, primary, state_->serial, dispatch, countSubmissions);
     } catch (...) {
         state_->slots.abandon();
         throw;
     }
-    return primary;
 }
 
-ViewRecordingMetrics FrameExecutionHost::record(RenderGraph& graph,
-    rhi::VulkanCommandRecorder& recorder, rhi::VulkanCommandRecorder& serialRecorder,
-    ViewRecordingRequest request) {
+ViewRecordingMetrics FrameExecutionHost::record(RenderGraph& graph, ViewRecording& recording,
+                                                 ViewRecordingRequest request) {
     auto& state = requireOpen();
+    if (recording.primary() != state.slots.primary()) throw std::logic_error("Wrong active view command buffer");
     request.frameIndex = state.slots.index();
-    request.commandBuffer = state.slots.primary();
-    request.parallelRecordingDisabled = state.serial;
     request.submission = nextSubmission();
     if (!state.resources) state.resources = std::make_unique<TransientResourcePool>(state.device.allocator);
     request.transientResources = state.resources.get();
@@ -144,14 +149,22 @@ ViewRecordingMetrics FrameExecutionHost::record(RenderGraph& graph,
         request.graphicsFamily = device.graphicsFamily;
         request.computeFamily = device.computeFamily;
     }
-    return recordView(graph, recorder, serialRecorder, *state.secondary, state.workers, request);
+    auto metrics = recording.record(graph, *state.secondary, state.workers, request);
+    state.slots.recorded(recording.primary());
+    return metrics;
 }
 
-void FrameExecutionHost::submit(VkSubmitInfo submission, VkFence fence) {
-    const auto& device = requireOpen().device;
-    const auto result = state_->slots.submit(device.graphics, device.compute, submission, fence);
-    if (result != VK_SUCCESS && state_->resources) state_->resources->abandonFrame(nextSubmission());
+std::uint64_t FrameExecutionHost::submit(FrameSynchronization& sync, std::uint32_t imageIndex) {
+    auto& state = requireOpen();
+    // A slot mismatch or incomplete graph must never reset the presentation fence.
+    if (!state.slots.ready(sync.slot())) throw std::logic_error("Frame slot has no completed recording");
+    VkSubmitInfo submission{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    sync.prepareSubmit(submission, imageIndex);
+    const auto& device = state.device;
+    const auto result = state.slots.submit(device.graphics, device.compute, submission, sync.fence());
+    if (result != VK_SUCCESS && state.resources) state.resources->abandonFrame(nextSubmission());
     vkCheck(result, "vkQueueSubmit");
+    return submitted();
 }
 
 void FrameExecutionHost::abandon() noexcept {

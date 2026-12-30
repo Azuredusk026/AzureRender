@@ -1,6 +1,7 @@
 #include "app/DeviceSwapchainHost.hpp"
 #include "platform/HostFrontend.hpp"
 #include "rhi/PresentationPolicy.hpp"
+#include "rhi/Rhi.hpp"
 #include "rhi/VulkanResult.hpp"
 
 #include <algorithm>
@@ -10,6 +11,30 @@
 
 namespace azurerender {
 using rhi::vkCheck;
+
+RenderDeviceContext DeviceSwapchainHost::renderDevice(rhi::IRhi& backend, RecordingWorkerPool* workers) & {
+    if (!info_.device || !slots_ || &backend.allocator() != &gpuAllocator_)
+        throw std::logic_error("A render device requires its active allocator and frame slots");
+    RenderDeviceContext result;
+    result.device = info_.device;
+    result.physicalDevice = info_.physicalDevice;
+    result.graphicsQueueFamily = info_.graphicsQueueFamily;
+    result.rhi = &backend;
+    result.allocator = &gpuAllocator_;
+    result.preparationWorkers = workers;
+    result.maxFramesInFlight = static_cast<std::uint32_t>(slots_);
+    result.descriptorLimits = info_.properties.limits;
+    result.maxDrawIndirectCount = result.descriptorLimits.maxDrawIndirectCount;
+    result.bindlessTextures = info_.bindlessTexturesSupported;
+    result.rgba16fStorageImage = info_.rgba16fStorageImageSupported;
+    result.computeShaders = info_.computeShaderSupported;
+    result.multiDrawIndirect = info_.multiDrawIndirectSupported;
+    result.fragmentPrimitiveIdentity = info_.fragmentPrimitiveIdentity;
+    result.fragmentStorageAtomics = info_.fragmentStorageAtomics;
+    result.fragmentQuadControl = info_.fragmentQuadControl;
+    result.localReadEnabled = info_.localReadEnabled;
+    return result;
+}
 
 void FrameSynchronization::initialize(VkDevice device, std::size_t slots, bool windowed) {
     if (!device || device_ || !slots || slots > UINT32_MAX)
@@ -74,7 +99,11 @@ void FrameSynchronization::close() noexcept {
 }
 
 void FrameSynchronization::wait(const char* operation) const {
-    vkCheck(api_.wait(device_, 1, &fences_.at(slot_), VK_TRUE, UINT64_MAX), operation);
+    waitSlot(slot_, operation);
+}
+
+void FrameSynchronization::waitSlot(std::size_t slot, const char* operation) const {
+    vkCheck(api_.wait(device_, 1, &fences_.at(slot), VK_TRUE, UINT64_MAX), operation);
 }
 
 void FrameSynchronization::waitAll() const {

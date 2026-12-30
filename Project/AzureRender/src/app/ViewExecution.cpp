@@ -14,18 +14,36 @@
 
 namespace azurerender {
 
-ViewRecordingMetrics recordView(
+ViewRecording::ViewRecording(RenderFrameBindings& bindings, VkCommandBuffer primary, bool serial,
+                             rhi::DynamicRenderingCommands dispatch, bool countSubmissions)
+    : bindings_(bindings), primary_(primary), serial_(serial),
+      primaryRecorder_(primary, false, dispatch), serialRecorder_(primary, true, dispatch) {
+    if (!primary || bindings.commands || bindings.commandBuffer || bindings.submissionCounters)
+        throw std::logic_error("Expected a free view and an active primary command buffer");
+    bindings.commandBuffer = primary;
+    bindings.commands = serial ? &serialRecorder_ : &primaryRecorder_;
+    bindings.submissionCounters = countSubmissions ? &counters_ : nullptr;
+}
+
+ViewRecording::~ViewRecording() {
+    bindings_.commands = nullptr;
+    bindings_.commandBuffer = VK_NULL_HANDLE;
+    bindings_.submissionCounters = nullptr;
+}
+
+ViewRecordingMetrics ViewRecording::record(
     RenderGraph& graph,
-    rhi::VulkanCommandRecorder& commandRecorder,
-    rhi::VulkanCommandRecorder& serialSceneRecorder,
     rhi::WorkerCommandPools& workerCommandPools,
     RecordingWorkerPool& recordingWorkers,
     const ViewRecordingRequest& request) {
     using internal::vkCheck;
-    using Clock = std::chrono::steady_clock;
+    if (consumed_) throw std::logic_error("View recording already consumed");
+    consumed_ = true;
     RecordingWorkerPool::ViewScope scope(recordingWorkers);
-    auto commandBuffer = request.commandBuffer;
-    const auto mode = recordingMode(request.parallelRecordingDisabled, std::getenv("AZURERENDER_RECORDING_MODE"));
+    auto commandBuffer = primary_;
+    auto& commandRecorder = primaryRecorder_;
+    auto& serialSceneRecorder = serialRecorder_;
+    const auto mode = recordingMode(serial_, std::getenv("AZURERENDER_RECORDING_MODE"));
     using Microseconds = std::chrono::duration<double, std::micro>;
 
     std::string graphError;
@@ -183,6 +201,7 @@ ViewRecordingMetrics recordView(
             commandBuffer = next;
             commandRecorder.setCommandBuffer(next);
             serialSceneRecorder.setCommandBuffer(next);
+            bindings_.commandBuffer = next;
             request.setCommandBuffer(next);
         }
         return commandRecorder;
@@ -198,10 +217,10 @@ ViewRecordingMetrics recordView(
         using Milliseconds = std::chrono::duration<double, std::milli>;
         // Preserve the default timing boundary, including timestamp slot setup.
         const auto dispatchEnd = standard ? executionStart : workerEnd;
-        metrics.preparationMilliseconds = Milliseconds((workerStart - request.recordingStart) + (executionStart - dispatchEnd)).count();
+        metrics.preparationMilliseconds = Milliseconds((workerStart - start_) + (executionStart - dispatchEnd)).count();
         metrics.workerMilliseconds = Milliseconds(dispatchEnd - workerStart).count();
         metrics.executionMilliseconds = Milliseconds(executionEnd - executionStart).count();
-        metrics.recordingMilliseconds = Milliseconds(Clock::now() - request.recordingStart).count();
+        metrics.recordingMilliseconds = Milliseconds(Clock::now() - start_).count();
         for (const auto& buffers : recordedPasses) {
             if (!buffers.empty()) ++metrics.workerPasses;
             metrics.workerChunks += buffers.size();

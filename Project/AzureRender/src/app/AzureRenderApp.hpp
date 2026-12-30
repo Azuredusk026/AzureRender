@@ -4,7 +4,7 @@
 #include <filesystem>
 
 #include "AzureRenderOptions.hpp"
-#include "render/MainLightShadowLayout.hpp"
+#include "render/features/shadows/DirectionalShadowTarget.hpp"
 #include "app/DeviceSwapchainHost.hpp"
 #include "rhi/LocalRead.hpp"
 #include "app/ApplicationFrontend.hpp"
@@ -40,6 +40,7 @@
 #include "rhi/UploadRingBuffer.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "app/FrameExecutionHost.hpp"
+#include "app/FrameStatistics.hpp"
 
 #include <GLFW/glfw3.h>
 
@@ -134,40 +135,7 @@ private:
         std::deque<double> frameSamplesMs;
     };
 
-    // Per-frame draw submission counters. These are the primary evidence that
-    // a structural change actually reduced CPU-side submission cost, so they
-    // are collected whenever GPU timing is enabled.
-    using SceneFrameTimes = std::array<double, 7>;
-    struct SubmissionCounters {
-        std::uint64_t indirectDrawCalls = 0;
-        std::uint64_t instances = 0;
-        std::uint64_t visibleInstances = 0;
-        double recordingMilliseconds = 0.0;
-        double graphPreparationMilliseconds = 0.0;
-        double workerWaitMilliseconds = 0.0;
-        double graphExecutionMilliseconds = 0.0;
-        std::uint64_t frameAttempts = 0;
-        std::uint64_t completedCpuFrames = 0;
-        double frameSlotWaitMilliseconds = 0.0;
-        double acquireMilliseconds = 0.0;
-        double submitMilliseconds = 0.0;
-        double presentMilliseconds = 0.0;
-        double cpuFrameMilliseconds = 0.0;
-        std::deque<double> workSamplesMs, totalSamplesMs, waitSamplesMs, physicsSamplesMs;
-        std::deque<std::size_t> physicsStepCounts;
-        // Kept in lockstep with workSamplesMs, including the rolling eviction.
-        std::deque<std::array<double, 6>> workStagesMs;
-        std::deque<SceneFrameTimes> sceneFrameTimesMs;
-        std::deque<std::array<double, 5>> levelPollTimesMs;
-        double preloadMs = 0, rendererCommitMs = 0, rendererFallbackMs = 0;
-        std::uint64_t workerRecordedPasses = 0;
-        std::uint64_t workerRecordedChunks = 0;
-        std::uint64_t frames = 0;
-        std::uint64_t drawCalls = 0;
-        std::uint64_t descriptorSetBinds = 0;
-        std::uint64_t pipelineBinds = 0;
-        std::uint64_t pushConstantUpdates = 0;
-    };
+    using SceneFrameTimes = azurerender::FrameStatistics::SceneTimes;
 
     using HudVertex = azurerender::HudVertex;
 
@@ -227,12 +195,13 @@ private:
     std::deque<azurerender::rhi::LocalReadSample> localReadSamples_;
     GpuTimingAccumulator gpuTiming_;
     std::optional<azurerender::GpuTimingCsv> gpuTimingCsv_;
-    SubmissionCounters submissionCounters_;
+    azurerender::FrameStatistics submissionCounters_;
     // All per-frame CPU-to-GPU uploads are slices of this ring.
     azurerender::rhi::UploadRingBuffer uploadRing_;
     // Resource creation backend handed to scene renderers.
     std::unique_ptr<azurerender::rhi::VulkanPipelineCache> pipelineCache_;
     std::unique_ptr<azurerender::rhi::VulkanRhi> rhi_;
+    azurerender::RenderDeviceContext renderDevice_;
     VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
     bool materialStencil_ = false;
     VkExtent2D renderExtent_{};
@@ -245,22 +214,14 @@ private:
     VkSampler editorViewportSampler_ = VK_NULL_HANDLE;
     std::unique_ptr<azurerender::ViewRenderer> renderPipeline_ = std::make_unique<azurerender::ViewRenderer>();
     std::unique_ptr<azurerender::RenderTargetPool> sceneTargets_;
-    std::vector<VkFramebuffer> swapchainFramebuffers_;
+    azurerender::RenderTargetPool::RasterPass scenePass_;
     std::vector<VkFramebuffer> postProcessFramebuffers_;
     azurerender::SceneUpscalingHistory sceneUpscaling_;
     std::vector<std::unique_ptr<azurerender::SpatialAntiAliasing>> spatialAntiAliasing_;
     azurerender::ViewSampling sampling_;
     std::vector<VkFramebuffer> editorUiFramebuffers_;
     VkFormat normalFormat_ = VK_FORMAT_R8G8B8A8_UNORM;
-    VkFormat shadowFormat_ = VK_FORMAT_UNDEFINED;
-    azurerender::rhi::GpuImage shadowImage_;
-    VkImageView shadowImageView_ = VK_NULL_HANDLE;
-    VkSampler shadowSampler_ = VK_NULL_HANDLE;
-    VkRenderPass shadowRenderPass_ = VK_NULL_HANDLE;
-    VkFramebuffer shadowFramebuffer_ = VK_NULL_HANDLE;
-
-    VkRenderPass renderPass_ = VK_NULL_HANDLE;
-    std::shared_ptr<const azurerender::rhi::RenderPassDesc> scenePassDescription_;
+    std::unique_ptr<azurerender::DirectionalShadowTarget> shadowTarget_;
     VkRenderPass postProcessRenderPass_ = VK_NULL_HANDLE;
     VkRenderPass editorUiRenderPass_ = VK_NULL_HANDLE;
     bool previewBloomOnly_ = false;
@@ -335,11 +296,8 @@ private:
     void createSwapchain();
     void createEditorViewportResources();
     void createSceneTargets();
-    void createShadowResources();
-    void createRenderPass();
     void createPostProcessRenderPass();
     void createEditorUiRenderPass();
-    void createFramebuffers();
     void createPostProcessFramebuffers();
     void createSpatialAntiAliasingResources();
     void createEditorUiFramebuffers();
@@ -375,17 +333,16 @@ private:
     nlohmann::json observeGameState();
 
     void drawFrame();
-    void pickPrimitive(float viewportX, float viewportY);
+    void pickPrimitive(const azurerender::SceneFrameData&, float viewportX, float viewportY);
     void updateHudBuffer(std::size_t frameIndex);
     std::string hudText() const;
-    void recordView(const azurerender::ViewFrameInput&);
+    void recordView(const azurerender::ViewFrameInput&, azurerender::ViewRecording&);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
     void rebuildViewportTargets(VkExtent2D view, bool scaleOnly);
     void cleanupEditorViewportResources(bool destroySampler);
     void cleanupSwapchain();
 
-    [[nodiscard]] VkFormat findDepthFormat(bool stencil = false) const;
 
     static void framebufferResizeCallback(GLFWwindow* window, int width, int height);
     static void fileDropCallback(GLFWwindow* window,int count,const char** paths);

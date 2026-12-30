@@ -1,6 +1,9 @@
 #pragma once
 
 #include "render/RecordingPolicy.hpp"
+#include "render/RecordingMetrics.hpp"
+#include "render/RenderFrameContext.hpp"
+#include "rhi/VulkanRhi.hpp"
 
 #include <vulkan/vulkan.h>
 
@@ -17,7 +20,6 @@ class TransientResourcePool;
 class RecordingWorkerPool;
 
 namespace rhi {
-class VulkanCommandRecorder;
 class WorkerCommandPools;
 class GraphQueueSubmission;
 }
@@ -30,11 +32,8 @@ struct ViewRecordingTimestamps {
 };
 
 struct ViewRecordingRequest {
-    VkCommandBuffer commandBuffer;
-    std::size_t frameIndex;
-    std::size_t scenePassCount;
-    bool parallelRecordingDisabled;
-    std::chrono::steady_clock::time_point recordingStart;
+    std::size_t frameIndex = 0;
+    std::size_t scenePassCount = 0;
     ViewRecordingTimestamps timestamps;
     TransientResourcePool* transientResources = nullptr;
     std::uint64_t submission = 0;
@@ -44,26 +43,31 @@ struct ViewRecordingRequest {
     std::function<void(VkCommandBuffer)> setCommandBuffer;
 };
 
-struct ViewRecordingMetrics {
-    double preparationMilliseconds = 0;
-    double workerMilliseconds = 0;
-    double executionMilliseconds = 0;
-    double recordingMilliseconds = 0;
-    std::size_t workerPasses = 0;
-    std::size_t workerChunks = 0;
-    RecordingWorkload eligible;
-    double eligibleMicroseconds = 0;
-    bool usedSecondary = false;
-    bool usedExecutionBound = false;
-};
+// Recorder addresses must be stable from declaration through the last worker.
+// The device owns the actual command buffers and their submission fences.
+class ViewRecording final {
+public:
+    using Clock = std::chrono::steady_clock;
+    ViewRecording(RenderFrameBindings& bindings, VkCommandBuffer primary, bool serial,
+                  rhi::DynamicRenderingCommands dispatch, bool countSubmissions);
+    ViewRecording(const ViewRecording&) = delete;
+    ViewRecording& operator=(const ViewRecording&) = delete;
+    ~ViewRecording();
 
-// The caller owns device setup, command-pool retirement, and queue submission.
-ViewRecordingMetrics recordView(
-    RenderGraph& graph,
-    rhi::VulkanCommandRecorder& commandRecorder,
-    rhi::VulkanCommandRecorder& serialSceneRecorder,
-    rhi::WorkerCommandPools& workerCommandPools,
-    RecordingWorkerPool& recordingWorkers,
-    const ViewRecordingRequest& request);
+    VkCommandBuffer primary() const noexcept { return primary_; }
+    Clock::time_point start() const noexcept { return start_; }
+    const SceneSubmissionCounters& counters() const noexcept { return counters_; }
+    ViewRecordingMetrics record(RenderGraph&, rhi::WorkerCommandPools&, RecordingWorkerPool&,
+                                const ViewRecordingRequest&);
+
+private:
+    const Clock::time_point start_ = Clock::now();
+    RenderFrameBindings& bindings_;
+    VkCommandBuffer primary_;
+    bool serial_;
+    bool consumed_ = false;
+    SceneSubmissionCounters counters_;
+    rhi::VulkanCommandRecorder primaryRecorder_, serialRecorder_;
+};
 
 } // namespace azurerender

@@ -7,13 +7,16 @@
 #include <memory>
 
 namespace azurerender {
+class FrameSynchronization;
 class RecordingWorkerPool;
+class ViewRecording;
+struct RenderFrameBindings;
 class RenderGraph;
 struct ViewRecordingMetrics;
 struct ViewRecordingRequest;
 namespace rhi {
 class IGpuAllocator;
-class VulkanCommandRecorder;
+struct DynamicRenderingCommands;
 }
 
 struct FrameExecutionDevice {
@@ -38,7 +41,6 @@ public:
     void close() noexcept;
     VkCommandPool commandPool() const noexcept;
     RecordingWorkerPool* preparationWorkers() const noexcept;
-    bool serialRecording() const noexcept;
     bool usesSplitQueue() const noexcept;
 
     std::uint64_t submitted() const noexcept;
@@ -46,13 +48,12 @@ public:
     std::uint64_t nextSubmission() const noexcept { return submitted() + 1; }
 
     void retire(std::size_t slot);
+    void waitForSubmission(const FrameSynchronization&, std::uint64_t serial);
     void retireAll(bool trim = false);
     void resetWorkers(std::size_t slot, VkFence signalledFence);
-    VkCommandBuffer begin(std::size_t slot);
-    ViewRecordingMetrics record(RenderGraph& graph,
-        rhi::VulkanCommandRecorder& recorder, rhi::VulkanCommandRecorder& serialRecorder,
-        ViewRecordingRequest request);
-    void submit(VkSubmitInfo submission, VkFence fence);
+    ViewRecording begin(std::size_t slot, RenderFrameBindings&, rhi::DynamicRenderingCommands, bool countSubmissions);
+    ViewRecordingMetrics record(RenderGraph&, ViewRecording&, ViewRecordingRequest);
+    std::uint64_t submit(FrameSynchronization&, std::uint32_t imageIndex);
     void abandon() noexcept;
 
 private:

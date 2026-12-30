@@ -151,8 +151,8 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
         if(label.empty() || label.size()>128 || label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos)
             throw EditRejection("Preview label requires a portable basename");
         const auto description=editorState_->renderViews->describe(handle);
-        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(view capture)");
-        frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
+        frameExecution_.waitForSubmission(gpu_.sync(), editorState_->renderViews->lastUseSubmission(handle));
+        editorState_->renderViews->complete(frameExecution_.completed());
         auto pixels=editorState_->renderViews->readPixels(handle);
         if(description.at("outputFormat")=="rgba8-linear")for(std::size_t i=0;i<pixels.size();++i)if(i%4!=3){
             const auto linear=pixels[i]/255.F;
@@ -252,7 +252,8 @@ void AzureRenderApp::pollDevtools(){
 }
 void AzureRenderApp::finishDevtools(){
     if(!editorState_->renderViews)return;
-    vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(preview capture)");frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
+    frameExecution_.waitForSubmission(gpu_.sync(), frameExecution_.submitted());
+    editorState_->renderViews->complete(frameExecution_.completed());
     editorState_->devtoolsReport=previewOperation("developer.describe",{});
     if(!runOptions_.previewViews.empty()){
         const auto output=std::filesystem::u8path(runOptions_.runtimeReportPath).parent_path()/"preview-images";

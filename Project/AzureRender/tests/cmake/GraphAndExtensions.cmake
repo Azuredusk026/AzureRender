@@ -224,7 +224,7 @@ target_include_directories(
     AzureRenderPickMathTests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(
-    AzureRenderPickMathTests PRIVATE Vulkan::Vulkan)
+    AzureRenderPickMathTests PRIVATE Vulkan::Vulkan nlohmann_json::nlohmann_json)
 add_test(
     NAME AzureRender.PickMath
     COMMAND AzureRenderPickMathTests)

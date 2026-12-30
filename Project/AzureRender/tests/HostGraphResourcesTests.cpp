@@ -1,4 +1,5 @@
 #include "app/ViewExecution.hpp"
+#include "app/FrameStatistics.hpp"
 #include "render/RenderGraph.hpp"
 #include "render/graph/RenderGraphSnapshot.hpp"
 #include "render/RecordingWorkerPool.hpp"
@@ -31,6 +32,7 @@ void exercise(test::VulkanComputeFixture& host) {
         vkDeviceWaitIdle(host.device);
         host.allocator.destroyBuffer(readback);
     });
+    FrameStatistics totals;
     const auto record = [&](unsigned frame) {
         const auto command = commands[frame - 1];
         RenderGraph graph;
@@ -48,13 +50,30 @@ void exercise(test::VulkanComputeFixture& host) {
         });
         graph.use(copy, scratch, RenderGraphUsage::TransferSrc, false);
         graph.markSideEffect(copy);
-        rhi::VulkanCommandRecorder primary(command), serial(command, true);
-        ViewRecordingRequest request{};
-        request.commandBuffer = command;
-        request.recordingStart = std::chrono::steady_clock::now();
-        request.transientResources = &pool;
-        request.submission = frame;
-        recordView(graph, primary, serial, workerPools, workers, request);
+        RenderFrameBindings bindings{};
+        {
+            ViewRecording recording(bindings, command, frame == 2, {}, frame != 2);
+            check(bindings.commands && bindings.commandBuffer == command, "Primary view unavailable");
+            check((bindings.submissionCounters != nullptr) == (frame != 2), "Wrong recording diagnostics");
+            if (bindings.submissionCounters) bindings.submissionCounters->instances = frame;
+            auto* recorder = bindings.commands;
+            bool busy = false;
+            try { ViewRecording nested(bindings, command, false, {}, false); }
+            catch (const std::logic_error&) { busy = true; }
+            check(busy && bindings.commands == recorder, "Another recording replaced a live view");
+            ViewRecordingRequest request{};
+            request.transientResources = &pool;
+            request.submission = frame;
+            const auto metrics = recording.record(graph, workerPools, workers, request);
+            totals.recorded(metrics, recording.counters());
+            check(recording.counters().instances == (frame == 2 ? 0 : frame), "Counters crossed submissions");
+            bool rejected = false;
+            try { recording.record(graph, workerPools, workers, request); }
+            catch (const std::logic_error&) { rejected = true; }
+            check(rejected, "Reused recording began an executable command buffer twice");
+        }
+        check(!bindings.commandBuffer && !bindings.commands && !bindings.submissionCounters,
+              "View retained command pointers beyond recording");
         const auto view = graph.snapshot();
         check(view.realized && view.resources.at(scratch).slot == 0, "Missing realized view buffer");
         check(view.executionOrder == graph.executionOrder() && view.passes.at(copy).sideEffect,
@@ -90,6 +109,7 @@ void exercise(test::VulkanComputeFixture& host) {
     submitAndRead(1);
     check(record(3) == first, "A completed lease was not reused");
     submitAndRead(3);
+    check(totals.frames == 3 && totals.instances == 4, "Incorrect recording totals");
     pool.trim();
     check(pool.liveCount() == 0, "Completed allocations remain live");
 }

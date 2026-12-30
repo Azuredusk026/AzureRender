@@ -3,6 +3,7 @@
 #include "platform/HeadlessFrontend.hpp"
 #include "platform/SurfaceLifecycle.hpp"
 #include "rhi/VulkanResult.hpp"
+#include "rhi/VulkanRhi.hpp"
 
 #include <GLFW/glfw3.h>
 #include <iostream>
@@ -33,7 +34,7 @@ struct Trace {
     VkResult result = VK_SUCCESS;
     const void* chain=nullptr;
     VkSemaphore acquired{}, presented{};
-    VkFence reset{};
+    VkFence reset{}, waited{};
 } trace;
 
 VKAPI_ATTR VkResult VKAPI_CALL makeFence(VkDevice, const VkFenceCreateInfo* info,
@@ -62,6 +63,7 @@ VKAPI_ATTR VkResult VKAPI_CALL wait(VkDevice, std::uint32_t count, const VkFence
     trace.invalid |= all != VK_TRUE || timeout != UINT64_MAX;
     for (std::uint32_t i = 0; i < count; ++i) trace.invalid |= !trace.fences.count(fences[i]);
     ++trace.waits;
+    trace.waited = count == 1 ? fences[0] : VK_NULL_HANDLE;
     return VK_SUCCESS;
 }
 VKAPI_ATTR VkResult VKAPI_CALL reset(VkDevice, std::uint32_t count, const VkFence* fences) {
@@ -135,9 +137,15 @@ void verifySync() {
         lastFinished = trace.presented;
         sync.advance();
     }
+    require(sync.slot() == 0 && trace.reset != sync.fence(), "second fence");
+    sync.waitSlot(1, "targeted readback");
+    require(trace.waited == trace.reset && sync.slot() == 0, "readback of previous slot");
+    bool rejected = false;
+    try { sync.waitSlot(2, "invalid slot"); } catch (const std::out_of_range&) { rejected = true; }
+    require(rejected, "slot validation");
     sync.waitAll();
     sync.close();
-    require(!trace.invalid && trace.waits == 2 && trace.resets == 2 && trace.acquisitions == 3
+    require(!trace.invalid && trace.waits == 3 && trace.resets == 2 && trace.acquisitions == 3
             && trace.presentations == 2 && trace.fences.empty() && trace.semaphores.empty(), "window call counts");
     trace = {};
     sync.initialize(device, 2, false);
@@ -180,6 +188,20 @@ void renderOne(DeviceSwapchainHost& host) {
     VkCommandPool pool{};
     vkCheck(vkCreateCommandPool(device.device, &create, nullptr, &pool), "create pool");
     try {
+        {
+            rhi::VulkanRhi backend(device.device, device.physicalDevice, device.graphicsQueue, pool, host.allocator());
+            const auto bindings = host.renderDevice(backend, nullptr);
+            require(bindings.device == device.device && bindings.physicalDevice == device.physicalDevice &&
+                    bindings.allocator == &host.allocator() && bindings.rhi == &backend &&
+                    bindings.graphicsQueueFamily == device.graphicsQueueFamily && bindings.maxFramesInFlight == 2,
+                    "Device generation and frame slots");
+            require(bindings.maxDrawIndirectCount == device.properties.limits.maxDrawIndirectCount &&
+                    bindings.descriptorLimits.maxImageDimension2D == device.properties.limits.maxImageDimension2D &&
+                    bindings.computeShaders == device.computeShaderSupported &&
+                    bindings.bindlessTextures == device.bindlessTexturesSupported &&
+                    bindings.multiDrawIndirect == device.multiDrawIndirectSupported &&
+                    bindings.localReadEnabled == device.localReadEnabled, "Device limits and capabilities");
+        }
         VkCommandBufferAllocateInfo allocation{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
         allocation.commandPool = pool;
         allocation.commandBufferCount = 1;
@@ -207,8 +229,10 @@ void renderOne(DeviceSwapchainHost& host) {
             const auto result = sync.present(device.presentQueue, image);
             if (result != VK_SUBOPTIMAL_KHR) vkCheck(result, "present");
         }
-        sync.wait();
+        const auto submittedSlot = sync.slot();
         sync.advance();
+        sync.waitSlot(submittedSlot, "read back previous output");
+        require(sync.slot() != submittedSlot, "readback did not change current slot");
     } catch (...) {
         vkDeviceWaitIdle(device.device);
         vkDestroyCommandPool(device.device, pool, nullptr);

@@ -1,4 +1,5 @@
 #include "app/FrameExecutionSlots.hpp"
+#include "app/FrameStatistics.hpp"
 
 #include <cstdio>
 #include <type_traits>
@@ -86,7 +87,45 @@ VKAPI_ATTR VkResult VKAPI_CALL vkQueueSubmit(VkQueue queue, std::uint32_t count,
 }
 }
 
+namespace {
+void checkFrameHistory() {
+    using namespace std::chrono_literals;
+    azurerender::FrameStatistics totals;
+    totals.frameSlotWaitMilliseconds = 4;
+    totals.acquireMilliseconds = 2;
+    totals.submitMilliseconds = 1;
+    totals.presentMilliseconds = 1;
+    totals.preloadMs = 1;
+    totals.rendererCommitMs = 2;
+    totals.rendererFallbackMs = .25;
+    const std::vector<double> burst{5, 6};
+    const std::vector<double> single{7};
+    const azurerender::CpuFrameIntervals first{24ms, 6ms, 1ms, 4ms, 2ms, 3ms, 6., 4., true};
+    const auto cost = totals.completed(first, {1., 2.}, &burst);
+    require(cost.workMs == 22 && cost.waitMs == 2);
+    require(totals.workStagesMs.back() == std::array<double, 6>{6, 1, 4, 2, 3, 6});
+    require(totals.levelPollTimesMs.back() == std::array<double, 5>{1, 2, 1.75, .25, 1});
+    require(totals.sceneFrameTimesMs.back().back() == 1);
+    const azurerender::CpuFrameIntervals next{17ms, 3ms, 0ms, 1ms, 2ms, 3ms, totals.waitsMs(), 0., false};
+    totals.completed(next, {2}, &single);
+    for (std::size_t i = 1; i < totals.capacity; ++i) totals.completed(next, {}, nullptr);
+    require(totals.completedCpuFrames == totals.capacity + 1);
+    require(totals.cpuFrameMilliseconds == 24 + 17 * totals.capacity);
+    require(totals.workSamplesMs.size() == totals.capacity && totals.totalSamplesMs.size() == totals.capacity &&
+            totals.waitSamplesMs.size() == totals.capacity && totals.physicsStepCounts.size() == totals.capacity &&
+            totals.workStagesMs.size() == totals.capacity && totals.sceneFrameTimesMs.size() == totals.capacity &&
+            totals.levelPollTimesMs.size() == totals.capacity);
+    require(totals.sceneFrameTimesMs.front().back() == 0);
+    require(totals.levelPollTimesMs.front() == std::array<double, 5>{1, 0, 0, 0, 2});
+    require(totals.physicsSamplesMs.size() == 1 && totals.physicsSamplesMs.front() == 7);
+    require(totals.physicsStepCounts.front() == 1 && totals.physicsStepCounts.back() == 0);
+    totals.completed(next, {}, nullptr);
+    require(totals.physicsSamplesMs.empty());
+}
+}
+
 int main() {
+    checkFrameHistory();
     using azurerender::detail::FrameExecutionSlots;
     rejects([] { FrameExecutionSlots empty(0); (void)empty; });
     {
@@ -109,14 +148,25 @@ int main() {
             const auto middle = lanes.select(true);
             require(middle != frames.primary() && lanes.select(true) == middle);
             require(lanes.select(false) != middle);
+            frames.recorded(frames.primary());
         };
         frames.retire(0); // Acquisition returned out of date.
         frames.retire(0);
         require(!frames.active() && frames.submitted() == 0 && trace.calls.empty());
+        rejects([&] { (void)submit(); });
+        rejects([&] { frames.recorded(a); });
+        frames.begin(0, a);
+        rejects([&] { frames.recorded(b); });
+        rejects([&] { (void)submit(); });
+        require(!frames.ready(0) && trace.calls.empty());
+        frames.abandon();
         frames.begin(0, a);
         rejects([&] { frames.begin(1, b); });
         rejects([&] { frames.retire(0); });
         split();
+        require(frames.ready(0) && !frames.ready(1));
+        rejects([&] { frames.recorded(a); });
+        rejects([&] { (void)frames.segments(device, 1, 3); });
         info.waitSemaphoreCount = 2;
         rejects([&] { (void)submit(); });
         info.waitSemaphoreCount = 1;
@@ -127,6 +177,7 @@ int main() {
         frames.abandon();
         frames.abandon();
         require(!frames.active() && !trace.pools && !trace.semaphores);
+        require(!frames.ready(0));
         for (std::size_t fail : {1u, 2u}) {
             trace.failAt = fail;
             trace.calls.clear();
@@ -148,19 +199,28 @@ int main() {
         require(calls[0].signal == calls[1].wait && calls[1].signal == calls[2].wait);
         require(!calls[0].fence && !calls[1].fence && calls[2].fence == fence);
         frames.begin(1, b);
+        rejects([&] { (void)submit(); });
+        frames.recorded(b);
         require(submit() == VK_SUCCESS && calls.size() == 4 && calls.back().primary == b);
         require(frames.submitted() == 2 && frames.completed() == 0);
+        require(!frames.pendingSlot(0) && frames.pendingSlot(1) == 0 && frames.pendingSlot(2) == 1);
+        rejects([&] { (void)frames.pendingSlot(3); });
         rejects([&] { frames.begin(0, a); });
         frames.retire(0);
         require(frames.completed() == 1);
+        require(!frames.pendingSlot(1) && frames.pendingSlot(2) == 1);
         frames.begin(0, a);
+        rejects([&] { (void)frames.pendingSlot(2); });
         split();
         require(trace.resets == 2 && trace.semaphores == 2);
         require(submit() == VK_SUCCESS && frames.submitted() == 3);
+        require(!frames.pendingSlot(1) && frames.pendingSlot(2) == 1 && frames.pendingSlot(3) == 0);
         frames.retireAll(); // Device idle before rebuilding the swapchain.
         frames.retire(1);
         require(frames.completed() == 3);
+        require(!frames.pendingSlot(2) && !frames.pendingSlot(3));
         frames.begin(1, b);
+        frames.recorded(b);
         require(submit() == VK_SUCCESS && frames.submitted() == 4);
         frames.retireAll();
     }

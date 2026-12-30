@@ -365,13 +365,21 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
         info.device, info.physicalDevice, info.graphicsQueue,
         frameExecution_.commandPool(), gpu_.allocator(), backend);
     screenSampling_ = azurerender::RenderDeviceCapabilities::screenSampling(*rhi_, info.physicalDevice);
+    renderDevice_ = gpu_.renderDevice(*rhi_, frameExecution_.preparationWorkers());
+    if (runOptions_.bindlessDisabled) renderDevice_.bindlessTextures = false;
+    if (runOptions_.multiDrawIndirectDisabled) renderDevice_.multiDrawIndirect = false;
     const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
     if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
         rhi_->enablePipelineCacheCheckpoints(*pipelineCache_, std::chrono::seconds(8));
     constexpr auto clamp = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     screenAttachmentSampler_ = rhi_->createSampler({VK_FILTER_NEAREST, clamp, clamp, clamp, 1.F, false});
     resolvedAssetPath_ = resourceLocator_.resolveAsset(std::filesystem::u8path(assetPath)).u8string();
-    phase("shadow resources", [this] { createShadowResources(); });
+    phase("shadow resources", [this] {
+        const azurerender::ShadowTargetLayout shadow{
+            azurerender::RenderTargetPool::depthFormat(*rhi_), mainLightShadow_.storageSize(),
+            mainLightShadow_.activeCascades(), mainLightShadow_.filter};
+        shadowTarget_ = std::make_unique<azurerender::DirectionalShadowTarget>(*rhi_, gpu_.allocator(), shadow);
+    });
     createSwapchain();
     if (captureReplay_.sequence()
         && (gpu_.output().extent.width != runOptions_.width
@@ -385,10 +393,8 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     }
     createEditorViewportResources();
     createSceneTargets();
-    createRenderPass();
     createPostProcessRenderPass();
     createEditorUiRenderPass();
-    createFramebuffers();
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
     phase("graphics pipelines", [this] { openScreen(); });
@@ -512,7 +518,11 @@ void AzureRenderApp::prepareViewSampling(azurerender::RenderContext& context,
 }
 
 azurerender::ViewSamplePolicy AzureRenderApp::samplePolicy() const {
-    azurerender::ViewSamplePolicy policy{renderPass_, scenePassDescription_};
+    azurerender::ViewSamplePolicy policy{};
+    if (scenePass_) {
+        policy.scenePass = scenePass_->handle();
+        policy.description = scenePass_->description();
+    }
     policy.requiresStencil = materialStencil_;
     if (engineSettings_) {
         policy.samples = engineSettings_->get("render.msaaSamples").get<unsigned>();
@@ -588,51 +598,24 @@ void AzureRenderApp::buildRenderContext(
     azurerender::RenderContext& context,const azurerender::RenderSettings* frameSettings,
     const azurerender::scene::SceneDescription* frameScene,bool includeScene) {
     context.resolveFeatureCameras = &azurerender::CameraTargetViews::resolveFeatureCameras;
-    context.device = gpu_.info().device;
-    context.physicalDevice = gpu_.info().physicalDevice;
-    context.graphicsQueueFamily = gpu_.info().graphicsQueueFamily;
-    context.allocator = &gpu_.allocator();
-    context.rhi = rhi_.get();
-    context.bindlessTextures =
-        gpu_.info().bindlessTexturesSupported && !runOptions_.bindlessDisabled;
-    context.rgba16fStorageImage = gpu_.info().rgba16fStorageImageSupported;
-    context.computeShaders = gpu_.info().computeShaderSupported;
-    context.computeSkinning =
-        gpu_.info().computeShaderSupported && !runOptions_.computeSkinningDisabled;
+    static_cast<azurerender::RenderDeviceContext&>(context) = renderDevice_;
+    context.computeSkinning = context.computeShaders && !runOptions_.computeSkinningDisabled;
     context.cullingEnabled = !runOptions_.cullingDisabled;
     context.faceCullingEnabled = !runOptions_.qaDisableFaceCulling;
     context.depthTestEnabled = !runOptions_.qaDisableDepthTest;
-    context.gpuCulling = gpu_.info().computeShaderSupported && gpu_.info().indirectFirstInstanceSupported
+    context.gpuCulling = context.computeShaders && gpu_.info().indirectFirstInstanceSupported
         && !runOptions_.gpuCullingDisabled;
-    context.multiDrawIndirect = gpu_.info().multiDrawIndirectSupported && !runOptions_.multiDrawIndirectDisabled;
-    const auto& indirectProperties = gpu_.info().properties;
-    context.maxDrawIndirectCount = indirectProperties.limits.maxDrawIndirectCount;
-    context.descriptorLimits = indirectProperties.limits;
     context.visibilityPrototype = context.gpuCulling && runOptions_.visibilityPrototype &&
-        azurerender::VisibilityPrototype::supported(indirectProperties.limits);
+        azurerender::VisibilityPrototype::supported(context.descriptorLimits);
     context.qaInstanceCount = std::max(runOptions_.instanceCount, 1U);
-    context.maxFramesInFlight = kMaxFramesInFlight;
-    context.preparationWorkers=frameExecution_.preparationWorkers();
-    context.fragmentPrimitiveIdentity=gpu_.info().fragmentPrimitiveIdentity;
-    context.fragmentStorageAtomics=gpu_.info().fragmentStorageAtomics;
-    context.fragmentQuadControl=gpu_.info().fragmentQuadControl;
     context.renderExtent = sceneRenderExtent_;
     context.swapchainExtent = gpu_.output().extent;
     context.sceneColorFormat = kHdrSceneColorFormat;
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
     context.displayMaskEnabled=sceneTargets_ != nullptr;
-    context.localReadEnabled=gpu_.info().localReadEnabled;
     sampling_.bind(context, samplePolicy());
-    context.shadowFormat = shadowFormat_;
-    context.shadowRenderPass = shadowRenderPass_;
-    context.shadowImage = shadowImage_.image;
-    context.shadowFramebuffer = shadowFramebuffer_;
-    context.shadowImageView = shadowImageView_;
-    context.shadowSampler = shadowSampler_;
-    context.shadowMapSize = mainLightShadow_.storageSize();
-    context.shadowCascadeCount = mainLightShadow_.activeCascades();
-    context.mainLightShadowFilter = mainLightShadow_.filter;
+    if (shadowTarget_) shadowTarget_->bind(context);
     context.compactObjectShadows = engineSettings_ && engineSettings_->get("render.compactObjectShadows").get<bool>();
     if(!includeScene){
         // Recording consumes the renderer's prepared immutable frame. Loading
@@ -1012,20 +995,9 @@ void AzureRenderApp::cleanup() {
         if (screenAttachmentSampler_) rhi_->destroySampler(screenAttachmentSampler_);
         captureReplay_.releaseAfterIdle();
         uploadRing_.shutdown();
-        if (shadowFramebuffer_ != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(gpu_.info().device, shadowFramebuffer_, nullptr);
-        }
-        if (shadowRenderPass_ != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(gpu_.info().device, shadowRenderPass_, nullptr);
-        }
-        if (shadowSampler_ != VK_NULL_HANDLE) {
-            vkDestroySampler(gpu_.info().device, shadowSampler_, nullptr);
-        }
-        if (shadowImageView_ != VK_NULL_HANDLE) {
-            rhi_->destroyImageView(shadowImageView_);
-        }
-        gpu_.allocator().destroyImage(shadowImage_);
+        shadowTarget_.reset();
         const auto cacheUsage=rhi_?rhi_->pipelineCacheUsage():azurerender::rhi::VulkanRhi::CacheUsage{};
+        renderDevice_ = {};
         rhi_.reset();
         frameExecution_.close();
         if(pipelineCache_){
