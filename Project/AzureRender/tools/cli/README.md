@@ -43,6 +43,19 @@ python -B tools/build_game.py --help
 python -B tools/package_source_review.py --help
 ```
 
+## 独立脚本
+
+[Windows 配置](maintenance/configure_windows.ps1)从引擎目录解析构建预设。
+[材质转换](assets/inject_gltf_textures.js)与[纹理编解码](assets/bc5_normal_png.js)共用输入路径。
+来源记录包含生成器、纹理源文件及编解码库的摘要。
+[转换回归](../../tests/js/gltf_commands.js)用同一个三角网格验证新旧入口。
+测试覆盖贴图注入、关节动画、网格拓扑和权重。
+
+[发布门禁](release/run_release_gate.cmake)调用安装校验、运行库检查与候选包清单命令。
+[安装复验](../../tests/cmake/InstallManifestRoundTrip.cmake)验证正常目录和内容异常。
+[打包测试注册](../../tests/cmake/GamePackage.cmake)限定平台与构建配置。
+持续集成沿用 `tools/` 下的公开入口。
+
 ## 模块与入口
 
 引擎工具把 `tools/` 作为模块搜索根。

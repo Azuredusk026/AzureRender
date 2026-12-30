@@ -44,7 +44,7 @@ set(WIN32 TRUE)
 add_executable(AzureRender IMPORTED)
 set_target_properties(AzureRender PROPERTIES IMPORTED_LOCATION "editor")
 set(Python3_EXECUTABLE "python")
-include("''' + (ROOT / "tools/register_game_package.cmake").as_posix() + '''")
+include("''' + (ROOT / "tests/cmake/GamePackage.cmake").as_posix() + '''")
 azure_register_game_package()
 ''')
             for generator in ["Ninja", "Ninja Multi-Config"]:

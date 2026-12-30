@@ -1,8 +1,10 @@
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
+const codec = require.resolve('../../tools/cli/assets/bc5_normal_png');
+assert.strictEqual(require('../../tools/bc5_normal_png'), require(codec));
 const sandbox = {require, Buffer, module:{exports:{}}};
-vm.runInNewContext(fs.readFileSync(require.resolve('./bc5_normal_png'),'utf8')
+vm.runInNewContext(fs.readFileSync(codec,'utf8')
   + '\nmodule.exports.encodeRgbaPng=encodeRgbaPng;module.exports.decodePng=decodePng;',sandbox);
 const { encodeRgbaPng, decodePng, convertUnrealMsreToGltfMrPng } = sandbox.module.exports;
 
@@ -30,3 +32,5 @@ const low=decodePng(convertUnrealSpecularEmissivePng(encodeRgbaPng(1,1,Buffer.fr
 const high=decodePng(convertUnrealSpecularEmissivePng(encodeRgbaPng(1,1,Buffer.from([0,128,255,255])),e)).pixels;
 assert.equal(low[0],200,'gloss cannot mask emissive');
 assert.equal(low[0],high[0]);
+
+require("./gltf_commands")(e);

@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 if(NOT DEFINED SOURCE_DIR)
-    get_filename_component(SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+    get_filename_component(SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 endif()
 
 set(WORK_DIR "${CMAKE_CURRENT_BINARY_DIR}/install-manifest-test")
@@ -58,7 +58,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}"
         -DINSTALL_DIR=${WORK_DIR}
         -DMANIFEST_FILE=${MANIFEST_FILE}
-        -P "${SOURCE_DIR}/tools/verify_install_manifest.cmake"
+        -P "${SOURCE_DIR}/tools/cli/release/verify_install_manifest.cmake"
     RESULT_VARIABLE VERIFY_RESULT)
 if(NOT VERIFY_RESULT EQUAL 0)
     message(FATAL_ERROR "manifest verification failed on an intact tree")
@@ -75,6 +75,24 @@ execute_process(
 if(TAMPER_RESULT EQUAL 0)
     message(FATAL_ERROR "manifest verification accepted a tampered tree")
 endif()
+
+# Both RC entry points must resolve to the same package contents.
+set(TEST_RC "${WORK_DIR}/RC file with spaces.zip")
+file(WRITE "${TEST_RC}" "test archive")
+file(SHA256 "${TEST_RC}" EXPECTED_SHA)
+foreach(RC_DIR IN ITEMS "tools" "tools/cli/release")
+    set(OUTPUT "${TEST_RC}.manifest.json")
+    file(REMOVE "${OUTPUT}")
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" "-DPACKAGE_FILE=${TEST_RC}"
+            -P "${SOURCE_DIR}/${RC_DIR}/write_rc_manifest.cmake"
+        COMMAND_ERROR_IS_FATAL ANY)
+    file(READ "${OUTPUT}" CONTENTS)
+    string(JSON RECORDED_SHA GET "${CONTENTS}" sha256)
+    if(NOT RECORDED_SHA STREQUAL EXPECTED_SHA)
+        message(FATAL_ERROR "Release manifest SHA mismatch for ${RC_DIR}")
+    endif()
+endforeach()
 
 file(REMOVE_RECURSE "${WORK_DIR}")
 message(STATUS "Install manifest round-trip test passed")

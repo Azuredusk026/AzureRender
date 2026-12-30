@@ -15,6 +15,7 @@
 | 资产与项目制作 | [生产命令](../../tools/cli/README.md)、[探索项目生成](../../tools/cli/assets/create_playable_project.py) | 项目生成、动画与材质转换 |
 | 仓库与产物维护 | [维护命令](../../tools/cli/README.md#维护)、[检索配置](../../tools/cli/maintenance/code_query_scopes.json) | 依赖检查、工作区检索与产物生命周期 |
 | 构建与交付 | [发布命令](../../tools/cli/README.md#发布)、[安装规则](../../cmake/AzureInstallation.cmake) | 构建收据、运行库、工程打包与源码核对 |
+| 发布验证与资产转换 | [发布门禁](../../tools/cli/release/run_release_gate.cmake)、[测试注册](../../tests/cmake/GamePackage.cmake)、[贴图转换](../../tools/cli/assets/inject_gltf_textures.js) | 安装清单、候选包、材质来源 |
 | 构建与数据契约 | `CMakeLists.txt`、`cmake/`、`schemas/` | 核对目标、依赖和数据格式 |
 | 使用与设计说明 | `docs/runtime/`、`docs/tutorials/`、`docs/architecture/` | 理解现行契约和操作 |
 | 任务与历史证据 | `docs/plans/`、`docs/acceptance/`、`docs/history/` | 查询范围、来源和实际验收 |

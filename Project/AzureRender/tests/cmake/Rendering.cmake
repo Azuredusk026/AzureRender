@@ -800,7 +800,7 @@ add_test(NAME AzureRender.OutlineProjection COMMAND AzureOutlineProjectionTests)
 find_program(AZURE_NODE_EXECUTABLE node)
 if(AZURE_NODE_EXECUTABLE)
     add_test(NAME AzureRender.SurfaceConversion COMMAND "${AZURE_NODE_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_surface_conversion.js")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/js/surface_conversion.js")
 endif()
 target_link_libraries(AzureEngineSettingsTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.SettingsOverlay COMMAND AzureEngineSettingsTests)

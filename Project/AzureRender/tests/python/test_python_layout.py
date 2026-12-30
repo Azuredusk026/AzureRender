@@ -59,7 +59,7 @@ if Path('tools').resolve() in map(Path, sys.path):
         cmake = [ROOT / "CMakeLists.txt", *sorted((ROOT / "cmake").glob("*.cmake")),
                  *sorted((ROOT / "tests/cmake").glob("*.cmake")),
                  *sorted((ROOT / "src/app/cmake").glob("*.cmake")), TOOLS / "run_release_gate.cmake",
-                 TOOLS / "register_game_package.cmake", TOOLS / "check_docs.sh"]
+                 TOOLS / "cli/release/run_release_gate.cmake", TOOLS / "check_docs.sh"]
         for script in cmake:
             text = script.read_text(encoding="utf8")
             with self.subTest(script=script.relative_to(ROOT)):

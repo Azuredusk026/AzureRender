@@ -135,7 +135,7 @@ $$
 
 眉毛和睫毛 Overlay 可能共用一个 Primitive，但内部包含多个拓扑小岛。眼睛、睫毛和眉毛骨骼会分别控制这些小岛。加粗几何时，要先识别眉毛顶点或对应小岛。
 
-不能围绕单一中心缩放整个 Primitive。`tools/audit_brow_mesh.js` 可以检查拓扑、退化三角形、权重和骨骼影响。
+各区域应围绕自身中心缩放。`tools/cli/assets/audit_brow_mesh.js` 检查拓扑、退化三角形、权重和骨骼影响。
 
 ## 环境资产
 
