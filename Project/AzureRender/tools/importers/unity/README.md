@@ -28,6 +28,7 @@
 | Unity 输入 | 原生控制 |
 | --- | --- |
 | `bloomIntensity`、`bloomThreshold`、`bloomSpread` | 启用 Bloom 后，未覆盖的阈值和散射率取组件默认值 0.75 和 0.5。线性工程对阈值取平方，快速模式按源效果加倍强度。散射由源范围映射至 0.05 至 0.95 |
+| `turboMode`、`bloomResolution` | 在启用 `sourceLighting` 的项目中，普通模式逐级缩小二倍，最多六层。快速模式逐级缩小四倍，最多四层。分辨率档位默认为 1，范围为 1 至 10，按 Volume 优先级逐次插值取整。首层宽度在 512 与输入宽度之间按档位的十分之一插值，向下对齐至四像素 |
 | `vignettingOuterRing`、`vignettingInnerRing`、`vignettingColor` | 居中、等比、黑色的暗角按源平方距离换算为双倍 UV 半径，透明度取混合后的 Alpha。场景线性通道按距离平方在内外半径间插值。异形、偏心、彩色、贴图、眨眼、淡出或多重遮罩保留源记录并告警 |
 | `brightness`、`contrast`、`saturate` | 亮度倍率按以 2 为底的对数换算为曝光 EV。线性工程的对比度增量除以 2.2。`saturate` 对应零值中性的 `vibrance`，URP 的 `saturation` 独立生效 |
 | `tintColor` | 先按 Volume 权重混合四通道，再按材质色彩空间解码，使用 Alpha 混合单位倍率与 RGB。结果送入 `sceneTint`，色阶增益保留在 `tint` |
@@ -162,7 +163,9 @@ Unity 的 [HumanPose](https://docs.unity3d.com/cn/6000.0/ScriptReference/HumanPo
 - 各时段的主相机提供抗锯齿模式。活动渲染器的 `renderPassEvent` 早于 550 且全局 Beautify 为线性时，启用 `sceneLinearGrade`，按相对色度、滤色、对比度、亮度、暗角、URP 色阶的顺序处理。`camera.contrastBeforeGrade` 记录选择结果。
 
   空间叠层、顺序不明或非线性曲线沿用常规显示通道。参见[场景线性调色](../../../docs/runtime/lighting-scenarios.md#场景线性调色)。
-- 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
+- 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
+- 开启泛光的时段共用项目级金字塔。导入器从混合后的有效开关和分辨率生成 `render.bloomPyramidLevels`、`render.bloomReconstruction` 和 `render.bloomResolution`。各时段的强度、阈值和扩散率仍由各自的场景参数控制。运行要求见[逐级重建](../../../docs/runtime/render-quality.md#逐级重建)。
+- 多个时段请求不同的金字塔、使用自定义权重、替代模糊、抗闪烁、保守阈值、排除图层或额外降采样时，导入器记录警告并采用归一化广域滤波。仅有权重槽的旧组件使用连续槽数作为归一化层数上限。组件的完整覆盖信息保留在 `sourceLighting.scenarios` 的 `volumes` 中。
 
 独立窗景与时段组同时包含同名静态贴片时，编译器核对原始网格、材质槽顺序及世界矩阵。仅在存在唯一匹配的独立窗景时，由该窗景控制重合贴片。`runtimeAdapters.scenery.imageOwners` 记录时段、窗景和两个源渲染器。不同位置、不同材质及蒙皮物件分别保留。
 

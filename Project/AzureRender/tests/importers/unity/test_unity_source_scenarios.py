@@ -161,6 +161,36 @@ class SourceScenarios(unittest.TestCase):
         self.assertEqual(source.audit["scenarios"]["dawn"]["main"]["fileID"], "21")
         self.assertEqual(source.audit["scenarios"]["other"]["main"]["fileID"], "22")
 
+    def test_active_beautify_pyramid_uses_turbo_and_the_component_resolution(self):
+        from unity_source_scenarios import compile_lighting
+        effect = self.c.docs["32"].data
+        for index in range(6):
+            effect["bloomWeight" + str(index)] = control(.5)
+        effect.update(turboMode=control(1), bloomResolution={"m_Value": "8", "m_OverrideState": "0"})
+        compile_lighting(self.c)
+        settings = self.c.runtime_config["projectSettings"]
+        self.assertEqual({k: v for k, v in settings.items() if k.startswith("render.bloom")}, {
+            "render.bloomPyramidLevels": 4, "render.bloomReconstruction": 2, "render.bloomResolution": 1})
+        self.assertAlmostEqual(scenario_lighting(self.c, "dawn")["renderSettings"]["bloomStrength"], .36)
+        self.assertFalse(scenario_lighting(self.c, "other")["renderSettings"]["bloomEnabled"])
+
+    def test_regular_reconstruction_uses_six_levels_and_active_resolution(self):
+        from unity_source_scenarios import compile_lighting
+        self.c.docs["32"].data.update(turboMode=control(0), bloomResolution=control(7))
+        compile_lighting(self.c)
+        settings = self.c.runtime_config["projectSettings"]
+        self.assertEqual(settings["render.bloomPyramidLevels"], 6)
+        self.assertEqual(settings["render.bloomReconstruction"], 1)
+        self.assertEqual(settings["render.bloomResolution"], 7)
+        self.assertNotIn("render.bloomWide", settings)
+        self.assertAlmostEqual(scenario_lighting(self.c, "dawn")["renderSettings"]["bloomStrength"], .18)
+
+    def test_disabled_component_does_not_activate_a_pyramid(self):
+        from unity_source_scenarios import compile_lighting
+        self.c.docs["32"].data.update(turboMode=control(1), bloomResolution=control(2), disabled=control(1))
+        compile_lighting(self.c)
+        self.assertFalse(any(key.startswith("render.bloom") for key in self.c.runtime_config["projectSettings"]))
+
     def test_gradients_and_ambient_energy_are_from_the_selected_serialized_instance(self):
         from unity_source_scenarios import compile_lighting
         source = compile_lighting(self.c)

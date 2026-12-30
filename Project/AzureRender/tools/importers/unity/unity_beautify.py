@@ -1,6 +1,8 @@
 """Compile active Beautify Volume overrides in Unity priority order."""
 import math
 
+import numpy as np
+
 from unity_project_settings import linear_project
 from unity_source import local
 
@@ -19,6 +21,8 @@ _RINGS = {"vignettingOuterRing": 0, "vignettingInnerRing": 0, "vignettingFade": 
           "vignettingBlink": 0, "vignettingAspectRatio": 1}
 _VECTORS = {"vignettingCenter": {"x": .5, "y": .5}, "vignettingColor": {"r": 0, "g": 0, "b": 0, "a": 1}}
 _OPERATORS = ("Linear", "ACESFitted", "ACES", "AGX")
+_OTHER_BLOOM_PASSES = ("bloomCustomize", "bloomQuickerBlur", "bloomAntiflicker",
+                       "bloomConservativeThreshold", "bloomExcludeLayers", "downsampling")
 
 
 def _number(key, raw, high, low=0):
@@ -37,9 +41,12 @@ class BeautifyStack:
     def __init__(self):
         self.values = {}
         self.owners = {}
+        self.pyramid_controls = False
+        self.weight_slots = 0
 
     def push(self, effect, values, weight):
         self._push_vignette(effect, values, weight)
+        self._push_pyramid(effect, values, weight)
         if "tintColor" in values:
             color = values["tintColor"]
             if not isinstance(color, dict) or not set("rgba") <= color.keys():
@@ -47,11 +54,12 @@ class BeautifyStack:
             for channel in "rgba":
                 self._blend("tintColor." + channel, _number("tintColor", color[channel], 1),
                             0. if channel == "a" else 1., weight)
-        for key in ("disabled", "turboMode", "vignettingCircularShape"):
+        for key in ("disabled", "turboMode", "vignettingCircularShape", *_OTHER_BLOOM_PASSES):
             if key in values:
                 if str(values[key]) not in ("0", "1"):
                     raise ValueError(f"Invalid Beautify {key} override")
                 self.values[key] = str(values[key]) == "1"
+                self.owners[key] = effect
         if "tonemap" in values:
             operator = _number("tonemap", values["tonemap"], len(_OPERATORS)-1)
             if not operator.is_integer():
@@ -71,6 +79,37 @@ class BeautifyStack:
     def _blend(self, key, value, default, weight):
         previous = self.values.get(key, default)
         self.values[key] = value if weight == 1 else previous + (value - previous) * weight
+
+    def _push_pyramid(self, effect, values, weight):
+        # Older profiles can expose weights without the renderer's layout controls.
+        self.pyramid_controls |= "turboMode" in effect.data or "bloomResolution" in effect.data
+        count = 0
+        while count < 6 and f"bloomWeight{count}" in effect.data:
+            count += 1
+        self.weight_slots = max(self.weight_slots, count)
+        if "bloomResolution" in values:
+            value = _number("bloomResolution", values["bloomResolution"], 10, 1)
+            if not value.is_integer():
+                raise ValueError("Expected integer Beautify bloomResolution")
+            # Unity IntParameter.Interp truncates after each float32 interpolation.
+            start = np.float32(self.values.get("bloomResolution", 1))
+            self.values["bloomResolution"] = int(start + (np.float32(value) - start) * np.float32(weight))
+
+    def pyramid(self, project):
+        v = self.values
+        if v.get("disabled") or not v.get("bloomIntensity"):
+            return {}
+        if not self.pyramid_controls:
+            return {"render.bloomPyramidLevels": self.weight_slots, "render.bloomWide": True} if self.weight_slots else {}
+        # The renderer iterates over the highest mip index inclusively.
+        turbo = v.get("turboMode", False)
+        levels = 4 if turbo else 6
+        unsupported = next((key for key in _OTHER_BLOOM_PASSES if v.get(key)), None)
+        if unsupported:
+            project.warning(self.owners[unsupported], unsupported, "unsupported-bloom-pass-using-normalized-filter")
+            return {"render.bloomPyramidLevels": levels, "render.bloomWide": True}
+        return {"render.bloomPyramidLevels": levels, "render.bloomReconstruction": 2 if turbo else 1,
+                "render.bloomResolution": v.get("bloomResolution", 1)}
 
     def scene_tint(self, project):
         """Resolve Material.SetColor and the shader's alpha-weighted RGB multiplier."""
@@ -167,3 +206,16 @@ class BeautifyStack:
             if not -8 <= exposure <= 8:
                 raise ValueError("Combined Beautify brightness exceeds the native exposure range")
             settings["exposure"] = exposure
+
+
+def bloom_settings(project, stacks):
+    """The native pyramid is shared by all scenarios that actually enable bloom."""
+    if not stacks:
+        return {}
+    requests = [stack.pyramid(project) for stack in stacks]
+    if all(item == requests[0] for item in requests):
+        return requests[0]
+    owner = next(s.owners["bloomIntensity"] for s, item in zip(stacks, requests) if item)
+    project.warning(owner, "bloomResolution", "incompatible-bloom-pyramids-using-normalized-filter")
+    levels = max(item.get("render.bloomPyramidLevels", 0) for item in requests)
+    return {"render.bloomPyramidLevels": levels, "render.bloomWide": True}

@@ -222,6 +222,7 @@ def compile_volumes(compiler, volumes, *, camera=None):
         from unity_urp_display import bind_scene_grade
         camera["contrastBeforeGrade"] = bind_scene_grade(compiler.settings, camera,
                                                          base_beautify.scene_tint(compiler.project))
+    return base_beautify
 
 
 def transform_matrix(compiler,key):

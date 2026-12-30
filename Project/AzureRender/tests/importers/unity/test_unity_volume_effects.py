@@ -50,6 +50,65 @@ class VolumeEffects(unittest.TestCase):
         return {"m_EditorClassIdentifier": "Unity.RenderPipelines.Universal.Runtime::Beautify.Universal.Beautify",
                 "m_Name": "Renamed", "active": 1, **fields}
 
+    def test_bloom_resolution_uses_integer_interpolation_and_effective_priority(self):
+        from unity_beautify import bloom_settings
+        base = self.beautify(turboMode=prop(1), bloomIntensity=prop(.25), bloomResolution=prop(10))
+        changed = self.beautify(turboMode=prop(0), bloomResolution=prop(1))
+        top = self.assets / "Top.asset"
+        top.with_suffix(".asset.meta").write_text("guid: " + "c" * 32)
+        high = self.volume(changed, priority=5, weight=.5, path=top, ref={"fileID": 1, "guid": "c" * 32})
+        low = self.volume(base)
+        ctx = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+        stack = compile_volumes(ctx, [high, low])
+        self.assertEqual(bloom_settings(ctx.project, [stack]), {
+            "render.bloomPyramidLevels": 6, "render.bloomReconstruction": 1, "render.bloomResolution": 5})
+        self.assertEqual(ctx.settings["bloomStrength"], .25)
+        self.assertEqual(ctx.environment[1]["effects"][0]["overrides"]["bloomResolution"], "1")
+
+    def test_weight_zero_and_inactive_modes_never_select_the_fast_pyramid(self):
+        from unity_beautify import bloom_settings
+        effect = self.beautify(turboMode=prop(1, False), bloomIntensity=prop(.3), bloomResolution=prop(9, False))
+        disabled = self.beautify(turboMode=prop(1), bloomResolution=prop(7))
+        disabled["active"] = 0
+        volume = self.volume(effect, disabled)
+        ctx = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+        stack = compile_volumes(ctx, [volume])
+        self.assertEqual(bloom_settings(ctx.project, [stack]), {
+            "render.bloomPyramidLevels": 6, "render.bloomReconstruction": 1, "render.bloomResolution": 1})
+        volume.data["weight"] = 0
+        self.assertEqual(bloom_settings(ctx.project, [compile_volumes(ctx, [volume])]), {})
+
+    def test_incompatible_scenarios_keep_individual_strengths_but_share_a_normalized_filter(self):
+        from unity_beautify import bloom_settings
+        one = self.beautify(turboMode=prop(1), bloomIntensity=prop(.25), bloomResolution=prop(3))
+        two = self.beautify(turboMode=prop(0), bloomIntensity=prop(.1), bloomResolution=prop(10))
+        volumes = [self.volume(one), self.volume(two, path=self.assets / "Alt.asset", ref={"fileID": 1})]
+        project = Project(self.root)
+        contexts = [SimpleNamespace(project=project, settings={}, environment=[], output=self.root) for _ in volumes]
+        stacks = [compile_volumes(c, [v]) for c, v in zip(contexts, volumes)]
+        self.assertEqual(bloom_settings(project, stacks), {"render.bloomPyramidLevels": 6, "render.bloomWide": True})
+        self.assertEqual([c.settings["bloomStrength"] for c in contexts], [.5, .1])
+        self.assertIn("incompatible", project.warnings[-1]["reason"])
+
+    def test_unsupported_bloom_modes_keep_the_source_and_report_the_fallback(self):
+        from unity_beautify import bloom_settings
+        for option in ("bloomCustomize", "bloomQuickerBlur", "bloomAntiflicker"):
+            with self.subTest(option=option):
+                effect = self.beautify(bloomIntensity=prop(.2), turboMode=prop(1), **{option: prop(1)})
+                volume = self.volume(effect)
+                ctx = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+                stack = compile_volumes(ctx, [volume])
+                settings = bloom_settings(ctx.project, [stack])
+                self.assertTrue(settings["render.bloomWide"])
+                self.assertNotIn("render.bloomReconstruction", settings)
+                self.assertEqual(ctx.project.warnings[-1]["field"], option)
+                self.assertEqual(ctx.environment[0]["effects"][0]["overrides"][option], "1")
+
+    def test_bloom_resolution_rejects_invalid_active_values(self):
+        for value in (0, 11, 2.5, "NaN"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "bloomResolution"):
+                self.compile(self.volume(self.beautify(bloomResolution=prop(value), bloomIntensity=prop(.2))))
+
     def test_vignette_uses_squared_source_distances_and_honours_weight(self):
         rings = self.beautify(vignettingOuterRing=prop(.64), vignettingInnerRing=prop(.91),
                               vignettingAspectRatio=prop(1), vignettingColor=prop(dict(r=1, g=1, b=1, a=1), False))

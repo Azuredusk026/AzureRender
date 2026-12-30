@@ -4,6 +4,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 import re
 
+from unity_beautify import bloom_settings
 from unity_environment import compile_volumes
 from unity_light_sources import SceneLights
 from unity_shadow_projection import apply_shadows, plan_shadows
@@ -56,7 +57,7 @@ def _volumes(lights, name):
             chosen.append(obj)
     target = SimpleNamespace(project=c.project, output=c.output, settings={}, environment=[])
     camera = camera_output(lights, name)
-    compile_volumes(target, chosen, camera=camera)
+    stack = compile_volumes(target, chosen, camera=camera)
     for row in target.environment:
         if row["type"] == "Volume":
             row["components"] = [v.source_id for v in chosen if
@@ -65,24 +66,7 @@ def _volumes(lights, name):
     distance = lights.pipeline["pipeline"].get("m_ShadowDistance")
     if distance is not None and distance > 0:
         post["shadowDistance"] = distance
-    return post, target.environment, camera
-
-
-def _bloom_levels(environment):
-    levels = 0
-    for row in environment:
-        for effect in row.get("effects", ()):
-            values = effect.get("overrides", {})
-            if (effect["type"] != "Beautify" or not effect.get("active") or int(values.get("disabled", 0))
-                    or float(values.get("bloomIntensity", 0)) <= 0):
-                continue
-            # A Beautify profile records independently addressable levels, including default weights.
-            params = effect["parameters"]
-            count = 0
-            while f"bloomWeight{count}" in params:
-                count += 1
-            levels = max(levels, min(6, count))
-    return levels
+    return post, target.environment, camera, stack
 
 
 def _lighting_data(compiler):
@@ -205,6 +189,7 @@ def apply_visibility(level, visibility):
 class SourceScenarios:
     def __init__(self, compiler, spec):
         self.compiler = compiler
+        self.bloom_stacks = []
         self.lights = SceneLights(compiler, compiler.variant_sets, spec.get("activationSources", []))
         self.sky = Atmospheres(self.lights, spec)
         self.transitions = _idle_transitions(compiler)
@@ -230,7 +215,9 @@ class SourceScenarios:
         name = variant["name"]
         data, bake = _baked(self.compiler, variant)
         sources = self.lights.select(name, data.get("lightSourceDatas", []))
-        post, volumes, camera = _volumes(self.lights, name)
+        post, volumes, camera, stack = _volumes(self.lights, name)
+        if post["bloomEnabled"]:
+            self.bloom_stacks.append(stack)
         shadows = shadow_settings(self.lights.pipeline["pipeline"], [sources["main"]])
         if "render.mainLightShadowFilter" in shadows:
             post["shadowFilter"] = shadows["render.mainLightShadowFilter"]
@@ -308,9 +295,7 @@ def compile_lighting(compiler, *, refresh_probes=False):
     if all(r["camera"].get("antiAliasing") == 1 for r in records):
         settings.setdefault("render.antiAliasing", 1)
     settings.update(shadow_settings(source.lights.pipeline["pipeline"], [r["main"] for r in records]))
-    levels = max(_bloom_levels(row["volumes"]) for row in records)
-    if levels:
-        settings.update({"render.bloomPyramidLevels": levels, "render.bloomWide": True})
+    settings.update(bloom_settings(compiler.project, source.bloom_stacks))
     for group in compiler.lightmap_scenarios:
         for variant in group["variants"]:
             variant["lightingScenario"] = scenario_lighting(compiler, variant["name"])
