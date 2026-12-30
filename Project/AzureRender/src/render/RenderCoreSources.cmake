@@ -40,6 +40,7 @@ add_library(AzureRenderCore STATIC
     src/render/ViewRenderer.cpp
     src/render/ViewSampling.cpp
     src/render/OffscreenSurface.cpp
+    src/render/features/shadows/DirectionalShadowTarget.cpp
     src/render/RenderTargetPool.cpp
     src/render/RenderViewService.cpp
     src/render/RenderViewOutput.cpp

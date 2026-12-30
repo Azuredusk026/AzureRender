@@ -3,6 +3,7 @@
 #include "render/SceneMultisampling.hpp"
 #include "render/TemporalReconstruction.hpp"
 #include "rhi/IGpuAllocator.hpp"
+#include "rhi/Rhi.hpp"
 
 namespace azurerender {
 
@@ -15,9 +16,29 @@ struct RenderTargetLayout {
     bool transferSource = false;
 };
 
+// The render pass may span several viewport sizes. Its framebuffers
+// always retire with the individual image slots in RenderTargetPool.
+class SceneRasterPass final {
+public:
+    SceneRasterPass(rhi::IRhi&, const RenderTargetLayout&, bool clearStencil);
+    ~SceneRasterPass();
+    SceneRasterPass(const SceneRasterPass&) = delete;
+    SceneRasterPass& operator=(const SceneRasterPass&) = delete;
+
+    VkRenderPass handle() const noexcept { return handle_; }
+    const std::shared_ptr<const rhi::RenderPassDesc>& description() const noexcept { return description_; }
+    bool matches(rhi::IRhi&, const RenderTargetLayout&, bool clearStencil) const noexcept;
+
+private:
+    rhi::IRhi& backend_;
+    std::shared_ptr<const rhi::RenderPassDesc> description_;
+    VkRenderPass handle_{};
+};
+
 struct SceneTarget {
     rhi::GpuImage color{}, depth{}, normal{}, mask{};
     VkImageView colorView{}, depthView{}, normalView{}, maskView{}, stencilView{};
+    VkFramebuffer framebuffer{};
 
     VkImageView depthAttachment() const noexcept { return stencilView ? stencilView : depthView; }
     void bind(RenderContext& context) const;
@@ -33,6 +54,9 @@ public:
     RenderTargetPool& operator=(const RenderTargetPool&) = delete;
 
     const SceneTarget& at(std::size_t index) const { return slots_.at(index); }
+    static VkFormat depthFormat(const rhi::IRhi&, bool stencil = false);
+    using RasterPass = std::shared_ptr<const SceneRasterPass>;
+    RasterPass prepareRasterPass(bool clearStencil, RasterPass reuse = {});
     std::size_t size() const noexcept { return slots_.size(); }
     std::vector<VkImageView> colorViews() const;
     std::vector<VkImageView> depthViews() const;
@@ -46,6 +70,7 @@ private:
     rhi::IRhi& rhi_;
     rhi::IGpuAllocator& allocator_;
     RenderTargetLayout layout_;
+    RasterPass raster_;
     std::vector<SceneTarget> slots_;
 };
 } // namespace azurerender

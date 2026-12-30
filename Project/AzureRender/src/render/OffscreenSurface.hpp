@@ -2,6 +2,7 @@
 
 #include "render/RenderViewOutput.hpp"
 #include "render/ViewSampling.hpp"
+#include "render/features/shadows/DirectionalShadowTarget.hpp"
 
 namespace azurerender {
 
@@ -22,11 +23,7 @@ public:
 
 private:
     rhi::IRhi* backend_ = nullptr;
-    rhi::IGpuAllocator* allocator_ = nullptr;
-    rhi::GpuImage shadow_{};
-    VkImageView shadowView_{};
-    VkRenderPass scenePass_{}, shadowPass_{};
-    VkFramebuffer framebuffer_{}, shadowFramebuffer_{};
-    VkSampler sampler_{};
+    std::unique_ptr<DirectionalShadowTarget> shadow_;
+    VkSampler colorSampler_{};
 };
 } // namespace azurerender

@@ -1,4 +1,8 @@
 #include "render/SceneRenderExtent.hpp"
+#include "render/RenderTargetPool.hpp"
+#include "render/OffscreenSurface.hpp"
+#include "render/features/shadows/DirectionalShadowTarget.hpp"
+#include <algorithm>
 #include "foundation/SettingRegistry.hpp"
 #include "render/RenderViewService.hpp"
 #include "rhi/NullRhi.hpp"
@@ -11,6 +15,101 @@
 using namespace azurerender;
 void require(bool ok,const char* reason){if(!ok)throw std::runtime_error(reason);}
 template<class F>void reject(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}require(failed,"Invalid view use must be rejected");}
+void checkCameraAttachments() {
+    rhi::NullRhi backend;
+    rhi::NullRhi foreign;
+    auto& memory = backend.allocator();
+    const auto count = [&](const char* name) {
+        return std::count_if(backend.calls.begin(), backend.calls.end(), [&](const auto& call) {
+            return call.name == name;
+        });
+    };
+    require(RenderTargetPool::depthFormat(backend) == VK_FORMAT_D32_SFLOAT, "Prefer unpadded depth");
+    backend.unavailableSampledFormats.insert(VK_FORMAT_D32_SFLOAT);
+    require(RenderTargetPool::depthFormat(backend) == VK_FORMAT_D32_SFLOAT_S8_UINT, "Reject unsampleable depth");
+    backend.unavailableSampledFormats.insert(VK_FORMAT_D32_SFLOAT_S8_UINT);
+    require(RenderTargetPool::depthFormat(backend, true) == VK_FORMAT_D24_UNORM_S8_UINT, "Stencil fallback");
+    backend.unavailableSampledFormats.insert(VK_FORMAT_D24_UNORM_S8_UINT);
+    reject([&] { RenderTargetPool::depthFormat(backend); });
+    backend.unavailableSampledFormats.clear();
+
+    const ShadowTargetLayout shadow{VK_FORMAT_D32_SFLOAT, 256, 2, MainLightShadowFilter::Tent3, true};
+    const auto pass = DirectionalShadowTarget::describe(shadow.format);
+    require(pass.depthAttachment == 0 && pass.dependencies.size() == 2 &&
+            (pass.dependencies[0].srcStageMask & VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT) &&
+            (pass.dependencies[1].dstStageMask & VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT) &&
+            !pass.dependencies[0].dependencyFlags && !pass.dependencies[1].dependencyFlags,
+            "Atlas reads and writes must cover the whole image");
+    const auto sampler = DirectionalShadowTarget::samplerDescription();
+    require(sampler.borderColor == VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE &&
+            sampler.addressU == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER &&
+            sampler.addressV == sampler.addressU, "Outside a shadow tile is lit");
+    backend.framebufferFailureAfter = 0;
+    reject([&] { DirectionalShadowTarget failed(backend, memory, shadow); });
+    require(memory.statistics().liveImages == 0 && count("destroyRenderPass") == 1 &&
+            count("destroyImageView") == 1 && count("destroySampler") == 1, "Shadow rollback");
+    {
+        DirectionalShadowTarget first(backend, memory, shadow), second(backend, memory, shadow);
+        RenderContext a, b;
+        first.bind(a);
+        second.bind(b);
+        require(a.shadowImage && a.shadowImage != b.shadowImage && a.shadowFramebuffer != b.shadowFramebuffer &&
+                a.shadowCascadeCount == 2 && a.shadowMapSize == 256 && a.mainLightShadowFilter == shadow.filter,
+                "Separate cameras must not alias shadow targets");
+    }
+    RenderTargetLayout layout{{64, 32}, VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT,
+                              VK_FORMAT_R8G8B8A8_UNORM, true};
+    RenderTargetPool::RasterPass raster;
+    {
+        RenderTargetPool pool(backend, memory, layout, 3);
+        backend.framebufferFailureAfter = 1;
+        reject([&] { pool.prepareRasterPass(true); });
+        require(!pool.at(0).framebuffer && !pool.at(1).framebuffer &&
+                count("createFramebuffer") == count("destroyFramebuffer"), "Discard incomplete framebuffer sets");
+        raster = pool.prepareRasterPass(true);
+        reject([&] { pool.prepareRasterPass(true); });
+        require(!raster->matches(foreign, layout, true) && !raster->matches(backend, layout, false),
+                "Reject a foreign device or different stencil policy");
+        const auto& desc = *raster->description();
+        require(desc.attachments.size() == 4 && desc.attachments.at(1).clearStencil &&
+                desc.attachments[3].format == VK_FORMAT_R8_UNORM && desc.dependencies.size() == 2,
+                "Scene attachments and external dependencies");
+        RenderContext view;
+        pool.at(2).bind(view);
+        require(view.sceneFramebuffer && view.sceneFramebuffer != pool.at(0).framebuffer &&
+                view.sceneDepthAttachmentView == pool.at(2).stencilView, "Bind matching frame slot");
+    }
+    require(memory.statistics().liveImages == 0 && count("createRenderPass") == count("destroyRenderPass") + 1,
+            "Only the reusable render pass survives a viewport resize");
+    {
+        layout.extent = {48, 24};
+        RenderTargetPool resized(backend, memory, layout, 1);
+        reject([&] { resized.prepareRasterPass(false, raster); });
+        require(resized.prepareRasterPass(true, raster) == raster, "Reuse the compatible scene pass");
+        raster.reset();
+    }
+    {
+        const auto before = count("createSampler");
+        RenderContext view;
+        view.rhi = &backend;
+        view.allocator = &memory;
+        view.sceneColorFormat = layout.color;
+        view.depthFormat = view.shadowFormat = VK_FORMAT_D32_SFLOAT;
+        RenderViewDescriptor camera;
+        camera.settings.antiAliasing = 0;
+        view.renderSettings = &camera.settings;
+        OffscreenSurface surface;
+        surface.open(view, camera, RendererProfile::named("depth-only"), SceneRendererCapabilities{});
+        require(!surface.output && surface.sampleView() == view.sceneDepthView &&
+                view.shadowMapSize == 1 && !view.shadowCascadeCount && view.shadowSampler &&
+                count("createSampler") == before + 1, "Depth output has no colour sampling resources");
+    }
+    require(memory.statistics().liveImages == 0 && count("createRenderPass") == count("destroyRenderPass") &&
+            count("createFramebuffer") == count("destroyFramebuffer") &&
+            count("createImageView") == count("destroyImageView") &&
+            count("createSampler") == count("destroySampler"), "Camera attachment lifetime");
+}
+
 void checkSceneRenderExtent() {
     RenderSettings settings;
     require(settings.scalePercent == 100, "Default scene scale preserves native rendering");
@@ -69,6 +168,7 @@ void checkSceneRenderExtent() {
 }
 
 int main(int argc,char** argv){try{
+    checkCameraAttachments();
     checkSceneRenderExtent();
     require(argc==2,"Expected compiled shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
