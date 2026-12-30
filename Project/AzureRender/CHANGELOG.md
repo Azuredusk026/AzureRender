@@ -102,6 +102,7 @@
 - [发布命令](tools/cli/release/)统一构建与打包。安装目录保留独立运行所需的脚本及同级依赖。
 - [游戏打包回归](tests/python/README.md#游戏打包复验)支持分段核对发布和回放。程序、脚本、游戏清单与回滚日志共同确定可接续的批次。
 - 资产转换、Windows 工具及发布清单按职责与 Python 命令同目录维护。公开脚本保留原调用路径。
+- [无项目预热](docs/runtime/pipeline-cache-checkpoints.md#无项目预热)允许开发版直接预览资产时按需复用有界管线缓存。默认与安装版直接预览均使用内存缓存。
 - [架构验收](docs/acceptance/render-core/2026-12-29-engine-contracts.md)记录渲染图、相机顺序、会话服务、测试发现与发布复验。
 
 ## 2026-12-29 剧本创作与玩家界面

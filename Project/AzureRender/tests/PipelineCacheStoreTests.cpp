@@ -1,4 +1,6 @@
 #include "rhi/PipelineCacheStore.hpp"
+#include "resources/ResourceLocator.hpp"
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
@@ -10,12 +12,41 @@
 using namespace azurerender::rhi;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+
+void checkDevelopmentCachePaths() {
+    const azurerender::ResourceLocator locator;
+    require(locator.installationRoot().empty(), "Expected a development executable");
+    const auto pool = locator.generatedCacheDirectory("one/project.azureproject");
+    require(!pool.empty() && pool == locator.generatedCacheDirectory("two/project.azureproject"),
+            "Development projects need a shared bounded pool");
+
+    // This standalone test controls only its own environment, before any worker starts.
+    constexpr auto key = "AZURERENDER_PIPELINE_CHECKPOINTS";
+    const auto* original = std::getenv(key);
+    const std::string saved = original ? original : "";
+    const auto select = [key](const char* value) {
+#ifdef _WIN32
+        require(_putenv_s(key, value) == 0, "Cannot select the checkpoint mode");
+#else
+        require((*value ? setenv(key, value, 1) : unsetenv(key)) == 0, "Cannot select the checkpoint mode");
+#endif
+    };
+    for (const char* value : {"", "0", "true", "10"}) {
+        select(value);
+        require(locator.generatedCacheDirectory({}).empty(), "Projectless views must default to memory only");
+        require(locator.generatedCacheDirectory("one/project.azureproject") == pool, "Project cache moved");
+    }
+    select("1");
+    require(locator.generatedCacheDirectory({}) == pool, "Projectless prewarming must reuse the development pool");
+    select(saved.c_str());
+}
 void put(PipelineCacheBytes& data,std::size_t offset,std::uint32_t value){for(unsigned i=0;i<4;++i)data[offset+i]=static_cast<std::uint8_t>(value>>(i*8));}
 PipelineCacheBytes payload(const PipelineCacheIdentity& id){PipelineCacheBytes data(64,7);put(data,0,32);put(data,4,1);put(data,8,id.vendor);put(data,12,id.device);std::copy(id.uuid.begin(),id.uuid.end(),data.begin()+16);return data;}
 void write(const std::filesystem::path& path,const PipelineCacheBytes& bytes){std::ofstream out(path,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw std::runtime_error("Fixture write failed");}
 }
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::runtime_error("Expected dedicated test-artifacts path");
+    checkDevelopmentCachePaths();
     const auto root=std::filesystem::absolute(argv[1]).lexically_normal();
     require(root.filename()=="pipeline-cache-store"&&root.parent_path().filename()=="test-artifacts","Expected dedicated test-artifacts child");
     std::filesystem::create_directories(root);

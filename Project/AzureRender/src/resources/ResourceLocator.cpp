@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <stdexcept>
+#include <string_view>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -125,13 +126,16 @@ std::filesystem::path ResourceLocator::captureDirectory() const {
 }
 
 std::filesystem::path ResourceLocator::generatedCacheDirectory(const std::filesystem::path& projectFile) const {
-    if(projectFile.empty())return {};
 #ifdef AZURERENDER_DEVELOPMENT_ROOT
-    const std::filesystem::path development=AZURERENDER_DEVELOPMENT_ROOT;
-    if(installationRoot().empty()&&std::filesystem::is_regular_file(development/"CMakeLists.txt"))
-        return development/"build"/"cache";
+    const auto* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
+    const bool prewarm = checkpoints && std::string_view(checkpoints) == "1";
+    const std::filesystem::path development = AZURERENDER_DEVELOPMENT_ROOT;
+    if ((!projectFile.empty() || prewarm) && installationRoot().empty() &&
+        std::filesystem::is_regular_file(development / "CMakeLists.txt"))
+        return development / "build" / "cache";
 #endif
-    return std::filesystem::absolute(projectFile).parent_path()/".azure"/"cache";
+    if (projectFile.empty()) return {};
+    return std::filesystem::absolute(projectFile).parent_path() / ".azure" / "cache";
 }
 
 std::filesystem::path ResourceLocator::resolveAsset(
