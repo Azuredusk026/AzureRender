@@ -154,12 +154,15 @@
   "evidence": "phase6-master-runtime.md",
   "pack11": {
     "scope": "固定包 pack11 的光照与材质视觉验收",
-    "status": "native-capture-in-progress",
+    "status": "native-capture-verified",
     "nativeReview": {
       "record": "docs/acceptance/a2-source-response-2026-12-30.md",
       "evidenceRoot": "build/runs/20261230-062630-a2-source-response-b61461",
-      "release": "520ca488a228c8768992b82537e843c574591c586f81e7b85eb5b8fad4dcffc0",
-      "basis": "原生契约在独立样本和关卡加载路径通过。保留本页固定包原始观测，四时段复核使用同源派生样本。"
+      "release": "491110fb3c329b31f71c39c64485c323e0209e596e0bdd5716fcc063979d473a",
+      "manifest": "source-player-10-snapshot/release.json",
+      "checks": "evidence-pairs.json",
+      "review": "index.html",
+      "basis": "同源派生样本按固定读书动作复核四个时段。保留本页固定包原始观测。原生实拍通过仅表示所列控制条件成立，原图的动作相位、暗部色彩、日落辉光和星群分布仍有差异。"
     },
     "owner": "A2A3",
     "basis": "顶层 status 与 items 对应原有十项运行时接口。pack11 按源材质、实际灯组、原始后期和四时段画面独立复核。visualManifest 标记取样时的清单，manifest 标记仅更新配套动画后的清单。",
@@ -243,7 +246,15 @@
           "compatibility": "minimum15/dome-compare.json",
           "scope": "局部光按材质控制接收，主光独立。16 个色块最大误差 1 级，默认路径四帧摘要相同。"
         },
-        "status": "native-contract-verified"
+        "nativeCapture": {
+          "task": 16837,
+          "pairedTask": 16847,
+          "release": "source-player-10-snapshot/release.json",
+          "record": "open20/same-pose-all20b.json",
+          "commits": ["9ff7519eb", "7ac37f6e6", "6e01d3884"],
+          "scope": "四份窗框和玻璃动画切换。85 帧的角色、相机与光照时段相同，桌面明暗分布变化，白天衣料亮面与暗面取样保持稳定。"
+        },
+        "status": "native-capture-verified"
       },
       {
         "id": "point-and-scenario-shadows",
@@ -322,8 +333,16 @@
         ],
         "reference": "c * (1 + s * (1 - saturate(max(c) - min(c))) * (c - dot(c, [0.299, 0.587, 0.114])))",
         "nativeCommit": "99693dd9f",
-        "nativeContracts": [16593, 16596],
-        "status": "native-contract-verified"
+        "nativeContracts": [16593, 16596, 16807, 16823],
+        "nativeCapture": {
+          "task": 16837,
+          "pairedTask": 16840,
+          "release": "source-player-10-snapshot/release.json",
+          "record": "open20/same-pose-dark20.json",
+          "commits": ["99693dd9f", "92c0d6aa4", "635ab097c"],
+          "scope": "场景线性调色，按通道提取亮部。固定输入下泛光由六级切至零级，复核窗区、灯罩、衣料与色阶。"
+        },
+        "status": "native-capture-verified"
       },
       {
         "id": "atmosphere-textures-fog",
@@ -383,7 +402,15 @@
           "proof": "minimum14/dome-compare.json",
           "scope": "天空和云体独立投影。白天九份网格、四帧对照中六处前景取样保持一致。"
         },
-        "status": "native-contract-verified"
+        "nativeCapture": {
+          "task": 16840,
+          "pairedTask": 16792,
+          "release": "source-player-10-snapshot/release.json",
+          "record": "dark20/aperture-diff.json",
+          "commits": ["60259fdfb", "ef1a6b51e", "8c6bbd966", "6286b1086"],
+          "scope": "两版都关闭泛光。多云窗区响应分层滤色，日落与夜晚的隐藏界面画面逐像素相同。白天另有黑位修正。"
+        },
+        "status": "native-capture-verified"
       }
     ]
   }
