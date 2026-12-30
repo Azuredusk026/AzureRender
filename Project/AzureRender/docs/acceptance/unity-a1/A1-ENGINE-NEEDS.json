@@ -163,6 +163,16 @@
       "manifest": "source-player-10-snapshot/release.json",
       "checks": "evidence-pairs.json",
       "review": "index.html",
+      "emissionTrack": {
+        "commit": "16ce45a40",
+        "record": "docs/acceptance/a2-toon-emission-2026-12-30.md",
+        "contract": "docs/runtime/stylized-toon-material.md",
+        "evidenceRoot": "build/runs/20261230-181003-a2-material-color-1520ea",
+        "release": "51be3c5b3ea814ed81fff9b7dfb7e525ce40a6881815e9cf8efe5baa6027ff0b",
+        "checks": "source-player-12-verified.json",
+        "review": "emission22.html",
+        "scope": "按材质槽验证可选颜色轨道。自动绑定和固定绑定色卡一致，原始房间九张截图与上一版逐像素一致。独立副本应用七键曲线。固定包与实例换装作用域单独核验。"
+      },
       "supplement": {
         "release": "dde9ea036cde081b651b346e8af1d1aab349b3fe77da865e1e3c2f6a0473a448",
         "manifest": "source-player-11-snapshot/release.json",
