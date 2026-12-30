@@ -4,8 +4,7 @@ from catalog_evidence import HERE, literal
 from speech_evidence import events, native_replay
 
 
-def _program(graph, actions, samples):
-    initial = graph["initial"]
+def _program(graph, actions, samples, initial):
     clips = {q["name"]: q["clip"] for q in graph["states"] if "clip" in q}
     paths, via = {}, {}
     for name, action in actions.items():
@@ -61,13 +60,30 @@ def verify(data, level, tables, library, setup, executable):
         if "animator" in action:
             for node in action["animator"]["nodes"]:
                 groups[node][name] = action["animator"]
+    poses = {}
+    for pair in actor.get("cycle", {}).get("alternating", []):
+        if "pose" in pair:
+            pose = pair["pose"]
+            for node in actor["events"][pose["event"]]["animator"]["nodes"]:
+                if node in poses or pair["actions"][pair["initial"]-1]["event"] == pose["event"]:
+                    raise ValueError("Ambiguous initial companion state")
+                poses[node] = pose["clipState"]
     records = {}
     if not groups:
         raise ValueError("No companion controller")
     for node, actions in sorted(groups.items()):
         graph = data.load(mounts[node])
-        program = list(_program(graph, actions, samples))
+        initial, seek = graph["initial"], None
+        if node in poses:
+            seek, = [q for q in graph.get("timeline", []) if q["from"] == initial]
+            if (seek["to"] != poses[node] or seek["afterSeconds"] or seek["blendSeconds"]
+                    or not 0 < seek["startSeconds"] <= 600):
+                raise ValueError("Invalid immediate companion seek for " + node)
+            initial = seek["to"]
+        program = list(_program(graph, actions, samples, initial))
         code = setup + "local subject=" + literal(node) + "\nlocal program=" + literal(program) + "\n"
+        if seek:
+            code += "local entryPose=" + literal(seek) + "\n"
         if node in toggles:
             code += "local showProp=" + literal(toggles[node]) + "\n"
         code += (HERE / "replay_event_animators.lua").read_text("utf8")
@@ -76,5 +92,7 @@ def verify(data, level, tables, library, setup, executable):
         if (record["rows"] != len(program) or record["links"] != linked
                 or record["interrupts"] != int(node in toggles)):
             raise ValueError("Incomplete linked controller events for " + node)
+        if seek:
+            record["entryPose"] = seek
         records[node] = record
     return dict(graphs=records, handlers=len(samples), markers=len(seen))

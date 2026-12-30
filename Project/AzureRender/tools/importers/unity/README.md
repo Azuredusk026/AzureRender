@@ -72,6 +72,8 @@
 
 `cycle.alternating` 随休息活动到期参与原有的概率判断。满足条件的道具先于普通随机动作处理。配套 Animator 收到片段事件后，运行时再更新道具状态和冷却时间。未触发事件的中断保留原状态。计时使用运行会话内的活动时钟。合成夹具见 [双状态道具](../../../tests/importers/unity/test_unity_activity_pairs.py)，实际动画图回放见 [活动循环](../../../tests/importers/unity/replay_activity_cycle.lua)。
 
+`eventAnimators[].initialPose` 可指定双状态道具的即刻复位方法和枚举状态。编译器核对 `Animator.Play` 目标、片段事件与控制器入口，沿零时长过渡采样非循环动作的终帧。后续动作从另一方向开始，冷却由原事件更新。省略此项时沿用控制器初态和枚举零值。固定包以 `ImmediateTidyingAnimation` 的 `Open` 分支匹配参考图的开窗构图，窗框与玻璃共享动画时刻。合成夹具见 [道具初始姿态](../../../tests/importers/unity/test_unity_companion_pose.py)。
+
 ## 固定包的材质刷新
 
 运行时配置打开 `refreshBoundMaterials` 且采用 Unity 来源材质时，`augment_package.py` 根据场景渲染器的 `m_Materials` 重建独立材质、内嵌 glTF 材质和烘焙变体。装饰模板按引用补入同一清单。组合模型保留原有几何、蒙皮、动画和烘焙 UV。网格的投影开关取自每个渲染器。

@@ -86,7 +86,11 @@ def pair(source, rule, predicate, choose, resolve):
     early, later = _intervals(code, predicate, timers.pop())
     if actions[0]["value"] == actions[1]["value"]:
         raise ValueError("Companion actions share a motion")
-    return {"initial": 2 if values[0] == active else 1, "actions": actions, "first": early, "repeat": later}
+    result = {"initial": 2 if values[0] == active else 1, "actions": actions, "first": early, "repeat": later}
+    if "initialPose" in rule:
+        from unity_companion_pose import entry
+        result["initial"], result["pose"] = entry(code, rule, state, kind, (active, other), actions)
+    return result
 
 
 def companions(compiler, ai, config, selector, motion, table):

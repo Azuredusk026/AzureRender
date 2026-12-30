@@ -326,6 +326,13 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     if config.get("cycle"):
         from unity_activity_states import compile_cycle
         spec["cycle"] = compile_cycle(compiler, ai, config, table, spec, master["motionAudio"])
+    selected = sum("initialPose" in rule for rule in config.get("eventAnimators", []))
+    if selected:
+        from unity_companion_pose import bind_poses
+        pairs = spec.get("cycle", {}).get("alternating", [])
+        if selected != sum("pose" in item for item in pairs):
+            raise ValueError("Every requested entry pose must bind to an alternating activity")
+        bind_poses(assembly, pairs, actions)
     spec.update(node=host, events=actions, trigger=target, areas=areas)
     return spec, axes
 

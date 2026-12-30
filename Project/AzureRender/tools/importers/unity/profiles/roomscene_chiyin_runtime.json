@@ -236,7 +236,8 @@
         {"controllers": ["_chairAnimator", "_chairAnimatorMobile"],
          "enum": "ChairAnimationType", "dispatch": "ChangeChairAnimation"},
         {"via": "_windowController", "controllers": ["_windowAnimator"],
-         "enum": "WindowAnimationType", "dispatch": "ChangeWindowAnimation"},
+         "enum": "WindowAnimationType", "dispatch": "ChangeWindowAnimation",
+         "initialPose": {"method": "ImmediateTidyingAnimation", "state": "Open"}},
         {"controllers": ["_workBookAnimator"]},
         {"controllers": ["_penAnimator"], "transient": true,
          "enum": "PenAnimationType", "dispatch": "ChangePenAnimation"}

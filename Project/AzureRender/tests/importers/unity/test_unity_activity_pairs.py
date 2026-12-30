@@ -88,3 +88,35 @@ class TimedPairTest(unittest.TestCase):
         for events in ([], [{"name": "Rotate", "seconds": 8}], [{"name": "Rotate", "seconds": .2}] * 2):
             with self.subTest(markers=events), self.assertRaises(ValueError):
                 pair(CHILD, RULE, "Due", "Next", lambda key: (resolve(key)[0], events))
+
+POSE = """
+ public void Restore() {
+   switch (pose) {
+     case Position.Flat: drive.Play("Fold", 0, 1f); break;
+     case Position.Angled: drive.Play("Lift", 0, 1f); break;
+   }
+ }
+"""
+START = dict(RULE, controllers=["drive"], initialPose={"method": "Restore", "state": "Angled"})
+
+
+class InitialPoseTest(unittest.TestCase):
+    def test_selects_play_target_and_next_motion_from_the_same_enum(self):
+        item = pair(CHILD + POSE, START, "Due", "Next", resolve)
+        self.assertEqual(item["initial"], 2)
+        self.assertEqual(item["pose"], {"event": "Rotate", "clipState": "Lift", "state": "Angled", "method": "Restore"})
+        other = dict(START, initialPose={"method": "Restore", "state": "Flat"})
+        folded = pair(CHILD + POSE, other, "Due", "Next", resolve)
+        self.assertEqual(folded["initial"], 1)
+        self.assertEqual((folded["pose"]["event"], folded["pose"]["clipState"]), ("Unwind", "Fold"))
+        self.assertNotIn("pose", pair(CHILD + POSE, RULE, "Due", "Next", resolve))
+
+    def test_refuses_unbound_ambiguous_or_unrelated_poses(self):
+        for bad in ("", POSE.replace("drive.", "other."), POSE.replace("switch (pose)", "switch (mode)"),
+                    POSE.replace("Flat", "Angled"), POSE.replace("1f", "0.5f"), POSE.replace("Fold", "Lift"),
+                    POSE.replace("break;", "Clear(); break;"), POSE.replace("0, 1f", "2, 1f")):
+            with self.subTest(code=bad), self.assertRaises(ValueError):
+                pair(CHILD + bad, START, "Due", "Next", resolve)
+        for cfg in ({}, {"method": "Restore", "state": "Bent"}, dict(START["initialPose"], seconds=4)):
+            with self.subTest(config=cfg), self.assertRaises(ValueError):
+                pair(CHILD + POSE, dict(START, initialPose=cfg), "Due", "Next", resolve)

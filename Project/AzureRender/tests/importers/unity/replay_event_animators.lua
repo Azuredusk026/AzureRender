@@ -56,6 +56,10 @@ local function tick()
 end
 for _,item in ipairs(program) do
     machine.reset()
+    if entryPose then
+        local state,_,seconds=tick()
+        assert(state==entryPose.to and math.abs(seconds-entryPose.startSeconds-1/60)<1e-5,state)
+    end
     if item.lead then
         emit(item.lead)
         for i=1,600 do if tick()==item.from then break end end
