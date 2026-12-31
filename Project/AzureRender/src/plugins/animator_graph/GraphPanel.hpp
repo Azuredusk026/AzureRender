@@ -7,6 +7,8 @@ namespace azurerender::animator_graph {
 enum class Inspector { State, Layer, Parameter, Transition };
 struct Workspace {
     std::string document, file, newState, newParameter, maskPath;
+    std::filesystem::path directory;
+    std::vector<std::string> files;
     bool expanded = false, source = false;
     int newType = 0, newCondition = 0;
     std::size_t layer = 0, parameter = 0;

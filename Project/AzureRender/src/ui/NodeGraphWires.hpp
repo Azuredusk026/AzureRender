@@ -13,6 +13,7 @@ inline bool pinPair(const NodeGraphEdge& edge) {
 std::pair<NodeGraphWire, NodeGraphWire> turns(const NodeGraphWire&);
 void route(NodeGraphLayout&, const std::vector<NodeGraphEdge>&, bool manual = false);
 bool closesCycle(const std::vector<NodeGraphEdge>&, NodeGraphId from, NodeGraphId to);
-NodeGraphWire preview(ImVec2 source, ImVec2 target, float scale);
+NodeGraphWire preview(ImVec2 source, ImVec2 target, float scale,
+                      NodeGraphRect viewport, NodeGraphRect from, NodeGraphRect to, bool targetOutput = false);
 void dashed(ImDrawList&, const NodeGraphWire&, ImU32 color, float dpi);
 } // namespace azurerender::ui::wires

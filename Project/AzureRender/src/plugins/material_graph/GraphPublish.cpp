@@ -3,6 +3,7 @@
 #include "assets/MaterialGraph.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
+#include <algorithm>
 
 namespace azurerender::material_graph {
 namespace {
@@ -56,6 +57,42 @@ Paths imagePaths(const EditorContext& context,const Program& p) {
         result.emplace(ref,path);
     }
     return result;
+}
+
+std::vector<std::string> Source::choices(const EditorContext& context) {
+    std::vector<std::string> options;
+    if (!context.isProject()) return options;
+    const auto root=context.project().file.parent_path()/"MaterialGraphs";
+    for (const auto& [id,record] : context.assets().records()) {
+        if (record.path.extension()!=".azurematerial") continue;
+        std::error_code ec;
+        if (fs::is_regular_file(record.path,ec) && fs::is_regular_file(root/(id+".azmatgraph"),ec) &&
+            fs::is_regular_file(root/(id+".frag"),ec)) options.push_back(record.virtualPath);
+    }
+    std::sort(options.begin(),options.end());
+    return options;
+}
+
+std::string Source::unusedFile(const EditorContext& context,const fs::path& directory) {
+    if (!context.isProject() || context.project().mounts.empty()) throw EditRejection("请先打开工程");
+    const auto& roots=context.project().mounts;
+    const auto& preferred=roots.count("assets") ? roots.at("assets") : roots.begin()->second;
+    const auto folder=fs::canonical(directory.empty() ? preferred : directory);
+    if (!fs::is_directory(folder)) throw EditRejection("请选择工程中的文件夹");
+    for (const auto& [name,root] : roots) {
+        std::error_code ec;
+        const auto mount=fs::canonical(root,ec);
+        if (ec) continue;
+        const auto relative=folder.lexically_relative(mount);
+        if (relative.empty() || relative.is_absolute() || *relative.begin()=="..") continue;
+        for (unsigned n=1;n<=10000;++n) {
+            const auto suffix=n==1 ? std::string{} : "-"+std::to_string(n);
+            const auto file=folder/("Graph"+suffix+".azurematerial");
+            if (!fs::exists(fs::symlink_status(file))) return name+":/"+file.lexically_relative(mount).generic_u8string();
+        }
+        throw EditRejection("目录中的同名材质过多，请选择其他目录");
+    }
+    throw EditRejection("材质图须位于工程挂载目录");
 }
 
 Source Source::locate(EditorSession& session,const std::string& ref,bool create) {

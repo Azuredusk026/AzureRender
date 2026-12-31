@@ -20,5 +20,5 @@ struct TimelineLane {
 };
 
 void addProjectLanes(std::vector<TimelineLane>& lanes,const nlohmann::json& line,
-                     const narrative::NarrativeCommandRegistry& catalog);
+                     const narrative::NarrativeCommandRegistry& catalog,const EditorContext& context);
 } // namespace azurerender::story

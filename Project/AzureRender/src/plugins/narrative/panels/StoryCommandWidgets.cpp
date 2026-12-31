@@ -1,7 +1,11 @@
 #include "StoryCommandWidgets.hpp"
+#include "editor/EditorContext.hpp"
 #include "gameplay/contracts/TypedFields.hpp"
+#include "runtime/AssetTypeRegistry.hpp"
 #include "ui/Widgets.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <map>
 #include <exception>
 
@@ -10,6 +14,36 @@ namespace {
 using Json=nlohmann::json;
 using Field=gameplay::Field;
 using Widget=void(*)(const Field&,Json&,const ObserveField&);
+
+std::string lower(std::string value) {
+    std::transform(value.begin(),value.end(),value.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+    return value;
+}
+
+// Legacy String schemas carry no file type. Match a field token (including
+// camel case), a mounted reference or a file-valued default. Leave ordinary
+// author text, e.g. "profile" and "dialogue", as free text.
+bool hasToken(const std::string& id,const std::string& token) {
+    if (id.size()<token.size()) return false;
+    const auto start=id.size()-token.size();
+    return (start==0 || !std::isalnum(static_cast<unsigned char>(id[start-1])) ||
+            std::isupper(static_cast<unsigned char>(id[start]))) && lower(id.substr(start))==token;
+}
+
+bool fileField(const std::string& id) {
+    for (const auto* token:{"asset","assetid","asset_id","assetref","file","filename","file_name","path","uri",
+                            "resource","resourceid","resource_id",
+                            "路径","文件","资源引用","资源标识"})
+        if (hasToken(id,token)) return true;
+    return false;
+}
+
+bool pathValue(const std::string& value) {
+    if (value.empty() || value.find_first_of("\r\n")!=std::string::npos) return false;
+    if (value.find(":/")!=std::string::npos || value.find(":\\")!=std::string::npos ||
+        value.front()=='/' || value.front()=='\\' || value.rfind("./",0)==0 || value.rfind("../",0)==0) return true;
+    return value.find('.')!=std::string::npos && assetTypeRegistry().classify(std::filesystem::u8path(value));
+}
 
 void booleanField(const Field& field, Json& value, const ObserveField& observe) {
     auto checked=value.get<bool>();
@@ -47,7 +81,46 @@ void stringField(const Field& field, Json& value, const ObserveField& observe) {
 }
 }
 
-bool commandFields(const gameplay::TypedFields& fields, Json& draft, const ObserveField& observe) {
+bool resourceChoice(const EditorContext& context,const std::string& name,const std::string& initial,
+                    std::string& text,const ObserveField& observe,const Field* field) {
+    const bool file=pathValue(initial) || pathValue(text);
+    if (!file && !fileField(name) && (!field || !fileField(field->label))) return false;
+    if (!ImGui::BeginCombo("##reference",text.empty() ? "选择资源…" : text.c_str())) {
+        if (!text.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s",text.c_str());
+        return true;
+    }
+    std::size_t index=0;
+    const auto option=[&](const std::string& label,const std::string& value) {
+        if (field) {
+            try { field->validate(value); }
+            catch (const std::exception&) { return; }
+        }
+        ImGui::PushID(static_cast<int>(index));
+        if (ImGui::Selectable(label.c_str(),text==value)) text=value;
+        if (ImGui::IsItemVisible()) observe("option."+std::to_string(index));
+        ImGui::PopID();
+        ++index;
+    };
+    if (!file && (hasToken(name,"resourceid") || hasToken(name,"resource_id"))) {
+        for (const auto& item : context.resourceStatuses()) if (item.exists) option(item.id,item.id);
+    } else if (context.isProject()) {
+        const auto& assets=context.assets().records();
+        const bool byId=!file && (hasToken(name,"assetid") || hasToken(name,"asset_id") ||
+                                  assets.count(text) || assets.count(initial));
+        const auto& pattern=pathValue(initial) ? initial : text;
+        const auto suffix=file ? lower(std::filesystem::u8path(pattern).extension().u8string()) : std::string{};
+        for (const auto& [id,asset] : assets) {
+            if (!suffix.empty() && lower(asset.path.extension().u8string())!=suffix) continue;
+            option(asset.virtualPath,byId ? id : asset.virtualPath);
+        }
+    }
+    if (!index) ImGui::TextDisabled("工程中没有匹配的资源");
+    if (initial.empty() && !text.empty()) option("清除引用","");
+    ImGui::EndCombo();
+    return true;
+}
+
+bool commandFields(const EditorContext& context,const gameplay::TypedFields& fields, Json& draft, const ObserveField& observe) {
     using Kind=gameplay::FieldKind;
     static const std::map<Kind,Widget> editors{
         {Kind::Boolean,booleanField}, {Kind::String,stringField},
@@ -66,7 +139,11 @@ bool commandFields(const gameplay::TypedFields& fields, Json& draft, const Obser
         }
         ImGui::SetNextItemWidth(-1);
         auto& value=draft.at(field.id);
-        editors.at(field.kind)(field,value,observe);
+        if (field.kind==Kind::String && field.options.empty() &&
+            resourceChoice(context,field.id,field.initial.is_string() ? field.initial.get<std::string>() : "",
+                           value.get_ref<std::string&>(),[&](const auto& option){observe(field.id+"."+option);},&field))
+            observe(field.id);
+        else editors.at(field.kind)(field,value,observe);
         try { field.validate(value); }
         catch (const std::exception& e) {
             ui::statusText(e.what(),ui::StatusKind::Error);

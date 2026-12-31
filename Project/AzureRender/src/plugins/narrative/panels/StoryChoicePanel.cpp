@@ -140,7 +140,7 @@ void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe 
 }
 
 template<class Observe>
-void drawFields(Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
+void drawFields(const EditorContext& context,Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
     const auto theme=ui::ThemeTokens::dark();
     const auto pos=std::to_string(state.index+1);
     ImGui::TextColored(theme.accent,tr("第 %s 项","Choice %s"),pos.c_str());
@@ -175,7 +175,7 @@ void drawFields(Draft& state,const Json& doc,const story::GraphView& graph,float
         ImGui::TextDisabled("%s",conditions ? tr("勾选的条件必须全部满足","All enabled conditions must match")
                                            : tr("在进入目标之前执行","Apply before entering the destination"));
         ImGui::Spacing();
-        story::editExpressions(state.value,variables,conditions,dpi,"",observe,state.variableSearch);
+        story::editExpressions(context,state.value,variables,conditions,dpi,"",observe,state.variableSearch);
     };
     if (columns) {
         if (ImGui::BeginTable("conditions",2,ImGuiTableFlags_SizingStretchSame|ImGuiTableFlags_BordersInnerV)) {
@@ -191,7 +191,7 @@ void drawFields(Draft& state,const Json& doc,const story::GraphView& graph,float
 }
 
 template<class Observe>
-void drawSelection(Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
+void drawSelection(const EditorContext& context,Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
     if (!state.selected()) {
         ImGui::TextDisabled("%s",tr("没有匹配项。请调整查找内容。","No matching choices. Change your search."));
         return;
@@ -210,7 +210,7 @@ void drawSelection(Draft& state,const Json& doc,const story::GraphView& graph,fl
         ImGui::Separator();
     }
     ImGui::BeginDisabled(state.moving() || state.removing);
-    drawFields(state,doc,graph,dpi,observe);
+    drawFields(context,state,doc,graph,dpi,observe);
     ImGui::EndDisabled();
     ImGui::PopID();
 }
@@ -263,7 +263,7 @@ void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog
     ImGui::EndChild();
     ImGui::SameLine();
     ImGui::BeginChild("details",{0,height},ImGuiChildFlags_Borders);
-    drawSelection(state,doc,graph,ctx.ui.dpi,observe);
+    drawSelection(ctx.session.context(),state,doc,graph,ctx.ui.dpi,observe);
     ImGui::EndChild();
 
     ImGui::Separator();

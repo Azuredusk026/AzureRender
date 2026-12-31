@@ -21,7 +21,7 @@ std::string cueId(const Json& node) {
 } // namespace
 
 void addProjectLanes(std::vector<TimelineLane>& lanes,const Json& line,
-                     const narrative::NarrativeCommandRegistry& catalog) {
+                     const narrative::NarrativeCommandRegistry& catalog,const EditorContext& context) {
     for (const auto& entry : catalog.entries()) {
         const auto& schema=entry.second;
         if (!schema.timeline) continue;
@@ -31,8 +31,8 @@ void addProjectLanes(std::vector<TimelineLane>& lanes,const Json& line,
                 return Json{{"id",cueId(line)},{"type",schema.id},{"time",time},{"params",schema.parameters.defaults()}};
             },
             [](const Json& key){return key.at("id").get<std::string>();},
-            [&schema](Json& key,const ObserveField& observe) {
-                return commandFields(schema.parameters,key.at("params"),observe);
+            [&schema,&context](Json& key,const ObserveField& observe) {
+                return commandFields(context,schema.parameters,key.at("params"),observe);
             }});
     }
 }

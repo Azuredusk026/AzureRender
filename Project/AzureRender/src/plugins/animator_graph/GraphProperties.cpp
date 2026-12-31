@@ -1,6 +1,7 @@
 #include "GraphPanel.hpp"
 #include "editor/EditorSession.hpp"
 #include <algorithm>
+#include <set>
 
 namespace azurerender::animator_graph {
 using Style = ui::ButtonVariant;
@@ -240,13 +241,26 @@ void GraphPanel::layerInspector() {
         }
         ImGui::PopID();
     }
-    if (doc.paths().empty()) ui::inputText("骨骼路径",w.maskPath);
-    else if (ImGui::BeginCombo("骨骼路径",w.maskPath.c_str())) {
-        for (const auto& path : doc.paths())
-            if (ImGui::Selectable(path.c_str(),path == w.maskPath)) w.maskPath = path;
+    const auto& paths=doc.paths();
+    std::set<std::string> assigned;
+    for (const auto& item : mask) assigned.insert(item.at("path").get<std::string>());
+    if (assigned.count(w.maskPath) || std::find(paths.begin(),paths.end(),w.maskPath)==paths.end())
+        w.maskPath.clear();
+    const bool available=std::any_of(paths.begin(),paths.end(),[&](const auto& path){return !assigned.count(path);});
+    const auto hint=paths.empty() ? "请绑定带骨骼的模型" : available ? "选择骨骼…" : "全部骨骼已加入";
+    ImGui::BeginDisabled(!available);
+    if (ImGui::BeginCombo("骨骼路径",w.maskPath.empty() ? hint : w.maskPath.c_str())) {
+        for (std::size_t i=0;i<paths.size();++i) {
+            if (assigned.count(paths[i])) continue;
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(paths[i].c_str(),paths[i]==w.maskPath)) w.maskPath=paths[i];
+            if (ImGui::IsItemVisible()) observe("mask.option."+std::to_string(i));
+            ImGui::PopID();
+        }
         ImGui::EndCombo();
     }
     observe("mask.path");
+    ImGui::EndDisabled();
     if (button("加入遮罩","mask.add",Style::Default,w.maskPath.empty())) {
         mask.push_back({{"path",w.maskPath},{"weight",1.}});
         if (patch("layer",0,{{"mask",mask}})) w.maskPath.clear();

@@ -20,6 +20,18 @@ std::string read(const fs::path& path) {
     return result;
 }
 
+std::string mounted(const EditorContext& context,const fs::path& file) {
+    for (const auto& [name,root] : context.project().mounts) {
+        std::error_code ec;
+        const auto folder=fs::canonical(root,ec);
+        if (ec) continue;
+        const auto relative=file.lexically_relative(folder);
+        if (relative.empty() || relative.is_absolute() || *relative.begin()=="..") continue;
+        return name+":/"+relative.generic_u8string();
+    }
+    throw EditRejection("动画图须位于本工程的挂载目录");
+}
+
 fs::path resolve(const EditorContext& context, const std::string& reference) {
     const auto input = fs::u8path(reference);
     const auto file = fs::weakly_canonical(input.is_absolute() ? input :
@@ -27,11 +39,8 @@ fs::path resolve(const EditorContext& context, const std::string& reference) {
         context.assets().resolveReference(reference));
     if (file.extension() != ".azureanim" && file.extension() != ".json")
         throw EditRejection("请选择 .azureanim 或 .json 动画图");
-    for (const auto& mount : context.project().mounts) {
-        const auto relative = file.lexically_relative(fs::canonical(mount.second));
-        if (!relative.empty() && *relative.begin() != "..") return file;
-    }
-    throw EditRejection("动画图须位于本工程的挂载目录");
+    mounted(context,file);
+    return file;
 }
 
 Json parseSource(const std::string& bytes) {
@@ -74,6 +83,42 @@ std::shared_ptr<LoadedAsset> loadModel(const EditorContext& context, const std::
     }
     throw EditRejection("场景动画器引用的模型不可用");
 }
+}
+
+std::vector<std::string> GraphDocument::assetChoices() const {
+    std::set<std::string> options;
+    if (!context_.isProject()) return {};
+    // JSON is shared by many asset types. Only offer known controllers.
+    for (const auto& [id,record] : context_.assets().records())
+        if (record.path.extension()==".azureanim") options.insert(record.virtualPath);
+    for (const auto& node : context_.scene().nodes) {
+        const auto data=context_.componentData(node.id,"azure.animator");
+        if (!data.is_object() || data.value("asset","").empty()) continue;
+        try { options.insert(selectedFile(resolve(context_,data.at("asset")))); }
+        catch (const std::exception&) { continue; }
+    }
+    if (saved_) options.insert(mounted(context_,file_));
+    return {options.begin(),options.end()};
+}
+
+std::string GraphDocument::selectedFile(const fs::path& file) const {
+    if (!context_.isProject() || !fs::is_regular_file(file)) throw EditRejection("请选择已有的工程动画图");
+    return mounted(context_,resolve(context_,file.u8string()));
+}
+
+std::string GraphDocument::unusedFile(const fs::path& directory,bool copy) const {
+    if (!context_.isProject() || context_.project().mounts.empty()) throw EditRejection("请先打开工程");
+    const auto& roots=context_.project().mounts;
+    const auto& preferred=roots.count("assets") ? roots.at("assets") : roots.begin()->second;
+    const auto folder=fs::canonical(directory.empty() ? preferred : directory);
+    if (!fs::is_directory(folder)) throw EditRejection("请选择工程中的文件夹");
+    for (unsigned n=1;n<=10000;++n) {
+        const auto suffix=n==1 ? std::string{} : "-"+std::to_string(n);
+        const auto file=folder/("Motion"+suffix+(copy ? ".json" : ".azureanim"));
+        const auto reference=mounted(context_,file);
+        if (!fs::exists(fs::symlink_status(file)) && file!=file_) return reference;
+    }
+    throw EditRejection("目录中的同名动画图过多，请选择其他目录");
 }
 
 void GraphDocument::open(const Json& args) {

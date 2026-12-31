@@ -123,7 +123,7 @@ void drawCatalog(Draft& s,const Json& vars,float dpi,Observe observe) {
 }
 
 template<class Observe>
-void editInitial(Draft& s,float dpi,Observe observe) {
+void editInitial(const EditorContext& context,Draft& s,float dpi,Observe observe) {
     if (s.creating) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.65F);
         ui::inputText(tr("变量名","Name"),s.name);
@@ -161,7 +161,10 @@ void editInitial(Draft& s,float dpi,Observe observe) {
         const auto caption=summary(s.value)+"###boolean";
         if (ImGui::Checkbox(caption.c_str(),&enabled)) s.value=enabled;
     } else {
-        ui::inputTextMultiline("##text",s.value.get_ref<std::string&>(),{-1,60*dpi});
+        auto& text=s.value.get_ref<std::string&>();
+        const auto initial=s.original.is_string() ? s.original.get<std::string>() : "";
+        if (!story::resourceChoice(context,s.name,initial,text,[&](const auto& option){observe("initial."+option);}))
+            ui::inputTextMultiline("##text",text,{-1,60*dpi});
     }
     observe("initial");
     ImGui::EndDisabled();
@@ -334,7 +337,7 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
         ui::inputText(tr("查找变量","Find"),s.entrySearch);
         observe("entry.search");
         ImGui::Separator();
-        story::editExpressions(s.entry,vars,false,ctx.ui.dpi,"",observe,s.entrySearch);
+        story::editExpressions(ctx.session.context(),s.entry,vars,false,ctx.ui.dpi,"",observe,s.entrySearch);
         ImGui::EndChild();
     } else {
         ImGui::BeginChild("variables",{std::min(314*ctx.ui.dpi,room.x*.33F),height});
@@ -344,7 +347,7 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
         ImGui::BeginChild("details",{0,height},ImGuiChildFlags_Borders);
         ImGui::PushID(s.creating ? "##create" : s.name.c_str());
         if (s.creating || !s.name.empty()) {
-            editInitial(s,ctx.ui.dpi,observe);
+            editInitial(ctx.session.context(),s,ctx.ui.dpi,observe);
             if (!s.creating) located=drawSites(s,ctx.session,graph,ctx.ui.dpi,observe);
         } else ImGui::TextDisabled("%s",tr("查找变量或新建声明。","Find a variable or create one."));
         ImGui::PopID();

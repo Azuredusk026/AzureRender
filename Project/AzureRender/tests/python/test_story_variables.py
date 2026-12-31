@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 
 
@@ -63,7 +63,8 @@ def exercise(host, home, proof, many):
     def scan(**args):
         return host.edit("story.variable.references", **args)
 
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
+    click("story.workspace.expand")
     if many:
         # Only a translation contains this name, repeated in one field.
         data = scan()
@@ -116,6 +117,28 @@ def exercise(host, home, proof, many):
     shot("variable-sites")
     click("site.3")
     assert stage() == "answer"
+    # A legacy .wav reference needs a real replacement in both editors.
+    variable("ambientPath")
+    click("initial")
+    shot("variable-resource")
+    click("initial.option.0")
+    same_except()
+    apply()
+    selected = read(main)["value"]["variables"]["ambientPath"]
+    assert selected.startswith("assets:/") and selected.endswith(".wav")
+    assert (assets / selected.removeprefix("assets:/")).is_file()
+    history("Undo", main, original[main])
+    click("open")
+    click("entry")
+    click("set.ambientPath")
+    click("set.ambientPath.value")
+    click("set.ambientPath.value.option.0")
+    same_except()
+    apply()
+    node = next(row for row in read(night)["value"]["nodes"] if row["id"] == "answer")
+    assert node["set"]["ambientPath"] == selected
+    history("Undo", night, original[night])
+    proof["asset"] = selected
     click("open")
     enter("search", "absent")
     assert "story.variable.initial" not in host.workspace()["widgets"]
@@ -240,10 +263,15 @@ def main():
         language = read(en)
         language["value"]["strings"]["line/answer"] += " {coast} / {coast}"
         write(en, language)
+    else:
+        main = home/"assets/story.azluadata"
+        doc = read(main)
+        doc["value"]["variables"]["ambientPath"] = "assets:/retired.wav"
+        write(main, doc)
     seed_pipeline_cache(home, args.pipeline_cache)
     proof = dict(editor=digest(editor), actions=[], pictures={}, passed=False, physicalInput=False)
     try:
-        with EditorHost(editor, home/"project.azureproject", output, startup_timeout=65) as host:
+        with GraphHost(editor, home/"project.azureproject", output, startup_timeout=65) as host:
             try:
                 exercise(host, home, proof, args.many)
             except Exception:

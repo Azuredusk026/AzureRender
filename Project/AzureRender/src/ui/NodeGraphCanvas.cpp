@@ -626,7 +626,13 @@ struct Interaction {
         if (drag.mode == Mode::Idle || drag.mode == Mode::Context || !ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             return;
         const auto done = std::exchange(drag, {});
-        if (!done.moved || !ImGui::IsItemDeactivated()) return;
+        if (!ImGui::IsItemDeactivated()) return;
+        // Keep the group intact on mouse down so any member can move it.
+        // A click without movement returns to ordinary single selection.
+        if (!done.moved) {
+            if (done.mode == Mode::Move) state.selection.clear();
+            return;
+        }
         if (done.mode == Mode::Link && hovered && target.port && done.rejection.empty())
             hooks.connect(done.source, done.output, done.target, done.input);
         if (done.mode == Mode::Move && !placements.empty()) {
@@ -688,7 +694,9 @@ struct Painter {
         const auto end = dst.port ? dst.point : ImVec2{
             std::clamp(mouse.x, camera.viewport.min.x, camera.viewport.max.x),
             std::clamp(mouse.y, camera.viewport.min.y, camera.viewport.max.y)};
-        const auto curve = wires::preview(src.point, end, k);
+        const auto from = camera.rect(interaction.layout.nodes[src.node]);
+        const auto to = dst.port ? camera.rect(interaction.layout.nodes[dst.node]) : NodeGraphRect{end,end};
+        const auto curve = wires::preview(src.point, end, k, camera.viewport, from, to, dst.output);
         wires::dashed(draw, curve, color, dpi);
         draw.AddCircle(src.point, 8.F * dpi, color, 0, 1.6F * dpi);
         mark(GraphPart::Preview, drag.source, drag.output, curve.at(.5F));

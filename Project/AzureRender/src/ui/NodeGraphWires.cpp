@@ -46,7 +46,26 @@ bool closesCycle(const std::vector<NodeGraphEdge>& edges, NodeGraphId from, Node
     return false;
 }
 
-NodeGraphWire preview(ImVec2 source, ImVec2 target, float scale) {
+NodeGraphWire preview(ImVec2 source, ImVec2 target, float scale,
+                      NodeGraphRect viewport, NodeGraphRect from, NodeGraphRect to, bool targetOutput) {
+    // A single backwards cubic folds through both pin captions. Reuse the
+    // directed return bends, preferring a gap or the nearest visible side.
+    if (targetOutput || (target.x < source.x && (to.max.x > to.min.x || target.x < from.min.x))) {
+        const float pad = 24.F * scale;
+        const float gapStart = std::min(from.max.y, to.max.y);
+        const float gapEnd = std::max(from.min.y, to.min.y);
+        const float above = std::min(from.min.y, to.min.y) - pad;
+        const float below = std::max(from.max.y, to.max.y) + pad;
+        const bool topFits = above >= viewport.min.y + 2.F;
+        const bool bottomFits = below <= viewport.max.y - 2.F;
+        const bool top = topFits != bottomFits ? topFits : source.y + target.y < above + below;
+        const float lane = gapEnd - gapStart >= pad ? (gapStart + gapEnd) * .5F : top ? above : below;
+        const float y = std::clamp(lane, viewport.min.y + 2.F, viewport.max.y - 2.F);
+        const float a = std::min(source.x + pad, viewport.max.x - 1.F);
+        const float b = targetOutput ? std::min(target.x + pad, viewport.max.x - 1.F)
+                                     : std::max(target.x - pad, viewport.min.x + 1.F);
+        return {source, target, {a, y}, {b, y}, true};
+    }
     const float reach = std::clamp(std::abs(target.x - source.x) * .45F, 24.F * scale, 220.F * scale);
     return {source, target, {source.x + reach, source.y}, {target.x - reach, target.y}};
 }
@@ -54,8 +73,9 @@ NodeGraphWire preview(ImVec2 source, ImVec2 target, float scale) {
 void dashed(ImDrawList& draw, const NodeGraphWire& curve, ImU32 color, float dpi) {
     // Advance the pattern by screen distance, including across sample boundaries.
     const auto box = curve.bounds();
-    const auto steps = static_cast<int>(std::clamp((box.max.x - box.min.x + box.max.y - box.min.y)
-                                                  / (6.F * dpi), 24.F, 256.F));
+    const auto samples = static_cast<int>(std::clamp((box.max.x - box.min.x + box.max.y - box.min.y)
+                                                    / (6.F * dpi), 24.F, 256.F));
+    const auto steps = (samples + 3) / 4 * 4; // Include both return junctions.
     auto start = curve.from;
     float remaining = 7.F * dpi;
     bool visible = true;

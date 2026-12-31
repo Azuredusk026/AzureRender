@@ -1,5 +1,6 @@
 #include "plugins/animator_graph/AnimatorGraphPlugin.hpp"
 #include "plugins/animator_graph/GraphCanvas.hpp"
+#include "plugins/animator_graph/GraphDocument.hpp"
 #include "editor/EditorSession.hpp"
 #include <cmath>
 #include <fstream>
@@ -42,6 +43,22 @@ void exercise(const fs::path& root) {
     };
     const auto graph = [&] {return edit("animator.describe").at("graph");};
     edit("animator.open",binding);
+    {
+        auto& document=session.documentService<GraphDocument>();
+        const auto choices=document.assetChoices();
+        check(std::find(choices.begin(),choices.end(),"assets:/graph.azureanim")!=choices.end() &&
+              document.selectedFile(asset)=="assets:/graph.azureanim","Missing mounted animation choice");
+        check(document.unusedFile({},false)=="assets:/Motion.azureanim","Bad generated animation path");
+        std::ofstream(dir/"assets"/"Motion.json") << "spare";
+        check(document.unusedFile({},true)=="assets:/Motion-2.json" &&
+              bytes(dir/"assets"/"Motion.json")=="spare","Clobbered an existing export");
+        bool rejected=false;
+        try { document.unusedFile(dir,false); } catch (const std::exception&) { rejected=true; }
+        check(rejected,"Proposed an export outside project mounts");
+        rejected=false;
+        try { document.selectedFile(file); } catch (const std::exception&) { rejected=true; }
+        check(rejected,"Accepted project file as animation");
+    }
     edit("animator.save");
     check(bytes(asset) == original,"Unchanged source was rewritten");
     for (const auto type : {"bool","int","float","trigger"})

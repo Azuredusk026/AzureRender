@@ -137,7 +137,7 @@ bool transport(Frame& frame,Json& snapshot) {
     }
 
     if (layered) addLayeredLanes(frame,snapshot.at("document"));
-    addProjectLanes(frame.lanes,node,*sequence.graph()->catalog());
+    addProjectLanes(frame.lanes,node,*sequence.graph()->catalog(),frame.edit.session.context());
     const auto& lanes=frame.lanes;
     if (lanes.empty()) {
         ImGui::TextDisabled("Declare timeline commands to add tracks.");

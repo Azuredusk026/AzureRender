@@ -142,30 +142,67 @@ void GraphPanel::toolbar() {
 }
 
 void GraphPanel::source() {
-    ImGui::SetNextItemWidth(std::max(100*ui.dpi,ImGui::GetContentRegionAvail().x-(root ? 300 : 210)*ui.dpi));
-    ui::inputText("##asset",w.file);
-    observe("file");
-    ImGui::SameLine();
-    if (button("浏览…","browse")) {
-        PathSelectionRequest request;
-        request.title = "选择动画图";
-        request.extensions = {".azureanim",".json"};
-        const auto selection = choosePath(request);
-        if (!selection.cancelled) {
-            if (selection.diagnostic.empty()) w.file = selection.path.u8string();
-            else w.error = selection.diagnostic;
+    if (!session.context().isProject()) { ImGui::TextDisabled("请先打开工程"); return; }
+    ImGui::SetNextItemWidth(std::max(100*ui.dpi,ImGui::GetContentRegionAvail().x-(root ? 330 : 245)*ui.dpi));
+    if (ImGui::BeginCombo("##controller",w.file.empty() ? "选择工程动画图…" : w.file.c_str())) {
+        if (ImGui::IsWindowAppearing()) {
+            try { w.files=doc.assetChoices(); }
+            catch (const std::exception& e) { w.files.clear(); w.error=e.what(); }
         }
+        if (w.files.empty()) ImGui::TextDisabled("暂无动画图，可浏览工程目录或新建");
+        for (std::size_t i=0; i<w.files.size(); ++i) {
+            const auto& file=w.files[i];
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(file.c_str(),file==w.file)) {
+                w.file=file;
+                w.error.clear();
+            }
+            if (ImGui::IsItemVisible()) observe("file.option."+std::to_string(i));
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
     }
-    ImGui::SameLine();
-    if (button("打开","open",Style::Default,w.file.empty())) run("animator.open",{{"asset",w.file}});
-    ImGui::SameLine();
-    if (button("新建","create",Style::Default,w.file.empty())) run("animator.open",{{"asset",w.file},{"create",true}});
-    if (root) {
-        ImGui::SameLine();
-        if (button("导出副本","copy",Style::Default,w.file.empty() || w.file == doc.reference()) &&
-            run("animator.save",{{"copy",w.file}})) session.log("已导出动画图副本 "+w.file);
-    }
-    ImGui::TextDisabled("工程路径示例  assets:/motion.azureanim    导出为新的 .json 可供工程动画器选择");
+    observe("file");
+    if (ImGui::IsItemHovered() && !w.file.empty()) ImGui::SetTooltip("%s",w.file.c_str());
+    try {
+        const auto browse=[&](bool folder) {
+            PathSelectionRequest request;
+            request.title=folder ? "选择新建与导出的工程目录" : "选择工程动画图";
+            request.directory=folder;
+            request.initialDirectory=w.directory.empty() ? session.context().project().file.parent_path() : w.directory;
+            if (!folder) request.extensions={".azureanim",".json"};
+            const auto selected=choosePath(request);
+            if (selected.cancelled) return;
+            if (!selected.diagnostic.empty()) { w.error=selected.diagnostic; return; }
+            if (folder) {
+                doc.unusedFile(selected.path,false);
+                w.directory=selected.path;
+            } else w.file=doc.selectedFile(selected.path);
+            w.error.clear();
+        };
+        ui::nextToolbarItem(ui::buttonWidth("选择…"));
+        if (button("选择…","browse")) browse(false);
+        ui::nextToolbarItem(ui::buttonWidth("打开"));
+        if (button("打开","open",Style::Default,w.file.empty() || doc.dirty()))
+            run("animator.open",{{"asset",w.file}});
+        ui::nextToolbarItem(ui::buttonWidth("目录…"));
+        if (button("目录…","folder")) browse(true);
+        ui::nextToolbarItem(ui::buttonWidth("新建"));
+        if (button("新建","create",Style::Default,doc.dirty()))
+            run("animator.open",{{"asset",doc.unusedFile(w.directory,false)},{"create",true}});
+        if (root) {
+            ui::nextToolbarItem(ui::buttonWidth("导出副本"));
+            if (button("导出副本","copy")) {
+                const auto copy=doc.unusedFile(w.directory,true);
+                if (run("animator.save",{{"copy",copy}})) {
+                    w.file=copy;
+                    session.log("已导出动画图副本 "+copy);
+                }
+            }
+        }
+        ImGui::TextDisabled("新建与导出目录  %s  ·  自动避开已有文件",
+                            w.directory.empty() ? "工程资源目录" : w.directory.u8string().c_str());
+    } catch (const std::exception& e) { w.error=e.what(); }
 }
 
 void GraphPanel::draw() {

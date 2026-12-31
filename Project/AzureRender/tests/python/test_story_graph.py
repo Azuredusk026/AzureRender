@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import shutil
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 
 
@@ -162,7 +162,8 @@ def exercise(host, project, receipt, joined):
         receipt["images"][path.name] = digest(path)
 
     assert host.edit("story.describe")["document"] == book
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
+    click("story.workspace.expand")
     click("story.source.split")
     after = host.edit("story.describe")
     assert len(after["modules"]) == len(book["chapters"]) and after["document"] == book
@@ -286,7 +287,7 @@ def main():
     joined = join_copy(project)
     receipt = dict(passed=False, physicalInput=False, executable=digest(editor), clicks=[], images={})
     try:
-        with EditorHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
+        with GraphHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
             try:
                 exercise(host, project, receipt, joined)
             except Exception:

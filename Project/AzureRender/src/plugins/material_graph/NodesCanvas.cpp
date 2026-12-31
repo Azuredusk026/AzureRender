@@ -54,7 +54,7 @@ void GraphPanel::disconnect(const Graph& graph,std::size_t edge) {
 
 void GraphPanel::diagram(const EditorPanelUi& ui,bool wide) {
     if (!doc().graph()) {
-        ImGui::TextWrapped("新建图材质，或填写已有图材质的挂载路径后打开。");
+        ImGui::TextWrapped("新建图材质，或从工程列表选择已保存的图材质并打开。");
         return;
     }
     const auto& graph = *doc().graph();

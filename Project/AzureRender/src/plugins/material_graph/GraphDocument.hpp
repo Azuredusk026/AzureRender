@@ -13,6 +13,8 @@ struct Source {
     std::string asset, reference;
     fs::path material, graph, shader;
     std::string materialBytes, graphBytes, shaderBytes;
+    static std::vector<std::string> choices(const EditorContext&);
+    static std::string unusedFile(const EditorContext&,const fs::path& directory);
     static Source locate(EditorSession&,const std::string& reference,bool create);
     Graph read() const;
     void publish(EditorSession&,const Graph&,const Program&,const Bake&);

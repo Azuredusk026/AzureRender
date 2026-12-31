@@ -1,4 +1,5 @@
 #include "StoryCommandPanel.hpp"
+#include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "StoryCommandWidgets.hpp"
 #include "StoryGraphView.hpp"
@@ -66,7 +67,7 @@ void CommandPanel::inspect(const NodeEdit& edit,const GraphView& graph,const Jso
     ImGui::TextDisabled("%s",schema.handler.c_str());
     if (!schema.parameters.entries().empty()) {
         ImGui::SeparatorText("Parameters");
-        const bool valid=commandFields(schema.parameters,params_,
+        const bool valid=commandFields(edit.session.context(),schema.parameters,params_,
             [&](const std::string& name){ edit.ui.observe("story.command.param."+name); });
         if (ui::button("Apply",{ui::ButtonVariant::Primary,false,!valid || params_==call.at("params")}))
             edit.apply("story.command.params",{{"node",node_},{"type",schema.id},

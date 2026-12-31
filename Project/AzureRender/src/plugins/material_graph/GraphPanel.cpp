@@ -1,4 +1,5 @@
 #include "GraphPanel.hpp"
+#include "platform/PathSelection.hpp"
 #include "ui/Containers.hpp"
 
 namespace azurerender::material_graph {
@@ -23,7 +24,8 @@ void GraphPanel::draw(PanelContext& context) {
         document_=c.documentId();
         expanded_=false;
         reference_=doc().source().reference;
-        if (reference_.empty()) reference_=c.project().mounts.begin()->first+":/Graph.azurematerial";
+        directory_.clear();
+        choices_.clear();
         canvas_={};
         slot_.clear(); owner_.clear(); error_.clear();
     }
@@ -73,6 +75,58 @@ void GraphPanel::contents(const EditorPanelUi& ui) {
     ImGui::EndDisabled();
 }
 
+void GraphPanel::assets(const EditorPanelUi& ui) {
+    const auto& context=session_.context();
+    if (!context.isProject()) { ImGui::TextDisabled("请先打开工程"); return; }
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##graph-material",reference_.empty() ? "选择图材质…" : reference_.c_str())) {
+        if (ImGui::IsWindowAppearing()) choices_=Source::choices(context);
+        if (choices_.empty()) ImGui::TextDisabled("尚无图材质，请先新建");
+        for (std::size_t i=0;i<choices_.size();++i) {
+            const auto& path=choices_[i];
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(path.c_str(),path==reference_)) reference_=path;
+            if (ImGui::IsItemVisible()) ui.observe("mg.path.option."+std::to_string(i));
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    ui.observe("mg.path");
+    if (ImGui::IsItemHovered() && !reference_.empty()) ImGui::SetTooltip("%s",reference_.c_str());
+    const auto choose=[&](bool create) {
+        const auto path=create ? Source::unusedFile(context,directory_) : reference_;
+        if (run("mg.open",{{"asset",path},{"create",create}})) {
+            reference_=doc().source().reference;
+            canvas_={};
+            canvas_.selectedNode=doc().graph()->nodes.front().id;
+        }
+    };
+    if (ui::button("新建",{Style::Toolbar,false,doc().pending()})) choose(true);
+    ui.observe("mg.new");
+    ui::nextToolbarItem(ui::buttonWidth("打开"));
+    if (ui::button("打开",{Style::Toolbar,false,reference_.empty() || doc().pending()})) choose(false);
+    ui.observe("mg.open");
+    ui::nextToolbarItem(ui::buttonWidth("选择目录…"));
+    if (ui::button("选择目录…",{Style::Toolbar})) {
+        PathSelectionRequest request;
+        request.title="选择图材质的保存目录";
+        request.directory=true;
+        request.initialDirectory=directory_.empty() ? context.project().file.parent_path() : directory_;
+        const auto choice=choosePath(request);
+        if (!choice.cancelled) {
+            if (!choice.diagnostic.empty()) error_=choice.diagnostic;
+            else {
+                Source::unusedFile(context,choice.path);
+                directory_=choice.path;
+                error_.clear();
+            }
+        }
+    }
+    ui.observe("mg.folder");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("新材质保存在 %s，自动避开已有文件",
+                                                directory_.empty() ? "工程资源目录" : directory_.u8string().c_str());
+}
+
 void GraphPanel::toolbar(const EditorPanelUi& ui) {
     const auto& c=session_.context();
     const auto button=[&](const char* label,const std::string& key,bool disabled=false,bool active=false) {
@@ -101,17 +155,7 @@ void GraphPanel::toolbar(const EditorPanelUi& ui) {
         }
     } else {
         if (button(doc().pending()?"应用 *":"保存","save",!doc().graph())) run("mg.save");
-        ImGui::SetNextItemWidth(-98*ui.dpi);
-        ui::inputText("##asset",reference_);
-        ui.observe("mg.path");
-        for (const bool create:{true,false}) {
-            ImGui::SameLine();
-            if (button(create?"新建":"打开",create?"new":"open") &&
-                run("mg.open",{{"asset",reference_},{"create",create}})) {
-                canvas_={};
-                canvas_.selectedNode=doc().graph()->nodes.front().id;
-            }
-        }
+        assets(ui);
         if (const auto* graph=doc().graph()) {
             bindSlot(ui);
             if (button("+ 节点","add")) ImGui::OpenPopup("##add");

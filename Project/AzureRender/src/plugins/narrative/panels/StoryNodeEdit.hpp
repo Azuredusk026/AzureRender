@@ -21,7 +21,7 @@ struct NodeEdit {
     std::uint64_t& revision;
     std::string* locate=nullptr;
     bool apply(const std::string& operation, nlohmann::json request, const std::string& merge = {}) const;
-    void patch(const std::string& field, const nlohmann::json& value, const std::string& merge = {}) const;
+    bool patch(const std::string& field, const nlohmann::json& value, const std::string& merge = {}) const;
 };
 
 void drawRoute(const NodeEdit& edit, const GraphView& graph, const nlohmann::json& nodes,

@@ -1,5 +1,6 @@
 #pragma once
 #ifdef AZURERENDER_HAS_IMGUI
+#include "StoryCommandWidgets.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/localization/Localization.hpp"
 #include <nlohmann/json.hpp>
@@ -11,7 +12,7 @@ namespace azurerender::story {
 // Each variable can have one condition and one mutation per branch. Keep the
 // scalar form for == and assignment compatible with the director's v1 data.
 template <typename Observe>
-void editExpressions(nlohmann::json& row, const nlohmann::json& variables,
+void editExpressions(const EditorContext& context,nlohmann::json& row, const nlohmann::json& variables,
                      bool condition, float dpi, const char* prefix, Observe observe,
                      const std::string& search={}) {
     using Json = nlohmann::json;
@@ -69,8 +70,10 @@ void editExpressions(nlohmann::json& row, const nlohmann::json& variables,
                 auto x = operand.get<double>();
                 if (ImGui::InputDouble("##amount", &x, 0, 0, "%.17g") && std::isfinite(x)) operand = x;
             } else {
-                auto text = operand.get<std::string>();
-                if (ui::inputText("##value", text)) operand = text;
+                auto& text=operand.get_ref<std::string&>();
+                if (!resourceChoice(context,name,value.get_ref<const std::string&>(),text,
+                                    [&](const auto& option){observe(widget+".value."+option);}))
+                    ui::inputText("##value",text);
             }
             observe(widget + ".value");
             if (op != scalar || (condition && term.is_object())) term = {{"op", op}, {"value", operand}};

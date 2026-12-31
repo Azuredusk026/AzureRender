@@ -56,7 +56,14 @@ void exercise(const fs::path& root) {
         if (!r) throw std::runtime_error(op+" "+r.diagnostics.dump());
         return r.value;
     };
-    const auto start=edit("mg.open",{{"asset","assets:/demo.azurematerial"},{"create",true}});
+    const auto fresh=Source::unusedFile(*context,{});
+    check(fresh=="assets:/Graph.azurematerial" && Source::choices(*context).empty(),"Invalid choices before creation");
+    const auto start=edit("mg.open",{{"asset",fresh},{"create",true}});
+    check(Source::choices(*context)==std::vector<std::string>{fresh} &&
+          Source::unusedFile(*context,{})=="assets:/Graph-2.azurematerial","Graph choice or collision handling");
+    bool rejectedFolder=false;
+    try { Source::unusedFile(*context,root); } catch (const std::exception&) { rejectedFolder=true; }
+    check(rejectedFolder,"Suggested a graph outside project mounts");
     auto& doc=session.documentService<GraphDocument>();
     const auto arrange=[&](const Json& positions) {
         return session.edit("mg.arrange",{{"revision",doc.revision()},{"positions",positions}});

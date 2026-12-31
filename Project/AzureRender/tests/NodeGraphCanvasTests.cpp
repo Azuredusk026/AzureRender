@@ -1,4 +1,5 @@
 #include "ui/NodeGraphCanvas.hpp"
+#include "ui/NodeGraphWires.hpp"
 #include "ui/TelemetryPlots.hpp"
 
 #include <algorithm>
@@ -150,6 +151,20 @@ NodeGraphViewData returnGraph() {
 }
 
 void returnContracts() {
+    const NodeGraphRect source{{380, 90}, {620, 210}}, target{{50, 84}, {290, 204}};
+    for (const auto& pane : {NodeGraphRect{{0,0},{700,220}}, NodeGraphRect{{0,78},{700,300}}}) {
+        const auto sameSide=wires::preview({290,160},{620,160},1.F,pane,target,source,true);
+        require(sameSide.pinReturn && sameSide.at(.9F).x>620,"Output-to-output rejection covered the port label");
+        const auto path=wires::preview({620,160},{50,166},1.F,pane,source,target);
+        require(path.pinReturn && path.at(.5F).y>pane.min.y && path.at(.5F).y<pane.max.y,
+                "Reversed preview should turn within the viewport");
+        for (int i=1;i<100;++i) {
+            const auto p=path.at(i*.01F);
+            for (const auto& rect:{source,target})
+                require(p.x<rect.min.x || p.x>rect.max.x || p.y<rect.min.y || p.y>rect.max.y,
+                        "Reversed preview crossed a card");
+        }
+    }
     auto graph = returnGraph();
     const auto view = NodeGraphCanvas::layout(graph);
     const auto card = view.nodes.front();
@@ -344,6 +359,9 @@ void editableGraph() {
     ui.button(0,false);
     require(moves == 1 && placed.size() == 2 && same(placed[0].second,{-287,-78}) &&
             same(placed[1].second,{93,-78}), "Group move submitted once, preserving spacing");
+    ui.click(ui.project({140,-40}));
+    require(state.selectedNode==7 && state.selection.empty() && moves==1,
+            "A click inside the marquee should return to single selection without a move");
     ui.click(mid);
     ui.move({ui.center.x,ui.center.y+210});
     ui.key(ImGuiKey_Delete);

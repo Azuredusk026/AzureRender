@@ -184,10 +184,10 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     const auto observe = [&](const std::string& name) { ctx.ui.observe(name); };
     ImGui::TableNextColumn();
     ImGui::TextDisabled("CONDITIONS");
-    story::editExpressions(s.draft, vars, true, ctx.ui.dpi, "story.hotspot.", observe);
+    story::editExpressions(ctx.session.context(),s.draft, vars, true, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::TableNextColumn();
     ImGui::TextDisabled("ON CLICK");
-    story::editExpressions(s.draft, vars, false, ctx.ui.dpi, "story.hotspot.", observe);
+    story::editExpressions(ctx.session.context(),s.draft, vars, false, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::EndTable();
 }
 

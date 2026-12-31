@@ -16,8 +16,8 @@ bool NodeEdit::apply(const std::string& operation, Json request, const std::stri
     return true;
 }
 
-void NodeEdit::patch(const std::string& field, const Json& value, const std::string& merge) const {
-    apply("story.node.patch",{{"node",id},{"field",field},{"value",value}},merge);
+bool NodeEdit::patch(const std::string& field, const Json& value, const std::string& merge) const {
+    return apply("story.node.patch",{{"node",id},{"field",field},{"value",value}},merge);
 }
 
 void drawRoute(const NodeEdit& edit, const GraphView& graph, const Json& nodes,

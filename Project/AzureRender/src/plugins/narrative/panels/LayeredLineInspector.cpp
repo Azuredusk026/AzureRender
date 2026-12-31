@@ -31,11 +31,14 @@ void LayeredLineInspector::load(const Json& document, const Json& line) {
         });
         selectPose(found == actors.end() ? actors.front() : *found);
     } else selectPose(Json::object());
+    const auto selected=audioEntity_;
     audioEntity_.clear();
     volume_ = 1;
     fade_ = 0;
     if (line.contains("audio") && !line.at("audio").empty()) {
-        const auto& cue = line.at("audio").front();
+        const auto& cues=line.at("audio");
+        const auto found=std::find_if(cues.begin(),cues.end(),[&](const auto& row){return row.value("entity","")==selected;});
+        const auto& cue=found==cues.end() ? cues.front() : *found;
         audioEntity_ = cue.value("entity", std::string{});
         volume_ = cue.value("volume", 1.F);
         fade_ = cue.value("fadeSeconds", 0.F);
@@ -92,7 +95,7 @@ void LayeredLineInspector::draw(const NodeEdit& edit,const Json& document,const 
         edit.patch("transition", transition_, "story.transition");
     if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
     if (!actor.empty()) drawPose(edit,document,line);
-    drawCues(edit);
+    drawCues(edit,line);
 }
 
 void LayeredLineInspector::drawCast(const NodeEdit& edit,const Json& document) {
@@ -151,19 +154,49 @@ void LayeredLineInspector::drawPose(const NodeEdit& edit,const Json& document,co
     if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
 }
 
-void LayeredLineInspector::drawCues(const NodeEdit& edit) {
+void LayeredLineInspector::drawCues(const NodeEdit& edit,const Json& line) {
     ImGui::SeparatorText("Audio fade");
-    if (ui::inputText("Audio entity", audioEntity_)) {
-        edit.patch("audioCue", {{"entity", audioEntity_}, {"volume", volume_}, {"fadeSeconds", fade_}}, "story.audio");
+    if (ImGui::BeginCombo("音频源",audioEntity_.empty() ? "选择音频源…" : audioEntity_.c_str())) {
+        const auto& context=edit.session.context();
+        std::size_t index=0;
+        for (const auto& node : context.scene().nodes) {
+            const auto data=context.componentData(node.id,"azure.audio-source");
+            if (!data.is_object() || !data.value("enabled",true) || data.value("asset","").empty()) continue;
+            const auto asset=data.at("asset").get<std::string>();
+            try { static_cast<void>(context.assets().resolveReference(asset)); }
+            catch (const std::exception&) { continue; }
+            ImGui::PushID(static_cast<int>(index));
+            if (ImGui::Selectable((node.id+"  ·  "+asset).c_str(),node.id==audioEntity_)) {
+                const auto cues=line.value("audio",Json::array());
+                const auto found=std::find_if(cues.begin(),cues.end(),[&](const auto& row){
+                    return row.value("entity","")==node.id;
+                });
+                if (found!=cues.end()) {
+                    audioEntity_=node.id;
+                    volume_=found->value("volume",1.F);
+                    fade_=found->value("fadeSeconds",0.F);
+                } else if (edit.patch("audioCue",{{"entity",node.id},{"volume",volume_},{"fadeSeconds",fade_}})) {
+                    audioEntity_=node.id;
+                }
+            }
+            if (ImGui::IsItemVisible()) edit.ui.observe("story.audio.option."+std::to_string(index));
+            ++index;
+            ImGui::PopID();
+        }
+        if (!index) ImGui::TextDisabled("场景中没有可用的音频源");
+        ImGui::EndCombo();
     }
+    edit.ui.observe("story.audio.entity");
+    ImGui::BeginDisabled(audioEntity_.empty());
     bool audioChanged = false;
     audioChanged |= ImGui::SliderFloat("Audio volume", &volume_, 0.F, 1.F);
     audioChanged |= ImGui::SliderFloat("Fade seconds", &fade_, 0.F, 10.F);
     if (audioChanged && !audioEntity_.empty())
         edit.patch("audioCue", {{"entity", audioEntity_}, {"volume", volume_}, {"fadeSeconds", fade_}}, "story.audio");
-    if (!audioEntity_.empty() && ui::button("Remove audio cue", {ui::ButtonVariant::Default})) {
+    if (ui::button("移除当前音频事件", {ui::ButtonVariant::Default}))
         edit.patch("audioRemove", audioEntity_, "story.audio.remove");
-    }
+    edit.ui.observe("story.audio.remove");
+    ImGui::EndDisabled();
 }
 
 } // namespace azurerender::story

@@ -7,6 +7,9 @@ namespace azurerender::animator_graph {
 class GraphDocument final {
 public:
     explicit GraphDocument(EditorContext& context) : context_(context) {}
+    std::vector<std::string> assetChoices() const;
+    std::string selectedFile(const std::filesystem::path& file) const;
+    std::string unusedFile(const std::filesystem::path& directory, bool copy) const;
     void open(const Json&);
     void save(const std::string& copy = {});
     void edit(const std::string& action, const Json& args);

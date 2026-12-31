@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import uuid
+import wave
 
 from graph_input import GraphHost, open_panel, story_wire
 from test_editor_plugins import copy_project
@@ -14,6 +15,16 @@ def make_pair(project):
     manifest = json.loads(project.read_bytes())
     manifest["startupScene"] = "assets:/legacy.azurelevel"
     project.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    # Two silent sources and a disabled one. Nothing is recorded or played.
+    with wave.open(str(project.parent / "assets/blank.wav"), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", ""))
+        audio.writeframes(bytes(3200))
+    scene_file = project.parent / "assets/legacy.azurelevel"
+    scene = json.loads(scene_file.read_bytes())
+    for name, enabled in (("muted", False), ("relay", True), ("second", True)):
+        source = dict(type="azure.audio-source", version=1, data=dict(asset="assets:/blank.wav", enabled=enabled))
+        scene["nodes"].append(dict(id=name, components={"azure.audio-source": source}))
+    scene_file.write_text(json.dumps(scene, indent=2), encoding="utf-8")
     table = project.parent / "assets/legacy.azluadata"
     record = json.loads(table.read_bytes())
     book = record["value"]
@@ -193,6 +204,37 @@ def exercise(host, table, report):
     click("story.mode.writing")
     assert not json.loads(host.query("render.layered2d")).get("uiPreview")
     assert not any(k.startswith(("story.hotspot.", "story.layout.")) for k in widgets())
+    click("story.workspace.expand")
+    host.call("input", event=dict(action="mouse", target="story.ending", down=False))
+    host.frames(4)
+    host.call("input", event=dict(action="wheel", y=-6))
+    host.frames(8)
+    click("story.audio.entity")
+    assert sorted(k for k in widgets() if k.startswith("story.audio.option.")) == [
+        "story.audio.option.0", "story.audio.option.1"]
+    shot("audio")
+    click("story.audio.option.0")
+
+    def entities():
+        return [row["entity"] for row in book()["nodes"][0]["audio"]]
+
+    assert entities() == ["relay"]
+    first = table.read_bytes()
+    click("story.audio.entity")
+    click("story.audio.option.1")
+    assert entities() == ["second", "relay"]
+    pair = table.read_bytes()
+    click("story.audio.remove")
+    assert entities() == ["relay"], "Removal did not follow the selected source"
+    history("Undo", pair)
+    click("story.audio.entity")
+    click("story.audio.option.1")
+    assert table.read_bytes() == pair, "Selecting an existing cue changed it"
+    click("story.audio.remove")
+    assert entities() == ["relay"]
+    history("Undo", pair)
+    history("Undo", first)
+    history("Undo", original)
     assert table.read_bytes() == original and host.edit("story.check") == check
     report["restored"] = digest(table)
 
