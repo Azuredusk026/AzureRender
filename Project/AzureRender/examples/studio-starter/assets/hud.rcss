@@ -1,0 +1,61 @@
+body {
+    margin: 0; width: 100%; height: 100%;
+    font-family: AzureGame; font-size: 2.6vh; color: #fff3e4;
+}
+button {
+    display: block; position: absolute; cursor: pointer;
+    text-align: center; font-size: 2.5vh;
+    background-color: #344469; color: #fff7ed;
+    border-radius: 1.2vh;
+}
+button:hover { background-color: #4c6590; }
+button:active { background-color: #273353; }
+button:disabled { background-color: #434962; color: #b1b6c8; }
+
+#status-bar { position: absolute; left: 5vw; top: 6vh; width: 30vw; height: 9vh; }
+#badge {
+    position: absolute; width: 8vh; height: 8vh; line-height: 8vh;
+    border: 2px #ffbb74; border-radius: 5vh; color: #ffbb74;
+    text-align: center; font-size: 3.3vh;
+}
+#title { position: absolute; top: -0.4vh; left: 10.5vh; font-size: 3.9vh; letter-spacing: 0.35vh; }
+#status { position: absolute; top: 5.2vh; left: 10.5vh; font-size: 2.2vh; color: #acbfdf; }
+#saves {
+    position: absolute; top: 5vh; right: 5vw; width: 32vh; height: 11.7vh;
+    background-color: #151f3be6; border-radius: 1.6vh;
+}
+#slot {
+    position: absolute; left: 1.7vh; top: 1.25vh;
+    color: #b9cae9; font-size: 1.95vh; letter-spacing: 0.16vh;
+}
+#saves button { top: 5vh; width: 13.9vh; height: 5.2vh; line-height: 5.2vh; font-size: 2.2vh; }
+#vn-save { left: 1.5vh; }
+#vn-load { right: 1.5vh; }
+
+.panel {
+    position: absolute; left: 7vw; bottom: 6vh; width: 86vw; height: 22vh;
+    color: #172644; background-color: #fff6e8; border-radius: 2.5vh;
+}
+.accent { position: absolute; top: 4.5vh; left: 3.2vw; width: 0.75vh; height: 3.1vh; background-color: #ef803e; }
+.caption {
+    position: absolute; left: 4.3vw; top: 4.1vh; width: 48vw; height: 4.5vh;
+    font-size: 2.7vh; color: #994525; letter-spacing: 0.16vh;
+}
+.copy {
+    position: absolute; left: 3.2vw; top: 10vh; width: 58vw; height: 10vh;
+    font-size: 3.05vh; line-height: 1.4;
+}
+.primary, .choice { width: 17vw; height: 7.6vh; line-height: 7.6vh; font-size: 2.75vh; }
+.primary { background-color: #ffad60; color: #27213c; }
+.primary:hover { background-color: #ffc37e; }
+.primary:active { background-color: #f4914e; }
+#vn-next, #again { top: 7.2vh; right: 3.2vw; }
+#routes { position: absolute; right: 3.2vw; top: 2.8vh; width: 17vw; }
+.choice { position: relative; margin-bottom: 1.2vh; }
+.choice:hover { background-color: #ffad60; color: #27213c; }
+#hint { width: 46vw; }
+#pulses, #transmit { position: absolute; top: 3.3vh; right: 3.2vw; width: 29vw; height: 7.6vh; }
+#pulses button { width: 13.9vw; }
+#pulse-short { left: 0; }
+#pulse-long { right: 0; }
+#clear { right: 3.2vw; top: 12.4vh; width: 29vw; height: 6vh; line-height: 6vh; }

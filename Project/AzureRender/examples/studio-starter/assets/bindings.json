@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "languages": {
+    "zh": {
+      "normal": {
+        "title": "夜航信标", "status": "接收呼叫", "slot": "值班记录   /   01",
+        "save": "存档 S", "load": "读档 L", "speaker": "七号浮标",
+        "line": "雾封住了航道。值夜的你，听见两声短促的呼救。", "advance": "接听呼叫"
+      },
+      "long": {
+        "status": "正在接收远海呼救",
+        "line": "浓雾盖住了最后一盏岸灯。守夜的你听见两声短促的呼救，从海面另一端传来。"
+      }
+    },
+    "en": {
+      "normal": {
+        "title": "Beacon", "status": "Incoming call", "slot": "Log   /   01",
+        "save": "Save S", "load": "Load L", "speaker": "Beacon 07",
+        "line": "Fog closes in. Two distress calls break the silence.", "advance": "Answer"
+      },
+      "long": {
+        "status": "Receiving a distant call",
+        "line": "The last harbour light vanishes in the fog. Two short distress calls reach your station from the open sea.",
+        "advance": "Answer the call"
+      }
+    }
+  }
+}

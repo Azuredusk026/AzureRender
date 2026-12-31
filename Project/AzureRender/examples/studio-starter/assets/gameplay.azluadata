@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "modules": [{
+      "id": "radio", "node": "console", "handlers": ["beacon.tune"],
+      "reads": ["power", "locked"], "writes": ["power", "locked"],
+      "state": [
+        {"id": "count", "type": "integer", "minimum": 0, "maximum": 3, "default": 0},
+        {"id": "power", "type": "integer", "minimum": 0, "maximum": 6, "default": 0}
+      ]
+    }],
+    "signals": []
+  }
+}

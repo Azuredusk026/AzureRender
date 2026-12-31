@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "beacon",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "platform": false, "background": false, "sceneLighting": true, "skyIntensity": 0,
+    "silhouetteOutline": false, "innerOutline": false, "stylized": false,
+    "bloomEnabled": false, "antiAliasing": 1, "toneMapping": false,
+    "exposure": 0, "contrast": 1, "saturation": 1
+  },
+  "resources": [
+    {"id": "harbor", "asset": "assets:/harbor.gltf"},
+    {"id": "light", "asset": "assets:/lamp.gltf"},
+    {"id": "stars", "asset": "assets:/meteors.gltf"},
+    {"id": "guide", "asset": "assets:/pip.gltf"}
+  ],
+  "nodes": [
+    {"id": "director", "components": {
+      "azure.game-ui": {"type": "azure.game-ui", "version": 1, "data": {"asset": "assets:/hud.rml"}},
+      "azure.script": {"type": "azure.script", "version": 2, "data": {
+        "asset": "assets:/director.lua", "librarySet": "assets:/story.azlualibs"
+      }}
+    }},
+    {"id": "console", "components": {
+      "azure.script": {"type": "azure.script", "version": 2, "data": {
+        "asset": "assets:/console.lua", "librarySet": "assets:/module.azlualibs"
+      }}
+    }},
+    {"id": "camera", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, 8]}},
+      "azure.camera": {"type": "azure.camera", "version": 2, "data": {
+        "orthographic": true, "orthographicHeight": 7.2, "farPlane": 32
+      }}
+    }},
+    {"id": "islands", "resourceId": "harbor", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, -3]}}
+    }},
+    {"id": "lamp", "resourceId": "light", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, -2]}},
+      "azure.renderable": {"type": "azure.renderable", "version": 1, "data": {"visible": false}}
+    }},
+    {"id": "meteors", "resourceId": "stars", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, -2]}},
+      "azure.renderable": {"type": "azure.renderable", "version": 1, "data": {"visible": false}}
+    }},
+    {"id": "pip", "resourceId": "guide", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0.72, 0]}},
+      "azure.animator": {"type": "azure.animator", "version": 4, "data": {
+        "asset": "assets:/pip.azureanim", "state": "Idle"
+      }}
+    }},
+    {"id": "BGM", "components": {
+      "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {
+        "asset": "assets:/bgm.wav", "loop": true, "autoplay": true, "volume": 0.32
+      }},
+      "azure.audio-mix": {"type": "azure.audio-mix", "version": 1, "data": {
+        "master": 0.75, "gain": 0.25, "meter": true
+      }}
+    }},
+    {"id": "Ambient", "components": {
+      "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {
+        "asset": "assets:/ambient.wav", "loop": true, "autoplay": true, "volume": 0.32
+      }},
+      "azure.audio-mix": {"type": "azure.audio-mix", "version": 1, "data": {
+        "master": 0.75, "gain": 0.375, "meter": true
+      }}
+    }},
+    {"id": "Voice", "components": {
+      "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {
+        "asset": "assets:/voice.wav", "loop": false, "autoplay": false, "volume": 0.32
+      }},
+      "azure.audio-mix": {"type": "azure.audio-mix", "version": 1, "data": {
+        "master": 0.75, "gain": 0.875, "meter": true
+      }}
+    }},
+    {"id": "SFX", "components": {
+      "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {
+        "asset": "assets:/sfx.wav", "loop": false, "autoplay": false, "volume": 0.32
+      }},
+      "azure.audio-mix": {"type": "azure.audio-mix", "version": 1, "data": {
+        "master": 0.75, "gain": 0.625, "meter": true
+      }}
+    }}
+  ],
+  "lights": []
+}

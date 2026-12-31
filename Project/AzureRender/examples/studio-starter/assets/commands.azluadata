@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "commands": [{
+      "id": "OpenMiniCheck", "category": "Beacon", "color": "#c16b39",
+      "handler": "beacon.tune", "execution": "await",
+      "inputs": [{"id": "in"}],
+      "outputs": [{"id": "matched"}, {"id": "missed"}],
+      "parameters": [{"id": "target", "type": "integer", "minimum": 3, "maximum": 6, "default": 4}],
+      "results": [
+        {"id": "power", "type": "integer", "minimum": 3, "maximum": 6},
+        {"id": "locked", "type": "boolean"}
+      ]
+    }]
+  }
+}

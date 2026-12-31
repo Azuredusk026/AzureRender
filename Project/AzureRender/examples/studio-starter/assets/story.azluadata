@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "storyVersion": 2, "id": "beacon", "revision": 1, "start": "start",
+    "variables": {"locked": false, "power": 0},
+    "variableTypes": {"power": {"type": "integer", "minimum": 0, "maximum": 6}},
+    "chapters": [{
+      "id": "night", "title": "夜航信标",
+      "scenes": [{
+        "id": "deck", "title": "七号浮标",
+        "nodes": ["start", "route", "harbor", "sea", "ferry", "comet", "static"]
+      }]
+    }],
+    "nodes": [
+      {
+        "id": "start", "speaker": "七号浮标", "duration": 2,
+        "text": "雾封住了航道。值夜的你，听见两声短促的呼救。", "next": "route"
+      },
+      {
+        "id": "route", "speaker": "领航员  ·  皮普", "duration": 2,
+        "text": "渡船在等岸灯，远处还有一艘观星船。先给谁引路？",
+        "choices": [
+          {"id": "coast", "text": "1   近岸渡船", "next": "harbor", "input": "in"},
+          {"id": "ocean", "text": "2   远海观星船", "next": "sea", "input": "in"}
+        ]
+      },
+      {
+        "id": "harbor",
+        "command": {
+          "type": "OpenMiniCheck", "params": {"target": 4},
+          "routes": {"matched": {"next": "ferry", "input": "in"}, "missed": {"next": "static", "input": "in"}}
+        }
+      },
+      {
+        "id": "sea",
+        "command": {
+          "type": "OpenMiniCheck", "params": {"target": 6},
+          "routes": {"matched": {"next": "comet", "input": "in"}, "missed": {"next": "static", "input": "in"}}
+        }
+      },
+      {
+        "id": "ferry", "speaker": "渡船回电", "duration": 2,
+        "text": "看见岸灯了！末班船靠岸，甲板上的人都在向你挥手。", "ending": true
+      },
+      {
+        "id": "comet", "speaker": "观星船回电", "duration": 2,
+        "text": "收到信标。我们穿过了雾，第一颗流星替你留着。", "ending": true
+      },
+      {
+        "id": "static", "speaker": "领航员  ·  皮普", "duration": 2,
+        "text": "只收到杂音。船会在锚地等我们，再试一次吧。", "ending": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 7,
+  "parameters": [{"name": "phase", "type": "int", "default": 0}],
+  "initial": "Idle",
+  "states": [
+    {"name": "Idle", "clip": 0, "loop": true},
+    {"name": "Talk", "clip": 1, "loop": true},
+    {"name": "React", "clip": 2, "loop": true}
+  ],
+  "transitions": [
+    {"from": "Idle", "to": "Talk", "blendSeconds": 0.15, "conditions": [{"parameter": "phase", "op": "==", "value": 1}]},
+    {"from": "Idle", "to": "React", "blendSeconds": 0.12, "conditions": [{"parameter": "phase", "op": "==", "value": 2}]},
+    {"from": "Talk", "to": "Idle", "blendSeconds": 0.18, "conditions": [{"parameter": "phase", "op": "==", "value": 0}]},
+    {"from": "Talk", "to": "React", "blendSeconds": 0.12, "conditions": [{"parameter": "phase", "op": "==", "value": 2}]},
+    {"from": "React", "to": "Idle", "blendSeconds": 0.18, "conditions": [{"parameter": "phase", "op": "==", "value": 0}]},
+    {"from": "React", "to": "Talk", "blendSeconds": 0.12, "conditions": [{"parameter": "phase", "op": "==", "value": 1}]}
+  ],
+  "graphLayers": [{
+    "id": "Visor", "weight": 1, "blendMode": "override",
+    "mask": [{"path": "Body/Eyes", "weight": 1}],
+    "graph": {
+      "schemaVersion": 6,
+      "initial": "Blink",
+      "states": [{"name": "Blink", "clip": 3}, {"name": "Flash", "clip": 4}],
+      "transitions": [
+        {"from": "Blink", "to": "Flash", "blendSeconds": 0.08, "conditions": [{"parameter": "phase", "op": ">", "value": 0}]},
+        {"from": "Flash", "to": "Blink", "blendSeconds": 0.1, "conditions": [{"parameter": "phase", "op": "==", "value": 0}]}
+      ]
+    }
+  }]
+}

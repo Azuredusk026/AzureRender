@@ -1,0 +1,42 @@
+<rml>
+<head>
+  <title>夜航信标</title>
+  <link type="text/rcss" href="hud.rcss" />
+</head>
+<body>
+  <div id="status-bar">
+    <div id="badge">07</div>
+    <div id="title" data-bind="title">夜航信标</div>
+    <div id="status" data-bind="status">接收呼叫</div>
+  </div>
+  <div id="saves">
+    <div id="slot" data-bind="slot">值班记录   /   01</div>
+    <button id="vn-save" data-action="vn-save" data-bind="save">存档 S</button>
+    <button id="vn-load" data-action="vn-load" data-bind="load">读档 L</button>
+  </div>
+  <div id="dialog" class="panel">
+    <div class="accent"></div>
+    <div id="speaker" class="caption" data-bind="speaker">七号浮标</div>
+    <div id="line" class="copy" data-bind="line">雾封住了航道。值夜的你，听见两声短促的呼救。</div>
+    <button id="vn-next" class="primary" data-action="vn-next" data-bind="advance">接听呼叫</button>
+    <div id="routes" style="display: none;"><button id="route" class="choice" data-action="vn-choose">航线</button></div>
+  </div>
+  <div id="tuner" class="panel" style="display: none;">
+    <div class="accent"></div>
+    <div id="meter" class="caption">信号  0 / 4     ·     脉冲  0 / 3</div>
+    <div id="hint" class="copy">组合三次脉冲，让信号恰好达到目标。</div>
+    <div id="pulses">
+      <button id="pulse-short" class="primary" data-action="pulse-short">短波 +1  A</button>
+      <button id="pulse-long" class="primary" data-action="pulse-long">长波 +2  D</button>
+    </div>
+    <button id="transmit" class="primary" data-action="transmit" style="display: none;">发送  Enter</button>
+    <button id="clear" data-action="clear">重置  C</button>
+  </div>
+  <div id="logbook" class="panel" style="display: none;">
+    <div class="accent"></div>
+    <div id="summary" class="caption">交班日志</div>
+    <div id="ending" class="copy">航灯已亮，船只平安。</div>
+    <button id="again" class="primary" data-action="again">再值一班  R</button>
+  </div>
+</body>
+</rml>

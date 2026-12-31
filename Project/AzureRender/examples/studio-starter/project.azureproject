@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "3ef661eb-6944-4d62-9af1-ddd22dff87a1",
+  "name": "夜航信标",
+  "plugins": [
+    "narrative",
+    {"id": "ui-editor", "config": {"document": "assets:/hud.rml"}},
+    "animator_graph",
+    "audio_mixer"
+  ],
+  "mounts": [{"name": "assets", "path": "assets"}],
+  "startupScene": "assets:/beacon.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [{"id": "narrative", "config": {"nodes": ["director"]}}],
+    "input": {
+      "vn-next": [32], "vn-choose": [], "coast": [49], "ocean": [50],
+      "vn-save": [83], "vn-load": [76], "again": [82],
+      "pulse-short": [65], "pulse-long": [68], "transmit": [257], "clear": [67]
+    }
+  }
+}

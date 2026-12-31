@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "buses": {
+    "Master": {"gain": 0.75, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "BGM": {"gain": 0.25, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "Ambient": {"gain": 0.375, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "Voice": {"gain": 0.875, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "SFX": {"gain": 0.625, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "UI": {"gain": 1, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false},
+    "Foley": {"gain": 1, "pitch": 1, "lowPassHz": 0, "highPassHz": 0, "muted": false, "solo": false}
+  }
+}

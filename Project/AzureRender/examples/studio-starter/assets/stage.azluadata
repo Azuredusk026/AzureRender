@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1,
+    "adapter": "scene-3d",
+    "targets": {"guide": "pip"},
+    "initialShot": "deck",
+    "shots": {"deck": "camera"},
+    "motions": {},
+    "skin": {
+      "type": "overlay", "root": "dialog", "speaker": "speaker",
+      "text": "line", "advance": "vn-next", "choices": "routes", "row": "route"
+    }
+  }
+}

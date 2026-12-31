@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "libraries": [],
+  "tables": [
+    {"name": "story", "asset": "assets:/story.azluadata"},
+    {"name": "narrativeCommands", "asset": "assets:/commands.azluadata"},
+    {"name": "narrativeGameplay", "asset": "assets:/gameplay.azluadata"},
+    {"name": "narrativeStage", "asset": "assets:/stage.azluadata"}
+  ]
+}
