@@ -1,7 +1,9 @@
 #include "app/SceneSamplingSettings.hpp"
 #include "app/ScenePlaybackInput.hpp"
 #include "runtime/CameraTargetViews.hpp"
-#include "app/SceneUpscalingReport.hpp"
+#include "app/reporting/GameObservation.hpp"
+#include "app/reporting/RuntimeReport.hpp"
+#include "foundation/PublishText.hpp"
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
 #include "render/MainLightShadowSettings.hpp"
@@ -40,7 +42,6 @@
 #include <string_view>
 #include <cmath>
 #include <cstring>
-#include <fstream>
 #include <filesystem>
 #include <functional>
 #include <iomanip>
@@ -60,31 +61,6 @@ constexpr bool sharedMsaaLightingAvailable = false;
 #else
 constexpr bool sharedMsaaLightingAvailable = true;
 #endif
-
-nlohmann::json animationSamples(const std::vector<azurerender::AnimationClipSample>& samples) {
-    auto result = nlohmann::json::array();
-    for (const auto& sample : samples)
-        result.push_back({{"clip", sample.clip}, {"time", sample.time}, {"weight", sample.weight},
-                          {"loop", sample.loop}, {"duration", sample.duration}});
-    return result;
-}
-
-nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame) {
-    nlohmann::json result = {{"node", frame.node}, {"clip", frame.clip}, {"time", frame.time},
-        {"previousClip", frame.previousClip}, {"blend", frame.blend}, {"morph", frame.morph},
-        {"samples", animationSamples(frame.samples)}};
-    for (const auto& current : frame.clipLayers) {
-        if (!current.layer) continue;
-        const auto& layer = *current.layer;
-        const bool additive = layer.blendMode == azurerender::AnimationClipLayerBlend::Additive;
-        result["layers"].push_back({{"id", layer.id}, {"weight", current.effectiveWeight()},
-            {"blendMode", additive ? "additive" : "override"}, {"state", current.state},
-            {"time", current.time}, {"samples", animationSamples(current.samples)}});
-        for (std::size_t i = 0; i < layer.visibilitySets.size(); ++i)
-            result["layers"].back()["selections"][layer.visibilitySets[i].parameter] = current.selections.at(i);
-    }
-    return result;
-}
 
 }  // namespace
 
@@ -453,34 +429,15 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     }
     applicationFrontend_->finishDeveloperViews();
     if (!runOptions_.runtimeReportPath.empty()) {
-        nlohmann::json nodes = nlohmann::json::array();
-        auto scene = kernel_.runtime.snapshotScene();
-        if(auto document=applicationFrontend_->viewDocument())scene=std::move(*document);
-        for (const auto& node : scene.nodes) nodes.push_back({{"id", node.id}, {"translation", node.translation}, {"visible", node.visible}});
-        std::ofstream report(std::filesystem::u8path(runOptions_.runtimeReportPath));
-        report << nlohmann::json{{"scene", scene.sceneId}, {"nodes", nodes}, {"levelRevision", kernel_.levels ? kernel_.levels->revision() : 0}, {"fixedSteps", kernel_.game ? kernel_.game->steps() : 0}, {"simulationMilliseconds", kernel_.game ? kernel_.game->simulationMilliseconds() : 0.0}, {"activeScripts", kernel_.scripts ? kernel_.scripts->activeCount() : 0}, {"scriptErrors", kernel_.scripts ? kernel_.scripts->errors() : std::vector<std::string>{}}}.dump(2);
-        report.close();
-        std::ifstream saved(std::filesystem::u8path(runOptions_.runtimeReportPath));nlohmann::json data;saved>>data;saved.close();
-        if(sceneRenderer_){data["renderer"]=std::string(sceneRenderer_->name());if(const auto* state=sceneRenderer_->sceneState())data["renderProgress"]={{"samples",state->accumulatedSamples},{"target",state->targetSamples}};}
-        data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
-
-        data["sceneUpscaling"]=azurerender::sceneUpscalingReport(sceneUpscaling_);
-        data["bloomPyramid"] = renderPipeline_->screenStatus().bloom.report(effectiveRenderSettings_.bloom);
+        auto scene = applicationFrontend_->viewDocument();
+        if (!scene) scene = kernel_.runtime.snapshotScene();
+        auto data = azurerender::reporting::session(*scene, kernel_.services(), activePresentation(),
+            {uiDrawCalls_, animationFrames_, audioStarts_, presentationErrors_});
+        azurerender::reporting::appendView(data, {sceneRenderer_.get(), *engineSettings_, effectiveRenderSettings_,
+            sampling_, sceneUpscaling_, renderPipeline_->screenStatus(), mainLightShadow_, sharedMsaaLightingAvailable});
         captureReplay_.appendReplayReport(data);
-        data["animations"]=nlohmann::json::array();
-        if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
-            data["animations"].push_back(animationObservation(animation));
-        data["renderQuality"] = azurerender::renderQualityReport(
-            *engineSettings_, effectiveRenderSettings_.antiAliasing,
-            sampling_.multisample() ? static_cast<std::uint32_t>(sampling_.multisample()->samples()) : 1U,
-            sampling_.multisample() ? sampling_.multisample()->allocatedByteSize() : 0, sampling_.multisampleFallback(),
-            sharedMsaaLightingAvailable);
-        data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
-        data["mainLightShadowFilter"] = azurerender::mainLightShadowFilterReport(
-            mainLightShadow_, effectiveRenderSettings_.shadow.filter);
         applicationFrontend_->extendRuntimeReport(data);
-        std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
-        if (!extended) throw std::runtime_error("Cannot write runtime report");
+        azurerender::publishText(std::filesystem::u8path(runOptions_.runtimeReportPath), data.dump(2));
     }
     kernel_.modules.stop();
     azurerender::RuntimeDiagnostics::instance().print(
@@ -1181,59 +1138,5 @@ void AzureRenderApp::keyCallback(
 }
 
 nlohmann::json AzureRenderApp::observeGameState() {
-    auto* game=activeGame();
-    if(!game)throw std::logic_error("Game observation requires an active project");
-    nlohmann::json state;
-    state["frame"]=gameplayFrame_;state["camera"]=cameraPosition_;state["target"]=cameraTarget_;state["focused"]=game->input().focused();
-    state["animations"]=nlohmann::json::array();
-    if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations()) {
-        auto record=animationObservation(animation);
-        auto feet=presentation->footPlantObservation(animation.node);
-        if (!feet.is_null()) record["footPlant"]=std::move(feet);
-        auto lookAt = presentation->lookAtObservation(animation.node);
-        if (!lookAt.is_null()) record["lookAt"] = std::move(lookAt);
-        auto springs = presentation->springBoneObservation(animation.node);
-        if (!springs.is_null()) record["springBones"] = std::move(springs);
-        state["animations"].push_back(std::move(record));
-    }
-    state["characters"]=nlohmann::json::array();
-    activeRuntime()->world().each<azurerender::game::Character>([&](auto entity,const auto&){
-        const auto* transform=activeRuntime()->world().tryGet<azurerender::ecs::TransformComponent>(entity);
-        const auto* animator=activeRuntime()->world().tryGet<azurerender::game::Animator>(entity);
-        if(!transform)return;
-        state["characters"].push_back({{"node",activeRuntime()->nodeId(entity)},{"position",transform->translation},
-            {"rotation",transform->rotation},{"grounded",game->physics().grounded(entity)},
-            {"velocity",game->physics().velocity(entity)},
-            {"state",animator?animator->state:""},{"playbackRate",animator?animator->playbackRate:0}});
-        if (const auto sample=game->physics().movement(entity)) {
-            const auto& board=sample->last;
-            state["characters"].back()["movement"]={
-                {"tick",sample->tick},{"phase",static_cast<int>(board.phase)},{"velocity",board.velocity},
-                {"acceleration",board.acceleration},{"groundNormal",board.groundNormal},
-                {"support",sample->support},{"direction",board.directionDegrees},
-                {"takeoffs",sample->takeoffs},{"landings",sample->landings},{"impactSpeed",sample->impactSpeed}};
-        }
-    });
-    auto* runtime = activeRuntime();
-    azurerender::application::appendProjectObservations(*runtime, state);
-    state["levelRevision"]=runtime->sceneRevision();
-    state["rigidBodies"]=nlohmann::json::array();
-    state["dynamicBodies"]=nlohmann::json::array();
-    runtime->world().each<azurerender::ecs::TransformComponent,azurerender::game::RigidBody>([&](auto entity,const auto& transform,const auto& body){
-        if(body.kinematic)state["rigidBodies"].push_back({{"node",runtime->nodeId(entity)},{"position",transform.translation}});
-        if(body.dynamic)state["dynamicBodies"].push_back({{"node",runtime->nodeId(entity)},
-            {"position",transform.translation},{"rotation",transform.rotation},{"massOverride",body.mass}});
-    });
-    state["audioStarts"]=activePresentation()?activePresentation()->audioStarts():0;
-    const auto& target = game->interactionTarget();
-    state["interactionTarget"] = target ? target->node : std::string{};
-    state["cameraObstructed"]=game->hasCamera()&&game->camera().actualDistance()<game->camera().distance()-.1F;
-
-    auto* levels=activeServices().levels;
-    state["levelReference"]=levels?levels->currentReference():std::string();
-    state["loading"]=levels&&levels->loading();
-    state["loadError"]=levels?levels->lastError():std::string();
-    state["scriptErrors"]=activeScripts()?activeScripts()->errors():std::vector<std::string>{};
-    state["presentationErrors"]=activePresentation()?activePresentation()->errors():std::vector<std::string>{};
-    return state;
+    return azurerender::reporting::observeGame(activeServices(), gameplayFrame_, cameraPosition_, cameraTarget_);
 }

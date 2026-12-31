@@ -14,6 +14,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [运行报告](docs/runtime/view-renderer.md#运行报告)按会话、视图和逐帧观察收集数据。验证端点和运行报告在文件完整写入后发布。
 - [主相机体积](docs/runtime/view-renderer.md#主相机体积)使用被选相机的层掩码。主视图与纹理视图共用镜头裁剪和级联校验。
 - [帧等待计时](docs/runtime/view-renderer.md#宿主阶段耗时)以帧槽栅栏返回为界，回收已完成的视图资源计入 CPU 工作时间。
 - [宿主计时](docs/runtime/view-renderer.md#宿主阶段耗时)关联 CPU 与 GPU 帧号，分列界面、视图准备、提交后处理与读回耗时。
