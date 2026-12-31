@@ -1,0 +1,180 @@
+"""Replay the VFX panel in the native window and measure the rendered scene."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+from PIL import Image, ImageChops
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests/python"))
+import engine_paths
+from editor_test_host import EditorHost
+from test_editor_publish_receipt import screenshot
+
+
+def fixture(folder, enabled):
+    assets = folder / "assets"
+    assets.mkdir(parents=True)
+    file = folder / "project.azureproject"
+    file.write_text(json.dumps(dict(schemaVersion=1, id="30db5015-4e13-411b-b0e0-4c5a4e777e71",
+        name="Pool", mounts=[dict(name="assets", path="assets")], startupScene="assets:/scene.azurelevel",
+        plugins=[dict(id="vfx-editor", enabled=enabled)],
+        runtime=dict(schemaVersion=1, systems=[], input=dict(inspect=[], accept=[])))), encoding="utf-8")
+    camera = {"azure.transform":dict(type="azure.transform", version=1, data=dict(translation=[0, .5, 5])),
+              "azure.camera":dict(type="azure.camera", version=2, data=dict(fieldOfView=40))}
+    level = dict(schemaVersion=1, id="pool", sceneType="sample",
+                 renderSettings=dict(antiAliasing=0, bloomEnabled=False),
+                 resources=[dict(id="cube", asset="engine:/assets_public/scene_inspector/assets/cube.gltf")],
+                 nodes=[dict(id="camera", components=camera), dict(id="block", resourceId="cube", components={
+                      "azure.transform":dict(type="azure.transform", version=1,
+                                             data=dict(translation=[-2,0,0], scale=[.12]*3))})])
+    (assets / "scene.azurelevel").write_text(json.dumps(level), encoding="utf-8")
+    return file
+
+
+def inspect(host, active):
+    state = host.workspace()
+    assert not state["uiErrors"], state["uiErrors"]
+    assert state["plugins"] == (["vfx-editor"] if active else [])
+    assert ("vfxEditor" in state) == ("vfx-editor" in state["panels"]) == active
+    commands = [e["id"] for e in host.call("describe")["edits"] if e["id"].startswith("vfx.")]
+    assert bool(commands) == active
+    assert any(e["category"] == "vfx-emitter" for e in host.edit("viewport.overlays")) == active
+    if not active:
+        assert not any(k.startswith("vfx.") for k in state["widgets"])
+    return state
+
+
+def drag(host, anchor, key, dx, dy):
+    widgets = host.workspace()["widgets"]
+    def center(target):
+        x, y, w, h = widgets[target]
+        return x+w/2, y+h/2
+    x0, y0 = center(anchor)
+    x, y = center(key)
+    for t, down in ((0, False), (0, True), (.5, True), (1, True), (1, False)):
+        host.call("input", event=dict(action="mouse", target=anchor, down=down,
+                                     offset=[x-x0+dx*t, y-y0+dy*t]))
+        host.frames(3)
+
+
+def pixels(host, name):
+    x, y, w, h = host.workspace()["widgets"]["viewport.image"]
+    shot = screenshot(host, name, keep_pointer=True)
+    with Image.open(shot) as image:
+        return image.convert("RGB").crop((round(x+80), round(y+80), round(x+w-80), round(y+h-80)))
+
+
+def difference(a, b):
+    changed = ImageChops.difference(a, b).convert("L").histogram()
+    return sum(changed[12:])
+
+
+def exercise(host):
+    state = inspect(host, True)
+    if "vfx.create" not in state["widgets"]:
+        host.click("tab.vfx-editor")
+    host.click("mode.Hand")
+    host.edit("viewport.camera-preview", node="camera")
+    host.click("vfx.create")
+    host.frames(18)
+    created = host.edit("vfx.describe")
+    assert created["capacity"] == 24 and created["playing"], created
+    host.click("vfx.pause")
+    t = host.edit("vfx.describe")["seconds"]
+    host.frames(8)
+    assert host.edit("vfx.describe")["seconds"] == t
+    host.click("vfx.step")
+    assert abs(host.edit("vfx.describe")["seconds"] - t - 1/60) < 1e-6
+    host.click("vfx.reset")
+    assert host.edit("vfx.describe")["seconds"] == 0
+    host.click("vfx.play")
+    host.frames(12)
+    host.click("vfx.pause")
+    assert host.edit("vfx.describe")["seconds"] > 0
+    drag(host, "vfx.rate", "vfx.rate", 32, 0)
+    rate = host.edit("vfx.describe")["fields"]["rate"]
+    assert rate > 12, rate
+    host.click("vfx.undo")
+    assert host.edit("vfx.describe")["fields"]["rate"] == 12
+    host.click("vfx.redo")
+    assert host.edit("vfx.describe")["fields"]["rate"] == rate
+    host.edit("vfx.preview", action="seek", seconds=.65)
+    host.frames(8)
+    box = pixels(host, "box")
+    host.click("vfx.sphere")
+    assert host.edit("vfx.describe")["shape"] == "sphere"
+    sphere = pixels(host, "sphere")
+    gizmo = difference(box, sphere)
+    assert gizmo > 100, gizmo
+    host.edit("viewport.overlay-policy", category="vfx-emitter", policy="hidden")
+    host.frames(5)
+    clean = pixels(host, "hidden")
+    assert difference(sphere, clean) > 100
+    host.click("vfx.tab.curve")
+    host.click("vfx.insert")
+    inserted = host.edit("vfx.describe")["pool"]
+    assert len(inserted["keys"]) == 3
+    drag(host, "vfx.curve", "vfx.key.1", 15, -21)
+    changed = host.edit("vfx.describe")["pool"]
+    assert changed["keys"][1]["size"] > inserted["keys"][1]["size"], changed
+    host.click("vfx.undo")
+    assert host.edit("vfx.describe")["pool"] == inserted
+    host.click("vfx.redo")
+    assert host.edit("vfx.describe")["pool"] == changed
+    host.frames(24)
+    resized = difference(clean, pixels(host, "resized"))
+    assert resized > 60, resized
+    host.edit("vfx.preview", action="seek", seconds=.45)
+    host.frames(32)
+    paused = pixels(host, "paused")
+    drift = difference(paused, pixels(host, "still"))
+    host.edit("vfx.preview", action="step", seconds=.45)
+    host.frames(12)
+    moved = difference(paused, pixels(host, "stepped"))
+    assert moved > max(120, drift*4), (drift, moved)
+    host.click("vfx.save")
+    expected = host.edit("vfx.describe")
+    host.edit("document.reload")
+    host.edit("node.select", id=expected["node"])
+    restored = host.edit("vfx.describe")
+    assert restored["fields"] == expected["fields"] and restored["pool"] == changed
+    return dict(node=expected["node"], rate=rate, key=changed["keys"][1], gizmo=gizmo,
+                resizedPixels=resized, pausedPixels=drift, steppedPixels=moved, roundTrip=True)
+
+
+def run(executable, root, bare):
+    root.mkdir(parents=True, exist_ok=False)
+    os.environ["AZURERENDER_RESOURCE_ROOT"] = str(root)
+    on, off = fixture(root/"on", True), fixture(root/"off", False)
+    with EditorHost(executable, off if bare else on, root, startup_timeout=80) as host:
+        if bare:
+            inspect(host, False)
+            host.edit("project.open", path=str(on))
+            host.frames(12)
+            state = inspect(host, False)
+            assert any("Unavailable editor plugin: vfx-editor" in f["message"] for f in state["feedback"])
+            summary = dict(empty=True, unavailable=True)
+        else:
+            summary = exercise(host)
+            for file, active in ((off, False), (on, True)):
+                host.edit("project.open", path=str(file))
+                host.frames(14)
+                inspect(host, active)
+            host.edit("node.select", id=summary["node"])
+            assert host.edit("vfx.describe")["pool"]["keys"][1] == summary["key"]
+            assert host.edit("vfx.describe")["target"] == ""
+            summary["remount"] = True
+    (root/"result.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--bare", action="store_true")
+    parser.add_argument("--executable", type=Path)
+    args = parser.parse_args()
+    exe = args.executable or engine_paths.BUILD / ("AzureEditorBare.exe" if args.bare else "AzureRender.exe")
+    run(exe.resolve(strict=True), args.output.resolve(), args.bare)

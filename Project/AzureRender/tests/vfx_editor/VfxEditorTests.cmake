@@ -1,0 +1,3 @@
+add_executable(AzureVfxEditorTests EXCLUDE_FROM_ALL tests/vfx_editor/VfxEditorTests.cpp)
+target_link_libraries(AzureVfxEditorTests PRIVATE AzureVfxEditor AzureAssetFormats)
+add_test(NAME AzureEditor.VfxEditor COMMAND AzureVfxEditorTests)
