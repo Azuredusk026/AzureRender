@@ -3,48 +3,60 @@
 > 文档类型：状态概览
 > 状态：生效
 > 更新日期：2026-12-31
-> 适用范围：AzureRender 当前已验证能力、活跃限制与待补项
+> 适用范围：Windows x64、Vulkan 编辑器与独立 Player
 
-## 已验证的核心能力
+AzureRender 在 `main` 维护一套运行时和渲染器。
+编辑器按工程装配制作工具，独立 Player 不链接编辑器和 ImGui。
+源码发行范围见[发行审计](acceptance/release/2026-12-31-engine-audit.md)。
 
-引擎以实时渲染与灵活可编程管线为核心。
-Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和资产契约。
-Player 构建目标严格独立于编辑器与 ImGui 依赖。
+## 渲染管线和资源
 
-| 能力域 | 已验证范围 | 权威入口 |
+| 能力 | 已验证范围 | 使用边界 |
 | --- | --- | --- |
-| 渲染核心与图编译 | 帧图依赖调度、通道分组、分簇光照与同像素路径切换 | [一帧执行路径](architecture/frame-walkthrough.md)、[源码审阅](acceptance/render-core/2026-12-20-source-review.md) |
-| 渲染管线工作台 | 实时节点画布、逐通道计时对比、草稿预设、姿态预览与独立包 | [工作台架构](architecture/render-workbench.md)、[工作台验收](acceptance/workbench/render-workbench.md) |
-| 工作室环境与网格毛发 | Windows Vulkan 支持分类选图、材质球预览和短毛采光，照明与背景可独立调节。角色样件可切换两套造型 | [环境面板](runtime/environment-assets.md)、[网格毛发](runtime/mesh-strands.md)、[实机验收](acceptance/strands/2026-12-31-indoor-world.md) |
-| 视觉小说与分层演出 | Windows 车站示例的双画面转场、网格柔动、分层粒子、五轨编辑、场景调查、[外部修改预览](runtime/visual-novel.md#外部修改与试玩)与[变量观察](runtime/visual-novel.md#试玩时观察变量) | [屏幕转场](acceptance/visual-novel/2026-12-28-screen-transitions.md)、[网格与粒子](acceptance/visual-novel/2026-12-28-mesh-particles.md)、[时间轴](acceptance/visual-novel/2026-12-28-timeline.md)、[独立发行](acceptance/visual-novel/2026-12-28-exploration.md)、[热重载](acceptance/visual-novel/2026-12-29-reload.md) |
-| Windows 游戏发行 | 挂载副本校验、独立启动自检、目录与 ZIP 复核、编辑器内发起试玩 | [发布指南](runtime/game-publishing.md)、[发行事务](acceptance/visual-novel/2026-12-28-publish-pipeline.md)、[发布面板](acceptance/visual-novel/2026-12-28-editor-publish.md) |
-| 分章写作和阅读 | Windows Release 支持多文件剧本、图诊断、五区布局、双语字幕、配音口型与视频。玩家可存读、回退、重听和回看场景 | [雨线以南](../examples/after-rain/README.md)、[操作说明](../examples/after-rain/GAME-GUIDE.md)、[验收索引](acceptance/visual-novel/README.md) |
-| 项目模板 | 启动窗口和编辑器共用模板目录。视觉小说项目支持改写、撤销、重做与发布 | [新建工程](tutorials/project-center.md#新建视觉小说)、[模板验收](acceptance/visual-novel/2026-12-28-template.md) |
-| 环境与海洋水体 | 物理大气、三维云、浅水传播、礁石阻流、双向穿水与焦散 | [观测站验收](acceptance/ocean/2026-12-24-observatory.md)、[浅海复拍](acceptance/ocean/2026-12-26-lagoon.md) |
-| 刚性网格短绒 | 静态三角网格布根、GPU 引导丝、交互、双峰高光与加权透明。支持节点整体运动，蒙皮和长发碰撞尚未接入 | [毛发组件](runtime/mesh-strands.md)、[暮林小熊猫验收](acceptance/strands/2026-12-30-ember-grove.md) |
-| 颗粒地表 | 脚跟和前掌逐步承重，离地后自然回填。支持横坡滑沙、双足滑痕、沙浪和贴地风沙。20 米窗口保存形变，碰撞使用基础网格 | [风痕沙海](../projects/dune-sea/README.md)、[地表装配](runtime/granular-surface.md)、[足迹验收](acceptance/granular/2026-12-30-dune-footprints.md)、[滑沙验收](acceptance/granular/2026-12-30-dune-wind.md) |
-| 场景与风格化角色 | 帝江号中庭正式包主机位 SSIM 0.951079，三区亮度达标 | [中庭验收](acceptance/nr/atrium-motion-and-lighting.md)、[画质分级](runtime/render-quality.md) |
-| 渲染与运行时契约 | 通道按事件声明，图按资源读写排序。相机栈解析目标、主视图和叠加顺序。会话按需挂载服务 | [相机栈](architecture/camera-stack.md)、[服务](architecture/runtime-services.md)、[验收范围](acceptance/render-core/2026-12-29-engine-contracts.md) |
-| 视图与网格执行 | 主视图与纹理视图共用录制入口。网格按配置组合特性，主相机按层筛选体积，计时按帧号关联 | [视图渲染](runtime/view-renderer.md)、[逐帧验收](acceptance/a2-view-execution-2026-12-31.md) |
-| 运行时与界面脚本 | ECS、反射、Lua 数据表、RmlUi 界面回放、会话日历与存档 | [系统装配](runtime/system-composition.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
-| 物理与角色示例 | Manny 游乐场、装卸区与动画图回归，目前转为冻结维护 | [第三人称模块](runtime/reusable-3c-physics-module.md)、[角色管线](engineering-notes/character-pipeline.md) |
-| 论文独立基准 | 三条渲染路径双设备复测与 V4 核验完成 | [实验状态](../experiments/thesis/docs/status.md)、[复测核对](../experiments/thesis/delivery/2026-12-25-remeasurement/README.md) |
+| [URP 风格的管线](architecture/render-pipeline.md) | 每个视图拥有管线实例。功能按事件声明通道，RenderGraph 按读写依赖安排执行 | 原生 Vulkan 实现。Unity 的自定义 Render Feature 和脚本需单独适配 |
+| [相机栈](architecture/camera-stack.md)与[体积](architecture/volume-components.md) | 主视图、纹理目标、叠加顺序和按层筛选的后期参数可组合 | 按[视图与网格验收](acceptance/a2-view-execution-2026-12-31.md)核对逐帧结果 |
+| [工作台](architecture/render-workbench.md) | 检查实时帧图、资源依赖和通道耗时，试用草稿预设 | 预览覆盖与关卡保存各有独立入口 |
+| [PSO 缓存](runtime/pipeline-cache-checkpoints.md) | 按设备、驱动、着色器和配置校验磁盘缓存。损坏或失配时重新创建 | 安装版按项目保存。驱动反馈决定能否统计命中 |
+| [预热和热重载](../tests/PerformanceAndReload.md) | 延迟视图可分帧上传纹理。开发进程可后台编译着色器并替换管线和材质 | 开启 `AZURERENDER_LIVE_RELOAD` 需要匹配的开发清单和 SDK。失败保留活动版本 |
 
-## 当前限制与架构待补项
+[材质与光照](runtime/stylized-toon-material.md)、[环境库](runtime/environment-assets.md)、
+[浅海](acceptance/ocean/2026-12-26-lagoon.md)和[颗粒地表](runtime/granular-surface.md)各有场景验收。
+[短毛](runtime/mesh-strands.md)支持节点整体运动，蒙皮和长发自碰撞尚未接入。
 
-- [Unity 导入器](architecture/unity-import.md)可编译外部预制体、离散烘焙时段与人形动画。[独立 Player 验收](acceptance/unity-a1/2026-12-27.md)覆盖四个时段与角色逐帧蒙皮。自定义脚本与材质兼容范围见导入诊断。
-- 原生 NPR、Volume 后期混合、Lightmap 与 SH 探针按模块进行实机验收。
-- [常驻光照切换](runtime/lighting-scenarios.md)支持程序化云层、星空、局部灯具与分时段调色。
-  [RoomScene 实拍](acceptance/a2-room-lighting-2026-12-29.md)覆盖四时段切换、发丝光带、皮肤与衣料软影及五层动画。
-  [原生能力清单](acceptance/unity-a1/A1-ENGINE-NEEDS.json)逐项给出窗景、剧情、装饰与界面的验证范围。
-- [多层动画图](architecture/animation-layers.md)已验证五层融合、遮罩、转场和模型重绑。多网格联动仍需单独验收。
-- [二维内容](runtime/scene-2d.md)的分层视差、实时打光与共享后期正在进行双端验收。
-- **部分实机帧预算待复核**：观测站水下机位与中庭部分轮次受热降频影响，需在稳定温度余量下复测。
-- **论文交件待人工完成**：本人签字、导师确认、日志核实与正式查重报告仍待校方流程。
+## 编辑器和插件
 
-## 历史记录查询
+[编辑器回放](../tests/python/editor-experience.md)覆盖 F2 原地改名、子树复制粘贴与资源新建。
+`Ctrl+K` 可搜索双语命令、面板、对象和资源。
+通知、禁用原因与设置保存结果可在界面查看。
 
-本页仅反映现行能力与边界，不再累加历史单次调试流水账。
-重构前的完整现状与逐项记录见[2026-12-26 现状快照](history/2026-12-26-planning/project-status.md)。
-早期专题索引见[2026-12-20 索引快照](history/2026-12-20-engine-index.md)。
-历史阶段代号状态见[统一状态表](plans/current-stage-status.md)。
+[插件工厂](architecture/editor-plugins.md)随应用编译，项目通过 `plugins` 数组选择实例。
+未声明时保持关闭。切换工程时释放原面板和项目服务。
+主仓库 `AZURE_EDITOR_PLUGINS` 默认列出下表前五个目标。纯净源码默认编译全部七个。
+
+| 项目标识 | 功能与限制 |
+| --- | --- |
+| `narrative` | [叙事写作](architecture/narrative-commands.md)、[舞台演出](architecture/narrative-stages.md)与[同场景玩法](architecture/narrative-gameplay.md)。Player 使用运行时模块 |
+| `ui-editor` | [层级、组件、视口排版与多语言试看](acceptance/ui-editor/2026-12-31-ui-editor.md)。界面文档单独保存 |
+| `unity_import` | [导入向导](../tools/importers/unity/README.md)扫描、编译并诊断 Unity 文本资产。外部脚本及任意着色器不保证兼容 |
+| `animator_graph` | [多层状态机](../src/plugins/animator_graph/README.md)编辑、连线与播放观察。运行时展示合并后的采样权重 |
+| `audio_mixer` | [多总线混音](../src/plugins/audio_mixer/README.md)、电平监视和受控试听。独奏只影响试听 |
+| `vfx-editor` | [发射器、粒子池与寿命曲线](../src/plugins/vfx_editor/README.md)。叙事占用场景预览时，粒子面板保留编辑功能，独立预览时钟不可用 |
+| `material-graph` | [材质节点、局部体积拖拽与相机栈预览](../src/plugins/material_graph/README.md)。普通启动和 Player 使用烘焙贴图。动态预览需要工程专用的着色器热重载配置 |
+
+[夜航信标](../examples/studio-starter/README.md)在一个工程里串联叙事、界面、动画与混音。
+工程清单可另行启用导入、粒子和材质工具。
+
+## 脚本与发布
+
+- [Lua 与运行时服务](runtime/scripts-gameplay.md)支持场景装配。[可选托管原型](tutorials/managed-scripts.md)使用 .NET 9。
+- [CoreCLR 增量编译](../tests/PerformanceAndReload.md#c-自动增量构建)已验证成功发布与失败回退。桌面编辑器尚未接入空闲轮询。
+- [Windows 游戏发布](runtime/game-publishing.md)支持挂载复制、独立启动自检、目录和 ZIP 复验。项目素材按授权范围分发。
+
+## 验收边界
+
+[插件窗口回放](../tests/plugins/README.md)和[视觉小说验收](acceptance/visual-novel/README.md)说明具体测试工程。
+应用缓存、驱动缓存和视图工作量都会影响启动时间。
+单机结果只适用于记录中的设备、版本与输入。
+
+[开发总计划](plans/azure-engine-plan.md)维护后续顺序。
+早期编号与记录见[阶段状态表](plans/current-stage-status.md)和[现状快照](history/2026-12-26-planning/project-status.md)。

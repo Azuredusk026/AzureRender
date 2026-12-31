@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-31 纯净源码与编辑器整合
+
+- [源码打包器](tools/cli/release/package_source_review.py)增加 `clean-engine`。目录和 ZIP 共用清单，可按指定提交复核。
+- [发行审计](docs/acceptance/release/2026-12-31-engine-audit.md)列出插件与宿主的面板、按键和菜单边界。
+- [渲染管线](docs/architecture/render-pipeline.md)按事件组织功能，帧图按资源依赖调度通道。相机栈和体积配置按视图解析。
+- [编辑器](tests/python/editor-experience.md)支持层级原地改名、子树复制粘贴、资源新建和双语命令搜索。操作结果与禁用原因在界面显示。
+- [项目插件](docs/architecture/editor-plugins.md)覆盖叙事、界面、Unity 导入、动画状态机和多总线混音。工厂随宿主编译，项目选择启用项。
+- [粒子编辑器](src/plugins/vfx_editor/README.md)接入发射器、粒子池与寿命曲线。[夜航信标](examples/studio-starter/README.md)串联对白、脉冲玩法、界面、动画和混音。
+- [材质节点图](src/plugins/material_graph/README.md)提供贴图烘焙、工程级动态预览、局部体积边界拖拽与相机栈预览。
+- [PSO 持久化和开发热重载](tests/PerformanceAndReload.md)覆盖缓存校验、纹理预热、着色器与材质替换。托管原型支持增量构建与失败回退。
+
 ## 2026-12-31 工作室环境与网格毛发
 
 - [环境窗口](docs/runtime/environment-assets.md)提供分类图库、拖动旋转和两种材质球预览。管线、阴影和全局曝光归入「设置 → 场景渲染」。
