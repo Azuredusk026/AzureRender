@@ -8,6 +8,10 @@
 - Windows [编辑器](docs/runtime/editor-game-ui.md)支持含中文和空格的启动动作路径，文件缺失时报告路径。
 - [本机验收](docs/acceptance/strands/2026-12-31-indoor-world.md)覆盖图库逐项选择、异常恢复、光照分离、紧凑窗口、毛发与换装。
 
+## 2026-12-31 无光照图层测试
+
+- [图层分段采集](docs/runtime/unlit-texture-layers.md#图层回归的分段采集)按场景隔离输入。完整回归逐项核对 92 次绘制和两个描述符路径。
+
 ## 2026-12-31 公开展台回归
 
 - [自动化像素基线](docs/assets-and-editor.md#自动化像素基线)固定展台环境图和文件摘要。时段天空可独立演进，三条注册路径沿用原始七张参考图和零差异门槛。

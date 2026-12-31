@@ -52,6 +52,43 @@ class CapturePrefixTests(unittest.TestCase):
         self.manifest = self.root / "prefix.json"
         self.use(self.manifest)
 
+    def test_layer_prefix_regenerates_the_scene_and_rejects_drift(self):
+        from PIL import Image
+        import subprocess
+        import test_unlit_texture_layers_gpu as layers
+
+        def launch(argv, **kwargs):
+            frames = Path(argv[argv.index("--capture-dir") + 1])
+            self.assertEqual(Path(argv[argv.index("--project") + 1]).parent, frames.parent)
+            frames.mkdir()
+            (frames / "capture_manifest.json").write_text(json.dumps(dict(
+                materialSurfaceProfileLayoutVersion=layers.MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION,
+                cameraUniformBytes=layers.CAMERA_UNIFORM_BYTES, unlitFrameLayoutVersion=1,
+                qaCameraPosition=[0, 0, 3])))
+            (frames / "gpu_capabilities.json").write_text("{}")
+            (frames.parent / "runtime.json").write_text('{"scriptErrors":[],"presentationErrors":[]}')
+            Image.new("RGB", (128, 128)).save(frames / "frame_000000.png")
+            return subprocess.CompletedProcess(argv, 0, b"Allocator after unload: buffers=0 images=0", b"")
+
+        first = self.root / "first"
+        with patch("project_capture.subprocess.run", side_effect=launch) as player:
+            layers.run(self.program, first, stage=1)
+            player.assert_called_once()
+        self.assertFalse((first / "summary.json").exists())
+        self.use(first / "prefix.json")
+        component = layers.component
+        with patch.object(layers, "component", side_effect=lambda *args: dict(component(*args), version=100)), \
+                patch("project_capture.subprocess.run") as player:
+            with self.assertRaisesRegex(ValueError, "Regenerated project inputs differ"):
+                layers.run(self.program, self.root / "next", stage=2)
+            player.assert_not_called()
+
+    def test_layer_prefix_requires_the_whole_plan(self):
+        import test_unlit_texture_layers_gpu as layers
+
+        with self.assertRaisesRegex(ValueError, "full suite"):
+            layers.run(self.program, self.root / "partial", selected=["base"], stage=1)
+
     def test_project_capture_rechecks_regenerated_inputs_and_command(self):
         from project_capture import capture_project
 

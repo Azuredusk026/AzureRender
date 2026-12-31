@@ -359,6 +359,24 @@ baseSampleUv = evaluateLayerUv(uv0, baseUv, materialSeconds) + offset
 集合 1 的材质绑定 27 使用[第 28 版布局](material-input-layout.md#材质参数布局)，每个材质占 368 字节。
 着色程序与宿主成套构建。普通网格 UV 继续使用其缩放、旋转和速度。
 
+## 图层回归的分段采集
+
+[图层回归](../../tests/python/test_unlit_texture_layers_gpu.py)依次检查索引描述符与固定描述符。
+每条路径使用 46 个场景。默认 CTest 直接执行完整集合。
+`--case` 用于单独检查选定场景。
+
+时间受限时，先用 `--output` 指向新目录，`--stage-count` 指定累计采集数。
+该数必须大于上一段且小于 92。分段使用完整场景清单。
+中间段按顺序采集，生成 `prefix.json` 并打印 SHA-256。
+
+续段将 `AZURE_CAPTURE_PREFIX` 和 `AZURE_CAPTURE_PREFIX_SHA256` 设为清单路径和摘要。
+每个场景单独保存工程和帧数据。续段重新生成工程并核对输入摘要。
+程序、动态库、着色器、命令、图像或工程发生变化时，需要重新采集。
+
+最后沿用这两个环境变量，运行 `AzureEngine.UnlitTextureLayersGpu`。
+该项重读前段的图像和日志，运行余下场景，再逐项执行完整比较。
+只有完整执行才会生成通过报告。
+
 ## 无光照透明贴片
 
 使用 `tools/cli/assets/bind_unlit_card.py` 将带透明度的 PNG 绑定到 GLB 中指定的材质槽。

@@ -9,12 +9,13 @@ import json
 import math
 import os
 from contextlib import closing
-from gpu_capture_batch import ordered_captures
 from pathlib import Path
 import re
 import struct
-import subprocess
-import tempfile
+
+from gpu_capture_batch import ordered_captures
+from gpu_capture_prefix import CapturePrefix
+from project_capture import capture_project, temporary_captures
 
 import numpy as np
 from PIL import Image
@@ -109,7 +110,7 @@ def noise_band_pixels(surface, time, second):
         yield row,column,color*alpha+np.array([.07,.09,.11])*(1-alpha)
 
 
-def run(player,root,expected_validation='any',selected=None):
+def run(player, root, expected_validation='any', selected=None, stage=0):
     root.mkdir(parents=True,exist_ok=False);assets=root/'assets';assets.mkdir()
     inputs=[player.resolve(),Path(__file__).resolve(),(engine_paths.TOOLS / 'create_visibility_fixture.py'),
         (engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py'),*sorted((player.parent/'shaders').glob('*.spv'))]
@@ -134,14 +135,18 @@ def run(player,root,expected_validation='any',selected=None):
     workers = int(os.environ.get('AZURE_LAYER_CAPTURE_WORKERS','1'))
 
     def capture(job):
-        fixed,kind=job
-        name=('fixed-' if fixed else 'indexed-')+kind
+        fixed, kind, name = job
         band=kind.startswith('noise-band')
         frames=3 if band or kind in ('scroll','clock-frozen','clock-reverse') else 1
-        workspace=root if workers==1 else root/'projects'/name
-        assets=workspace/'assets'
-        project=workspace/'project.azureproject'
-        if workers>1:
+        out = root / name
+        out.mkdir()
+        # A staged project must retain its own inputs across later captures.
+        workspace = root if workers == 1 else root / 'projects' / name
+        if prefix.enabled:
+            workspace = out
+        assets = workspace / 'assets'
+        project = workspace / 'project.azureproject'
+        if workspace != root:
             assets.mkdir(parents=True)
             project.write_bytes((root/project.name).read_bytes())
             (assets/'rear.gltf').write_bytes((root/'assets/rear.gltf').read_bytes())
@@ -237,19 +242,19 @@ def run(player,root,expected_validation='any',selected=None):
             stylized=False,bloomEnabled=False,antiAliasing=0,exposure=0,toneMapping=False,contrast=1,saturation=1)
         scene=dict(schemaVersion=1,id=name,sceneType='character',resources=[dict(id='surface',asset='assets:/surface.gltf'),dict(id='rear',asset='assets:/rear.gltf')],nodes=nodes,lights=[],renderSettings=settings)
         if kind=='coplanar-mixed-strict':scene['resources'].append(dict(id='inclusive',asset='assets:/inclusive.gltf'))
-        (assets/'scene.azurelevel').write_text(json.dumps(scene));out=root/name;out.mkdir()
+        (assets/'scene.azurelevel').write_text(json.dumps(scene))
         command=[str(player.resolve()),'--project',str(project.resolve()),'--width','128','--height','128',
             '--capture-dir',str((out/'frames').resolve()),'--capture-frames',str(frames),'--capture-fps','4',
             '--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--qa-isolation','beauty',
             '--runtime-report',str((out/'runtime.json').resolve())]
         if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-        (out/'command.json').write_text(json.dumps(command,indent=2))
-        result=subprocess.run(command,capture_output=True,encoding='utf8',errors='replace',timeout=120)
-        log=result.stdout+result.stderr;(out/'player.log').write_text(log,encoding='utf-8')
+        out, command, code, log = capture_project(prefix, out, command, timeout=120)
+        if name not in prefix.rows:
+            (out/'command.json').write_text(json.dumps(command, indent=2))
 
         def validate():
             nonlocal clear_background
-            assert result.returncode==0,(name,'Player failed; see player.log')
+            assert code == 0, (name, 'Player failed; see player.log')
             assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
             assert 'Allocator after unload: buffers=0 images=0' in log,name
             validation='Validation layer: enabled' in log
@@ -327,23 +332,42 @@ def run(player,root,expected_validation='any',selected=None):
     if selected:
         assert set(selected)<=set(kinds),'Unknown layer case';kinds=[kind for kind in kinds if kind in selected]
         if 'clear-only' not in kinds:kinds.insert(0,'clear-only')
-    jobs=((fixed,kind) for fixed in (False,True) for kind in kinds)
-    with closing(ordered_captures(jobs,capture,workers)) as results:
+    jobs = [(fixed, kind, ('fixed-' if fixed else 'indexed-') + kind)
+            for fixed in (False, True) for kind in kinds]
+    prefix = CapturePrefix(player, __file__, [job[2] for job in jobs],
+                           dict(validation=expected_validation, workers=workers), stage)
+    if selected and prefix.enabled:
+        raise ValueError('Staged layer captures require the full suite')
+    # Manifest entries are collected in declaration order. A final replay can
+    # use the normal worker pool because it only reads previous entries.
+    with closing(ordered_captures(jobs[:stage or None], capture, 1 if stage else workers)) as results:
         for validate in results:
             validate()
     assert fingerprint()==frozen,'Inputs changed during GPU regression'
+    prefix.finish(root, [row['name'] for row in records])
+    if stage:
+        return
     summary=dict(schemaVersion=1,status='passed',captures=len(records),frames=sum(x['frames'] for x in records),
         linearTolerance=tolerance,maximumLinearError=max(metrics.values()),descriptorExact=True,clearBackgroundLinear=clear_background.tolist(),
         records=records,metrics=metrics,inputFingerprints=frozen,
         scope='Public actual draws, complete layers, clock control, depth, projection and resource lifetime',
         boundaries=['Native runtime VFX constants and actual logistics scene remain independently verified.','Host pause commands require separate lifecycle coverage.'])
+    if prefix.enabled:
+        summary['preCaptured'] = len(prefix.rows)
     (root/'summary.json').write_text(json.dumps(summary,indent=2));print(json.dumps({k:summary[k] for k in ['status','captures','frames','maximumLinearError']}))
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',type=Path,required=True)
-    parser.add_argument('--output',type=Path);parser.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any');parser.add_argument('--case',action='append');args=parser.parse_args()
-    if args.output:run(args.executable,args.output.resolve(),args.expected_validation,args.case)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--expected-validation', choices=['any', 'enabled', 'disabled'], default='any')
+    parser.add_argument('--case', action='append')
+    parser.add_argument('--stage-count', type=int, default=0)
+    args = parser.parse_args()
+    if args.stage_count and (not args.output or args.case):
+        parser.error('--stage-count needs an output directory and the full suite')
+    if args.output:
+        run(args.executable, args.output.resolve(), args.expected_validation, args.case, args.stage_count)
     else:
-        with tempfile.TemporaryDirectory(prefix='unlit-layers-',dir=engine_paths.ROOT/'build/runs') as temporary:
-            run(args.executable,Path(temporary)/'check',args.expected_validation,args.case)
+        with temporary_captures('unlit-layers-') as temporary:
+            run(args.executable, Path(temporary)/'check', args.expected_validation, args.case)
