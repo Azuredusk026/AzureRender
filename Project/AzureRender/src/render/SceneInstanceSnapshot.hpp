@@ -4,7 +4,7 @@
 #include "scene/RenderBatching.hpp"
 #include "render/IndexedIndirect.hpp"
 #include "render/scene_passes/SceneMaterialFrame.hpp"
-#include "render/RenderSettings.hpp"
+#include "render/MainLightShadowLayout.hpp"
 #include "render/ObjectShadow.hpp"
 #include "render/MaterialOriginInstances.hpp"
 #include "render/MaterialEmissionRuns.hpp"
@@ -17,6 +17,8 @@
 #include <vector>
 
 namespace azurerender {
+struct RenderSettings;
+struct SkyMaterial;
 struct RecordingGizmoState {
     std::int32_t selectedPrimitive = -1;
     bool active = false;
@@ -45,6 +47,9 @@ struct RecordingBufferSet {
 // Per-view choices which affect both depth and color submissions. Every
 // worker sees the same sampling flags, even when a later frame is prepared.
 struct SceneDrawPolicy {
+    static SceneDrawPolicy resolve(const RenderSettings&, MainLightShadowFilter fallback,
+                                   std::uint32_t isolation, std::uint32_t effect, bool effectEnabled);
+
     SceneMaterialFrame material{};
     float timeSeconds = 0.F;
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
@@ -54,12 +59,19 @@ struct SceneDrawPolicy {
     std::optional<std::uint32_t> referenceNormalAxes;
     std::uint32_t isolation = 0, effect = 0;
     bool effectEnabled = true;
+    bool sceneLightingEnabled = false, silhouetteOutlineEnabled = true;
+    bool backgroundEnabled = true, platformEnabled = true;
+    bool reflectionRequested = false, reflectionColor = false;
+    std::uint32_t antiAliasing = 1, renderPath = 0, diagnosticView = 0;
+    MainLightShadowFilter shadowFilter = MainLightShadowFilter::ContactHardening;
+    std::array<float, 2> morphWeights{};
+    float outlineWidthPixels = .8F;
+    std::shared_ptr<const SkyMaterial> skyMaterial;
 };
 
 // Built by the view, then validated and published as const storage. Indices
 // never borrow pointers from mutable frame preparation data.
 struct SceneInstanceSnapshot final {
-    RenderSettings settings;
     SceneDrawPolicy draw;
     VkBuffer indirectBuffer = VK_NULL_HANDLE;
     std::uint32_t frameIndex = 0;

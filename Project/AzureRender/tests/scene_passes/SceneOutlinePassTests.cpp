@@ -93,8 +93,8 @@ SceneInstanceSnapshot snapshot(bool active = false, bool mirror = true) {
     result.gizmo.active = true;
     result.gizmo.selectedPrimitive = 0;
     result.gizmo.scale[0] = mirror ? -1.F : 1.F;
-    result.settings.antiAliasing = 2;
-    result.settings.sceneLightingEnabled = true;
+    result.draw.antiAliasing = 2;
+    result.draw.sceneLightingEnabled = true;
     result.instances.resize(5);
     result.visibleSpans = {{0, 0, 1}, {1, 0, 5}};
     result.frameIndex = 1;

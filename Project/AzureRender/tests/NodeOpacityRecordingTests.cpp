@@ -12,6 +12,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <sstream>
+#include <type_traits>
 #include <nlohmann/json.hpp>
 
 using namespace azurerender;
@@ -176,7 +177,12 @@ void verify(const std::filesystem::path& shaders,bool bindless,bool compute,bool
     renderer.registerViewPasses(graph, resources, context, board);
     std::string error;
     require(graph.compile(error), "Could not compile the frozen geometry graph");
-    const auto& frozen = *board.require(characterGeometry).instances;
+    const auto& geometry = board.require(characterGeometry);
+    static_assert(std::is_same_v<decltype(geometry.context), std::shared_ptr<const mesh::MeshRecording>>);
+    static_assert(sizeof(mesh::MeshRecording) < sizeof(RenderContext) / 2);
+    const auto& frozen = *geometry.instances;
+    require(geometry.context && !board.find(RenderGraphKey<CharacterGeometryBindings>{"character.geometry"}),
+            "The graph must publish the versioned mesh recording data only");
     frame.currentFrame = 1;
     frame.timeSeconds = 22;
     frame.gizmoTranslation[0] = -1.25F;
@@ -188,7 +194,17 @@ void verify(const std::filesystem::path& shaders,bool bindless,bool compute,bool
                 frozen.draw.effect == 0 && frozen.draw.timeSeconds == 1.25F && frozen.gizmo.translation[0] == .75F,
             "A prepared slot must preserve its own raster choices and pose");
     Capture replay;
+    context.commands = nullptr;
+    context.renderSettings = nullptr;
+    context.renderExtent = {1, 1};
+    context.currentFrame = 1;
+    require(geometry.context->currentFrame == 0 && geometry.context->renderExtent.width == 256 &&
+                geometry.context->renderExtent.height == 192,
+            "A recorded view must retain its original frame and render extent");
     graph.execute(&replay, {}, true);
+    context.currentFrame = 0;
+    context.renderExtent = {256, 192};
+    context.renderSettings = &settings;
     require(replay.boundPipelines == capture.boundPipelines && capture.draws.size() == replay.draws.size() &&
                 replay.indirectCalls == capture.indirectCalls,
             "Replaying a frame must preserve pass selection and indirect dispatches");

@@ -1,6 +1,6 @@
 #pragma once
 #include "render/SceneInstanceSnapshot.hpp"
-#include "render/RenderContext.hpp"
+#include "scenes/mesh/MeshRecording.hpp"
 #include "render/scene_passes/SceneSurfaceOverlays.hpp"
 #include "render/scene_passes/SceneOcclusionPass.hpp"
 
@@ -20,7 +20,7 @@ public:
                     const SceneOcclusionPass& occlusion, OutlineAndPostFeature& outline)
         : inventory_(inventory), bindings_(bindings), surface_(surface), fog_(fog), occlusion_(occlusion),
           outlineFeature_(outline) {}
-    void recordOverlayDepth(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+    void recordOverlayDepth(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                             rhi::ICommandRecorder& commands);
     enum class DepthCoverageMode {
         SnapshotDepth,
@@ -31,16 +31,16 @@ public:
         ReferenceDepth,
         OutputDepth
     };
-    void recordDepthCoverage(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+    void recordDepthCoverage(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                              rhi::ICommandRecorder& commands, DepthCoverageMode mode,
                              SceneSubmissionCounters* counters = nullptr);
     enum class MainStage { All, Opaque, Transparent };
-    void recordMainDraws(const RenderContext& context, MainStage stage, const SceneInstanceSnapshot& snapshot,
+    void recordMainDraws(const mesh::MeshRecording& context, MainStage stage, const SceneInstanceSnapshot& snapshot,
                          std::size_t firstTransparent, std::size_t transparentCount,
                          rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters,
                          bool projectedHistoryLayer = false);
-    rhi::RenderPassBeginDesc mainPassDescription(const RenderContext& context, bool singlePass) const;
-    bool mainDepthSplitActive(const RenderContext&, bool singlePass) const;
+    rhi::RenderPassBeginDesc mainPassDescription(const mesh::MeshRecording& context, bool singlePass) const;
+    bool mainDepthSplitActive(const mesh::MeshRecording&, bool singlePass) const;
 
 private:
     const mesh::MeshInventory& inventory_;
@@ -57,12 +57,12 @@ private:
                        SceneSubmissionCounters* counters, const SceneInstanceSnapshot& snapshot,
                        bool snapshotSurfaceOverlay = false, bool allowConservative = false,
                        bool projectedHistoryLayer = false);
-    void recordSinglePassOpaqueResolve(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+    void recordSinglePassOpaqueResolve(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                                        rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters);
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&, SceneSubmissionCounters*,
                               bool early);
 
-    SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&, bool singlePass) const;
+    SceneOcclusionPass::Attachments occlusionAttachments(const mesh::MeshRecording&, bool singlePass) const;
     std::uint32_t materialOriginFirstInstance(const AssetMaterial& material, const SceneInstanceSnapshot& snapshot,
                                               std::uint32_t first, std::uint32_t count) const;
     VkPipeline hairIntegralPipeline(const AssetMaterial&, bool mirrored, bool snapshot,

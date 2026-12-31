@@ -37,7 +37,7 @@ std::uint32_t MeshDrawEncoder::materialOriginFirstInstance(const AssetMaterial& 
     return plan->firstInstance(*origin, first, count);
 }
 
-void MeshDrawEncoder::recordSinglePassOpaqueResolve(const RenderContext& context,
+void MeshDrawEncoder::recordSinglePassOpaqueResolve(const mesh::MeshRecording& context,
                                                     const SceneInstanceSnapshot& snapshot,
                                                     rhi::ICommandRecorder& commands,
                                                     SceneSubmissionCounters* counters) {
@@ -61,7 +61,7 @@ void MeshDrawEncoder::recordSinglePassOpaqueResolve(const RenderContext& context
     }
 }
 
-void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage stage,
+void MeshDrawEncoder::recordMainDraws(const mesh::MeshRecording& context, MainStage stage,
                                       const SceneInstanceSnapshot& snapshot, std::size_t firstTransparent,
                                       std::size_t transparentCount, rhi::ICommandRecorder& commands,
                                       SceneSubmissionCounters* counters, bool projectedHistoryLayer) {
@@ -72,9 +72,9 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
                          static_cast<float>(context.renderExtent.height));
     commands.setScissor(context.renderExtent);
 
-    const auto& settings = snapshot.settings;
+    const auto& settings = snapshot.draw;
     const bool opaque = stage != MainStage::Transparent;
-    const bool background = opaque && settings.characterPresentation.backgroundEnabled;
+    const bool background = opaque && settings.backgroundEnabled;
     const bool materialSky = background && bindings_.sky && bindings_.sky->active(context.currentFrame);
     if (materialSky) {
         bindings_.sky->draw(commands, context.currentFrame, bindings_.graphics.view().materialSky);
@@ -230,7 +230,7 @@ void MeshDrawEncoder::drawPrimitive(rhi::ICommandRecorder& commands, const Loade
         const auto frameIndex = snapshot.frameIndex;
         const auto indirectBuffer = snapshot.indirectBuffer;
         const AssetMaterial& material = mesh.materials[primitive.materialIndex];
-        if (material.showcasePlatform > 0.5F && !snapshot.settings.characterPresentation.platformEnabled) {
+        if (material.showcasePlatform > 0.5F && !snapshot.draw.platformEnabled) {
             return;
         }
         const bool blend = material.alphaMode == AssetAlphaMode::Blend;
@@ -324,7 +324,7 @@ void MeshDrawEncoder::drawPrimitive(rhi::ICommandRecorder& commands, const Loade
                                sizeof(materialConstants));
         mesh::MorphPushConstants morphConstants{};
         morphConstants.nodeOpacity = run.opacity;
-        const auto& drawSettings = snapshot.settings;
+        const auto& drawSettings = snapshot.draw;
         morphConstants.weights = drawSettings.morphWeights;
         if (material.outlineSurface.projectSurface)
             morphConstants.weights[1] = drawSettings.antiAliasing == 2 ? 2.F : 1.F;

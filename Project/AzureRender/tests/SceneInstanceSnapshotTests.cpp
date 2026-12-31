@@ -1,4 +1,7 @@
 #include "render/SceneInstanceSnapshot.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/FeatureSettingsBag.hpp"
+#include "render/sky/SkyMaterial.hpp"
 #include "render/IndexedIndirect.hpp"
 #include "rhi/NullRhi.hpp"
 #include <array>
@@ -61,6 +64,49 @@ template <class Edit> void reject(const char* reason, Edit edit) {
         return;
     }
     throw std::runtime_error(reason);
+}
+
+void checkDrawPolicy() {
+    static_assert(sizeof(SceneDrawPolicy) < sizeof(RenderSettings));
+    RenderSettings camera;
+    camera.sceneLightingEnabled = true;
+    camera.characterPresentation.backgroundEnabled = camera.characterPresentation.platformEnabled = false;
+    camera.silhouetteOutlineEnabled = false;
+    camera.antiAliasing = 2;
+    camera.morphWeights = {.9F, .4F};
+    camera.outline.silhouetteWidthPixels = 1.25F;
+    camera.diagnosticView = 3;
+    camera.renderPath = RenderSettings::RenderPath::Subpasses;
+    camera.screenSpaceReflection.enabled = true;
+    camera.screenSpaceReflection.strength = 0.F;
+    camera.featureSettings = std::make_shared<FeatureSettingsBag>();
+    camera.sky.material = std::make_shared<SkyMaterial>();
+    std::weak_ptr<const FeatureSettingsBag> overrides = camera.featureSettings;
+    std::weak_ptr<const SkyMaterial> sky = camera.sky.material;
+    const auto draw = [&](unsigned isolation, bool specular) {
+        return SceneDrawPolicy::resolve(camera, MainLightShadowFilter::Bilinear, isolation, 5, specular);
+    };
+    if (!draw(0, true).reflectionRequested || draw(0, true).reflectionColor ||
+        draw(0, true).shadowFilter != MainLightShadowFilter::Bilinear)
+        throw std::runtime_error("A zero-strength reflection must not demand a scene color copy");
+    camera.screenSpaceReflection.strength = .5F;
+    camera.shadow.filter = MainLightShadowFilter::Tent7;
+    if (draw(0, false).reflectionColor || draw(3, true).reflectionColor || !draw(6, true).reflectionColor)
+        throw std::runtime_error("Reflection isolation and per-view effect controls");
+    auto snapshot = sample();
+    snapshot.draw = draw(0, true);
+    const auto frozen = std::move(snapshot).freeze();
+    camera = {};
+    const auto& saved = frozen->draw;
+    if (sky.expired() || !overrides.expired() || !saved.reflectionColor || !saved.sceneLightingEnabled ||
+        saved.silhouetteOutlineEnabled || saved.platformEnabled || saved.backgroundEnabled ||
+        saved.antiAliasing != 2 || saved.diagnosticView != 3 || saved.outlineWidthPixels != 1.25F ||
+        saved.morphWeights[0] != .9F || saved.morphWeights[1] != .4F ||
+        saved.shadowFilter != MainLightShadowFilter::Tent7 ||
+        saved.renderPath != static_cast<std::uint32_t>(RenderSettings::RenderPath::Subpasses))
+        throw std::runtime_error("Draw snapshot must pin the sky and release unrelated volume settings");
+    std::cout << "RenderSettings " << sizeof(RenderSettings) << " draw policy " << sizeof(SceneDrawPolicy)
+              << " instance snapshot " << sizeof(SceneInstanceSnapshot) << " bytes\n";
 }
 
 void checkEmissionRuns() {
@@ -161,6 +207,7 @@ void checkPublication() {
 } // namespace
 
 int main() try {
+    checkDrawPolicy();
     checkIndirectCommands();
     checkEmissionRuns();
     checkPublication();

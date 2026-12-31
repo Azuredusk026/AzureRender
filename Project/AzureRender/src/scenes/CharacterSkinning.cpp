@@ -188,11 +188,11 @@ void SkinningAndCullingFeature::buildDeformationResources() {
     azurerender::RuntimeDiagnostics::instance().info("render", "Character skinning and morph: Vulkan compute path");
 }
 
-void SkinningAndCullingFeature::recordComputeSkinningMesh(const RenderContext& context, const std::uint32_t meshKey,
+void SkinningAndCullingFeature::recordComputeSkinningMesh(std::uint32_t slot, std::uint32_t meshKey,
                                                           rhi::ICommandRecorder& commands,
                                                           const std::vector<mesh::SkinningDispatch>& dispatches) {
     const LoadedAsset& mesh = inventory_.meshes.at(meshKey);
-    const std::size_t setIndex = context.currentFrame * inventory_.meshResourceCount() + meshKey;
+    const std::size_t setIndex = slot * inventory_.meshResourceCount() + meshKey;
     for (const auto& dispatchItem : dispatches) {
         if (dispatchItem.meshKey != meshKey) continue;
         const auto& parameters = dispatchItem.parameters;

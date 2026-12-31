@@ -90,7 +90,7 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
             "character-shadow", shadowBegin,
             [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
                 const auto& context = *frozenContext;
-                recordShadowDraws(context, 0, context.shadowCascadeCount, frozenInstances.get(), &commands);
+                recordShadowDraws(context, 0, context.shadowCascadeCount, *frozenInstances, commands);
             },
             [frozenContext](rhi::ICommandRecorder& commands) {
                 const auto& context = *frozenContext;
@@ -109,7 +109,7 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
     boundsInitial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     std::optional<RenderGraph::ResourceId> boundsResource;
     auto shadowReady = shadow;
-    const auto filter = frozenInstances->settings.shadow.resolve(shadows_.filter);
+    const auto filter = frozenInstances->draw.shadowFilter;
     submissions_.schedule(static_cast<unsigned>(filter), frozenInstances->objectShadowPages);
     if (mainShadowNeedsTileBounds(filter)) {
         boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
@@ -152,7 +152,7 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
             "object-shadow-atlas", shadows_.objectAtlas->beginDescription(),
             [this, frozenContext, frozenInstances, tiles](rhi::ICommandRecorder& commands) {
                 for (const auto& tile : *tiles)
-                    recordShadowDraws(*frozenContext, 4, 1, frozenInstances.get(), &commands, &tile);
+                    recordShadowDraws(*frozenContext, 4, 1, *frozenInstances, commands, &tile);
             });
         geometry.use(graph, objectPass, true);
         graph.attachment(objectPass, *objectAtlasResource, RenderGraphUsage::DepthAttachment,
@@ -209,13 +209,10 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
     }
 }
 
-void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade,
-                                      std::uint32_t cascadeCount, const SceneInstanceSnapshot* snapshot,
-                                      rhi::ICommandRecorder* recordingCommands,
-                                      const mesh::ShadowTileDraw* objectPage) {
+void ShadowFeature::recordShadowDraws(const mesh::MeshRecording& context, std::uint32_t firstCascade,
+                                      std::uint32_t cascadeCount, const SceneInstanceSnapshot& snapshot,
+                                      rhi::ICommandRecorder& commands, const mesh::ShadowTileDraw* objectPage) {
     if (cascadeCount == 0) return;
-    if (snapshot == nullptr) throw std::logic_error("Shadow recording requires an instance snapshot");
-    rhi::ICommandRecorder& commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
 
     const std::uint32_t cascadeResolution = objectPage ? objectPage->side : context.shadowMapSize / 2;
     VkPipeline boundPipeline =
@@ -250,7 +247,7 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->pushConstantUpdates;
         }
-        const auto& cascadeSpans = objectPage ? objectPage->spans : snapshot->shadowViewSpans.at(cascade);
+        const auto& cascadeSpans = objectPage ? objectPage->spans : snapshot.shadowViewSpans.at(cascade);
         for (const auto& span : cascadeSpans) {
             const auto meshKey = span.meshKey;
             const auto firstInstance = span.firstInstance;
@@ -280,11 +277,11 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                            &materialConstants, sizeof(materialConstants));
                     mesh::MorphPushConstants morphConstants{};
-                    morphConstants.weights = snapshot->settings.morphWeights;
+                    morphConstants.weights = snapshot.draw.morphWeights;
                     morphConstants.gizmoTransform =
-                        primitiveGizmoTransform(snapshot->gizmo, &primitive - mesh.primitives.data());
+                        primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
                     if (objectPage) {
-                        const auto world = internal::multiply(snapshot->instances.at(firstInstance).model,
+                        const auto world = internal::multiply(snapshot.instances.at(firstInstance).model,
                                                               morphConstants.gizmoTransform);
                         morphConstants.gizmoTransform = objectPage->referenceRaster
                                                             ? world
@@ -295,7 +292,7 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
                             textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
                     }
                     forEachPrimitiveOpacityRun(
-                        snapshot->nodeWorldOpacities, primitive.nodeIndex, firstInstance, instanceCount,
+                        snapshot.nodeWorldOpacities, primitive.nodeIndex, firstInstance, instanceCount,
                         [&](const PrimitiveOpacityRun& run) {
                             if (run.opacity == 0) return;
                             const VkPipeline pipeline = bindings_.sampling.materialUvPipeline(
@@ -332,8 +329,8 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
                 }
             };
             const auto& range = inventory_.materials.range(meshKey);
-            commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
-            commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
+            commands.bindVertexBuffer(snapshot.buffers.vertices.at(meshKey), 0);
+            commands.bindIndexBuffer(snapshot.buffers.indices.at(meshKey), 0);
             recordShadowPrimitives(inventory_.meshes.at(meshKey), range.textureBase, range.first);
         }
     }

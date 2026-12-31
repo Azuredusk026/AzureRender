@@ -14,6 +14,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [网格录制](docs/architecture/render-pipeline.md#实例快照与间接绘制)按帧冻结绘制选择和附件。网格黑板使用 `mesh.geometry.v2` 发布只读输入。
 - [网格视图](docs/runtime/view-renderer.md#网格视图配置)按同一份特性清单调度帧准备、图声明和历史提交。视图尺寸变化由目标资源所属特性处理。
 - [视图计时](docs/runtime/view-renderer.md#帧槽时间戳)按设备代和帧槽管理查询池。图检查器和性能报告分别处理部分可用与完整的时间戳。
 - [视图录制](docs/runtime/view-renderer.md#录制与借用)按单次图执行管理命令缓冲区和计数器。离屏相机按提交释放场景与动画快照。

@@ -95,7 +95,7 @@ private:
     MeshDepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&,
                                            const CharacterGeometryBindings&, CharacterResource radiance,
                                            const std::shared_ptr<MainCounters>&);
-    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const SceneGraphResources&,
+    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                                              const CharacterGeometryBindings&, const std::shared_ptr<MainCounters>&,
                                              std::optional<rhi::BufferBarrierDesc> historyReadback);
 };

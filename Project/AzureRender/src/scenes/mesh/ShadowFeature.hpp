@@ -57,10 +57,9 @@ private:
     void initializeShadowHistory(const RenderContext&);
     void destroyShadowHistory() noexcept;
     void recordShadowHistoryReady(rhi::ICommandRecorder&, unsigned);
-    void recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade = 0,
-                           std::uint32_t cascadeCount = mesh::kShadowCascadeCount,
-                           const SceneInstanceSnapshot* snapshot = nullptr,
-                           rhi::ICommandRecorder* recordingCommands = nullptr,
+    void recordShadowDraws(const mesh::MeshRecording& context, std::uint32_t firstCascade,
+                           std::uint32_t cascadeCount, const SceneInstanceSnapshot& snapshot,
+                           rhi::ICommandRecorder& commands,
                            const mesh::ShadowTileDraw* objectPage = nullptr);
 };
 } // namespace azurerender

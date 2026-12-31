@@ -15,7 +15,7 @@
 namespace azurerender {
 bool OpaqueAndTransparentFeature::prepareStaticDraws(const RenderContext& context, std::uint64_t previous) {
     const auto& s = *skin_.snapshot;
-    const auto& settings = s.settings;
+    const auto& settings = s.draw;
     const auto fallback = [this] {
         surface_.staticDraws.invalidate();
         return false;
@@ -25,8 +25,8 @@ bool OpaqueAndTransparentFeature::prepareStaticDraws(const RenderContext& contex
         !context.renderExtent.width || !context.renderExtent.height || s.instances.empty() ||
         view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
         context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT || settings.antiAliasing > 1 ||
-        settings.diagnosticView || settings.screenSpaceReflection.enabled ||
-        settings.characterPresentation.platformEnabled || surface_.referenceCamera ||
+        settings.diagnosticView || settings.reflectionRequested ||
+        settings.platformEnabled || surface_.referenceCamera ||
         surface_.referencePass.ready() || surface_.referencePass.hasObjects() || surface_.surfaceRadiance ||
         surface_.opaqueRadianceActive || shadows_.history || !s.objectShadowPages.empty() || lighting_.fog ||
         reflection_.planar || lighting_.indirectLight || view_.scene.irradianceVolume.enabled ||
@@ -83,7 +83,7 @@ bool OpaqueAndTransparentFeature::prepareStaticDraws(const RenderContext& contex
     opaque.add(view_.viewMatrix, view_.samplingProjectionMatrix, inputs.view, inputs.lighting,
                inputs.face, inputs.planar, inputs.sky, inputs.referenceCamera, inputs.ssr,
                inputs.surface, inputs.skyDetail);
-    if (const auto& material = settings.sky.material)
+    if (const auto& material = settings.skyMaterial)
         opaque.add(material->sky, material->clouds, material->fog);
     opaque.sequence(s.visibleSpans);
     opaque.sequence(s.buffers.vertices);

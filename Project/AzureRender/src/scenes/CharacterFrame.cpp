@@ -163,7 +163,8 @@ RecordingBufferSet mesh::MeshFrameBuilder::prepareRecordingBuffers(SceneOcclusio
 
 void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output occlusion, const SceneFrameData& frame) {
     SceneInstanceSnapshot snapshot;
-    snapshot.settings = *data_.view.settings;
+    snapshot.draw = SceneDrawPolicy::resolve(*data_.view.settings, data_.shadows.filter,
+        data_.view.qaIsolationMode, data_.view.qaEffectMode, data_.view.qaEffectEnabled);
     auto& policy = snapshot.draw;
     policy.material = data_.view.materialFrame(data_.geometry.motion.enabled());
     policy.timeSeconds = static_cast<float>(frame.timeSeconds);
@@ -177,10 +178,7 @@ void mesh::MeshFrameBuilder::publishInstanceSnapshot(SceneOcclusionPass::Output 
     if (SceneReferenceDepthPass::active(data_.surface.referenceCamera).visibility)
         policy.referenceNormalAxes = referencePositionFrameCode(data_.surface.referenceCamera->descriptor().frame);
     policy.opaqueRadiance = data_.surface.opaqueRadianceActive;
-    policy.isolation = data_.view.qaIsolationMode;
-    policy.effect = data_.view.qaEffectMode;
-    policy.effectEnabled = data_.view.qaEffectEnabled;
-    if (snapshot.settings.nprLighting.enabled) {
+    if (data_.view.settings->nprLighting.enabled) {
         using Mode = LightShape::CharacterResponse::SpecialMode;
         for (const auto& light : data_.lighting.frameLights.lights()) {
             const auto& response = light.shape.characterResponse;

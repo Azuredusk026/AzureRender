@@ -142,8 +142,8 @@ void checkProfile(RenderContext context, SceneFrameData frame, const RendererPro
         const auto& geometry = *board.require(characterGeometry).instances;
         AZURE_TEST_CHECK(geometry.frameIndex == slot);
         AZURE_TEST_CHECK(geometry.draw.width == context.renderExtent.width);
-        AZURE_TEST_CHECK(geometry.settings.screenSpaceReflection.enabled == profile.enables("reflections"));
-        AZURE_TEST_CHECK(geometry.settings.silhouetteOutlineEnabled == profile.enables("outline-post"));
+        AZURE_TEST_CHECK(geometry.draw.reflectionRequested == profile.enables("reflections"));
+        AZURE_TEST_CHECK(geometry.draw.silhouetteOutlineEnabled == profile.enables("outline-post"));
         AZURE_TEST_CHECK(settings.silhouetteOutlineEnabled && settings.screenSpaceReflection.enabled);
         AZURE_TEST_CHECK(bool(board.find(characterShadow)) == profile.enables("shadows"));
         AZURE_TEST_CHECK(bool(board.find(characterOutline)) == profile.enables("outline-post"));

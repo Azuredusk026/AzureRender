@@ -26,7 +26,7 @@ void SceneOutlinePass::recordSpan(const View& view, const Bindings& bindings,
                                   const Span& span, Mesh input, SceneSubmissionCounters* counters) {
     const bool depthShell = view.target != Target::Color;
     const bool referenceDepth = view.target == Target::ReferenceDepth;
-    const auto& settings = snapshot.settings;
+    const auto& settings = snapshot.draw;
     const auto& mesh = input.asset;
     const auto key = span.meshKey, first = span.firstInstance, count = span.instanceCount;
     const auto eligible = [&](const AssetMaterial& material) {

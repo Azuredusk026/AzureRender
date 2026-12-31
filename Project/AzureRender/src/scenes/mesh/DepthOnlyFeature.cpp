@@ -83,7 +83,7 @@ void DepthOnlyFeature::declarePasses(RenderGraph& graph, const SceneGraphResourc
     if (geometry.instances != frame_ || !frame_ || context.currentFrame != frame_->frameIndex)
         throw std::logic_error("Depth output cannot mix frame slots");
     auto pass = graph.addGraphicsPass(
-        "mesh-depth-only", draws_.mainPassDescription(context, false),
+        "mesh-depth-only", draws_.mainPassDescription(*geometry.context, false),
         [this, view = geometry.context, frame = frame_](rhi::ICommandRecorder& commands) {
             if (auto* counters = view->submissionCounters) {
                 counters->instances += frame->instances.size();

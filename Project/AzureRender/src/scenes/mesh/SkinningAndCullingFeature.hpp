@@ -67,7 +67,7 @@ private:
     const mesh::OutlineResources& outline_;
     void createJointBuffers();
     void uploadInstances();
-    void recordComputeSkinningMesh(const RenderContext&, std::uint32_t, rhi::ICommandRecorder&,
+    void recordComputeSkinningMesh(std::uint32_t slot, std::uint32_t meshKey, rhi::ICommandRecorder&,
                                    const std::vector<mesh::SkinningDispatch>&);
     void ensureInstanceCapacity();
     void prepareInstancePoses(const SceneFrameData& frame);

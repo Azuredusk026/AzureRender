@@ -169,7 +169,7 @@ void SceneMotionPass::stage(const Geometry& geometry, const Bindings& bindings) 
     }
     MotionPoseView view;
     view.cameraPosition = bindings.camera;
-    view.outlinePixels = snapshot.settings.outline.silhouetteWidthPixels;
+    view.outlinePixels = snapshot.draw.outlineWidthPixels;
     if (snapshot.gizmo.active && snapshot.gizmo.selectedPrimitive >= 0) {
         view.selectedPrimitive = static_cast<unsigned>(snapshot.gizmo.selectedPrimitive);
         view.gizmo = primitiveGizmoTransform(snapshot.gizmo, view.selectedPrimitive);
@@ -218,7 +218,7 @@ void SceneMotionPass::stage(const Geometry& geometry, const Bindings& bindings) 
             for (std::size_t primitiveIndex = 0; primitiveIndex < mesh.primitives.size(); ++primitiveIndex) {
                 const auto& primitive = mesh.primitives[primitiveIndex];
                 const auto& m = mesh.materials.at(primitive.materialIndex);
-                if (m.showcasePlatform > .5F && !snapshot.settings.characterPresentation.platformEnabled)
+                if (m.showcasePlatform > .5F && !snapshot.draw.platformEnabled)
                     continue;
                 const bool reactive =
                     m.alphaMode == AssetAlphaMode::Blend || m.materialClass == AssetMaterialClass::Overlay;
@@ -226,8 +226,7 @@ void SceneMotionPass::stage(const Geometry& geometry, const Bindings& bindings) 
                 if (shell) {
                     if (reactive || m.showcasePlatform > .5F ||
                         !((m.materialFeatures & MaterialFeatureSilhouetteOutline) != 0 ||
-                          (!snapshot.settings.sceneLightingEnabled &&
-                           snapshot.settings.silhouetteOutlineEnabled)))
+                          (!snapshot.draw.sceneLightingEnabled && snapshot.draw.silhouetteOutlineEnabled)))
                         continue;
                 } else if (reactive != (stage == 2))
                     continue;

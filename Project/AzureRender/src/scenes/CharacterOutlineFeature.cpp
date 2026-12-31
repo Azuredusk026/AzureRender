@@ -86,7 +86,7 @@ void OutlineAndPostFeature::detach(const RenderContext&) noexcept {
     outline_.projectionEnabled = false;
 }
 
-void OutlineAndPostFeature::recordOutlineShells(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+void OutlineAndPostFeature::recordOutlineShells(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                                                 rhi::ICommandRecorder& commands,
                                                 const std::vector<scene::InstanceSpan>& spans,
                                                 OutlineShellPass pass, SceneSubmissionCounters* counters,
@@ -220,7 +220,7 @@ void OutlineAndPostFeature::publishMask(RecordingBufferSet& buffers) {
     buffers.outlineMaskTiles = std::move(currentMask_.instanceTiles);
 }
 
-void OutlineAndPostFeature::recordOutlineMask(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+void OutlineAndPostFeature::recordOutlineMask(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                                               rhi::ICommandRecorder& commands) {
     if (bindings_.bindlessTextures)
         bindings_.bind(commands, context.currentFrame);
@@ -267,7 +267,7 @@ void OutlineAndPostFeature::recordOutlineMask(const RenderContext& context, cons
                         const auto material = snapshot.draw.material
                                                   .push(m, materialBase + primitive.materialIndex);
                         mesh::MorphPushConstants morph{};
-                        morph.weights = snapshot.settings.morphWeights;
+                        morph.weights = snapshot.draw.morphWeights;
                         morph.gizmoTransform =
                             primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
                         morph.textureBaseIndex =

@@ -4,6 +4,7 @@
 #include "render/RenderGraph.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
+#include "scenes/mesh/MeshRecording.hpp"
 #include <memory>
 #include <optional>
 
@@ -22,7 +23,7 @@ inline CharacterResource importHostStorage(RenderGraph& graph, const std::string
 } // namespace mesh
 
 struct CharacterGeometryBindings {
-    std::shared_ptr<const RenderContext> context;
+    std::shared_ptr<const mesh::MeshRecording> context;
     std::shared_ptr<const SceneInstanceSnapshot> instances;
     std::vector<CharacterResource> vertices, indices;
     CharacterResource joints, instanceData, morphTargets, morphWeights;
@@ -59,7 +60,7 @@ struct CharacterReflectionInputs {
     std::optional<CharacterResource> transparentIndices;
 };
 
-inline constexpr RenderGraphKey<CharacterGeometryBindings> characterGeometry{"character.geometry"};
+inline constexpr RenderGraphKey<CharacterGeometryBindings> characterGeometry{"mesh.geometry.v2"};
 inline constexpr RenderGraphKey<bool> reuseShadowDepth{"mesh.reuse-shadow"};
 inline constexpr RenderGraphKey<CharacterShadowOutputs> characterShadow{"character.shadow"};
 inline constexpr RenderGraphKey<CharacterFogOutputs> characterFog{"character.fog"};

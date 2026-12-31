@@ -27,7 +27,7 @@
 namespace azurerender {
 using namespace internal;
 
-SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const RenderContext& context, bool singlePass) const {
+SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const mesh::MeshRecording& context, bool singlePass) const {
     return {context.scenePassDescription.get(),
             context.sceneFramebuffer,
             context.sceneDepthImage,
@@ -39,12 +39,12 @@ SceneOcclusionPass::Attachments MeshDrawEncoder::occlusionAttachments(const Rend
             singlePass};
 }
 
-bool MeshDrawEncoder::mainDepthSplitActive(const RenderContext& context, bool singlePass) const {
+bool MeshDrawEncoder::mainDepthSplitActive(const mesh::MeshRecording& context, bool singlePass) const {
     return !outlineFeature_.usesLocalPass() && occlusion_.prepared(context.currentFrame) &&
            occlusion_.active(context.currentFrame, occlusionAttachments(context, singlePass));
 }
 
-rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const RenderContext& context, bool singlePass) const {
+rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const mesh::MeshRecording& context, bool singlePass) const {
     std::array<VkClearValue, 3> clearValues{};
     clearValues[0].color.float32[0] = 0.035F;
     clearValues[0].color.float32[1] = 0.055F;
@@ -68,19 +68,15 @@ rhi::RenderPassBeginDesc MeshDrawEncoder::mainPassDescription(const RenderContex
     return renderPassInfo;
 }
 
-void MeshDrawEncoder::recordOverlayDepth(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+void MeshDrawEncoder::recordOverlayDepth(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                                          rhi::ICommandRecorder& commands) {
     bool depthShell = false;
     bool refractive = false;
     bool compositeReceiver = false;
-    bool colorRequired = screenSpaceReflectionActive(
-        snapshot.settings.screenSpaceReflection, snapshot.settings.sceneLightingEnabled, snapshot.draw.isolation,
-        !(snapshot.draw.effect == 5 && !snapshot.draw.effectEnabled));
+    bool colorRequired = snapshot.draw.reflectionColor;
     bool sampled = colorRequired || fog_ != nullptr;
-    if (snapshot.settings.sceneLightingEnabled && snapshot.settings.nprLighting.enabled &&
-        !(snapshot.draw.effect == 4 && !snapshot.draw.effectEnabled)) {
+    if (snapshot.draw.sceneLightingEnabled && (snapshot.draw.effect != 4 || snapshot.draw.effectEnabled))
         sampled |= snapshot.draw.screenRim || snapshot.draw.materialRim;
-    }
     for (const auto& span : snapshot.visibleSpans) {
         const auto& mesh = inventory_.meshes.at(span.meshKey);
         for (const auto& material : mesh.materials) {
@@ -99,7 +95,7 @@ void MeshDrawEncoder::recordOverlayDepth(const RenderContext& context, const Sce
     }
     if (!sampled && !compositeReceiver && !depthShell && !snapshot.singlePassOpaqueActive) return;
     colorRequired |= compositeReceiver || snapshot.singlePassOpaqueActive;
-    if (refractive && snapshot.settings.characterPresentation.backgroundEnabled) {
+    if (refractive && snapshot.draw.backgroundEnabled) {
         const auto& pipelines = bindings_.graphics.view();
         commands.setViewport(static_cast<float>(context.renderExtent.width),
                              static_cast<float>(context.renderExtent.height));
@@ -128,7 +124,7 @@ void MeshDrawEncoder::recordOverlayDepth(const RenderContext& context, const Sce
                                             OutlineAndPostFeature::OutlineShellPass::SnapshotDepth);
 }
 
-void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+void MeshDrawEncoder::recordDepthCoverage(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                                           rhi::ICommandRecorder& commands, DepthCoverageMode mode,
                                           SceneSubmissionCounters* counters) {
     const bool validation = mode == DepthCoverageMode::RadianceValidation;
@@ -189,7 +185,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
             if (mainPrefill &&
                 (m.materialFeatures & (MaterialFeatureSceneTint | MaterialFeatureMultiplyComposite)) != 0)
                 continue;
-            if (m.showcasePlatform > .5F && !snapshot.settings.characterPresentation.platformEnabled) continue;
+            if (m.showcasePlatform > .5F && !snapshot.draw.platformEnabled) continue;
             const bool mirrored = primitiveMirroredTransform(snapshot.instances.at(first).model, snapshot.gizmo,
                                                              &primitive - mesh.primitives.data());
             // Radial eyes can transform the alpha-test UV before coverage.
@@ -242,7 +238,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                 if (m.geometricReferenceNormal) normalMode = 4.F;
                 if (m.hairPointMipReferenceNormal) {
                     normalMode = 5.F;
-                    const float maximumBias = context.descriptorLimits.maxSamplerLodBias;
+                    const float maximumBias = context.maxSamplerLodBias;
                     // The reference visibility shader consumes the first style lane as the sampler bias.
                     material.styleParameters[0] =
                         std::clamp(m.textureSettings[1].mipBias, -maximumBias, maximumBias);
@@ -251,9 +247,9 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
             }
             MaterialEmissionValue lastEmission{-1.F};
             mesh::MorphPushConstants morph{};
-            morph.weights = snapshot.settings.morphWeights;
+            morph.weights = snapshot.draw.morphWeights;
             morph.textureBaseIndex = textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
-            if (m.outlineSurface.projectSurface) morph.weights[1] = snapshot.settings.antiAliasing == 2 ? 2.F : 1.F;
+            if (m.outlineSurface.projectSurface) morph.weights[1] = snapshot.draw.antiAliasing == 2 ? 2.F : 1.F;
             morph.gizmoTransform = primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
             VkPipeline boundPrefill = VK_NULL_HANDLE;
             snapshot.forEachMaterialRun(

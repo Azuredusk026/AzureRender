@@ -71,6 +71,7 @@ add_library(AzureRenderCore STATIC
     src/render/MotionVectorTarget.cpp
     src/render/scene_passes/SceneSurfaceOverlays.cpp
     src/render/scene_passes/SceneSurfaceDemand.cpp
+    src/render/scene_passes/SceneDrawPolicy.cpp
     src/render/scene_passes/SceneDescriptorBindings.cpp
     src/render/scene_passes/SceneDescriptorWriter.cpp
     src/render/scene_passes/ScenePipelineResources.cpp

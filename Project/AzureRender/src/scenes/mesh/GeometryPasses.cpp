@@ -21,9 +21,8 @@ void CharacterGeometryBindings::use(RenderGraph& graph, RenderGraph::PassId pass
 
 void SkinningAndCullingFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&,
                                               const RenderContext& context, RenderGraphBlackboard& board) {
-    auto commandContext = context;
-    commandContext.scene = {};
-    const auto frozenContext = std::make_shared<const RenderContext>(std::move(commandContext));
+    const auto frozenContext = std::make_shared<const mesh::MeshRecording>(
+        context.deviceContext(), context.viewContext(), static_cast<const RenderFrameBindings&>(context));
     std::vector<RenderGraph::ResourceId> vertexInputs(inventory_.meshResourceCount());
     std::vector<RenderGraph::ResourceId> indexInputs(inventory_.meshResourceCount());
     const auto sourceVertexBuffer = [this](const std::uint32_t meshKey) -> const rhi::GpuBuffer& {
@@ -49,10 +48,10 @@ void SkinningAndCullingFeature::declarePasses(RenderGraph& graph, const SceneGra
     if (bindings_.computeSkinningEnabled) {
         skinningPass = graph.addCommandPass(
             "character-skinning",
-            [this, frozenContext, dispatches = skin_.dispatches, ticket = skin_.outputTicket,
+            [this, slot = context.currentFrame, dispatches = skin_.dispatches, ticket = skin_.outputTicket,
              meshCount = inventory_.meshResourceCount()](rhi::ICommandRecorder& commands) {
                 for (std::uint32_t meshKey = 0; meshKey < meshCount; ++meshKey)
-                    recordComputeSkinningMesh(*frozenContext, meshKey, commands, dispatches);
+                    recordComputeSkinningMesh(slot, meshKey, commands, dispatches);
                 noteSkinningOutputRecorded(ticket);
             },
             true);

@@ -43,7 +43,7 @@ public:
         if (outline_.localPass) outline_.localPass->retire(slot, report);
     }
     enum class OutlineShellPass { Color, SnapshotDepth, ReferenceDepth };
-    void recordOutlineShells(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+    void recordOutlineShells(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                              rhi::ICommandRecorder& commands, const std::vector<scene::InstanceSpan>& spans,
                              OutlineShellPass pass, SceneSubmissionCounters* counters = nullptr,
                              std::optional<std::size_t> spanIndex = std::nullopt);
@@ -63,7 +63,7 @@ private:
     VkSampleCountFlagBits samples_ = VK_SAMPLE_COUNT_1_BIT;
     OutlineMaskLayout currentMask_;
     void releaseMasks() noexcept;
-    void recordOutlineMask(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+    void recordOutlineMask(const mesh::MeshRecording& context, const SceneInstanceSnapshot& snapshot,
                            rhi::ICommandRecorder& commands);
 };
 } // namespace azurerender

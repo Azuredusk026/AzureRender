@@ -107,7 +107,8 @@ MeshDepthCommands OpaqueAndTransparentFeature::declareDepthCommands(
 }
 
 RenderGraph::PassId OpaqueAndTransparentFeature::declareMaterialDraws(
-    RenderGraph& graph, const SceneGraphResources& resources, const CharacterGeometryBindings& geometry,
+    RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& declaration,
+    const CharacterGeometryBindings& geometry,
     const std::shared_ptr<MainCounters>& mainCounters, std::optional<rhi::BufferBarrierDesc> historyReadback) {
     const auto& frozenContext = geometry.context;
     const auto& frozenInstances = geometry.instances;
@@ -131,7 +132,7 @@ RenderGraph::PassId OpaqueAndTransparentFeature::declareMaterialDraws(
 
     if (outline_.localPass)
         return outlineFeature_.declareLocalLighting(
-            graph, resources, context,
+            graph, resources, declaration,
             draws_.mainPassDescription(context, frozenInstances->singlePassOpaqueActive).clearValues, materialDraws,
             afterMaterials);
     const auto main = graph.addGraphicsPass(
@@ -176,7 +177,7 @@ void OpaqueAndTransparentFeature::declarePasses(RenderGraph& graph, const SceneG
     const auto* shadow = board.find(characterShadow);
     const auto mainCounters = context.submissionCounters ? std::make_shared<MainCounters>() : nullptr;
     const auto commands = declareDepthCommands(graph, resources, geometry, snapshot.radiance[3], mainCounters);
-    const auto main = declareMaterialDraws(graph, resources, geometry, mainCounters,
+    const auto main = declareMaterialDraws(graph, resources, context, geometry, mainCounters,
                                            shadow ? shadow->historyReadback : std::nullopt);
     declareSurfaceReads(graph, main, resources, board, snapshot.visibility);
     commands.use(graph, main);
