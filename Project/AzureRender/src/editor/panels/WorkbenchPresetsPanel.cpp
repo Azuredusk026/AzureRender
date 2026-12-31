@@ -220,6 +220,12 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
     for (const auto& provider : session_->plugins().views().workbench.entries()) provider.second(panelUi);
     const auto button = [&](const char* label, const char* id, float size, bool disabled,
                             ui::ButtonVariant variant = ui::ButtonVariant::Default, const char* hint = "") {
+        if (disabled) {
+            const std::string_view action(id);
+            if (action == "save") hint = ui::tr("请填写有效的草稿名称并解决加载错误。");
+            else if (action == "reset" || action == "apply-to-level") hint = ui::tr("请先修改预览设置。");
+            else hint = ui::tr("请先选择已保存的草稿。");
+        }
         const bool clicked = ui::button(label, {variant, false, disabled, hint, {size, 0}});
         observeWidget(std::string("workbench.") + id);
         return clicked;

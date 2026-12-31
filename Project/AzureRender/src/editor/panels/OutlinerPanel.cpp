@@ -40,6 +40,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     const auto& nodes = view.scene().nodes;
     std::function<void()> pending;
     const bool writable=!services_.session.playing()&&!services_.session.building();
+    const auto* lockReason = ui::tr("请先停止预览或等待构建完成。");
     const auto createMenu=[&](const char* popup,const std::string& parent,const char* destination){
         if(!ImGui::BeginPopup(popup))return;
         if(destination)ImGui::TextDisabled("%s",destination);
@@ -51,12 +52,14 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     ImGui::BeginDisabled(!writable);
     if(ui::button(ui::tr("创建顶层对象")))ImGui::OpenPopup("outliner-create-root");
     services_.observe("outliner.create");
+    ui::disabledHint(!writable, lockReason);
     ui::nextToolbarItem(ui::buttonWidth(childLabel));
     ui::ButtonOptions childOptions;
     childOptions.disabled=parent==nullptr;
-    childOptions.tooltip=parent?parent->name:ui::tr("先选择父对象");
+    if (writable && parent) childOptions.tooltip = parent->name;
     if(ui::button(childLabel,childOptions))ImGui::OpenPopup("outliner-create-child");
     services_.observe("outliner.create-child");
+    ui::disabledHint(!writable || !parent, writable ? ui::tr("先选择父对象") : lockReason);
     createMenu("outliner-create-root",{},nullptr);
     if(parent)createMenu("outliner-create-child",parent->id,parent->name.c_str());
     ImGui::EndDisabled();
@@ -111,21 +114,32 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         if(ImGui::BeginPopupContextItem(ui::tr("Object actions"))){
             const auto id=node.id;
             const auto select=[this,id]{services_.session.selection().set({id});};
-            if(ImGui::MenuItem(ui::tr("重命名"),"Details"))pending=[this,select]{select();services_.workspace.setVisible("inspector",true);services_.rename();ImGui::SetWindowFocus(ui::tr("属性###inspector"));};
+            if(ImGui::MenuItem(ui::tr("重命名"),nullptr,false,writable))pending=[this,select]{select();services_.workspace.setVisible("inspector",true);services_.rename();ImGui::SetWindowFocus(ui::tr("属性###inspector"));};
+            ui::disabledHint(!writable, lockReason);
             if(ImGui::MenuItem(ui::tr("聚焦对象"),services_.session.settings().get("editor.shortcuts.frame").get<std::string>().c_str()))pending=[this,select]{select();services_.session.edit("viewport.frame-selection");};
-            const bool writable=!services_.session.playing()&&!services_.session.building();
+            if (ImGui::MenuItem(ui::tr("复制对象标识"))) services_.copyId(id);
+            services_.observe("outliner.copy-id");
             if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,writable))pending=[this,select]{select();services_.session.edit("node.duplicate");};
             services_.observe("outliner.duplicate");
+            ui::disabledHint(!writable, lockReason);
             if(ImGui::MenuItem(ui::tr("删除"),"Delete",false,writable))pending=[this,select]{select();services_.session.edit("node.delete");};
             services_.observe("outliner.delete");
+            ui::disabledHint(!writable, lockReason);
             if(ImGui::BeginMenu(ui::tr("创建子对象"),writable)){
                 ui::objectCreationMenu(services_.session.nodePresets().describe(),[&](const auto& preset){pending=[this,preset,id]{services_.session.edit("node.create-preset",{{"preset",preset},{"parent",id}});};});ImGui::EndMenu();
             }
+            ui::disabledHint(!writable, lockReason);
             if(ImGui::BeginMenu(ui::tr("创建根对象"),writable)){
                 ui::objectCreationMenu(services_.session.nodePresets().describe(),[&](const auto& preset){pending=[this,preset]{services_.session.edit("node.create-preset",{{"preset",preset}});};});ImGui::EndMenu();
             }
-            if(ImGui::MenuItem(ui::tr("导出子树"),nullptr,false,writable&&view.isProject()&&!services_.session.context().dirty()))pending=[this,id]{services_.exportSelection({{"node",id}});};
+            ui::disabledHint(!writable, lockReason);
+            const bool canExport = writable && view.isProject() && !services_.session.context().dirty();
+            if (ImGui::MenuItem(ui::tr("导出子树"), nullptr, false, canExport))
+                pending = [this, id] { services_.exportSelection({{"node", id}}); };
             services_.observe("outliner.export");
+            const auto* reason = !writable ? lockReason : !view.isProject() ?
+                ui::tr("请先打开项目，再导出对象子树。") : ui::tr("请先保存场景修改，再导出对象子树。");
+            if (ui::disabledHint(!canExport, reason)) services_.observe("hint.outliner.export");
             ImGui::EndPopup();
         }
         if(ImGui::BeginDragDropSource()) {
@@ -200,7 +214,12 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     if(ImGui::IsItemClicked()&&!ImGui::GetDragDropPayload())panelContext.selection().set({});
     if(ImGui::BeginPopupContextItem(ui::tr("Hierarchy creation"))){
         ImGui::BeginDisabled(!writable);
-        ui::objectCreationMenu(services_.session.nodePresets().describe(),[&](const auto& preset){pending=[this,preset]{services_.session.edit("node.create-preset",{{"preset",preset}});};});ImGui::EndDisabled();ImGui::EndPopup();
+        ui::objectCreationMenu(services_.session.nodePresets().describe(),
+            [&](const auto& preset) {
+                pending = [this, preset] { services_.session.edit("node.create-preset", {{"preset", preset}}); };
+            }, [&](const auto&) { ui::disabledHint(!writable, lockReason); });
+        ImGui::EndDisabled();
+        ImGui::EndPopup();
     }
     ImGui::EndChild();
     if(!referenceCandidate.empty())services_.session.edit("reference.deliver",{{"kind","node"},{"id",referenceCandidate}});

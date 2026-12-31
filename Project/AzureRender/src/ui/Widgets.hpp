@@ -6,6 +6,7 @@
 namespace azurerender::ui {
 enum class ButtonVariant { Default, Toolbar, Primary, Danger };
 struct ButtonOptions { ButtonVariant variant=ButtonVariant::Default;bool selected=false,disabled=false;std::string tooltip;ImVec2 size{0,0}; };
+bool disabledHint(bool disabled, const char* reason);
 bool button(const char* label,const ButtonOptions& options={});
 bool combo(const char* label,int* current,const char* items);
 bool inputText(const char* label,std::string& value,ImGuiInputTextFlags flags=0);

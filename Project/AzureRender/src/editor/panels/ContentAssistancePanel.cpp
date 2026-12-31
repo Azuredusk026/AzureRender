@@ -29,14 +29,19 @@ void ImGuiEditorLayer::drawContentAssistancePanel(PanelContext& panel){
         if(const auto* node=panel.view().selectedNode())if(ui::button(ui::tr("Use selected object")))proposalTarget_=node->id;observeWidget("ai.use-node");
     }else if(proposalDomain_=="material"||proposalDomain_=="texture"){
         ui::ButtonOptions pick;pick.disabled=assetPanel_->presentation.selectedAssets_.size()!=1;
+        if (pick.disabled) pick.tooltip = ui::tr("请只选择一个资源。");
         if(ui::button(ui::tr("Use selected asset"),pick))proposalTarget_=*assetPanel_->presentation.selectedAssets_.begin();observeWidget("ai.use-asset");
     }
     ImGui::SetNextItemWidth(-1);ImGui::InputText(ui::tr("Instruction"),proposalInstruction_.data(),proposalInstruction_.size());observeWidget("ai.instruction");
     ui::ButtonOptions generate;generate.disabled=state=="Generating"||session_->playing()||session_->building()||proposalInstruction_[0]=='\0';
+    if (generate.disabled) generate.tooltip = ui::tr(state == "Generating" ? "生成正在进行中。" :
+        proposalInstruction_[0] == 0 ? "请先填写生成指令。" : "请先停止预览或等待发布结束。");
     if(ui::button(ui::tr("Generate"),generate))session_->edit("ai.generate",{{"runId","editor-ai-"+std::to_string(++proposalSequence_)},{"domain",proposalDomain_},{"target",proposalTarget_},{"instruction",proposalInstruction_.data()}});observeWidget("ai.generate");
     ImGui::SameLine();ui::ButtonOptions active;active.disabled=state!="Generating";
+    if (active.disabled) active.tooltip = ui::tr("当前没有生成任务。");
     if(ui::button(ui::tr("Cancel"),active))session_->edit("ai.cancel");observeWidget("ai.cancel");
     ImGui::SameLine();ui::ButtonOptions ready;ready.disabled=state!="Ready";
+    if (ready.disabled) ready.tooltip = ui::tr("请先生成可用提案。");
     if(ui::button(ui::tr("Reject"),ready))session_->edit("ai.reject");observeWidget("ai.reject");
     ImGui::SameLine();ready.disabled=ready.disabled||session_->playing()||session_->building();
     if(ui::button(ui::tr("Apply"),ready))session_->edit("ai.apply");observeWidget("ai.apply");

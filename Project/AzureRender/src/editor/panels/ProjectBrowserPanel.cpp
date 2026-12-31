@@ -2,14 +2,17 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/projects/ProjectTemplatePicker.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/UiScopes.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 namespace azurerender {
 void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
     if(!ImGui::Begin(ui::tr("项目中心###projects"),workspace_.open("projects"))){ImGui::End();return;}
     ui::sectionHeading(ui::tr("Projects"),ui::tr("Create, open and resume independently stored projects."));
-    ImGui::BeginDisabled(session_->playing()||session_->building()||session_->context().importing()||session_->dropImporting());
+    {
+    ui::ScopedDisabled locked(session_->playing() || session_->building() || session_->context().importing() || session_->dropImporting(),
+                              ui::tr("请先停止预览或等待发布、导入结束。"));
     drawPathInput(ui::tr("Project document"),projectOpenPath_,"project.open",false,{"azureproject"});
-    if(ui::button(ui::tr("Open project"),{ui::ButtonVariant::Primary,false,projectOpenPath_.empty()}))
+    if(ui::button(ui::tr("Open project"),{ui::ButtonVariant::Primary,false,projectOpenPath_.empty(),projectOpenPath_.empty()?ui::tr("请先选择项目文档。"):""}))
         session_->edit("project.open",{{"path",projectOpenPath_}});
     observeWidget("project.open");
     ImGui::Separator();ui::sectionHeading(ui::tr("New project"));
@@ -23,6 +26,7 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
     ImGui::BeginDisabled(!valid);
     if(ui::button(ui::tr("Create project")))session_->edit("project.create",{{"templateId",selected.id},
         {"destination",(std::filesystem::u8path(projectDestination_)/std::filesystem::u8path(projectName_)).u8string()},{"name",projectName_}});
+    ui::disabledHint(!valid, ui::tr("请填写有效的项目名称并选择父目录。"));
     observeWidget("project.create");ImGui::EndDisabled();
     ImGui::Separator();ui::sectionHeading(ui::tr("Recent projects"));
     for(const auto& project:session_->projects().recent()){
@@ -30,6 +34,7 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
         const bool available=project.at("available").get<bool>();
         ImGui::BeginDisabled(!available);
         if(ImGui::Selectable(project.at("name").get<std::string>().c_str()))session_->edit("project.open",{{"path",path}});
+        ui::disabledHint(!available, ui::tr("请先重新定位项目文档。"));
         observeWidget("project.recent."+project.at("id").get<std::string>());ImGui::EndDisabled();
         ImGui::TextWrapped("%s",path.c_str());
         if(!available){
@@ -44,7 +49,8 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
         }
         ImGui::PopID();
     }
-    ImGui::EndDisabled();ImGui::End();
+    }
+    ImGui::End();
 }
 }
 #endif

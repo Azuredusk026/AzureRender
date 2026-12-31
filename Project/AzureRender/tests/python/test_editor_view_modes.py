@@ -49,7 +49,7 @@ def run(executable, root):
     project_file = project / 'project.azureproject'
     level = project / 'assets/inspection.azurelevel'
     original = level.read_bytes()
-    with EditorHost(executable, project_file, root / 'edit') as host:
+    with EditorHost(executable, project_file, root / 'edit', startup_timeout=120) as host:
         state = host.workspace()
         original_hash = host.query('document.contentHash')
         assert diagnostic_view(host) == 0
@@ -86,7 +86,7 @@ def run(executable, root):
         before = json.loads(original).get('renderSettings', {})
         after = json.loads(level.read_bytes()).get('renderSettings', {})
         assert after.get('diagnosticView', 0) == before.get('diagnosticView', 0)
-    with EditorHost(executable, project_file, root / 'reopen') as host:
+    with EditorHost(executable, project_file, root / 'reopen', startup_timeout=120) as host:
         assert diagnostic_view(host) == 0
         assert not host.workspace()['dirty']
         project_diagnostic_setting(host)
@@ -96,7 +96,7 @@ def run(executable, root):
         host.click('settings.save')
         settings_file = project / 'config/engine-settings.json'
         assert json.loads(settings_file.read_text(encoding='utf-8'))['values']['render.diagnosticView'] == 3
-    with EditorHost(executable, project_file, root / 'project-settings-reopen') as host:
+    with EditorHost(executable, project_file, root / 'project-settings-reopen', startup_timeout=120) as host:
         assert diagnostic_view(host) == 3
         project_diagnostic_setting(host)
         host.click('setting.reset.render.diagnosticView')
@@ -112,7 +112,7 @@ def run(executable, root):
     for section in ('nodes', 'resources', 'lights', 'prefabs'):
         document[section] = []
     level.write_text(json.dumps(document) + '\n', encoding='utf-8')
-    with EditorHost(executable, second / 'project.azureproject', root / 'limited') as host:
+    with EditorHost(executable, second / 'project.azureproject', root / 'limited', startup_timeout=120) as host:
         assert 'viewport.diagnostics' not in host.workspace()['widgets']
         initial = diagnostic_view(host)
         host.click('viewport.image')

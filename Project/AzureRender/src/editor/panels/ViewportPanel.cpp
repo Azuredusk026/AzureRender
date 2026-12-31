@@ -122,21 +122,26 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 if(ui::button(buttonLabel.c_str(),{ui::ButtonVariant::Toolbar,context_->gizmoMode()==tool.mode,false,tooltip})){
                     session_->edit("viewport.gizmo-mode",{{"value",static_cast<unsigned>(tool.mode)}});
                 }
+                ui::disabledHint(session_->playing() || session_->building() || sampling,
+                    ui::tr(sampling ? "请先结束采样。" : "请先停止预览或等待发布结束。"));
                 observeWidget(std::string("mode.")+tool.id);ImGui::SameLine();
             }
             ImGui::EndDisabled();ui::nextToolbarItem(ui::buttonWidth(ui::tr("聚焦选择")));
-            if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty()})) {
+            if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty(),context_->selectedNodes().empty()?ui::tr("请先选择对象。"):""})) {
                 session_->edit("viewport.frame-selection");
             }observeWidget("focus");ui::nextToolbarItem(ui::buttonWidth(ui::tr("正交")));
             if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");ui::nextToolbarItem(ui::buttonWidth(ui::tr("变换选项")));
             if(ImGui::BeginPopup(ui::tr("Viewport view options"))){
-                ImGui::BeginDisabled(!session_->editCameraActive()||session_->building()||session_->gizmo().active());
-                for(const auto* axis:{"+X","-X","+Y","-Y","+Z","-Z"}){if(ImGui::MenuItem(axis))session_->edit("viewport.orientation",{{"axis",axis}});observeWidget(std::string("viewport.orientation.")+axis);}
+                const bool locked = !session_->editCameraActive() || session_->building() || session_->gizmo().active();
+                const auto explainCamera = [&] { ui::disabledHint(locked, ui::tr("请先结束变换、预览或发布。")); };
+                ImGui::BeginDisabled(locked);
+                for(const auto* axis:{"+X","-X","+Y","-Y","+Z","-Z"}){if(ImGui::MenuItem(axis))session_->edit("viewport.orientation",{{"axis",axis}});explainCamera();observeWidget(std::string("viewport.orientation.")+axis);}
                 ImGui::Separator();
                 const bool orthographic = session_->viewportView().projection == CameraProjectionKind::Orthographic;
                 for (const auto& [kind, label] : projections) {
                     if (ImGui::MenuItem(ui::tr(label), nullptr, orthographic == (std::string_view(kind) == "orthographic")))
                         session_->edit("viewport.projection", {{"value", kind}});
+                    explainCamera();
                     observeWidget(std::string("viewport.projection.") + kind);
                 }
                 ImGui::Separator();
@@ -154,17 +159,22 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                         }
                         ImGui::EndMenu();
                     }
+                    explainCamera();
                     observeWidget("viewport.overlay." + category);
                 }
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
             if(ui::button(ui::tr("变换选项"),{ui::ButtonVariant::Toolbar}))ImGui::OpenPopup(ui::tr("Transform options"));observeWidget("gizmo.options");
             if(ImGui::BeginPopup(ui::tr("Transform options"))) {
+                const auto explainGizmo = [&] {
+                    ui::disabledHint(session_->gizmo().active(), ui::tr("请先结束当前变换。"));
+                };
                 ImGui::BeginDisabled(session_->gizmo().active());
                 const bool world = context_->gizmoSpace() == EditorContext::GizmoSpace::World;
                 for (const auto& [space, label] : gizmoSpaces) {
                     if (ImGui::Selectable(ui::tr(label), world == (std::string_view(space) == "world")))
                         session_->edit("viewport.gizmo-options", {{"space", space}});
+                    explainGizmo();
                     observeWidget(std::string("gizmo.space.") + space);
                 }
                 ImGui::Separator();
@@ -172,13 +182,16 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 for (const auto& [pivot, label] : gizmoPivots) {
                     if (ImGui::Selectable(ui::tr(label), active == (std::string_view(pivot) == "active")))
                         session_->edit("viewport.gizmo-options", {{"pivot", pivot}});
+                    explainGizmo();
                     observeWidget(std::string("gizmo.pivot.") + pivot);
                 }
                 bool snap=session_->settings().get("editor.gizmo.snap").get<bool>();
-                if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap}});observeWidget("gizmo.snap");
+                if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap},{"source","user-file"}});observeWidget("gizmo.snap");
+                explainGizmo();
                 for(const auto& entry:std::vector<std::pair<const char*,const char*>>{{ui::tr("Move step"),"editor.gizmo.moveStep"},{ui::tr("Rotate degrees"),"editor.gizmo.rotateStep"},{ui::tr("Scale step"),"editor.gizmo.scaleStep"}}) {
                     float step=session_->settings().get(entry.second).get<float>();
-                    if(ImGui::InputFloat(entry.first,&step))session_->edit("settings.set",{{"name",entry.second},{"value",step}});
+                    if(ImGui::InputFloat(entry.first,&step))session_->edit("settings.set",{{"name",entry.second},{"value",step},{"source","user-file"}});
+                    explainGizmo();
                 }
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
@@ -189,7 +202,8 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 const std::string label=std::string(current)+"###viewport-diagnostics";
                 ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
                 const ui::ButtonOptions options{ui::ButtonVariant::Toolbar,mode.has_value(),
-                    session_->playing()||session_->building(),ui::tr("视口观察模式 (0)")};
+                    session_->playing()||session_->building(),ui::tr(session_->playing() || session_->building() ?
+                    "请先停止预览或等待发布结束。" : "视口观察模式 (0)")};
                 if(ui::button(label.c_str(),options))ImGui::OpenPopup("viewport-diagnostics");
                 observeWidget("viewport.diagnostics");
                 if(ImGui::BeginPopup("viewport-diagnostics")){
@@ -365,12 +379,24 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             const auto frameKey = session_->settings().get("editor.shortcuts.frame").get<std::string>();
             if (ImGui::MenuItem(ui::tr("聚焦选择"), frameKey.c_str(), false, !session_->selection().selected().empty()))
                 session_->edit("viewport.frame-selection");
-            ImGui::BeginDisabled(session_->playing()||session_->building());
+            const auto explainSelection = [&] {
+                ui::disabledHint(session_->selection().selected().empty(), ui::tr("请先选择对象。"));
+            };
+            explainSelection();
+            const bool blocked = session_->playing() || session_->building();
+            const auto explainEdit = [&] {
+                if (blocked) ui::disabledHint(true, ui::tr("请先停止预览或等待发布结束。"));
+                else explainSelection();
+            };
+            ImGui::BeginDisabled(blocked);
             if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,!session_->selection().selected().empty()))session_->edit("node.duplicate");
+            explainEdit();
             observeWidget("viewport.duplicate");
             if(ImGui::MenuItem(ui::tr("删除"),"Delete",false,!session_->selection().selected().empty()))session_->edit("node.delete");
+            explainEdit();
             observeWidget("viewport.delete");
             if(ImGui::BeginMenu(ui::tr("创建对象"))){ui::objectCreationMenu(session_->nodePresets().describe(),[&](const auto& preset){session_->edit("node.create-preset",{{"preset",preset}});});ImGui::EndMenu();}
+            ui::disabledHint(blocked, ui::tr("请先停止预览或等待发布结束。"));
             ImGui::EndDisabled();ImGui::EndPopup();
         }
         if (hovered || navigationButton_>=0 || viewportGizmoDragActive_) {

@@ -111,8 +111,10 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     if(!compact){ui::nextToolbarItem(gridWidth);ImGui::Checkbox(ui::tr("网格"),&presentation.assetGrid_);services_.observe("assets.grid");}
     if(compact){
         ui::nextToolbarItem(ui::buttonWidth(ui::tr("清除")));
-        ImGui::BeginDisabled(!presentation.assetFilter_.IsActive()&&presentation.assetTypeId_.empty());
+        const bool noFilter = !presentation.assetFilter_.IsActive() && presentation.assetTypeId_.empty();
+        ImGui::BeginDisabled(noFilter);
         if(ui::button(ui::tr("清除"))){presentation.assetFilter_.Clear();presentation.assetTypeId_.clear();}
+        ui::disabledHint(noFilter, ui::tr("当前没有搜索或类型筛选。"));
         services_.observe("assets.clear-filters");ImGui::EndDisabled();
         if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("清除搜索和类型筛选"));
     }
@@ -189,8 +191,8 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     const auto& resources=snapshot->assets;
     presentation.contentView_={{"matchingAssets",resources.size()},{"search",presentation.assetFilter_.InputBuf},{"type",presentation.assetTypeId_},{"grid",renderGrid},{"compact",compact},{"selectedCount",presentation.selectedAssets_.size()},{"diagnostic",presentation.assetNavigationDiagnostic_}};
     const auto directoryFilter=[&]{
-        if(ui::button(ui::tr("后退"),{ui::ButtonVariant::Default,false,presentation.assetNavigationIndex_==0})){const auto& entry=presentation.assetNavigation_[--presentation.assetNavigationIndex_];presentation.assetMount_=entry.first;presentation.assetDirectory_=entry.second;}services_.observe("assets.back");ui::nextToolbarItem(ui::buttonWidth(ui::tr("前进")));
-        if(ui::button(ui::tr("前进"),{ui::ButtonVariant::Default,false,presentation.assetNavigationIndex_+1>=presentation.assetNavigation_.size()})){const auto& entry=presentation.assetNavigation_[++presentation.assetNavigationIndex_];presentation.assetMount_=entry.first;presentation.assetDirectory_=entry.second;}services_.observe("assets.forward");ui::nextToolbarItem(ui::buttonWidth(ui::tr("全部")));
+        if(ui::button(ui::tr("后退"),{ui::ButtonVariant::Default,false,presentation.assetNavigationIndex_==0,presentation.assetNavigationIndex_==0?ui::tr("没有更早的浏览记录。"):""})){const auto& entry=presentation.assetNavigation_[--presentation.assetNavigationIndex_];presentation.assetMount_=entry.first;presentation.assetDirectory_=entry.second;}services_.observe("assets.back");ui::nextToolbarItem(ui::buttonWidth(ui::tr("前进")));
+        if(ui::button(ui::tr("前进"),{ui::ButtonVariant::Default,false,presentation.assetNavigationIndex_+1>=presentation.assetNavigation_.size(),presentation.assetNavigationIndex_+1>=presentation.assetNavigation_.size()?ui::tr("没有更新的浏览记录。"):""})){const auto& entry=presentation.assetNavigation_[++presentation.assetNavigationIndex_];presentation.assetMount_=entry.first;presentation.assetDirectory_=entry.second;}services_.observe("assets.forward");ui::nextToolbarItem(ui::buttonWidth(ui::tr("全部")));
         if(ui::button(ui::tr("全部")))navigate({},{});services_.observe("assets.all");
         if(!presentation.assetMount_.empty()){
             ui::nextToolbarItem(ui::buttonWidth(presentation.assetMount_.c_str()));if(ui::button(presentation.assetMount_.c_str()))navigate(presentation.assetMount_,{});services_.observe("assets.mount");
@@ -227,18 +229,24 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         for(const auto& [id,format]:assetFormatRegistry().formats()){(void)id;if(format.canRead)importExtensions.insert(importExtensions.end(),format.extensions.begin(),format.extensions.end());}
         services_.pathInput(ui::tr("Asset source"),presentation.importPath_,"import",false,importExtensions);
         ui::ButtonOptions import;import.disabled=view.importing()||services_.session.dropImporting()||services_.session.playing()||services_.session.building()||presentation.importPath_.empty();
-        import.tooltip=ui::tr("Select a supported model, image or audio file. Import continues when this panel is closed.");
+        import.tooltip = import.disabled && !presentation.importPath_.empty()
+            ? ui::tr("请等待当前操作结束后再导入。") : ui::tr("Select a supported model, image or audio file. Import continues when this panel is closed.");
         if(ui::button(ui::tr("Import"),import)){
             const bool exchange=std::filesystem::u8path(presentation.importPath_).extension()==".azuresceneexchange";
             const auto result=services_.session.edit(exchange?"scene.import-start":"asset.import-start",{{"path",presentation.importPath_}});
             if(result)ImGui::CloseCurrentPopup();
+            else services_.transferError(services_.session.lastError());
         }services_.observe("asset.import");
         if(std::filesystem::u8path(presentation.importPath_).extension()==".azuresceneexchange")
             ImGui::TextWrapped("%s",ui::tr("场景交换包及其模型需放入项目资产目录。刷新资产后导入，任务面板可取消。"));
         if(view.importing()){ImGui::ProgressBar(view.importProgress());if(ui::button(ui::tr("Cancel Import")))services_.session.edit("asset.import-cancel");services_.observe("asset.import-cancel");}
         ui::ButtonOptions exportOptions;exportOptions.disabled=presentation.selectedAssets_.size()!=1||services_.session.context().dirty()||view.importing()||services_.session.playing()||services_.session.building()||services_.session.reimporting();
+        if (exportOptions.disabled)
+            exportOptions.tooltip = ui::tr(presentation.selectedAssets_.size() != 1 ? "请只选择一个资源。" :
+                services_.session.context().dirty() ? "请先保存场景再导出。" : "请等待当前操作结束后再导出。");
         if(ui::button(ui::tr("Export selected asset"),exportOptions)){presentation.exportRequest_={{"asset",*presentation.selectedAssets_.begin()}};presentation.exportDialogRequested_=true;ImGui::CloseCurrentPopup();}services_.observe("assets.export");
-        ImGui::BeginDisabled(!view.isProject()||services_.session.playing()||services_.session.building()||services_.session.reimporting());
+        { ui::ScopedDisabled locked(!view.isProject() || services_.session.playing() ||
+            services_.session.building() || services_.session.reimporting(), ui::tr("请打开项目并等待当前操作结束。"));
         if(ui::button(ui::tr("Create directory"))){presentation.contentOperation_="content.create-directory";presentation.contentRequest_={{"parent",(presentation.assetMount_.empty()?"assets":presentation.assetMount_)+":/"+presentation.assetDirectory_}};presentation.contentValue_="New Folder";presentation.contentDialogRequested_=true;ImGui::CloseCurrentPopup();}
         services_.observe("content.create-directory");
         if(ImGui::BeginMenu(ui::tr("Create material"))){
@@ -276,9 +284,10 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                 if(result)presentation.selectedAssets_={result.value.get<std::string>()};
             }services_.observe("primitive.generate");ImGui::TextWrapped(ui::tr("Sphere and cylinder segments use a multiple of four."));ImGui::EndMenu();
         }services_.observe("assets.generate-primitive");
-        if(ui::button(ui::tr("Undo content transaction")))services_.session.edit("content.undo");services_.observe("content.undo");ImGui::EndDisabled();
-        ImGui::BeginDisabled(!view.isProject()||services_.session.playing()||services_.session.building()||services_.session.reimporting());
-        if(ui::button(ui::tr("Redo content transaction")))services_.session.edit("content.redo");services_.observe("content.redo");ImGui::EndDisabled();
+        if(ui::button(ui::tr("Undo content transaction")))services_.session.edit("content.undo");services_.observe("content.undo");}
+        { ui::ScopedDisabled locked(!view.isProject() || services_.session.playing() ||
+            services_.session.building() || services_.session.reimporting(), ui::tr("请打开项目并等待当前操作结束。"));
+        if(ui::button(ui::tr("Redo content transaction")))services_.session.edit("content.redo");services_.observe("content.redo");}
         ImGui::BeginDisabled(services_.session.playing()||services_.session.building());
         if(ImGui::BeginCombo(ui::tr("Place Prefab"),ui::tr("Choose asset"))){
             for(const auto& row:services_.session.edit("assets.catalog",{{"type","prefab"}}).value)if(ImGui::Selectable(row.at("path").get<std::string>().c_str()))
@@ -291,7 +300,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     if(!compact){ui::nextToolbarItem(ui::buttonWidth(ui::tr("刷新资源")));if(ui::button(ui::tr("刷新资源")))static_cast<void>(services_.session.execute(EditorCommand::ReloadAssets));services_.observe("assets.reload");ui::nextToolbarItem(ui::buttonWidth(ui::tr("后退")));directoryFilter();}
     if(!presentation.assetNavigationDiagnostic_.empty())ui::resultMessage(presentation.assetNavigationDiagnostic_,true);
     if(!compact){ui::statusText((std::to_string(resources.size())+ui::tr(" 项资源 · ")+std::to_string(presentation.selectedAssets_.size())+ui::tr(" 项已选")).c_str(),ui::StatusKind::Neutral);}
-    if(renderGrid){int size=services_.session.settings().get("editor.thumbnailSize").get<int>();ImGui::SetNextItemWidth(120*services_.dpi);if(ImGui::SliderInt(ui::tr("Thumbnail size"),&size,64,192))services_.session.edit("settings.set",{{"name","editor.thumbnailSize"},{"value",size},{"source","user"}});services_.observe("assets.thumbnail-size");}
+    if(renderGrid){int size=services_.session.settings().get("editor.thumbnailSize").get<int>();ImGui::SetNextItemWidth(120*services_.dpi);if(ImGui::SliderInt(ui::tr("Thumbnail size"),&size,64,192))services_.session.edit("settings.set",{{"name","editor.thumbnailSize"},{"value",size},{"source","user-file"}});services_.observe("assets.thumbnail-size");}
     const auto requestedThumbnailSize=services_.session.settings().get("editor.thumbnailSize").get<float>()*services_.dpi;
     if(wide&&!compact){
         ImGui::BeginChild("content-tree",{metrics.directoryTreeWidth,0},true);
@@ -375,29 +384,40 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             services_.observe("asset."+id);
             if(ImGui::BeginPopupContextItem(ui::tr("Asset actions"))) {
                 if(!presentation.selectedAssets_.count(id))presentation.selectedAssets_={id};
+                if (ImGui::MenuItem(ui::tr("复制标识"))) services_.copyId(id);
+                services_.observe("asset.copy-id");
                 if(placeable){if(ImGui::MenuItem(ui::tr("Place in scene")))services_.session.edit("asset.place",{{"asset",id},{"origin",{0,5,0}},{"direction",{0,-1,0}}});services_.observe("asset.place");}
                 if(ImGui::MenuItem(ui::tr("Reveal in file manager")))services_.session.edit("path.reveal",{{"path",path.u8string()}});services_.observe("asset.reveal-file");
                 const bool writable=view.isProject()&&label.rfind("engine:/",0)!=0;
-                ImGui::BeginDisabled(!writable||services_.session.playing()||services_.session.building()||view.importing()||services_.session.reimporting());
+                const bool locked = !writable || services_.session.playing() || services_.session.building() ||
+                                    view.importing() || services_.session.reimporting();
+                const auto explainLock = [&] {
+                    ui::disabledHint(locked, ui::tr(!writable ? "此资源为只读。" : "请等待当前操作结束。"));
+                };
+                ImGui::BeginDisabled(locked);
                 for(const auto& option:std::vector<std::pair<const char*,const char*>>{{"Rename","asset.rename"},{"Move","asset.move"},{"Duplicate","asset.duplicate"}}) {
                     if(ImGui::MenuItem(ui::tr(option.first))){presentation.contentOperation_=option.second;presentation.contentRequest_={{"asset",id}};presentation.contentValue_=option.second==std::string("asset.rename")?path.filename().u8string():label;presentation.contentDialogRequested_=true;}
+                    explainLock();
                     services_.observe(option.second);
                 }
-                if(ImGui::MenuItem(ui::tr("Duplicate with dependencies"))){presentation.contentOperation_="asset.duplicate";presentation.contentRequest_={{"asset",id},{"includeDependencies",true}};presentation.contentValue_=label;presentation.contentDialogRequested_=true;}services_.observe("asset.duplicate-tree");
+                if(ImGui::MenuItem(ui::tr("Duplicate with dependencies"))){presentation.contentOperation_="asset.duplicate";presentation.contentRequest_={{"asset",id},{"includeDependencies",true}};presentation.contentValue_=label;presentation.contentDialogRequested_=true;}services_.observe("asset.duplicate-tree");explainLock();
                 if(ImGui::MenuItem(ui::tr("Delete selected"))) {
                     const auto result=services_.session.edit("asset.delete",{{"assets",presentation.selectedAssets_},{"referencePolicy","reject"},{"dryRun",true}});
                     if(result){presentation.contentOperation_="asset.delete";presentation.contentImpact_=result.value;}
-                }services_.observe("asset.delete");
+                }services_.observe("asset.delete");explainLock();
                 if(ImGui::MenuItem(ui::tr("Reimport"))) {
                     const auto& record=view.assets().records().at(id);
-                    services_.session.edit("asset.reimport",{{"asset",id},{"settings",nlohmann::json::object()},{"baseFingerprint",std::to_string(record.fingerprint)}});
-                }services_.observe("asset.reimport");
+                    if (!services_.session.edit("asset.reimport",{{"asset",id},{"settings",nlohmann::json::object()},{"baseFingerprint",std::to_string(record.fingerprint)}}))
+                        services_.transferError(services_.session.lastError());
+                }services_.observe("asset.reimport");explainLock();
                 if(ImGui::MenuItem(ui::tr("Export asset"),nullptr,false,!services_.session.context().dirty())){presentation.exportRequest_={{"asset",id}};presentation.exportDialogRequested_=true;}services_.observe("asset.export");
+                if (locked) explainLock();
+                else ui::disabledHint(services_.session.context().dirty(), ui::tr("请先保存场景再导出。"));
                 if(type=="image") {
                     if(ImGui::MenuItem(ui::tr("Texture settings"))) {
                         const auto result=services_.session.edit("texture.describe",{{"assets",presentation.selectedAssets_}});
                         if(result){presentation.textureSnapshot_=result.value;presentation.textureFields_.clear();presentation.textureDialogRequested_=true;}
-                    }services_.observe("asset.texture-settings");
+                    }services_.observe("asset.texture-settings");explainLock();
                 }ImGui::EndDisabled();
                 if(ImGui::MenuItem(ui::tr("Asset diagnostics"))) {
                     const auto result=services_.session.edit("asset.inspect",{{"asset",id}});

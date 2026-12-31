@@ -2,6 +2,7 @@
 #include "assets/image/ImageCodec.hpp"
 #include "ui/PreviewImage.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/UiScopes.hpp"
 #include "ui/localization/Localization.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
@@ -156,7 +157,8 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         const bool otherChanges = session_->documents().dirtyExcept(session_->context().documentId());
         start.disabled = !panelContext.view().isProject() || session_->playing() || otherChanges ||
                          installPath_.empty() || outputPath_.empty();
-        start.tooltip = ui::tr("需要可编辑项目、Release 引擎安装目录和发布输出目录。");
+        start.tooltip = ui::tr(otherChanges ? "请先保存其他场景。" : session_->playing() ? "请先停止预览。" :
+            "需要可编辑项目、Release 引擎安装目录和发布输出目录。");
         if (ui::button(ui::tr("发布 Windows 游戏"), start) &&
             session_->edit("project.build", {{"install", installPath_}, {"output", outputPath_},
                 {"replace", buildReplace_}, {"archive", buildArchive_}, {"testLaunch", buildTestLaunch_},
@@ -190,6 +192,7 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         const auto reveal = [&](const char* title, const char* id, const fs::path& path) {
             ui::ButtonOptions options;
             options.disabled = path.empty();
+            if (options.disabled) options.tooltip = ui::tr("本次发布未生成此文件。");
             if (ui::button(title, options)) session_->edit("path.reveal", {{"path", path.u8string()}});
             observeWidget(id);
         };
@@ -251,7 +254,7 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         }
     };
     const bool inlinePreview = hasPreview && ImGui::GetContentRegionAvail().x >= 780.F * dpi_;
-    ImGui::BeginDisabled(running);
+    { ui::ScopedDisabled locked(running, ui::tr("请等待发布任务结束。"));
     if (ImGui::GetContentRegionAvail().x >= 560.F * dpi_ &&
         ImGui::BeginTable(inlinePreview ? "publish-paths-preview" : "publish-paths", inlinePreview ? 3 : 2,
                           ImGuiTableFlags_SizingStretchSame)) {
@@ -273,7 +276,7 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         drawInstall();
         drawOutput();
     }
-    ImGui::EndDisabled();
+    }
     if (!hasResult && buildArchive_ && !outputPath_.empty())
         ImGui::TextWrapped("ZIP   %s.zip", outputPath_.c_str());
     if (hasResult) {

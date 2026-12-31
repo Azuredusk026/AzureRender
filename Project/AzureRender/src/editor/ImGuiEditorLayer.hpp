@@ -7,6 +7,7 @@
 #include "IEditorPanel.hpp"
 #include "EditorWorkspace.hpp"
 #include "shell/DeveloperToolsPreference.hpp"
+#include "panels/SettingsState.hpp"
 #include "platform/FileDropEvent.hpp"
 #include <deque>
 
@@ -14,6 +15,7 @@
 
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include "shell/EditorNotifications.hpp"
 #endif
 
 #include <array>
@@ -219,8 +221,10 @@ private:
 #ifdef AZURERENDER_HAS_IMGUI
     ImGuiTextFilter settingsFilter_;
 #endif
-    int settingSourceIndex_=0;
-    std::string settingDiagnostic_;
+#ifdef AZURERENDER_HAS_IMGUI
+    EditorNotifications notifications_;
+#endif
+    SettingsState settingsState_;
     DeveloperToolsPreference developerTools_{EditorWorkspace::configDirectory()};
     bool settingsSaveRequested_=false,compactPreference_=false;
     bool buildReplace_=false, buildArchive_=false, buildTestLaunch_=false;

@@ -9,10 +9,12 @@
 #include <utility>
 namespace azurerender {
 void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
-    if(!ImGui::Begin(ui::tr("设置###settings"),workspace_.open("settings"))){ImGui::End();return;}
+    auto& state = settingsState_;
+    const auto* title = ui::tr(state.dirty() ? "设置 *###settings" : "设置###settings");
+    if (!ImGui::Begin(title, workspace_.open("settings"))) { ImGui::End(); return; }
     using Page = EditorSettingsPage;
     constexpr auto count = static_cast<std::size_t>(Page::Count);
-    const char* categories[] = {ui::tr("编辑器偏好"), ui::tr("项目设置"), ui::tr("渲染诊断"),
+    const char* categories[] = {ui::tr("编辑器偏好"), ui::tr(state.dirty() ? "项目设置 *" : "项目设置"), ui::tr("渲染诊断"),
                                 ui::tr("内容辅助"), ui::tr("场景渲染")};
     static_assert(sizeof(categories) / sizeof(categories[0]) == count);
     auto& page = workspace_.settingsCategory;
@@ -26,21 +28,58 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         ImGui::EndCombo();
     }
     observeWidget("settings.category");
+    if (state.show(page)) settingsFilter_.Clear();
     if (page == Page::SceneRendering) {
         drawSceneRendering(context);
         ImGui::End();
         return;
     }
-    if(page == Page::Project){
-        if(session_->context().isProject()){
-            const auto& project=session_->context().project();
-            ImGui::TextWrapped(ui::tr("项目：%s"),project.name.c_str());ImGui::TextWrapped(ui::tr("启动场景：%s"),project.startupScene.c_str());
-            ImGui::TextWrapped(ui::tr("项目文档：%s"),project.file.u8string().c_str());
-            ImGui::TextWrapped(ui::tr("保存位置：%s"),projectSettingsPath(project).u8string().c_str());
-        }else ImGui::TextUnformatted(ui::tr("打开项目后可编辑项目设置。"));
-        if(!session_->context().isProject()){ImGui::End();return;}
+    if (page == Page::Project) {
+        if (!session_->context().isProject()) {
+            ImGui::TextWrapped("%s", ui::tr("打开项目后可编辑项目设置。"));
+            ImGui::End();
+            return;
+        }
+        const auto& project = session_->context().project();
+        ImGui::TextWrapped(ui::tr("项目：%s"), project.name.c_str());
+        if (ImGui::TreeNode(ui::tr("项目路径与启动场景"))) {
+            ImGui::TextWrapped(ui::tr("启动场景：%s"), project.startupScene.c_str());
+            ImGui::TextWrapped(ui::tr("项目文档：%s"), project.file.u8string().c_str());
+            ImGui::TextWrapped(ui::tr("保存位置：%s"), projectSettingsPath(project).u8string().c_str());
+            ImGui::TreePop();
+        }
+        const bool locked = session_->playing() || session_->building() || session_->reimporting() || session_->gizmo().active();
+        const bool disabled = !state.dirty() || locked;
+        const auto* why = ui::tr(!state.dirty() ? "项目设置没有待保存的修改。" : "请先结束预览、构建、重新导入或变换操作。");
+        if (ui::button(ui::tr("保存项目设置"), {ui::ButtonVariant::Primary, false, disabled})) state.save(*session_);
+        observeWidget("settings.save");
+        ui::disabledHint(disabled, why);
+        ui::nextToolbarItem(ui::buttonWidth(ui::tr("恢复已保存设置")));
+        if (ui::button(ui::tr("恢复已保存设置"), {ui::ButtonVariant::Default, false, disabled}))
+            state.restore(*session_);
+        observeWidget("settings.restore");
+        ui::disabledHint(disabled, why);
+        if (state.dirty()) {
+            ui::statusText(ui::tr("项目设置未保存，切换项目或退出会放弃修改。"), ui::StatusKind::Warning);
+            observeWidget("settings.dirty");
+        } else {
+            ui::statusText(ui::tr(state.restartPending() ? "已保存，重启后生效。" : "项目设置没有待保存的修改。"),
+                           state.restartPending() ? ui::StatusKind::Info : ui::StatusKind::Neutral);
+            observeWidget("settings.clean");
+        }
+    } else if (page == Page::Diagnostics) {
+        ui::statusText(ui::tr("诊断只影响当前运行会话。"), ui::StatusKind::Neutral);
+    } else {
+        if (state.preferenceSaveError.empty()) {
+            ui::statusText(ui::tr("个人偏好立即生效并自动保存。需重启的设置另有标记。"), ui::StatusKind::Info);
+            observeWidget("settings.automatic");
+        } else {
+            ui::statusText(ui::tr("个人偏好自动保存失败。"), ui::StatusKind::Error);
+            ui::resultMessage(state.preferenceSaveError, true);
+            if (ui::button(ui::tr("重试保存"))) settingsSaveRequested_ = true;
+            observeWidget("settings.retry");
+        }
     }
-    ui::sectionHeading(categories[static_cast<std::size_t>(page)],page == Page::Project?ui::tr("设置随项目保存。"):page == Page::Diagnostics?ui::tr("诊断只影响当前运行会话。"):ui::tr("偏好保存在当前用户配置目录。"));
     if (page == Page::Content && !session_->modelAvailable()) {
         ImGui::TextWrapped("%s", ui::tr("准备模型服务配置后，用以下参数启动编辑器。请替换路径。"));
         ImGui::TextWrapped("%s", "--set ai.enabled=true --ai-python \"python.exe\" --ai-config \"providers.json\"");
@@ -48,9 +87,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
     ui::searchField("##settings-search",ui::tr("搜索名称或说明"),settingsFilter_);observeWidget("settings.search");
     auto& registry=session_->settings();const auto descriptors=registry.descriptionSnapshot();
     const auto source=page == Page::Project?SettingSource::Project:page == Page::Diagnostics?SettingSource::Console:SettingSource::UserFile;
-    const bool persistent=page != Page::Diagnostics;
-    const auto footerHeight=persistent?ImGui::GetFrameHeightWithSpacing()*2:0.F;
-    ImGui::BeginChild("settings-fields",{0,-footerHeight},ImGuiChildFlags_None);
+    ui::resultMessage(state.diagnostic, true);
+    ImGui::BeginChild("settings-fields");
     const auto* developerLabel = ui::tr("开发者工具（重启后显示控件目录）");
     if (page == Page::Preferences && (settingsFilter_.PassFilter(developerLabel) ||
                                       settingsFilter_.PassFilter("editor.developerTools"))) {
@@ -58,8 +96,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         if (ImGui::Checkbox(developerLabel, &enabled)) {
             try {
                 developerTools_.save(enabled);
-                settingDiagnostic_.clear();
-            } catch (const std::exception& error) { settingDiagnostic_ = error.what(); }
+                state.diagnostic.clear();
+            } catch (const std::exception& error) { state.diagnostic = error.what(); }
         }
         observeWidget("settings.developerTools");
         ImGui::Separator();
@@ -73,19 +111,28 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         if (!settingsFilter_.PassFilter(field.key().c_str()) && !settingsFilter_.PassFilter(description)
             && !settingsFilter_.PassFilter(field.value().at("description").get_ref<const std::string&>().c_str())) continue;
         ui::ScopedId id(field.key().c_str());const auto& d=field.value();auto value=d.at("pending");
+        const bool startup = d.at("startupOnly").get<bool>();
         const bool restart = source == SettingSource::Project && d.value("projectRestart", false);
-        if (restart && !d.at("restartProjectValue").is_null()) value = d.at("restartProjectValue");
+        const bool readOnly = d.at("readOnly").get<bool>();
+        const bool locked = readOnly || (startup && !restart);
+        const auto* reason = ui::tr(readOnly ? "此设置为只读。" : "此项仅在启动时读取，运行中只读。");
+        const auto& layers = d.at("layers");
+        const auto* sourceName = settingSourceName(source);
+        const bool assigned = restart ? !d.at("restartProjectValue").is_null() : layers.contains(sourceName);
+        if (assigned) value = restart ? d.at("restartProjectValue") : layers.at(sourceName);
         ImGui::TextWrapped("%s", description);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", field.key().c_str());
-        if (d.at("startupOnly").get<bool>()) {
-            const auto* hint = restart ? ui::tr("保存项目设置后重启生效") : ui::tr("启动时生效");
-            ImGui::TextDisabled("%s", hint);
+        if (startup || restart) {
+            ui::statusText(ui::tr(restart ? "需重启 · 保存项目设置后重启生效" : "需重启 · 运行中只读"),
+                           ui::StatusKind::Warning);
+            observeWidget("setting.restart." + field.key());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", restart ? ui::tr("保存项目设置后重启生效") : reason);
         }
         if (field.key() == "render.qualityTier")
             ImGui::TextWrapped("%s", ui::tr("单项设置优先，清除后跟随档位。"));
         if (d.value("pendingInherited", false)) ImGui::TextDisabled("%s", ui::tr("由画质档位提供"));
         bool changed=false;
-        {ui::ScopedDisabled disabled(d.at("readOnly").get<bool>() || (d.at("startupOnly").get<bool>() && !restart));
+        {ui::ScopedDisabled disabled(locked);
         ui::propertyRow(ui::tr("数值"),ui::UiMetrics::fromScale(dpi_),[&] {
             const auto choice = [&](std::initializer_list<std::pair<int, const char*>> choices) {
                 const int current = value.get<int>();
@@ -121,7 +168,7 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
                         observeWidget("settings.language."+std::to_string(option));}
                     ImGui::EndCombo();
                 }
-                value=v;if(changed)settingsSaveRequested_=true;
+                value=v;
             }
             else if(field.key()=="render.diagnosticView"){
                 const auto& modes=session_->viewportDiagnosticModes();
@@ -141,35 +188,31 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
             else if(value.is_number()){float v=value.get<float>();changed=ImGui::InputFloat("##value",&v,0,0,"%.3f");value=v;}
             else {std::array<char,1024> buffer{};const auto text=value.get<std::string>();std::memcpy(buffer.data(),text.data(),std::min(text.size(),buffer.size()-1));changed=ImGui::InputText("##value",buffer.data(),buffer.size());value=buffer.data();}
             observeWidget("setting."+field.key());
+            ui::disabledHint(locked, reason);
         });
         if (changed) {
             const auto result = session_->edit("settings.set", {{"name", field.key()}, {"value", value},
                 {"source", settingSourceName(source)}, {"onRestart", restart}});
-            settingDiagnostic_ = result ? std::string() : session_->lastError();
+            state.diagnostic = result ? std::string() : session_->lastError();
         }
-        if (ui::button(ui::tr("清除本层设置"))) {
+        if (ui::button(ui::tr("清除本层设置"), {ui::ButtonVariant::Default, false, !assigned})) {
             const auto result = session_->edit("settings.reset", {{"name", field.key()},
                 {"source", settingSourceName(source)}, {"onRestart", restart}});
-            settingDiagnostic_ = result ? std::string() : session_->lastError();
+            state.diagnostic = result ? std::string() : session_->lastError();
         }
-        observeWidget("setting.reset."+field.key());}
+        observeWidget("setting.reset."+field.key());
+        ui::disabledHint(locked || !assigned, locked ? reason : ui::tr("此层没有单独设置的值。"));
+        }
         const auto active=d.at("source").get<std::string>();
         ImGui::TextDisabled(ui::tr("当前来源：%s"),ui::tr(active.c_str()));
-        if (restart && d.value("restartChanged", false))
+        if ((restart && d.value("restartChanged", false)) || (assigned && value != d.at("value")))
             ImGui::TextDisabled(ui::tr("本次运行值：%s"), d.at("value").dump().c_str());
         observeWidget("setting.source."+field.key());
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",d.at("value").dump().c_str());
         ImGui::Separator();
     }
     ImGui::EndChild();
-    if(persistent){
-        if(ui::button(page == Page::Project?ui::tr("保存项目设置"):ui::tr("保存个人偏好"))){
-            if(page == Page::Project){const auto result=session_->edit("settings.project-save");settingDiagnostic_=result?std::string():session_->lastError();}
-            else settingsSaveRequested_=true;
-        }
-        observeWidget("settings.save");
-    }
-    ui::resultMessage(settingDiagnostic_,true);ImGui::End();
+    ImGui::End();
 }
 }
 #endif

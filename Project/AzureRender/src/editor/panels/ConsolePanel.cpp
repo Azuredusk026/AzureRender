@@ -100,7 +100,7 @@ void ImGuiEditorLayer::drawConsolePanel(PanelContext&) {
     const auto minimum=static_cast<DiagnosticLevel>(consoleLevel_);
     const auto rows=consoleLogs_.visible(minimum,[&](const auto& text){return consoleFilter_.PassFilter(text.c_str());});
     ui::nextToolbarItem(ui::buttonWidth(ui::tr("复制可见日志")));
-    if(ui::button(ui::tr("复制可见日志"),{ui::ButtonVariant::Default,false,rows.empty()}))ImGui::SetClipboardText(consoleLogs_.copyVisible(rows).c_str());observeWidget("console.copy");
+    if(ui::button(ui::tr("复制可见日志"),{ui::ButtonVariant::Default,false,rows.empty(),rows.empty()?ui::tr("没有可复制的日志。"):""}))ImGui::SetClipboardText(consoleLogs_.copyVisible(rows).c_str());observeWidget("console.copy");
     if(compact&&hasDetails){
         ui::nextToolbarItem(ui::buttonWidth(ui::tr("任务与诊断")));
         const bool open=ui::button(ui::tr("任务与诊断"));observeWidget("console.diagnostics");

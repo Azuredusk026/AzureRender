@@ -7,6 +7,8 @@ import uuid
 
 import engine_paths
 from editor_test_host import EditorHost
+from run_playable_long_run import NativeWindow
+from PIL import Image
 
 
 def type_text(host, text):
@@ -84,14 +86,178 @@ def check_menus(executable, project, root, open_tutorial):
                 shortcutDialog=True, tutorialSystemOpen=open_tutorial, language=[0, 1, 0])
 
 
-def run(executable, output, open_tutorial):
+def press(host, key, ctrl=False):
+    for down in (True, False):
+        host.call('input', event=dict(action='key', key=key, down=down, ctrl=ctrl and down))
+        host.frames(2)
+
+
+def native_key(host, key, ctrl=False):
+    """Deliver Windows key messages only to this test process, through GLFW."""
+    window = NativeWindow(host.process.pid)
+    assert window.find()
+    identity = 0x71 if key == 'F2' else ord(key)
+
+    def send(code, down):
+        scan = window.user.MapVirtualKeyW(code, 0)
+        flags = 1 | (scan << 16) | (0 if down else (3 << 30))
+        assert window.user.PostMessageW(window.handle, 0x100 if down else 0x101, code, flags)
+        host.evidence.append(dict(op='native-key', fields=dict(code=code, down=down)))
+        host.frames(2)
+
+    if ctrl:
+        send(0x11, True)
+    try:
+        send(identity, True)
+        send(identity, False)
+    finally:
+        if ctrl:
+            send(0x11, False)
+    host.frames(3)
+
+
+def replace_text(host, field, text):
+    host.click(field)
+    press(host, 'A', ctrl=True)
+    type_text(host, text)
+    press(host, 'Enter')
+
+
+def hover_disabled(host, target, hint):
+    assert hint not in host.workspace()['widgets']
+    host.call('input', event=dict(action='mouse', target=target, down=False))
+    host.frames(30)
+    assert hint in host.workspace()['widgets'], (target, hint)
+
+
+def check_capture(host, open_directory):
+    host.click('tool.capture')
+    label = 'experience-' + uuid.uuid4().hex[:12]
+    captured = host.executable.parent / 'captures' / f'{label}.png'
+    assert not captured.exists()
+    replace_text(host, 'capture.label', label)
+    host.click('capture.viewport')
+    for _ in range(16):
+        if captured.is_file() and 'toast.captured' in host.workspace()['widgets']:
+            break
+        host.frames()
+    assert {'toast.captured', 'toast.captured.action'} <= host.workspace()['widgets'].keys()
+    with Image.open(captured) as png:
+        assert png.format == 'PNG' and png.width >= 480 and png.height >= 270
+        png.verify()
+    host.screenshot('experience-capture-toast')
+    if open_directory:
+        host.click('toast.captured.action')
+        visible = host.workspace()['widgets']
+        assert 'toast.captured' not in visible and 'toast.open-error' not in visible
+    shutil.copyfile(captured, host.output / 'viewport.png')
+
+
+def check_project_restore(host):
+    host.click('menu.Edit')
+    host.click('menu.project-settings')
+    host.click('settings.search')
+    key = 'render.qualityTier'
+    type_text(host, key)
+    initial = host.workspace()
+    assert 'settings.dirty' not in initial['widgets'] and 'setting.restart.' + key in initial['widgets']
+    host.click('setting.' + key)
+    host.click('setting.' + key + '.1')
+    pending = host.workspace()
+    assert 'settings.dirty' in pending['widgets']
+    assert pending['settings'][key]['restartProjectValue'] == 1
+    assert pending['settings'][key]['value'] == initial['settings'][key]['value']
+    host.screenshot('experience-project-dirty')
+    host.click('settings.restore')
+    restored = host.workspace()
+    assert 'settings.dirty' not in restored['widgets']
+    assert restored['settings'][key] == initial['settings'][key]
+
+
+def check_transfers(host, root):
+    from test_editor_import_result import wait_for_task
+    host.click('tab.assets')
+    cube = next(row['id'] for row in host.workspace()['visibleAssets'] if row['type'] == 'model')
+    host.click('asset.' + cube, button='right')
+    host.click('asset.copy-id')
+    assert 'toast.copied' in host.workspace()['widgets']
+    host.click('assets.import-create')
+    host.click('assets.export')
+    replace_text(host, 'export.path', str(root / 'exported'))
+    host.click('export.plan')
+    host.click('export.start')
+    task = next(t for t in host.workspace()['tasks'] if t['source'] == 'asset.export')
+    result = wait_for_task(host, task['id'])
+    assert result['state'] == 'completed' and Path(result['result']['output']).is_file(), result
+    assert 'toast.export' in host.workspace()['widgets']
+    host.click('export.close')
+
+    source = root / 'imported.gltf'
+    shutil.copy2(root / 'game/assets/cube.gltf', source)
+    task = host.edit('asset.import-drop', path=str(source), place=False)
+    assert wait_for_task(host, task)['state'] == 'completed'
+    assert 'toast.import' in host.workspace()['widgets']
+    broken = root / 'missing.gltf'
+    document = json.loads(source.read_bytes())
+    document['buffers'][0]['uri'] = 'missing.bin'
+    broken.write_text(json.dumps(document), encoding='utf-8')
+    task = host.edit('asset.import-drop', path=str(broken), place=False)
+    assert wait_for_task(host, task)['state'] == 'failed'
+    assert 'toast.import-error' in host.workspace()['widgets']
+
+
+def check_feedback(executable, project, root, open_directory):
+    with EditorHost(executable, project, root / 'feedback', startup_timeout=120) as host:
+        host.click('node.asset-a')
+        host.click('node.asset-b', ctrl=True)
+        assert set(host.workspace()['selection']) == {'asset-a', 'asset-b'}
+        hover_disabled(host, 'name', 'hint.inspector.name')
+        host.click('node.observer')
+        host.click('tool.scripts')
+        host.click('script.backend')
+        host.click('script.backend.coreclr')
+        # The attach row can sit below the fold in the default bottom dock.
+        host.call('input', event=dict(action='mouse', target='panelrect.scripts', down=False))
+        host.frames()
+        host.call('input', event=dict(action='wheel', y=-3))
+        host.frames()
+        hover_disabled(host, 'script.create-attach', 'hint.script.attach')
+        host.screenshot('experience-disabled-attach')
+        host.click('script.create-attach')
+        assert not (project.parent / 'assets/NewBehaviour.cs').exists()
+        assert not host.workspace()['dirty']
+
+        replace_text(host, 'name', '观察对象')
+        assert host.workspace()['dirty']
+        host.click('node.observer', button='right')
+        hover_disabled(host, 'outliner.export', 'hint.outliner.export')
+        press(host, 'Escape')
+        native_key(host, 'S', ctrl=True)
+        saved = host.workspace()
+        assert 'toast.saved' in saved['widgets'] and not saved['dirty']
+        level = json.loads((project.parent / 'assets/inspection.azurelevel').read_bytes())
+        assert next(node['name'] for node in level['nodes'] if node['id'] == 'observer') == '观察对象'
+        host.click('inspector.copy-id')
+        assert 'toast.copied' in host.workspace()['widgets']
+        check_project_restore(host)
+        check_capture(host, open_directory)
+        check_transfers(host, root)
+        assert not host.workspace()['uiErrors']
+    return dict(toasts=['saved', 'copied', 'captured', 'export', 'import', 'import-error'], capturePng=True, directoryButton=True, directorySystemOpen=open_directory,
+                disabledHints=['inspector.name', 'script.attach', 'outliner.export'], projectRestore=True)
+
+
+def run(executable, output, open_tutorial, only):
     root = output / ('run-' + uuid.uuid4().hex[:8])
     shutil.copytree(engine_paths.ROOT / 'assets_public/scene_inspector', root / 'game',
                     ignore=shutil.ignore_patterns('.azure'))
     project = root / 'game/project.azureproject'
-    menus = check_menus(executable, project, root, open_tutorial)
-    summary = dict(passed=True, executable=str(executable), root=str(root), menus=menus,
-                   input='Dear ImGui replay', physicalInput=False)
+    summary = dict(passed=True, executable=str(executable), root=str(root),
+                   input='Dear ImGui replay and targeted Windows key messages', physicalInput=False)
+    if only in (None, 'menus'):
+        summary['menus'] = check_menus(executable, project, root, open_tutorial)
+    if only in (None, 'feedback'):
+        summary['feedback'] = check_feedback(executable, project, root, open_tutorial)
     report = json.dumps(summary, indent=2, ensure_ascii=False)
     (root / 'summary.json').write_text(report, encoding='utf-8')
     (output / 'latest.json').write_text(report, encoding='utf-8')
@@ -103,6 +269,7 @@ if __name__ == '__main__':
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--open-tutorial', action='store_true',
-                        help='Launch the system viewer for the interface tutorial')
+                        help='Open the installed tutorial and capture directory with their system handlers')
+    parser.add_argument('--only', choices=('menus', 'feedback'))
     args = parser.parse_args()
-    run(args.executable.resolve(), args.output.resolve(), args.open_tutorial)
+    run(args.executable.resolve(), args.output.resolve(), args.open_tutorial, args.only)

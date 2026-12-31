@@ -79,6 +79,8 @@ void drawScriptWatch(EditorSession& session, Observe observe) {
         const auto* label = ui::tr(title);
         ui::nextToolbarItem(ui::buttonWidth(label));
         const bool pressed = ui::button(label, {ui::ButtonVariant::Default, false, !enabled});
+        ui::disabledHint(!enabled, ui::tr(std::string_view(widget) == "watch.step" ?
+            "请先暂停预览。" : "请先获取完整的监视数据。"));
         observe(widget);
         return pressed;
     };

@@ -10,7 +10,8 @@ void ImGuiEditorLayer::drawPrefabAuthoringPanel(PanelContext& panel){
     ImGui::BeginDisabled(session_->playing()||session_->building());
     ImGui::SetNextItemWidth(-1);ui::inputText(ui::tr("Source output"),prefabOutputPath_);observeWidget("prefab.output");
     ImGui::BeginDisabled(session_->selection().selected().empty());
-    if(ui::button(ui::tr("Create from selection")))session_->edit("prefab.create",{{"nodes",session_->selection().selected()},{"path",prefabOutputPath_}});observeWidget("prefab.create");ImGui::EndDisabled();
+    if(ui::button(ui::tr("Create from selection")))session_->edit("prefab.create",{{"nodes",session_->selection().selected()},{"path",prefabOutputPath_}});ui::disabledHint(session_->selection().selected().empty(),ui::tr("请先选择对象。"));
+    observeWidget("prefab.create");ImGui::EndDisabled();
     ImGui::Separator();
     const auto instances=panel.view().levelDocument().value("prefabs",nlohmann::json::array());
     const auto document=panel.view().documentId();
@@ -47,9 +48,10 @@ void ImGuiEditorLayer::drawPrefabAuthoringPanel(PanelContext& panel){
             for(auto it=prefabSelectedFields_.begin();it!=prefabSelectedFields_.end();)if(!live.count(*it))it=prefabSelectedFields_.erase(it);else ++it;
             if(description.at("fields").empty())ImGui::TextUnformatted(ui::tr("This instance inherits all source fields."));
             ImGui::TextWrapped(ui::tr("Apply updates the source and every open scene using it. Independent overrides stay in their scenes."));
+            const auto* reason = ui::tr(changed ? "源文件已更改，请重新加载。" : "请先选择要处理的字段。");
             ImGui::BeginDisabled(changed||fields.empty());
-            if(ui::button(ui::tr("Revert selected fields")))session_->edit("prefab.revert",{{"instance",prefabOverrideInstance_},{"fields",fields}});observeWidget("prefab.revert");ImGui::SameLine();
-            if(ui::button(ui::tr("Apply selected fields to source")))session_->edit("prefab.apply",{{"instance",prefabOverrideInstance_},{"fields",fields},{"baseFingerprint",description.at("baseFingerprint")}});observeWidget("prefab.apply");ImGui::EndDisabled();
+            if(ui::button(ui::tr("Revert selected fields")))session_->edit("prefab.revert",{{"instance",prefabOverrideInstance_},{"fields",fields}});ui::disabledHint(changed||fields.empty(),reason);observeWidget("prefab.revert");ImGui::SameLine();
+            if(ui::button(ui::tr("Apply selected fields to source")))session_->edit("prefab.apply",{{"instance",prefabOverrideInstance_},{"fields",fields},{"baseFingerprint",description.at("baseFingerprint")}});ui::disabledHint(changed||fields.empty(),reason);observeWidget("prefab.apply");ImGui::EndDisabled();
         }
     }else ImGui::TextUnformatted(ui::tr("Place a prefab from the Asset Browser to inspect its overrides."));
     if(ui::button(ui::tr("Undo source application")))session_->edit("prefab.undo-apply");observeWidget("prefab.undo-apply");ImGui::SameLine();

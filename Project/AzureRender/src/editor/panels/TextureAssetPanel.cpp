@@ -46,19 +46,23 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
                     if(ImGui::Selectable(ui::tr(option),current==option))values[field]=option;
                     observeWidget("texture.option."+field+"."+option);
                 }ImGui::EndCombo();
-            }observeWidget("texture."+field);ImGui::EndDisabled();ImGui::PopID();
+            }ui::disabledHint(!enabled,ui::tr("请先勾选此字段。"));observeWidget("texture."+field);ImGui::EndDisabled();ImGui::PopID();
         }
         bool anisotropy=assetPanel_->presentation.textureFields_.count("anisotropy")!=0;
         if(ImGui::Checkbox("##anisotropy-apply",&anisotropy)){if(anisotropy)assetPanel_->presentation.textureFields_.insert("anisotropy");else assetPanel_->presentation.textureFields_.erase("anisotropy");}
         observeWidget("texture.enable.anisotropy");ImGui::SameLine();ImGui::BeginDisabled(!anisotropy);
         float amount=values.at("anisotropy").get<float>();if(ImGui::SliderFloat(ui::tr("Anisotropy"),&amount,1,16,"%.0f"))values["anisotropy"]=amount;
+        ui::disabledHint(!anisotropy,ui::tr("请先勾选此字段。"));
         observeWidget("texture.anisotropy");ImGui::EndDisabled();
         bool mipBias=assetPanel_->presentation.textureFields_.count("mipBias")!=0;
         if(ImGui::Checkbox("##mipBias-apply",&mipBias)){if(mipBias)assetPanel_->presentation.textureFields_.insert("mipBias");else assetPanel_->presentation.textureFields_.erase("mipBias");}
         observeWidget("texture.enable.mipBias");ImGui::SameLine();ImGui::BeginDisabled(!mipBias);
         float bias=values.at("mipBias").get<float>();if(ImGui::SliderFloat(ui::tr("Mip bias"),&bias,-16,16,"%.2f"))values["mipBias"]=bias;
+        ui::disabledHint(!mipBias,ui::tr("请先勾选此字段。"));
         observeWidget("texture.mipBias");ImGui::EndDisabled();
         ui::ButtonOptions apply;apply.disabled=assetPanel_->presentation.textureFields_.empty()||session_->context().dirty()||session_->reimporting();
+        if (apply.disabled) apply.tooltip = ui::tr(assetPanel_->presentation.textureFields_.empty() ?
+            "请先选择要处理的字段。" : "请保存场景并等待重新导入结束。");
         if(ui::button(ui::tr("Preview impact"),apply)) {
             auto fields=nlohmann::json::object(),assets=nlohmann::json::array();
             for(const auto& field:assetPanel_->presentation.textureFields_)fields[field]=values.at(field);
@@ -77,7 +81,7 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
         for(const auto& path:assetPanel_->presentation.contentImpact_.at("affected"))ImGui::TextUnformatted(path.get<std::string>().c_str());
         ImGui::EndChild();
         ui::ButtonOptions apply;apply.disabled=session_->context().dirty()||session_->reimporting();
-        apply.tooltip=ui::tr("Save scene changes before publishing content operations.");
+        apply.tooltip=ui::tr("请保存场景并等待重新导入结束。");
         if(ui::button(ui::tr("Apply"),apply)) {
             const auto result=session_->edit(assetPanel_->presentation.contentOperation_,{{"planId",assetPanel_->presentation.contentImpact_.at("id")}});
             if(result){assetPanel_->presentation.contentImpact_=nullptr;assetPanel_->presentation.selectedAssets_.clear();ImGui::CloseCurrentPopup();}

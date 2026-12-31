@@ -11,6 +11,7 @@
 #include <filesystem>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include "EditorNotifications.hpp"
 namespace azurerender {
 namespace {
 constexpr ImGuiWindowFlags barFlags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize
@@ -102,7 +103,26 @@ bool EditorChrome::enabled(EditorSession& s,EditorCommand command) {
     default:return true;
     }
 }
-void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,const Observer& observe) {
+const char* EditorChrome::disabledReason(EditorSession& s, EditorCommand command) {
+    if (enabled(s, command)) return nullptr;
+    if (s.building()) return ui::tr("请等待发布任务结束。");
+    if (command == EditorCommand::Pause && s.runtime() &&
+        s.runtime()->state() == RuntimeLifecycle::State::Paused) return ui::tr("预览已暂停。");
+    switch (command) {
+    case EditorCommand::Step: case EditorCommand::Resume: return ui::tr("先运行并暂停预览。");
+    case EditorCommand::Pause: case EditorCommand::Stop: return ui::tr("请先运行或模拟场景。");
+    case EditorCommand::Undo: if (!s.playing()) return ui::tr("没有可撤销的操作。"); break;
+    case EditorCommand::Redo: if (!s.playing()) return ui::tr("没有可重做的操作。"); break;
+    default: break;
+    }
+    return ui::tr("请先停止预览。");
+}
+void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi, const Observer& observe,
+                        EditorNotifications* notifications) {
+    const auto execute = [&](EditorCommand command) {
+        if (notifications) notifications->execute(s, command);
+        else static_cast<void>(s.execute(command));
+    };
     const auto* vp=ImGui::GetMainViewport();const auto layout=EditorWorkspace::layout(vp->Size.x,vp->Size.y,dpi,s.settings().get("editor.compact").get<bool>());
     const bool studyChrome = s.study().studyChrome();
     const auto resetLayout = [&] {
@@ -123,8 +143,9 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             const auto* name = command == EditorCommand::Reload ? ui::tr("重新加载场景") : ui::tr(label);
             if (ImGui::MenuItem(name, shortcut, false, enabled(s, command))) {
                 if (command == EditorCommand::ResetLayout) resetLayout();
-                else static_cast<void>(s.execute(command));
+                else execute(command);
             }
+            ui::disabledHint(!enabled(s,command), disabledReason(s,command));
             observe(std::string("menu.")+label);
         };
         if(ImGui::BeginMenu(ui::tr("文件"))){if(ImGui::MenuItem(ui::tr("项目中心…")))workspace.setVisible("projects",true);observe("menu.Projects");item("Save","Ctrl+S",EditorCommand::Save);item("Reload",nullptr,EditorCommand::Reload);ImGui::EndMenu();}observe("menu.File");
@@ -167,12 +188,12 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             }
             item("Reset Layout",nullptr,EditorCommand::ResetLayout);ImGui::EndMenu();
         }observe("menu.View");
-        if(ImGui::BeginMenu(ui::tr("物体"))) {
-            ImGui::BeginDisabled(s.playing()||s.building());
+        if(ImGui::BeginMenu(ui::tr("物体"), !s.playing() && !s.building())) {
             const auto parent=s.context().selectedNode()?s.context().selectedNode()->id:std::string();
             ui::objectCreationMenu(s.nodePresets().describe(),[&](const auto& preset){s.edit("node.create-preset",{{"preset",preset},{"parent",parent}});},observe);
-            ImGui::EndDisabled();ImGui::EndMenu();
+            ImGui::EndMenu();
         }observe("menu.GameObject");
+        ui::disabledHint(s.playing() || s.building(), ui::tr("请先停止预览或等待发布结束。"));
         if (ImGui::BeginMenu(ui::tr("帮助"))) {
             const auto tutorial = [&](const char* label, const char* filename, const char* id) {
                 if (ImGui::MenuItem(ui::tr(label))) {
@@ -206,14 +227,16 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
     ImGui::SetNextWindowPos({vp->Pos.x,vp->Pos.y+layout.menu});ImGui::SetNextWindowSize({vp->Size.x,layout.toolbar});
     ImGui::Begin(ui::tr("Toolbar###editor-toolbar"),nullptr,barFlags);
     auto button=[&](const char* title,const char* id,EditorCommand command,bool selected=false){
-        ui::ButtonOptions options;options.variant=ui::ButtonVariant::Toolbar;options.disabled=!enabled(s,command);options.tooltip=options.disabled?ui::tr("当前运行或构建状态下不可用"):title;
-        options.selected = selected;
-        if(ui::button(title,options))static_cast<void>(s.execute(command));observe(id);
-        if(!enabled(s,command)&&ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))ImGui::SetTooltip(ui::tr("当前运行或构建状态下不可用"));
+        const auto* reason = disabledReason(s, command);
+        const auto* hint = command == EditorCommand::Save && !s.context().dirty()
+            ? ui::tr("场景已保存，没有未保存的修改。") : title;
+        ui::ButtonOptions options{ui::ButtonVariant::Toolbar, selected, reason != nullptr, reason ? reason : hint};
+        if (ui::button(title, options)) execute(command);
+        observe(id);
         ImGui::SameLine();
     };
     const bool studyToolbar = studyChrome && !s.playing();
-    button(ui::tr("保存"),"save",EditorCommand::Save,studyToolbar && s.context().dirty());
+    button(ui::tr(s.context().dirty() ? "保存" : "已保存"),"save",EditorCommand::Save,studyToolbar && s.context().dirty());
     const auto gap=ImGui::GetStyle().ItemSpacing.x;
     if (studyToolbar) {
         const char* focus = ui::tr("Study Focus");
@@ -259,14 +282,16 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
     observe("build");
     if(!full){ui::nextToolbarItem(ui::buttonWidth(ui::tr("更多")));if(ui::button(ui::tr("更多")))ImGui::OpenPopup("toolbar-more");observe("toolbar.more");
         if(ImGui::BeginPopup("toolbar-more")){
-            if(ImGui::MenuItem(ui::tr("模拟"),nullptr,false,enabled(s,EditorCommand::Simulate)))static_cast<void>(s.execute(EditorCommand::Simulate));observe("simulate");
-            if(ImGui::MenuItem(ui::tr("单步"),nullptr,false,enabled(s,EditorCommand::Step)))static_cast<void>(s.execute(EditorCommand::Step));observe("step");
+            if(ImGui::MenuItem(ui::tr("模拟"),nullptr,false,enabled(s,EditorCommand::Simulate)))execute(EditorCommand::Simulate);
+            ui::disabledHint(!enabled(s,EditorCommand::Simulate),disabledReason(s,EditorCommand::Simulate));observe("simulate");
+            if(ImGui::MenuItem(ui::tr("单步"),nullptr,false,enabled(s,EditorCommand::Step)))execute(EditorCommand::Step);
+            ui::disabledHint(!enabled(s,EditorCommand::Step),disabledReason(s,EditorCommand::Step));observe("step");
             ImGui::EndPopup();
         }
     }
     ImGui::End();
 }
-void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,const Observer& openTask) {
+void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,const Observer& openTask,EditorNotifications* notifications) {
     const auto* vp=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos({vp->Pos.x,vp->Pos.y+vp->Size.y-24*dpi});ImGui::SetNextWindowSize({vp->Size.x,24*dpi});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{8*dpi,2*dpi});
@@ -281,6 +306,7 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
             ui::tr("正在试玩发行包…") : ui::tr("正在复核发行包…"));
     }
     const auto tasks=s.tasks().report();
+    if (notifications) notifications->tasks(tasks);
     if(!tasks.empty()){
         const auto active=std::find_if(tasks.begin(),tasks.end(),[](const auto& task){return task.at("state")=="running";});
         const auto& task=active==tasks.end()?tasks.back():*active;
@@ -312,7 +338,7 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
 }
 #else
 namespace azurerender {
-void EditorChrome::draw(EditorSession&,EditorWorkspace&,float,const Observer&){}
-void EditorChrome::status(EditorSession&,float,const Observer&,const Observer&){}
+void EditorChrome::draw(EditorSession&,EditorWorkspace&,float,const Observer&,EditorNotifications*){}
+void EditorChrome::status(EditorSession&,float,const Observer&,const Observer&,EditorNotifications*){}
 }
 #endif

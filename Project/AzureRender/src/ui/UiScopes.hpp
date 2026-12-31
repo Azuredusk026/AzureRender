@@ -12,9 +12,16 @@ public:
 };
 class ScopedDisabled {
 public:
-    explicit ScopedDisabled(bool disabled){ImGui::BeginDisabled(disabled);}
-    ~ScopedDisabled(){ImGui::EndDisabled();}
+    explicit ScopedDisabled(bool disabled, const char* reason = nullptr) : previous_(reason_) {
+        if (disabled && reason && !reason_) reason_ = reason;
+        ImGui::BeginDisabled(disabled);
+    }
+    ~ScopedDisabled() { ImGui::EndDisabled(); reason_ = previous_; }
+    static const char* reason() { return reason_; }
     ScopedDisabled(const ScopedDisabled&)=delete;ScopedDisabled& operator=(const ScopedDisabled&)=delete;
+private:
+    inline static thread_local const char* reason_ = nullptr;
+    const char* previous_;
 };
 class ScopedStyle {
 public:

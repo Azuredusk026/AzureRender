@@ -31,7 +31,7 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
             return;
         }
         ui::ScopedId scope(node.c_str());
-        ui::ScopedDisabled disabled(session_->playing() || session_->building() || view.importing());
+        ui::ScopedDisabled disabled(session_->playing() || session_->building() || view.importing(), ui::tr("请等待导入结束。"));
         const auto endEdit = [&] {
             if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
                 session_->edit("history.cancel-edit");

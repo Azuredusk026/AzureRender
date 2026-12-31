@@ -2,6 +2,7 @@
 #include "editor/panels/CorePanels.hpp"
 #include "ui/BrandMark.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/UiScopes.hpp"
 #include "platform/WindowIcon.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/InputPreferences.hpp"
@@ -14,7 +15,7 @@
 #include "input/EditorInputRouter.hpp"
 #include "EditorTheme.hpp"
 #include "panels/UiCatalogPanel.hpp"
-#include "EditorToolbar.hpp"
+#include "shell/EditorChrome.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "foundation/Environment.hpp"
 #include <GLFW/glfw3.h>
@@ -161,6 +162,8 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     }
     CorePanelServices services{*session_,workspace_,dpi_,widgets_,
         [this](const auto& id){observeWidget(id);},
+        [this](const auto& id){notifications_.copyId(id);},
+        [this](const auto& error){notifications_.toasts.post("import-error",std::string(ui::tr("资源导入失败"))+"  "+error, ui::StatusKind::Error);},
         [this]{inspectorPanel_->presentation.focusObjectName_=true;},
         [this](nlohmann::json request){assetPanel_->presentation.exportRequest_=std::move(request);assetPanel_->presentation.exportDialogRequested_=true;},
         [this](const auto& node){drawMaterialSlots(node);},[this](const auto& node){drawPhysicsAuthoring(node);},
@@ -333,13 +336,17 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     ImGui_ImplGlfw_NewFrame();
     if(fixedDeltaSeconds>0)ImGui::GetIO().DeltaTime=fixedDeltaSeconds;
     session_->settings().applyPending();
+    if (settingsState_.sync(*session_)) settingsSaveRequested_ = true;
     ui::setLanguage(static_cast<ui::Language>(session_->settings().get("editor.language").get<int>()));
     const auto compact=session_->settings().get("editor.compact").get<bool>();
     if(compactPreference_!=compact){compactPreference_=compact;workspaceRebuildRequested_=true;dockingLayoutInitialized_=false;}
     if(settingsSaveRequested_) {
         settingsSaveRequested_=false;
-        try{session_->settings().saveUser(session_->userSettingsPath().empty()?configDirectory_/"settings.json":session_->userSettingsPath());settingDiagnostic_.clear();}
-        catch(const std::exception& error){settingDiagnostic_=error.what();}
+        try{session_->settings().saveUser(session_->userSettingsPath().empty()?configDirectory_/"settings.json":session_->userSettingsPath());settingsState_.preferenceSaveError.clear();}
+        catch(const std::exception& error) {
+            settingsState_.preferenceSaveError = error.what();
+            notifications_.toasts.post("preferences-error", ui::tr("个人偏好保存失败，请在设置中重试。"), ui::StatusKind::Error);
+        }
     }
     float nextDpi = dpiOverride_ > 0 ? dpiOverride_ : frontend_->contentScale();
     nextDpi=std::clamp(nextDpi*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
@@ -355,7 +362,7 @@ void ImGuiEditorLayer::drawPanels() {
     }
     context_=&session_->context();
     widgets_=nlohmann::json::object();
-    EditorToolbar::draw(*session_,workspace_,dpi_,[this](const std::string& id){observeWidget(id);});
+    EditorChrome::draw(*session_,workspace_,dpi_,[this](const std::string& id){observeWidget(id);}, &notifications_);
     // Starting the game can originate in any dock, including a tab that
     // covers the viewport. Reveal it once. Later tab choices stay with the user.
     const bool inGame = !session_->editCameraActive();
@@ -391,7 +398,14 @@ void ImGuiEditorLayer::drawPanels() {
         const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
         const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" ||
                             panel->id()=="render-graph" || watchControls;
-        ImGui::BeginDisabled((session_->playing() || session_->building()) && !editable && panel->id()!="build" && panel->id()!="settings");auto panelContext=session_->panelContext();panelContext.setUi(panelUi);panel->draw(panelContext);ImGui::EndDisabled();
+        {
+            const bool locked = (session_->playing() || session_->building()) && !editable &&
+                                panel->id() != "build" && panel->id() != "settings";
+            ui::ScopedDisabled disabled(locked, ui::tr("请先停止预览或等待发布结束。"));
+            auto panelContext = session_->panelContext();
+            panelContext.setUi(panelUi);
+            panel->draw(panelContext);
+        }
         const std::string id(panel->id());
         if (!workspace_.visible(id)) {
             // ImGui writes the close request into the window's open flag.
@@ -411,7 +425,14 @@ void ImGuiEditorLayer::drawPanels() {
     if (enteringGame) ImGui::SetWindowFocus(ui::tr("游戏###viewport"));
     drawAssetTransferPanel();
     drawMaterialAssetPanel();
-    processFileDrops();
+    if (!fileDrops_.empty() && !session_->dropImporting() && !session_->context().importing()) {
+        const auto previousError = session_->lastError();
+        processFileDrops();
+        // Rejected drops never reach the asynchronous task list.
+        if (session_->lastError() != previousError && !session_->lastError().empty())
+            notifications_.toasts.post("import-error", std::string(ui::tr("资源导入失败")) + "  " +
+                                       session_->lastError(), ui::StatusKind::Error);
+    }
     if(session_->assetRevealPending()){
         workspace_.setVisible("assets",true);
         ImGui::SetWindowFocus(ui::tr("资源###assets"));
@@ -430,7 +451,9 @@ void ImGuiEditorLayer::drawPanels() {
         event.scene=sceneFocus;event.viewport=viewportFocused_;event.navigating=navigationButton_>=0;
         event.playing=session_->playing();event.simulating=session_->simulating();event.building=session_->building();
         const auto routed=EditorInputRouter::route(event,bindings);
-        if(routed.consumed)session_->edit(routed.operation,routed.mode>=0?nlohmann::json{{"value",routed.mode}}:nlohmann::json::object());
+        if (routed.consumed && routed.operation == "document.save")
+            notifications_.execute(*session_, EditorCommand::Save);
+        else if(routed.consumed)session_->edit(routed.operation,routed.mode>=0?nlohmann::json{{"value",routed.mode}}:nlohmann::json::object());
     }
     auto& guard=session_->documentGuard();
     if(guard.state()==DocumentActionState::AwaitingDecision || guard.state()==DocumentActionState::Failed){
@@ -454,16 +477,24 @@ void ImGuiEditorLayer::drawPanels() {
         for(const auto* decision:{"save","discard","cancel"}) {
             const char* label = std::string_view(decision) == "save" ? "保存" :
                 std::string_view(decision) == "discard" ? "放弃修改" : "取消";
-            if (ui::button(ui::tr(label))) {session_->edit("document.decision",{{"value",decision}});if(guard.state()!=DocumentActionState::Failed)ImGui::CloseCurrentPopup();}
+            if (ui::button(ui::tr(label))) {
+                const auto result = session_->edit("document.decision", {{"value",decision}});
+                const bool failed = guard.state() == DocumentActionState::Failed;
+                if (std::string_view(decision) == "save")
+                    notifications_.saved(result && !failed, failed ? guard.diagnostic() : session_->lastError());
+                if (!failed) ImGui::CloseCurrentPopup();
+            }
             observeWidget(std::string("document.")+decision);ImGui::SameLine();
         }
         ImGui::NewLine();ImGui::EndPopup();
     }
-    EditorToolbar::status(*session_,dpi_,[this](const auto& id){observeWidget(id);},[this](const auto& id){
+    EditorChrome::status(*session_,dpi_,[this](const auto& id){observeWidget(id);},[this](const auto& id){
         consoleTaskReveal_=id;
         workspace_.setVisible("console",true);
         ImGui::SetWindowFocus(ui::tr("日志###console"));
-    });
+    }, &notifications_);
+    notifications_.pollCapture();
+    notifications_.toasts.draw(dpi_, [this](const auto& id){observeWidget(id);});
     if(!ImGui::IsAnyItemActive()&&!viewportGizmoDragActive_)context_->closeEditMerge();
 #ifdef IMGUI_HAS_DOCK
     for(const auto& panel:workspace_.panels())if(const auto* window=ImGui::FindWindowByName(panel.title.c_str())) {

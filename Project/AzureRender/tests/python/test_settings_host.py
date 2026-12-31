@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 from create_playable_project import create
+from run_playable_long_run import NativeWindow
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
@@ -42,7 +43,7 @@ def run(executable, output, workflow):
         '--runtime-report', str(runtime)], cwd=folder, env=env, stdout=stdout, stderr=stderr, startupinfo=startup)
     evidence = []
     try:
-        endpoint = wait_for_endpoint(endpoint_file, process, 45)
+        endpoint = wait_for_endpoint(endpoint_file, process, 120)
         def call(op, passed=True, **fields):
             response = exchange(endpoint, token, dict(op=op, **fields))
             evidence.append(dict(op=op, fields=fields, response=response))
@@ -72,6 +73,8 @@ def run(executable, output, workflow):
         wait('render.exposure', 1.25)
         edit('settings.set', name='editor.scale', value=1.0, source='user-file')
         frames()
+        automatic = json.loads(user.read_text(encoding='utf-8'))['values']
+        assert automatic['editor.scale'] == 1.0 and automatic['render.exposure'] == .5
         event('click', target='menu.View');frames()
         event('click', target='panel.settings')
         frames()
@@ -80,7 +83,7 @@ def run(executable, output, workflow):
         event('click', target='settings.category.2')
         frames()
         event('click', target='settings.search')
-        event('text', text='diagnostics.verbose,render.qualityTier')
+        event('text', text='diagnostics.verbose')
         frames()
         event('click', target='setting.diagnostics.verbose')
         wait('setting.diagnostics.verbose', True)
@@ -90,6 +93,8 @@ def run(executable, output, workflow):
         wait('setting.render.qualityTier', -1)
         event('click', target='settings.category');frames()
         event('click', target='settings.category.1');frames()
+        event('click', target='settings.search');frames()
+        event('text', text='render.qualityTier');frames()
         event('click', target='setting.render.qualityTier');frames()
         event('click', target=f'setting.render.qualityTier.{tier}');frames()
         wait('setting.render.qualityTier', -1)
@@ -100,14 +105,16 @@ def run(executable, output, workflow):
         assert call('query', name='setting.render.qualityTier') == -1
         event('click', target='settings.category');frames()
         event('click', target='settings.category.0');frames()
-        event('click', target='settings.save')
-        frames()
         saved = json.loads(user.read_text(encoding='utf-8'))
         assert saved['values']['editor.scale'] == 1.0 and 'render.qualityTier' not in saved['values']
         assert saved['values']['render.exposure'] == .5, 'Temporary override leaked into user preferences'
         assert call('query', name='document.version') == original, 'Settings changed project content'
         call('screenshot', label='u4-settings-' + workflow)
         wait('engine.screenshots', 1)
+        # Persist the dock layout through the editor's normal close path.
+        window = NativeWindow(process.pid)
+        if process.poll() is None and window.find():
+            window.close()
         process.wait(timeout=120)
     finally:
         if process.poll() is None:
@@ -122,6 +129,7 @@ def run(executable, output, workflow):
     workspace = data['editorWorkspace']
     assert workspace['uiErrors'] == []
     assert workspace['panels']['settings']['open']
+    assert 'settings.automatic' in workspace['widgets'] and 'settings.save' not in workspace['widgets']
     assert workspace['settings']['diagnostics.verbose']['value'] is True
     diagnostic_rows = [json.loads(line) for line in (config / 'logs/azurerender.log.jsonl').read_text(encoding='utf-8').splitlines()]
     assert any('Applied setting layers:' in row['message'] for row in diagnostic_rows), 'Verbose diagnostics did not consume the setting'

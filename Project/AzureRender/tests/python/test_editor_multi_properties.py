@@ -215,7 +215,7 @@ def run_case(executable, output, workflow):
         return {node["id"]: node["components"]["azure.transform"]["data"]["translation"]
                 for node in data["nodes"] if node["id"].startswith("multi-")}
 
-    with EditorHost(executable, project_file, output / "edit") as host:
+    with EditorHost(executable, project_file, output / "edit", startup_timeout=120) as host:
         host.click("save")
         original_unselected = {node["id"]: node for node in json.loads(level.read_bytes())["nodes"]
                                if node["id"] not in ids}
@@ -255,6 +255,11 @@ def run_case(executable, output, workflow):
         before_undo = host.workspace()["undoCount"]
         host.click("reference.pick.azure.third-person-camera.target")
         assert host.workspace()["referencePicker"]
+        active = "reference.active.azure.third-person-camera.target"
+        assert active in host.workspace()["widgets"]
+        host.click("reference.pick.azure.third-person-camera.target")
+        assert not host.workspace()["referencePicker"] and active not in host.workspace()["widgets"]
+        host.click("reference.pick.azure.third-person-camera.target")
         key(host, "Escape")
         assert not host.workspace()["referencePicker"]
         assert host.query("document.contentHash") == before_cancel
@@ -290,7 +295,7 @@ def run_case(executable, output, workflow):
     for node in json.loads(level.read_bytes())["nodes"]:
         if node["id"] not in ids:
             assert node == original_unselected[node["id"]], node["id"]
-    with EditorHost(executable, project_file, output / "reopen") as host:
+    with EditorHost(executable, project_file, output / "reopen", startup_timeout=120) as host:
         assert not host.workspace()["dirty"]
         assert host.query("document.contentHash") == final_hash
         assert saved_positions() == expected

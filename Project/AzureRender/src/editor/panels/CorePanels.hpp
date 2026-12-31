@@ -15,6 +15,8 @@ struct CorePanelServices {
     float& dpi;
     nlohmann::json& widgets;
     std::function<void(const std::string&)> observe;
+    std::function<void(const std::string&)> copyId;
+    std::function<void(const std::string&)> transferError;
     std::function<void()> rename;
     std::function<void(nlohmann::json)> exportSelection;
     std::function<void(const SceneNode&)> materialSlots,physics;

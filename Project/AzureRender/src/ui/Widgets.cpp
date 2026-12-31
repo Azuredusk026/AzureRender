@@ -23,6 +23,12 @@ bool inputTextMultiline(const char* label,std::string& value,ImVec2 size) {
     };
     return ImGui::InputTextMultiline(label,value.data(),value.capacity()+1,size,ImGuiInputTextFlags_CallbackResize,resize,&value);
 }
+bool disabledHint(bool disabled, const char* reason) {
+    if (!disabled || !reason || !*reason || !ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        return false;
+    ImGui::SetTooltip("%s", reason);
+    return true;
+}
 bool button(const char* label,const ButtonOptions& options) {
     const auto theme=ThemeTokens::dark();ScopedStyle style;
     const bool filled=!options.selected&&(options.variant==ButtonVariant::Primary||options.variant==ButtonVariant::Danger);
@@ -32,7 +38,9 @@ bool button(const char* label,const ButtonOptions& options) {
     if(options.selected)style.color(ImGuiCol_Border,theme.accent);
     if(filled)style.color(ImGuiCol_Text,theme.recessed);
     ScopedDisabled disabled(options.disabled);const auto clicked=ImGui::Button(label,options.size);
-    if(!options.tooltip.empty()&&ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))ImGui::SetTooltip("%s",options.tooltip.c_str());
+    if (const auto* reason = ScopedDisabled::reason()) disabledHint(true, reason);
+    else if (!options.tooltip.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("%s", options.tooltip.c_str());
     return clicked;
 }
 void propertyRow(const char* label,const UiMetrics& metrics,const std::function<void()>& draw) {

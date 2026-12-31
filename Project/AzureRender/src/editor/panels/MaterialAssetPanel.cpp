@@ -6,6 +6,9 @@
 #include "editor/graph/MaterialGraphModel.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include <algorithm>
+#include <map>
+#include <set>
 namespace azurerender {
 namespace {
 void materialGraphCanvas(EditorSession& session,const std::string& asset,const nlohmann::json& document,float scale){
@@ -125,37 +128,90 @@ void ImGuiEditorLayer::drawMaterialAssetPanel(){
     }
     ImGui::EndChild();
     if(assetPanel_->presentation.materialSnapshot_.contains("document")){
-        if(ui::button(ui::tr("Undo material"),{ui::ButtonVariant::Default,false,!assetPanel_->presentation.materialSnapshot_.at("canUndo").get<bool>()}))session_->edit("material.undo",{{"asset",assetPanel_->presentation.materialAsset_}});observeWidget("material.undo");ImGui::SameLine();
-        if(ui::button(ui::tr("Redo material"),{ui::ButtonVariant::Default,false,!assetPanel_->presentation.materialSnapshot_.at("canRedo").get<bool>()}))session_->edit("material.redo",{{"asset",assetPanel_->presentation.materialAsset_}});observeWidget("material.redo");ImGui::SameLine();
+        const auto& state = assetPanel_->presentation;
+        const bool canUndo = state.materialSnapshot_.at("canUndo").get<bool>();
+        const bool canRedo = state.materialSnapshot_.at("canRedo").get<bool>();
+        if (ui::button(ui::tr("撤销材质"), {ui::ButtonVariant::Default, false, !canUndo}))
+            session_->edit("material.undo", {{"asset", state.materialAsset_}});
+        observeWidget("material.undo");
+        ui::disabledHint(!canUndo, ui::tr("此材质没有可撤销的修改。"));
+        ImGui::SameLine();
+        if (ui::button(ui::tr("重做材质"), {ui::ButtonVariant::Default, false, !canRedo}))
+            session_->edit("material.redo", {{"asset", state.materialAsset_}});
+        observeWidget("material.redo");
+        ui::disabledHint(!canRedo, ui::tr("此材质没有可重做的修改。"));
+        ImGui::SameLine();
     }
     if(ui::button(ui::tr("Close material"))){assetPanel_->presentation.materialAsset_.clear();assetPanel_->presentation.materialSnapshot_=nullptr;ImGui::CloseCurrentPopup();}observeWidget("material.close");ImGui::EndPopup();
 }
 void ImGuiEditorLayer::drawMaterialSlots(const SceneNode& node){
-    if(node.resourceId.empty()||!session_->context().isProject())return;
-    const bool open=ImGui::CollapsingHeader(ui::tr("材质槽"));observeWidget("material.slots-header");if(!open)return;
+    if (!context_->isProject()) return;
+    const auto& indices = context_->selectedNodes();
+    if (indices.size() <= 1 && node.resourceId.empty()) return;
+    const auto& nodes = context_->scene().nodes;
+    const auto* blocked = session_->playing() || session_->building() ? ui::tr("请先停止预览或等待构建完成。") :
+        indices.size() > 256 ? ui::tr("一次最多可为 256 个对象分配材质。") :
+        std::any_of(indices.begin(), indices.end(), [&](auto index) { return nodes.at(index).resourceId.empty(); }) ?
+            ui::tr("选择中含有无模型的对象，请只选择带材质槽的模型。") : nullptr;
+    ImGui::BeginDisabled(blocked != nullptr);
+    const bool open = ImGui::CollapsingHeader(ui::tr(blocked ? "材质槽###blocked-slots" : "材质槽"));
+    observeWidget("material.slots-header");
+    if (ui::disabledHint(blocked != nullptr, blocked)) observeWidget("hint.inspector.material");
+    ImGui::EndDisabled();
+    if (!open || blocked) return;
     const auto result=session_->edit("material.slots",{{"node",node.id}});if(!result)return;
+    // Each distinct model contributes its slot IDs once. Identical instances can have different overrides.
+    std::set<std::string> models{node.resourceId};
+    std::map<std::string, std::size_t> otherModels;
+    for (auto index : indices) {
+        const auto& target = nodes.at(index);
+        if (!models.insert(target.resourceId).second) continue;
+        const auto other = session_->edit("material.slots", {{"node", target.id}});
+        if (!other) return;
+        for (const auto& slot : other.value.at("slots")) ++otherModels[slot.at("id").get<std::string>()];
+    }
     const auto label=[&](const std::string& id){const auto& records=session_->context().assets().records();const auto found=records.find(id);return found==records.end()?id:found->second.virtualPath;};
     for(const auto& slot:result.value.at("slots")){
         const auto id=slot.at("id").get<std::string>();ImGui::PushID(id.c_str());const auto assigned=slot.at("override").is_null()?std::string():slot.at("override").get<std::string>();
-        if(ImGui::BeginCombo(slot.at("name").get<std::string>().c_str(),assigned.empty()?ui::tr("Source material"):label(assigned).c_str())){
+        const bool shared = models.size() == 1 || otherModels[id] + 1 == models.size();
+        const auto* incompatible = ui::tr("所选模型没有共同的材质槽，请只选择包含此槽的模型。");
+        const bool mixed = std::any_of(indices.begin(), indices.end(), [&](auto index) {
+            const auto& overrides = nodes.at(index).materialSlots;
+            const auto found = overrides.find(id);
+            return found == overrides.end() ? !assigned.empty() : assigned != found->second;
+        });
+        const auto preview = mixed ? std::string(ui::tr("混合值")) : assigned.empty() ?
+            std::string(ui::tr("源材质")) : label(assigned);
+        ImGui::BeginDisabled(!shared);
+        if(ImGui::BeginCombo(slot.at("name").get<std::string>().c_str(),preview.c_str())){
             for(const auto& [uuid,record]:session_->context().assets().records())if(assetTypeRegistry().matches(record.path,{"material"})){
-                if(ImGui::Selectable(record.virtualPath.c_str(),uuid==assigned))session_->edit("material.assign",{{"nodes",session_->selection().selected()},{"slotId",id},{"material",uuid}});
+                if(ImGui::Selectable(record.virtualPath.c_str(),!mixed&&uuid==assigned))session_->edit("material.assign",{{"nodes",session_->selection().selected()},{"slotId",id},{"material",uuid}});
                 observeWidget("material.assign."+id+"."+uuid);
             }ImGui::EndCombo();
         }observeWidget("material.slot."+id);
-        if(ImGui::BeginDragDropTarget()){if(const auto* payload=ImGui::AcceptDragDropPayload("AZURE_RESOURCE"))session_->edit("material.assign",{{"nodes",session_->selection().selected()},{"slotId",id},{"material",std::string(static_cast<const char*>(payload->Data))}});ImGui::EndDragDropTarget();}
-        if(!assigned.empty()){
-            if(ui::button(ui::tr("编辑材质")))openMaterialAsset(assigned);
+        ui::disabledHint(!shared, incompatible);
+        if(shared && ImGui::BeginDragDropTarget()){if(const auto* payload=ImGui::AcceptDragDropPayload("AZURE_RESOURCE"))session_->edit("material.assign",{{"nodes",session_->selection().selected()},{"slotId",id},{"material",std::string(static_cast<const char*>(payload->Data))}});ImGui::EndDragDropTarget();}
+        const bool hasOverride = mixed || !assigned.empty();
+        if (hasOverride) {
+            if(ui::button(ui::tr("编辑材质"), {ui::ButtonVariant::Default, false, mixed}))openMaterialAsset(assigned);
             observeWidget("material.open."+id);
+            ui::disabledHint(!shared || mixed, shared ? ui::tr("此槽引用了不同的材质，请只选择一个对象进行编辑。") : incompatible);
             ui::nextToolbarItem(ui::buttonWidth(ui::tr("Reset slot")));
         }
-        if(ui::button(ui::tr("Reset slot"),{ui::ButtonVariant::Default,false,assigned.empty()}))session_->edit("material.reset-slot",{{"nodes",session_->selection().selected()},{"slotId",id}});observeWidget("material.reset."+id);
+        if(ui::button(ui::tr("Reset slot"),{ui::ButtonVariant::Default,false,!hasOverride}))session_->edit("material.reset-slot",{{"nodes",session_->selection().selected()},{"slotId",id}});
+        observeWidget("material.reset."+id);
+        ui::disabledHint(!shared || !hasOverride, shared ? ui::tr("此槽已使用源材质，无需重置。") : incompatible);
+        ImGui::EndDisabled();
         if(!slot.at("stable").get<bool>())ImGui::TextWrapped(ui::tr("模型材质槽名称重复或缺失。可在源模型中设置 azureSlotId，保持重新导入时的对应关系。"));
         ImGui::PopID();
     }
     for(const auto& diagnostic:result.value.at("diagnostics")){
         const auto id=diagnostic.at("slot").get<std::string>();ImGui::TextWrapped(ui::tr("缺少源材质槽：%s"),id.c_str());
-        if(ui::button(("Clear missing slot##"+id).c_str()))session_->edit("material.reset-slot",{{"nodes",session_->selection().selected()},{"slotId",id}});
+        const bool multiple = indices.size() > 1;
+        if (ui::button((std::string(ui::tr("清除缺失材质槽")) + "##" + id).c_str(),
+                       {ui::ButtonVariant::Default, false, multiple}))
+            session_->edit("material.reset-slot", {{"nodes", session_->selection().selected()}, {"slotId", id}});
+        ui::disabledHint(multiple, ui::tr("缺失的材质槽需要逐个对象清除。"));
     }
 }
 }

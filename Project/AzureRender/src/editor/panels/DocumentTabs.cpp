@@ -23,6 +23,7 @@ void ImGuiEditorLayer::drawDocumentTabs(){
             }
             observeWidget("document.tab."+path.filename().u8string());
             if(open&&id!=active&&ImGui::IsItemClicked(ImGuiMouseButton_Left))session_->edit("document.activate",{{"id",id}});
+            ui::disabledHint(session_->playing() || session_->building() || session_->gizmo().active(), ui::tr("请先结束变换、预览或发布。"));
             if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",path.u8string().c_str());
             if(!open){if(document.at("dirty").get<bool>()){documentCloseTarget_=id;requestClosePopup=true;}
                 else session_->edit("document.close",{{"id",id}});}
@@ -34,7 +35,8 @@ void ImGuiEditorLayer::drawDocumentTabs(){
     if(ImGui::BeginPopupModal(ui::tr("Close modified scene"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(ui::tr("Save changes to this scene before closing?"));
         for(const auto& choice:std::vector<std::pair<const char*,const char*>>{{"Save","save"},{"Discard","discard"},{"Cancel","cancel"}}){
-            if(ui::button(choice.first)){const auto result=session_->edit("document.close",{{"id",documentCloseTarget_},{"decision",choice.second}});if(result){documentCloseTarget_.clear();ImGui::CloseCurrentPopup();}}
+            if(ui::button(ui::tr(choice.first))){const auto result=session_->edit("document.close",{{"id",documentCloseTarget_},{"decision",choice.second}});if (std::string_view(choice.second)=="save") notifications_.saved(static_cast<bool>(result), session_->lastError());
+                if(result){documentCloseTarget_.clear();ImGui::CloseCurrentPopup();}}
             observeWidget(std::string("document.close.")+choice.second);ImGui::SameLine();
         }
         ImGui::NewLine();ImGui::EndPopup();

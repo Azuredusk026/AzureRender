@@ -270,7 +270,7 @@ struct Inspector {
     }
 
     void lensControls() {
-        ui::ScopedDisabled lock(session.playing() || session.building());
+        ui::ScopedDisabled lock(session.playing() || session.building(), ui::tr("请先停止预览或等待发布结束。"));
         const auto lens = session.workbenchPresets().controls(session.context()).lens;
         ImGui::SeparatorText(ui::tr("镜头效果"));
         const auto order = [&](bool first, const char* label) {
@@ -290,7 +290,7 @@ struct Inspector {
     }
 
     void postControls(bool grade) {
-        ui::ScopedDisabled lock(session.playing() || session.building());
+        ui::ScopedDisabled lock(session.playing() || session.building(), ui::tr("请先停止预览或等待发布结束。"));
         auto& service = session.workbenchPresets();
         const auto settings = service.controls(session.context());
         ImGui::SeparatorText(ui::tr("视口输出"));
@@ -329,7 +329,7 @@ struct Inspector {
         if (grade || p.name.rfind("bloom-level-", 0) == 0) postControls(grade);
         if (grade || p.name.rfind("lens-", 0) == 0) lensControls();
         if (p.name.rfind("layered-2d-", 0) == 0) {
-            ImGui::BeginDisabled(session.playing() || session.building());
+            ui::ScopedDisabled lock(session.playing() || session.building(), ui::tr("请先停止预览或等待发布结束。"));
             const auto channel = [&](const char* name, const char* key, unsigned view) {
                 if (view) ui::nextToolbarItem(ui::buttonWidth(name));
                 if (ui::button(name)) layeredView = view;
@@ -350,7 +350,7 @@ struct Inspector {
             }
             for (const auto& provider : session.plugins().views().renderInspector.entries())
                 provider.second([&](const std::string& key) { observe("graph." + key); });
-            ImGui::EndDisabled();
+
         }
         field(ui::tr("类型"), ui::tr(graphview::passType(p)));
         const bool compute = p.requestedQueue == RenderGraphQueue::AsyncCompute;
@@ -395,12 +395,12 @@ struct Inspector {
         const auto& r = graph.resources.at(id);
         ImGui::TextWrapped("%s", r.name.c_str());
         if (r.name == "layered-2d-radiance") {
-            ImGui::BeginDisabled(session.playing() || session.building());
+            ui::ScopedDisabled lock(session.playing() || session.building(), ui::tr("请先停止预览或等待发布结束。"));
             if (ui::button(ui::tr("在视口中预览"), {ui::ButtonVariant::Primary})) layeredView = 1;
             observe("graph.layered.preview");
             for (const auto& provider : session.plugins().views().renderInspector.entries())
                 provider.second([&](const std::string& key) { observe("graph." + key); });
-            ImGui::EndDisabled();
+
         }
         if (session.renderTelemetry().canPreview(id)) {
             if (ui::button(ui::tr("在视口中预览"), {ui::ButtonVariant::Primary})) preview = id;
@@ -724,6 +724,11 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
                             bool selected = false, bool disabled = false) {
         if (!first) ui::nextToolbarItem(ui::buttonWidth(label));
         first = false;
+        if (disabled) {
+            if (!frame) hint = ui::tr("请等待首帧渲染完成。");
+            else if (std::string_view(key) == "graph.focus") hint = ui::tr("请先选择节点、连线或输入搜索词。");
+            else hint = ui::tr("请先停止预览或等待发布结束。");
+        }
         const bool clicked = ui::button(label, {ui::ButtonVariant::Toolbar, selected, disabled, hint});
         observeWidget(key);
         return clicked;
