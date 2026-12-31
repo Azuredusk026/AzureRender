@@ -3,14 +3,13 @@
 #include "render/RenderSettings.hpp"
 
 #include <cstddef>
-#include <cstdint>
-#include <deque>
 #include <filesystem>
 #include <string_view>
 #include <vulkan/vulkan.h>
 
 namespace azurerender {
 class DeviceSwapchainHost;
+struct FramePacingHistory;
 struct FrameStatistics;
 class GpuTimingHistory;
 class ISceneRenderer;
@@ -18,12 +17,9 @@ class ResourceFrameTrace;
 
 namespace capture {
 struct PacingSamples {
-    unsigned maximum, effective;
+    unsigned maximum;
     bool synchronized;
-    std::uint64_t rateChanges, waitFrames;
-    double waitMs;
-    const std::deque<std::uint64_t>& returnFrames;
-    const std::deque<double>& intervals;
+    const FramePacingHistory& history;
 };
 
 struct PerformanceReport {

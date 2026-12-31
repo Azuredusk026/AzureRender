@@ -1,5 +1,6 @@
 #include "render/features/layered2d/Layered2DPost.hpp"
 #include "app/SceneSamplingSettings.hpp"
+#include "app/CpuFrameTimer.hpp"
 #include "render/SceneRenderExtent.hpp"
 #include "render/ScenePicking.hpp"
 #include "AzureRenderApp.hpp"
@@ -33,19 +34,16 @@
 using namespace azurerender::internal;
 
 void AzureRenderApp::drawFrame() {
-    const auto frameStart = std::chrono::steady_clock::now();
-    const double previousWait = submissionCounters_.waitsMs();
+    using Phase = azurerender::CpuFrameTimer::Stage;
     ++gameplayFrame_;
-    if (runOptions_.gpuTimingEnabled) ++submissionCounters_.frameAttempts;
+    azurerender::CpuFrameTimer timer(runOptions_.gpuTimingEnabled ? &submissionCounters_ : nullptr, gameplayFrame_);
     auto& sync = gpu_.sync();
     const auto frameSlot = sync.slot();
     sync.wait();
     frameExecution_.retire(frameSlot);
     cameraTargets_.complete(frameExecution_.completed());
     applicationFrontend_->retireFrameViews();
-    const auto fenceEnd = std::chrono::steady_clock::now();
-    if (runOptions_.gpuTimingEnabled)
-        submissionCounters_.frameSlotWaitMilliseconds += std::chrono::duration<double, std::milli>(fenceEnd - frameStart).count();
+    timer.end(Phase::SlotWait);
     // Retire before a document change or a viewport resize releases targets.
     collectGpuTiming(frameSlot);
     applicationFrontend_->synchronizeRuntime();
@@ -78,28 +76,21 @@ void AzureRenderApp::drawFrame() {
 
     applicationFrontend_->refreshSceneAssets();
 
-    const auto sampleTime = [this] {
-        return runOptions_.gpuTimingEnabled ? std::chrono::steady_clock::now()
-                                            : std::chrono::steady_clock::time_point{};
-    };
-    submissionCounters_.preloadMs = submissionCounters_.rendererCommitMs = submissionCounters_.rendererFallbackMs = 0;
-    const auto pollStart = sampleTime();
+    timer.end(Phase::Synchronize);
     const bool committed = kernel_.levels && kernel_.levels->poll();
-    const auto pollEnd = sampleTime();
+    timer.end(Phase::Poll);
     const double commitMs = committed ? kernel_.levels->lastCommitMilliseconds() : 0;
     if (committed) {
         runOptions_.sceneDocument = kernel_.runtime.snapshotScene();
         azurerender::RuntimeDiagnostics::instance().info("runtime", "Level committed: " + runOptions_.sceneDocument->sceneId);
     }
 
-    const auto snapshotEnd = committed ? sampleTime() : pollEnd;
+    timer.end(Phase::Snapshot);
     const bool windowed = gpu_.usesWindowSurface();
     std::uint32_t imageIndex = 0;
-    const auto acquireStart = windowed ? std::chrono::steady_clock::now() : decltype(frameStart){};
     const VkResult acquireResult = sync.acquire(imageIndex);
     if (windowed) {
-        if (runOptions_.gpuTimingEnabled)
-            submissionCounters_.acquireMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
+        timer.end(Phase::Acquire);
         if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
             framebufferResized_ = false;
             recreateSwapchain();
@@ -123,9 +114,9 @@ void AzureRenderApp::drawFrame() {
     if (gameUi_ && !applicationFrontend_->supportsEditorUi()) gameUi_->enablePreview();
     azurerender::SceneFrameData frameData;
     SceneFrameTimes sceneTimes{};
-    const auto sceneStart = sampleTime();
+    timer.end(Phase::Panels);
     buildSceneFrameData(frameData, runOptions_.gpuTimingEnabled ? &sceneTimes : nullptr);
-    const auto sceneEnd = sampleTime();
+    timer.end(Phase::Scene);
     // UI commands and Play/Stop may replace settings while building this frame.
     // Bind the LUT only after the final settings are available for recording.
     if (gameUi_ && gameUi_->layers()) azurerender::applyLayered2DPost(gameUi_->layeredState(), effectiveRenderSettings_);
@@ -138,14 +129,13 @@ void AzureRenderApp::drawFrame() {
     azurerender::ScreenFrameInput screen;
     const azurerender::ViewFrameInput frameInput{frame, sceneContext, *sceneTargets_, sceneRenderer_.get(),
         sampling_.multisample(), sampling_.temporal(), {}, frameExecution_.submitted(), &screen};
-    std::chrono::steady_clock::time_point rendererEnd, recordStart, recordEnd;
     std::uint64_t submission = 0;
     try {
         if (frameInput.scene) {
             frameInput.scene->updateFrame(frame);
             playback_.publish(frame.playback);
         }
-        rendererEnd = sampleTime();
+        timer.end(Phase::Renderer);
         applicationFrontend_->updateGizmoScreenData();
         if (pendingPickRequested_) {
             pendingPickRequested_ = false;
@@ -156,6 +146,7 @@ void AzureRenderApp::drawFrame() {
         uploadRing_.beginFrame(static_cast<std::uint32_t>(frameSlot));
         updateHudBuffer(frameSlot);
         updateGameUi(frameData.deltaSeconds);
+        timer.end(Phase::Ui);
         buildRenderContext(sceneContext, frame.renderSettings, frame.sceneSnapshot.get(), false);
         sceneContext.currentFrame = static_cast<std::uint32_t>(frameSlot);
         sceneContext.imageIndex = imageIndex;
@@ -171,17 +162,20 @@ void AzureRenderApp::drawFrame() {
             return azurerender::ScreenCameraSource::sample(
                 cameraTargets_.schedule(graph, frame, sceneContext, frameExecution_.nextSubmission()));
         };
+        timer.end(Phase::Bindings);
         renderPipeline_->prepareFrame(frameInput);
+        timer.end(Phase::Screen);
         const auto requests = azurerender::ScreenCameraSource::collect(screen.effects, frame.camera, renderPipeline_->profile());
         const auto renderer = frameInput.scene ? frameInput.scene->name() : std::string_view{};
         cameraTargets_.prepareFrame(requests, sceneContext, frame, renderer, cameraFactories());
+        timer.end(Phase::Cameras);
         {
             auto recording = frameExecution_.begin(frameSlot, sceneContext, rhi_->dynamicRenderingCommands(),
                                                     runOptions_.gpuTimingEnabled);
-            recordStart = sampleTime();
+            timer.end(Phase::BeginCommands);
             recordView(frameInput, recording, timing);
         }
-        recordEnd = sampleTime();
+        timer.end(Phase::Record);
         submission = frameExecution_.submit(sync, imageIndex);
     } catch (...) {
         captureReplay_.cancelUnsubmitted();
@@ -191,10 +185,7 @@ void AzureRenderApp::drawFrame() {
         applicationFrontend_->cancelFrameViews();
         throw;
     }
-    // Publishing an accepted frame is CPU work. Stop the queue timer before
-    // notifying screen features, target views, and the frontend.
-    if (runOptions_.gpuTimingEnabled)
-        submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(sampleTime() - recordEnd).count();
+    timer.end(Phase::Submit);
     if (!runOptions_.runtimeReportPath.empty()) sceneUpscaling_.submitted(submission);
     if (readback) captureReplay_.submitted();
     renderPipeline_->submitted(frameInput, submission);
@@ -204,6 +195,7 @@ void AzureRenderApp::drawFrame() {
         viewTimestamps_.submitted(frameSlot, {gameplayFrame_, effectiveRenderSettings_.renderPath,
             localReadReport_.recorded > localBeforeRecording ? localReadReport_.recorded : 0,
             graphCapture_, sceneRenderer_.get()});
+    timer.end(Phase::Publish);
 
     if (readback) {
         sync.wait("vkWaitForFences(screenshot)");
@@ -214,23 +206,11 @@ void AzureRenderApp::drawFrame() {
                     gameUi_->completePreview(size.width, size.height, pixels);
             });
     }
+    timer.end(Phase::Readback);
 
     if (windowed) {
-        const auto presentStart = std::chrono::steady_clock::now();
         const VkResult presentResult = sync.present(gpu_.info().presentQueue, imageIndex, gpu_.timing().next(gameplayFrame_));
-        if (runOptions_.gpuTimingEnabled) {
-            const auto returned=std::chrono::steady_clock::now();
-            submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(returned - presentStart).count();
-            if(presentResult==VK_SUCCESS && lastPresentReturn_!=std::chrono::steady_clock::time_point{}) {
-                if(presentReturnFrames_.size()==8192) {
-                    presentReturnFrames_.pop_front();
-                    presentReturnIntervalsMs_.pop_front();
-                }
-                presentReturnFrames_.push_back(gameplayFrame_);
-                presentReturnIntervalsMs_.push_back(std::chrono::duration<double,std::milli>(returned-lastPresentReturn_).count());
-            }
-            lastPresentReturn_=presentResult==VK_SUCCESS ? returned : std::chrono::steady_clock::time_point{};
-        }
+        timer.presented(pacing_, presentResult == VK_SUCCESS);
         if (presentResult == VK_ERROR_OUT_OF_DATE_KHR
             || presentResult == VK_SUBOPTIMAL_KHR
             || framebufferResized_) {
@@ -249,34 +229,11 @@ void AzureRenderApp::drawFrame() {
 
     if (runOptions_.gpuTimingEnabled) {
         const auto* game = activeGame();
-        const auto cost = submissionCounters_.completed(
-            {std::chrono::steady_clock::now() - frameStart, pollEnd - pollStart, snapshotEnd - pollEnd,
-             sceneEnd - sceneStart, rendererEnd - sceneEnd, recordEnd - recordStart, previousWait, commitMs, committed},
-            sceneTimes, game ? &game->lastStepSamples() : nullptr);
-        const auto revision=activeRuntime()?activeRuntime()->sceneRevision():0;
-        if(gameplayFrame_%240==0 || revision!=sampledLevelRevision_){
-            const auto& allocation=gpu_.allocator().statistics();
-            azurerender::ResourceFrameSample sample;
-            sample.frame=gameplayFrame_;sample.revision=revision;
-            sample.workMs = cost.workMs;
-            sample.waitMs = cost.waitMs;
-            sample.physicsMaxMs=game && !game->lastStepSamples().empty()?*std::max_element(game->lastStepSamples().begin(),game->lastStepSamples().end()):0;
-            sample.committed=revision!=sampledLevelRevision_;
-            sample.commitMs=kernel_.levels?kernel_.levels->lastCommitMilliseconds():0;
-            sample.loading=kernel_.levels && kernel_.levels->loading();
-            sample.cachedCandidates=kernel_.levels?kernel_.levels->cachedCandidates():0;
-            sample.requestGeneration=kernel_.levels?kernel_.levels->requestGeneration():0;
-            sample.loadError=kernel_.levels?kernel_.levels->lastError():std::string();
-            sample.buffers=allocation.liveBuffers;sample.images=allocation.liveImages;
-            sample.bufferBytes=allocation.liveBufferBytes;sample.imageBytes=allocation.liveImageBytes;
-            if(gameUiRenderer_){
-                const auto ui=gameUiRenderer_->statistics();
-                sample.uiActiveGeometry=ui.activeGeometry;sample.uiRetiredGeometry=ui.retiredGeometry;
-                sample.uiBuffers=ui.buffers;
-            }
-            resourceFrameSamples_.record(sample);
-            sampledLevelRevision_=revision;
-        }
+        const auto* physics = game ? &game->lastStepSamples() : nullptr;
+        const auto cost = timer.complete(committed, commitMs, sceneTimes, physics);
+        const auto* runtime = activeRuntime();
+        frameResources_.observe(gameplayFrame_, runtime ? runtime->sceneRevision() : 0, cost, physics,
+                                gpu_.allocator(), kernel_.levels.get(), gameUiRenderer_.get());
     }
     sync.advance();
 }

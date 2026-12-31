@@ -58,12 +58,10 @@ void AzureRenderApp::printGpuTimingSummary() const {
     if (!runOptions_.gpuTimingEnabled || !gpuHistory_.totals().samples) return;
     using namespace azurerender::capture;
     const PacingSamples pacing{
-        engineSettings_->get("runtime.maxFrameRate").get<unsigned>(), lastEffectiveFrameRate_,
-        gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>(),
-        frameRateChanges_, framePacingWaitFrames_, framePacingWaitMilliseconds_,
-        presentReturnFrames_, presentReturnIntervalsMs_};
+        engineSettings_->get("runtime.maxFrameRate").get<unsigned>(),
+        gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>(), pacing_};
     const PerformanceReport report{
-        gpuHistory_, submissionCounters_, resourceFrameSamples_, gpu_, sceneRenderer_.get(), renderExtent_,
+        gpuHistory_, submissionCounters_, frameResources_.trace(), gpu_, sceneRenderer_.get(), renderExtent_,
         renderSettings_.renderPath, resolvedAssetPath_, captureReplay_.routeFrames(), pacing};
     report.write(std::filesystem::u8path(runOptions_.gpuTimingOutput));
 }

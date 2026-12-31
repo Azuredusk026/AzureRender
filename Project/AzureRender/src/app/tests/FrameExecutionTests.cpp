@@ -1,5 +1,6 @@
 #include "app/FrameExecutionSlots.hpp"
 #include "app/FrameStatistics.hpp"
+#include "app/CpuFrameTimer.hpp"
 
 #include <cstdio>
 #include <type_traits>
@@ -116,16 +117,65 @@ void checkFrameHistory() {
             totals.workStagesMs.size() == totals.capacity && totals.sceneFrameTimesMs.size() == totals.capacity &&
             totals.levelPollTimesMs.size() == totals.capacity);
     require(totals.sceneFrameTimesMs.front().back() == 0);
+    require(totals.hostTimesMs.size() == totals.capacity && totals.frameNumbers.size() == totals.capacity);
+    require(totals.hostTimesMs.front().back() == 8);
     require(totals.levelPollTimesMs.front() == std::array<double, 5>{1, 0, 0, 0, 2});
     require(totals.physicsSamplesMs.size() == 1 && totals.physicsSamplesMs.front() == 7);
     require(totals.physicsStepCounts.front() == 1 && totals.physicsStepCounts.back() == 0);
     totals.completed(next, {}, nullptr);
     require(totals.physicsSamplesMs.empty());
 }
+
+void checkHostFramePhases() {
+    using namespace std::chrono_literals;
+    using Timer = azurerender::CpuFrameTimer;
+    using Stage = Timer::Stage;
+    azurerender::FrameStatistics cpu;
+    azurerender::FramePacingHistory pacing;
+    const Timer::Time start{};
+    Timer disabled(nullptr, 1, start);
+    disabled.end(Stage::SlotWait, start + 3ms);
+    disabled.presented(pacing, true);
+    require(disabled.complete(false, 0, {}, nullptr).workMs == 0);
+    {
+        Timer canceled(&cpu, 2, start);
+        canceled.end(Stage::SlotWait, start + 3ms);
+        canceled.end(Stage::Acquire, start + 4ms);
+    }
+    require(cpu.frameAttempts == 1 && cpu.waitsMs() == 4 && cpu.frameNumbers.empty());
+    Timer rendered(&cpu, 3, start);
+    auto now = start;
+    for (const auto phase : {Stage::SlotWait, Stage::Synchronize, Stage::Poll, Stage::Snapshot,
+                             Stage::Acquire, Stage::Panels, Stage::Scene, Stage::Renderer, Stage::Ui,
+                             Stage::Bindings, Stage::Screen, Stage::Cameras, Stage::BeginCommands,
+                             Stage::Record, Stage::Submit, Stage::Publish, Stage::Readback, Stage::Present}) {
+        now += phase == Stage::Screen ? 5ms : 1ms;
+        rendered.end(phase, now);
+    }
+    const auto result = rendered.complete(false, 0, {}, nullptr, now + 2ms);
+    require(cpu.frameAttempts == 2 && cpu.completedCpuFrames == 1 && cpu.frameNumbers.back() == 3);
+    require(result.waitMs == 4 && result.workMs == 20 && cpu.waitsMs() == 8);
+    require(cpu.workStagesMs.back() == std::array<double, 6>{1, 1, 1, 1, 1, 15});
+    require(cpu.hostTimesMs.back() == azurerender::CpuFrameIntervals::HostTimes{1,1,1,1,5,1,1,1,1,2});
+
+    pacing.select(60);
+    pacing.select(60);
+    pacing.select(30);
+    pacing.waited(12ms);
+    require(pacing.effective == 30 && pacing.rateChanges == 1 && pacing.waitFrames == 1 && pacing.waitMs == 12);
+    pacing.presented(3, start, true);
+    pacing.presented(4, start + 10ms, true);
+    pacing.presented(5, start + 21ms, false);
+    pacing.presented(6, start + 33ms, true);
+    require(pacing.returnFrames.size() == 1 && pacing.returnFrames.back() == 4 && pacing.intervals.back() == 10);
+    for (unsigned i = 1; i <= 8193; ++i) pacing.presented(i + 6, start + 33ms + i * 2ms, true);
+    require(pacing.intervals.size() == 8192 && pacing.intervals.front() == 2 && pacing.returnFrames.front() == 8);
+}
 }
 
 int main() {
     checkFrameHistory();
+    checkHostFramePhases();
     using azurerender::detail::FrameExecutionSlots;
     rejects([] { FrameExecutionSlots empty(0); (void)empty; });
     {

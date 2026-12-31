@@ -63,7 +63,7 @@ void AzureRenderApp::initializeValidation() {
         return ObservationValue(nlohmann::json{
             {"maximumRate",effectiveFrameRateLimit()},
             {"focused",frontend_->isForeground()},
-            {"waitFrames",framePacingWaitFrames_}}.dump());
+            {"waitFrames",pacing_.waitFrames}}.dump());
     });
     observations->add("window.displayWakeRequested",[this]{return ObservationValue(frontend_->displayWakeRequested());});
     observations->add("window.surfacePresentation",[this]{

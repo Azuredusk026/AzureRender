@@ -8,6 +8,7 @@ target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureMaterials.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureState.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../capture/PerformanceReport.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/FrameResources.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
 add_library(AzureHostOptions STATIC

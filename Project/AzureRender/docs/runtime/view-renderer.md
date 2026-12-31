@@ -89,6 +89,33 @@
 命令行使用 `--gpu-timing-output` 指定 JSON 路径。开启 `--gpu-timing` 时，同名 CSV 记录帧号、渲染路径和各阶段耗时。
 加上 `--gpu-pass-timing` 可在同目录查看 `.passes.jsonl`，其中每条记录按执行顺序列出通道名称和计时可用性。
 
+## 宿主阶段耗时
+
+开启 GPU 计时后，JSON 报告的 `cpuFrame.frameNumbers` 使用与 GPU 时间戳相同的帧号。
+回退或跳过一次提交时，`attempts` 计入该次尝试，`completedFrames` 和逐帧工作量只统计完成的帧。
+逐帧记录保留最近 8,192 帧，按帧号对齐 CPU 和 GPU 样本。
+
+`workStagesMs` 的六个主阶段与 `workStageColumns` 同序。
+`workDetails.other.samplesMs` 细分最后一列，单位为毫秒，按同组 `columns` 取值。
+
+| 列 | 计时范围 |
+| --- | --- |
+| `synchronize` | 回收时间戳、同步视口与设置、刷新场景资源 |
+| `panels` | 申请读回缓冲、构建面板与同步界面 |
+| `ui` | 拾取、上传与界面更新 |
+| `bindings` | 帧绑定、查询准备与屏幕输入组装 |
+| `screen` | 屏幕特性的帧准备 |
+| `cameras` | 辅助相机请求收集与目标准备 |
+| `beginCommands` | 打开命令录制会话 |
+| `publish` | 发布提交号、历史与待回收标记 |
+| `readback` | 等待截图栅栏并完成读回 |
+| `finish` | 呈现返回后的窗口与视口处理及余下开销 |
+
+帧槽等待、交换链图像获取、队列提交和呈现调用单独计入 `waitSamplesMs`。
+截图时的同步读回保留在工作量内。测量持续渲染开销时关闭截图。
+`framePacing.presentReturnIntervalsMs` 记录连续成功的呈现调用返回间隔。调用失败时中断配对。
+屏幕实际扫描时刻需另行测量。
+
 ## 录制统计与场景拾取
 
 `FrameStatistics` 记录整个运行期的提交和录制总量。最近 8,192 个完成的 CPU 帧保留逐帧数据。

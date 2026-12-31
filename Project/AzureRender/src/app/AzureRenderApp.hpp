@@ -10,7 +10,8 @@
 #include "app/ApplicationFrontend.hpp"
 #include "app/EngineKernel.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
-#include "runtime/ResourceFrameTrace.hpp"
+#include "app/FramePacingHistory.hpp"
+#include "app/capture/FrameResources.hpp"
 #include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingHistory.hpp"
 #include "render/ViewTimestamps.hpp"
@@ -103,10 +104,7 @@ private:
     azurerender::EngineKernel kernel_;
     azurerender::RuntimeServices activeServices();
     azurerender::SettingRegistry* engineSettings_=nullptr;
-    double framePacingWaitMilliseconds_=0;
-    std::uint64_t framePacingWaitFrames_=0;
-    unsigned lastEffectiveFrameRate_=0;
-    std::uint64_t frameRateChanges_=0;
+    azurerender::FramePacingHistory pacing_;
     azurerender::RenderSettings effectiveRenderSettings_;
     void initializeSettings();
     std::uint64_t settingsRevision_=0;
@@ -130,8 +128,7 @@ private:
     std::unique_ptr<azurerender::ApplicationFrontend> applicationFrontend_;
     std::unique_ptr<azurerender::HostFrontend> frontend_;
     azurerender::SceneDocument playerSceneScratch_;
-    azurerender::ResourceFrameTrace resourceFrameSamples_;
-    std::uint64_t sampledLevelRevision_=0;
+    azurerender::capture::FrameResources frameResources_;
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
     std::string gameUiPath_;
@@ -156,9 +153,6 @@ private:
     azurerender::ViewTimestamps viewTimestamps_{kMaxFramesInFlight};
     azurerender::GpuTimingHistory gpuHistory_;
     bool graphCapture_ = false;
-    std::chrono::steady_clock::time_point lastPresentReturn_{};
-    std::deque<std::uint64_t> presentReturnFrames_;
-    std::deque<double> presentReturnIntervalsMs_;
     std::deque<azurerender::rhi::LocalReadSample> localReadSamples_;
     azurerender::FrameStatistics submissionCounters_;
     // All per-frame CPU-to-GPU uploads are slices of this ring.

@@ -19,6 +19,14 @@ struct CpuFrameIntervals {
     Duration total, poll, snapshot, scene, renderer, recording;
     double previousWaitMs, commitMs;
     bool committed;
+    // Durations within the "other" group. The final column is the time
+    // between the last recorded phase and publication of the CPU sample.
+    static constexpr std::array<const char*, 10> hostColumns{
+        "synchronize", "panels", "ui", "bindings", "screen", "cameras",
+        "beginCommands", "publish", "readback", "finish"};
+    using HostTimes = std::array<double, hostColumns.size()>;
+    HostTimes host{};
+    std::uint64_t frame = 0;
 };
 
 struct CpuFrameCost {
@@ -46,6 +54,8 @@ struct FrameStatistics {
     std::deque<std::size_t> physicsStepCounts;
     // Kept in lockstep with workSamplesMs, including the rolling eviction.
     std::deque<std::array<double, 6>> workStagesMs;
+    std::deque<CpuFrameIntervals::HostTimes> hostTimesMs;
+    std::deque<std::uint64_t> frameNumbers;
     std::deque<SceneTimes> sceneFrameTimesMs;
     std::deque<std::array<double, 5>> levelPollTimesMs;
     double preloadMs = 0, rendererCommitMs = 0, rendererFallbackMs = 0;
@@ -100,6 +110,12 @@ struct FrameStatistics {
         const double record = ms(elapsed.recording);
         const double other = work - (poll + snapshot + scene + renderer + record);
         workStagesMs.push_back({poll, snapshot, scene, renderer, record, other});
+        auto host = elapsed.host;
+        double tail = other;
+        for (std::size_t i = 0; i + 1 < host.size(); ++i) tail -= host[i];
+        host.back() = std::max(0.0, tail);
+        hostTimesMs.push_back(host);
+        frameNumbers.push_back(elapsed.frame);
         const double prepare = elapsed.committed ? rendererCommitMs : 0;
         const double fallback = elapsed.committed ? rendererFallbackMs : 0;
         levelPollTimesMs.push_back({preloadMs, elapsed.commitMs - prepare, prepare - fallback,
@@ -122,6 +138,8 @@ private:
         totalSamplesMs.pop_front();
         waitSamplesMs.pop_front();
         workStagesMs.pop_front();
+        hostTimesMs.pop_front();
+        frameNumbers.pop_front();
         sceneFrameTimesMs.pop_front();
         levelPollTimesMs.pop_front();
     }

@@ -1,6 +1,7 @@
 #include "app/capture/PerformanceReport.hpp"
 
 #include "app/DeviceSwapchainHost.hpp"
+#include "app/FramePacingHistory.hpp"
 #include "app/FrameStatistics.hpp"
 #include "app/GpuTimingHistory.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -31,10 +32,13 @@ void appendCpu(std::ostream& output, const FrameStatistics& cpu) {
         << "    \"workSamplesMs\": " << nlohmann::json(cpu.workSamplesMs).dump() << ",\n"
         << R"(    "workStageColumns": ["levelPoll","levelSnapshot","sceneFrame","rendererUpdate","recordCommands","other"],)" << "\n"
         << "    \"workStagesMs\": " << nlohmann::json(cpu.workStagesMs).dump() << ",\n"
+        << "    \"frameNumbers\": " << nlohmann::json(cpu.frameNumbers).dump() << ",\n"
         << R"(    "workDetails": {"levelPoll":{"columns":["preload","runtimeCommit","rendererCommit","fallbackLoad","other"],"samplesMs":)"
         << nlohmann::json(cpu.levelPollTimesMs).dump()
         << R"(},"sceneFrame":{"columns":["input","advance","presentation","renderScene","description","cameraPose","other"],"samplesMs":)"
-        << nlohmann::json(cpu.sceneFrameTimesMs).dump() << "}},\n"
+        << nlohmann::json(cpu.sceneFrameTimesMs).dump()
+        << R"(},"other":{"columns":)" << nlohmann::json(CpuFrameIntervals::hostColumns).dump()
+        << R"(,"samplesMs":)" << nlohmann::json(cpu.hostTimesMs).dump() << "}},\n"
         << "    \"totalSamplesMs\": " << nlohmann::json(cpu.totalSamplesMs).dump() << ",\n"
         << "    \"waitSamplesMs\": " << nlohmann::json(cpu.waitSamplesMs).dump() << ",\n"
         << "    \"physicsSamplesMs\": " << nlohmann::json(cpu.physicsSamplesMs).dump() << ",\n"
@@ -118,10 +122,11 @@ nlohmann::json passSummary(const GpuTimingHistory& timings) {
 nlohmann::json framePacing(const PacingSamples& pacing, const DeviceSwapchainHost& device) {
     const auto mode = !device.usesWindowSurface() ? "OFFSCREEN" :
         device.output().presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO";
-    return {{"maximumRate", pacing.maximum}, {"lastEffectiveRate", pacing.effective},
-            {"rateChanges", pacing.rateChanges}, {"vsync", device.usesWindowSurface() && pacing.synchronized},
-            {"presentMode", mode}, {"waitFrames", pacing.waitFrames}, {"waitMilliseconds", pacing.waitMs},
-            {"presentReturnFrames", pacing.returnFrames}, {"presentReturnIntervalsMs", pacing.intervals}};
+    const auto& h = pacing.history;
+    return {{"maximumRate", pacing.maximum}, {"lastEffectiveRate", h.effective},
+            {"rateChanges", h.rateChanges}, {"vsync", device.usesWindowSurface() && pacing.synchronized},
+            {"presentMode", mode}, {"waitFrames", h.waitFrames}, {"waitMilliseconds", h.waitMs},
+            {"presentReturnFrames", h.returnFrames}, {"presentReturnIntervalsMs", h.intervals}};
 }
 } // namespace
 
