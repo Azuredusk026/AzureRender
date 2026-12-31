@@ -1,0 +1,242 @@
+{
+  "configuration": "Windows x64 Release",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "physicalInput": false,
+  "binariesSha256": {
+    "AzureRender.exe": "f7887ac05f2e0e9ea49af417f9d68181ace83cccf75dbbbf68776bd39c70a10b",
+    "AzurePlayer.exe": "a32be51df6531047150ab245dd29bfe2650c9069089dd768d89e1fae11e170a9"
+  },
+  "template": {
+    "commit": "3ec02952a",
+    "files": 28,
+    "bytes": 227455,
+    "installedFiles": 26
+  },
+  "edit": {
+    "projectId": "f76b1c6f-b353-499b-abe0-ef5f8b6c227f",
+    "pid": 50204,
+    "documentId": "17987108681139282-3",
+    "story": {
+      "nodes": 7,
+      "reachable": 7,
+      "errors": 0,
+      "warnings": 0
+    },
+    "hud": {
+      "start": [
+        64.0,
+        43.2,
+        384.0,
+        64.8
+      ],
+      "end": [
+        100.0,
+        59.2,
+        384.0,
+        64.8
+      ],
+      "previews": [
+        "zh/normal",
+        "zh/long",
+        "en/normal",
+        "en/long"
+      ]
+    },
+    "transition": {
+      "from": "Blink",
+      "to": "Flash",
+      "blendSeconds": 0.08,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": ">",
+          "value": 1
+        }
+      ]
+    },
+    "mixer": {
+      "gain": 0.5774648189544678,
+      "rms": {
+        "BGM": 0.00500868633389473,
+        "Ambient": 3.922301402781159e-05,
+        "Voice": 0.006798465736210346,
+        "SFX": 0.019243275746703148,
+        "Master": 0.02083963342010975
+      }
+    },
+    "undoRedo": [
+      "opening",
+      "coast choice",
+      "HUD drag",
+      "Visor threshold",
+      "load preset",
+      "BGM fader",
+      "apply BGM to scene"
+    ],
+    "changedFiles": [
+      "assets/Mix.azuremix",
+      "assets/beacon.azurelevel",
+      "assets/hud.rml",
+      "assets/pip.azureanim",
+      "assets/story.azluadata"
+    ]
+  },
+  "publish": {
+    "entry": "夜航测试.exe",
+    "files": 1258,
+    "bytes": 458888910,
+    "previewFrames": 4,
+    "previewSha256": "2bcf1330a354c5b3c5c2670c0a4c844afdf5c3acce5c3637e6ea9c160b29dd9a",
+    "manifestSha256": "508a1d16a36c50a0b1142c878200691041d03edc431d9253d849b66150b1e6fa",
+    "filterExamples": true,
+    "verified": true
+  },
+  "player": {
+    "sessions": [
+      {
+        "pid": 31528,
+        "levelRevision": 2,
+        "observations": 5,
+        "steps": [
+          {
+            "label": "opening",
+            "body": "Idle",
+            "visor": "Blink"
+          },
+          {
+            "label": "route",
+            "body": "Talk",
+            "visor": "Blink"
+          },
+          {
+            "label": "suspended",
+            "body": "Idle",
+            "visor": "Blink"
+          },
+          {
+            "label": "missed",
+            "body": "Talk",
+            "visor": "Blink"
+          }
+        ]
+      },
+      {
+        "pid": 21420,
+        "levelRevision": 2,
+        "observations": 14,
+        "steps": [
+          {
+            "label": "restored",
+            "body": "Idle",
+            "visor": "Blink"
+          },
+          {
+            "label": "ferry",
+            "body": "React",
+            "visor": "Flash"
+          },
+          {
+            "label": "static",
+            "body": "Talk",
+            "visor": "Blink"
+          },
+          {
+            "label": "comet",
+            "body": "React",
+            "visor": "Flash"
+          },
+          {
+            "label": "new-shift",
+            "body": "Idle",
+            "visor": "Blink"
+          }
+        ]
+      }
+    ],
+    "audio": {
+      "Ambient": 0.09,
+      "BGM": 0.138592,
+      "SFX": 0.15,
+      "Voice": 0.21
+    },
+    "suspended": {
+      "frame": 0,
+      "module": "radio",
+      "state": {
+        "count": 1,
+        "power": 1
+      },
+      "type": "OpenMiniCheck"
+    },
+    "results": {
+      "ferry": {
+        "locked": true,
+        "power": 4
+      },
+      "static": {
+        "locked": false,
+        "power": 5
+      },
+      "comet": {
+        "locked": true,
+        "power": 6
+      }
+    },
+    "changedPixels": {
+      "ferry": 2685,
+      "comet": 992
+    },
+    "restoredPngSha256": "62b2e3c41349e1126f972b0a3804ded314d0bdadcbc4984d84d57915fece8d5b"
+  },
+  "ctestPassed": [
+    "AzureEditor.UiEditor",
+    "AzureEditor.AnimatorGraph",
+    "AzureEditor.AudioMixer",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.AnimationGraph",
+    "AzureEngine.GamePackageRules",
+    "AzureEditor.Plugins",
+    "AzureEditor.ProjectFlow",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureNarrative.Commands",
+    "AzureNarrative.Authoring",
+    "AzureNarrative.Documents",
+    "AzureNarrative.Core",
+    "AzureNarrative.Stages",
+    "AzureNarrative.LayeredProgram",
+    "AzureEngine.SceneServices",
+    "AzureNarrative.Runtime",
+    "AzureNarrative.Gameplay"
+  ],
+  "componentProbe": {
+    "dispatch": 17869,
+    "node": "pip",
+    "command": "component.field",
+    "observations": [
+      {
+        "type": "azure.animator",
+        "field": "state",
+        "value": "Talk",
+        "passed": false
+      },
+      {
+        "type": "azure.animator",
+        "field": "asset",
+        "value": "assets:/pip.json",
+        "passed": true
+      },
+      {
+        "type": "azure.animator",
+        "field": "state",
+        "value": "Talk",
+        "passed": true
+      }
+    ],
+    "rejection": {
+      "code": "OperationFailed",
+      "message": "Node pip: incompatible or missing asset asset = assets:/pip.azureanim"
+    }
+  }
+}
