@@ -54,6 +54,16 @@ VkFormat OpaqueAndTransparentFeature::snapshotSurfaceFormat(const RenderContext&
     return available ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R32_SFLOAT;
 }
 
+bool OpaqueAndTransparentFeature::canReusePass(const RenderContext& context) const {
+    const auto demand = mesh::SurfaceResources::referenceDemand(context);
+    return (outline_.localPass || context.sceneRenderPass == bindings_.sampling.renderPass()) &&
+           context.rasterizationSamples == view_.rasterizationSamples &&
+           bool(surface_.snapshotMultisampling) == (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) &&
+           !surface_.surfaceRadianceCapable && !surface_.referencePass.ready() &&
+           !surface_.referencePass.hasObjects() && !demand.depth && !demand.objects &&
+           snapshotSurfaceFormat(context) == surface_.surfaceFormat;
+}
+
 void OpaqueAndTransparentFeature::resetSorting() noexcept {
     surface_.gpuTransparentSort.reset();
     surface_.gpuTransparentTickets = {};

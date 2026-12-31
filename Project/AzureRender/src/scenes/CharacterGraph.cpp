@@ -1,18 +1,20 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "scenes/mesh/MeshFeatureSet.hpp"
+#include <utility>
 
 namespace azurerender {
 void mesh::MeshFeatureSet::select(const MeshFeatureSelection& selection) {
-    active.clear();
-    active.push_back(&geometry);
-    if (selection.shadows) active.push_back(&shadows);
+    MeshFramePlan next;
+    next.add(geometry, MeshPrepare::Instances);
+    if (selection.shadows) next.add(shadows, MeshPrepare::Instances);
     // Equal events follow producer order. The motion mask precedes SSR.
-    if (selection.outline) active.push_back(&outline);
-    if (selection.reflections) active.push_back(&reflections);
+    if (selection.outline) next.add(outline, MeshPrepare::SceneState);
+    if (selection.reflections) next.add(reflections, MeshPrepare::Snapshot, MeshHistory::Motion);
     if (selection.depthOnly)
-        active.push_back(&depth);
+        next.add(depth, MeshPrepare::Snapshot);
     else
-        active.push_back(&surfaces);
+        next.add(surfaces, MeshPrepare::Instances);
+    frames = std::move(next);
 }
 
 void mesh::MeshFeatureSet::attachTargets(const RenderContext& context, MeshResources& data) {
@@ -39,7 +41,7 @@ void mesh::MeshFeatureSet::detachTargets(const RenderContext& context, MeshResou
 }
 
 const std::vector<IExecutableRenderFeature*>* CharacterSceneRenderer::sceneFeatures() const noexcept {
-    return &features_->active;
+    return &features_->frames.features();
 }
 
 void CharacterSceneRenderer::retireLocalRead(unsigned slot, rhi::LocalReadReport& report) {

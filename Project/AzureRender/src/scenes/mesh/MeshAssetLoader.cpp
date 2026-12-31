@@ -135,6 +135,10 @@ bool mesh::MeshAssetLoader::reuse(const RenderContext& context) {
 }
 
 void mesh::MeshAssetLoader::releaseAssets() {
+    data_.surface.transparencyScratch = {};
+    data_.surface.transparentTopologies.clear();
+    data_.lighting.clusteredLightGrid.reset();
+    data_.inventory.faceSdfHeadNode.reset();
     data_.geometry.snapshot.reset();
     data_.view.transforms.clear();
     data_.inventory.loadedResourceMeshKeys.clear();

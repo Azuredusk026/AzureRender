@@ -5,6 +5,7 @@
 #include "SkyMaterialFixture.hpp"
 #include "scenes/mesh/MeshSurfaceGraph.hpp"
 #include "scenes/mesh/MeshFeatureSelection.hpp"
+#include "scenes/mesh/MeshFramePlan.hpp"
 #include "scenes/mesh/MeshUniformBuffers.hpp"
 #include "render/UniversalFrameData.hpp"
 #include "assets/GltfLoader.hpp"
@@ -22,6 +23,50 @@
 
 using namespace azurerender;
 namespace {
+
+void checkFramePlan() {
+    struct Probe final : IExecutableRenderFeature {
+        explicit Probe(unsigned& time) : order(time) {}
+        std::string_view name() const noexcept override { return "probe"; }
+        void attach(const RenderContext&) override {}
+        void prepare(const SceneFrameData&) override { prepared = ++order; }
+        void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                           RenderGraphBlackboard&) override {}
+        void onFrameSubmitted(std::uint64_t id) noexcept override { submitted = id; }
+        void onFrameAbandoned() noexcept override { ++cancelled; }
+        void detach(const RenderContext&) noexcept override {}
+        unsigned& order;
+        unsigned prepared = 0, cancelled = 0;
+        std::uint64_t submitted = 0;
+    };
+    unsigned tick = 0;
+    Probe geometry(tick), mirror(tick), surface(tick), mask(tick);
+    mesh::MeshFramePlan plan;
+    plan.add(geometry, mesh::MeshPrepare::Instances);
+    plan.add(mask, mesh::MeshPrepare::SceneState);
+    plan.add(mirror, mesh::MeshPrepare::Snapshot, mesh::MeshHistory::Motion);
+    plan.add(surface, mesh::MeshPrepare::Instances);
+    bool duplicate = false;
+    try { plan.add(mask, mesh::MeshPrepare::Instances); }
+    catch (const std::logic_error&) { duplicate = true; }
+    AZURE_TEST_CHECK(duplicate && plan.features().size() == 4 && plan.features().back() == &surface);
+    SceneFrameData frame{};
+    const auto prepare = [&] {
+        for (auto phase : {mesh::MeshPrepare::Instances, mesh::MeshPrepare::SceneState, mesh::MeshPrepare::Snapshot})
+            plan.prepare(phase, frame);
+    };
+    prepare();
+    AZURE_TEST_CHECK(geometry.prepared == 1 && surface.prepared == 2 && mask.prepared == 3 && mirror.prepared == 4);
+    plan.submitted(7, false);
+    AZURE_TEST_CHECK(geometry.submitted == 7 && surface.submitted == 7 && mask.submitted == 7);
+    AZURE_TEST_CHECK(mirror.submitted == 0 && mirror.cancelled == 1);
+    prepare();
+    plan.abandoned();
+    AZURE_TEST_CHECK(geometry.cancelled == 1 && mask.cancelled == 1 && surface.cancelled == 1 && mirror.cancelled == 2);
+    prepare();
+    plan.submitted(8, true);
+    AZURE_TEST_CHECK(mirror.submitted == 8 && surface.submitted == 8 && tick == 12);
+}
 
 unsigned resolutions = 0;
 void dispatch(FeatureCameraStack& stack) {
@@ -131,6 +176,12 @@ void checkProfile(RenderContext context, SceneFrameData frame, const RendererPro
     catch (const std::invalid_argument&) { rejected = true; }
     AZURE_TEST_CHECK(rejected);
     context.rendererProfile = &profile;
+    const auto selected = *features;
+    renderer.onSwapchainRecreate(context);
+    AZURE_TEST_CHECK(*renderer.sceneFeatures() == selected);
+    frame.currentFrame = context.currentFrame = 0;
+    renderer.updateFrame(frame);
+    renderer.onFrameAbandoned();
     renderer.onUnload(context);
     AZURE_TEST_CHECK(renderer.sceneFeatures()->empty());
     const auto stats = context.allocator->statistics();
@@ -425,6 +476,7 @@ void exercise(const char* shaders) {
 
 int main(int argc, char** argv) try {
     AZURE_TEST_CHECK(argc == 2);
+    checkFramePlan();
     exercise(argv[1]);
     std::cout << "Planar target camera and frozen frame checks passed\n";
     return 0;

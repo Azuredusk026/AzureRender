@@ -10,12 +10,14 @@ class MeshFrameBuilder final {
 public:
     MeshFrameBuilder(MeshResources& data, MeshFeatureSet& features, bool localLighting)
         : data_(data), features_(features), localLighting_(localLighting) {}
-    void begin(const SceneFrameData&);
+    void prepare(const SceneFrameData&);
     void buildSceneState();
+
+private:
+    void begin(const SceneFrameData&);
     void publishInstanceSnapshot(SceneOcclusionPass::Output, const SceneFrameData& frame);
     void prepareLocalTransport(const SceneFrameData&);
 
-private:
     MeshResources& data_;
     MeshFeatureSet& features_;
     const bool localLighting_;

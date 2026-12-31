@@ -8,7 +8,6 @@
 #include "diagnostics/RuntimeDiagnostics.hpp"
 
 #include <limits>
-#include <stdexcept>
 
 namespace azurerender {
 
@@ -58,7 +57,7 @@ bool CharacterSceneRenderer::prepareLoad(const RenderContext& context, double bu
 
 bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     if (!loader_->reuse(context)) return false;
-    invalidateTemporalHistory();
+    programs_->invalidateHistory();
     return true;
 }
 
@@ -68,148 +67,40 @@ bool CharacterSceneRenderer::acceptsStudioLight(const SkySettings& sky) const {
 
 void CharacterSceneRenderer::replaceStudioLight(const SkySettings& sky, const EnvironmentImage& image) {
     loader_->replaceStudioLight(sky, image);
-    invalidateTemporalHistory();
+    programs_->invalidateHistory();
 }
 
 void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
-    if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == data_->view.features))
-        throw std::invalid_argument("Changing mesh features requires reloading the view");
-    if (data_->view.features.shadows) data_->shadowBinding().requireCompatible(context);
-    invalidateTemporalHistory();
-    data_->geometry.motion.releaseTarget();
-    if (context.renderSettings) data_->view.setSettings(*context.renderSettings);
-    data_->view.renderWidth = context.renderExtent.width;
-    if (data_->view.features.depthOnly) {
-        features_->geometry.resize(context);
-        features_->depth.resize(context);
-        return;
-    }
-    // The pass or an optional attachment contract has changed.
-    programs_->releaseGraphicsPipelines();
-    if (data_->view.features.reflections) features_->reflections.detach(context);
-    features_->surfaces.detach(context);
-    features_->geometry.resize(context);
-    if (data_->view.features.shadows) features_->shadows.resize(context);
-    if (data_->view.features.outline) features_->outline.resize(context);
-    features_->surfaces.attach(context);
-    if (data_->view.features.reflections) features_->reflections.attach(context);
-    features_->surfaces.bindReflections(context);
-    programs_->rebuildSceneBindings();
-    programs_->createGraphicsPipeline(context);
-    features_->geometry.initializeMotion(context, data_->reflection.ownedMotion.get());
+    programs_->resizeTargets(context, mesh::TargetChange::Swapchain);
 }
 
 void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
-    if (!(mesh::MeshFeatureSelection::from(context.rendererProfile) == data_->view.features))
-        throw std::invalid_argument("Changing mesh features requires reloading the view");
-    if (data_->view.features.shadows) data_->shadowBinding().requireCompatible(context);
-    if (data_->view.features.depthOnly) {
-        onSwapchainRecreate(context);
-        return;
-    }
-    // Optional targets can choose different attachment formats or become available
-    // under a different pixel budget. Re-evaluate their full resource profile.
-    if (data_->view.features.outline) features_->outline.releaseLocalTargets();
-    if ((!data_->outline.localPass && context.sceneRenderPass != data_->bindings.sampling.renderPass()) ||
-        context.rasterizationSamples != data_->view.rasterizationSamples ||
-        bool(data_->surface.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
-        data_->surface.surfaceRadianceCapable || data_->shadows.historyCapable ||
-        data_->surface.referencePass.ready() || data_->surface.referencePass.hasObjects() ||
-        mesh::SurfaceResources::referenceDemand(context).depth ||
-        mesh::SurfaceResources::referenceDemand(context).objects || data_->reflection.planar ||
-        data_->reflection.screenReflectionPrepared() ||
-        (data_->view.features.reflections && context.renderSettings &&
-         context.renderSettings->screenSpaceReflection.enabled) ||
-        features_->surfaces.snapshotSurfaceFormat(context) != data_->surface.surfaceFormat) {
-        onSwapchainRecreate(context);
-        return;
-    }
-    invalidateTemporalHistory();
-    data_->geometry.motion.releaseTarget();
-    if (context.renderSettings) data_->view.setSettings(*context.renderSettings);
-    data_->view.renderWidth = context.renderExtent.width;
-    features_->geometry.resize(context);
-    if (data_->view.features.outline) features_->outline.resize(context);
-    features_->surfaces.resize(context);
-    if (!features_->surfaces.compatiblePass()) {
-        onSwapchainRecreate(context);
-        return;
-    }
-    programs_->rebuildSceneBindings();
-    features_->geometry.initializeMotion(context, data_->reflection.ownedMotion.get());
-    RuntimeDiagnostics::instance().info("render", "Scene pipelines retained on viewport resize: samples=" +
-                                                      std::to_string(data_->view.rasterizationSamples));
+    programs_->resizeTargets(context, mesh::TargetChange::Viewport);
 }
 
 void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
-    frame_->begin(frame);
-    features_->geometry.buildInstances();
-    if (data_->view.features.shadows) features_->shadows.bindInstances();
-    features_->geometry.prepare(frame);
-    if (data_->view.features.shadows) features_->shadows.prepare(frame);
-    if (!data_->view.features.depthOnly) features_->surfaces.prepare(frame);
-    const auto occlusion = data_->geometry.occlusion.output(data_->view.currentFrame);
-    frame_->buildSceneState();
-    data_->view.playback = frame.playback;
-    if (data_->view.features.outline) features_->outline.prepare(frame);
-    frame_->publishInstanceSnapshot(occlusion, frame);
-    if (data_->view.features.depthOnly) {
-        features_->depth.prepare(frame);
-    } else {
-        if (data_->lighting.indirectLight) frame_->prepareLocalTransport(frame);
-        if (data_->view.features.reflections) features_->reflections.prepare(frame);
-        features_->geometry.prepareMotion();
-    }
-    data_->bindings.uniforms.upload(frame.currentFrame, data_->view.staticCamera, static_cast<float>(frame.timeSeconds));
-}
-
-void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {
-    data_->surface.staticDraws.invalidate();
-    data_->geometry.motion.clearHistory(data_->view.state.temporalFrame);
-    data_->surface.referencePass.abandon();
-    if (data_->view.features.reflections) features_->reflections.onFrameAbandoned();
-    data_->view.samplingJitter = {};
+    frame_->prepare(frame);
 }
 
 void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept {
-    if (!data_->view.features.depthOnly) features_->surfaces.onFrameSubmitted(submission);
-    features_->geometry.onFrameSubmitted(submission);
-    if (data_->view.features.shadows) features_->shadows.onFrameSubmitted(submission);
     const bool advanced = data_->geometry.motion.submit(submission, data_->view.state.temporalFrame);
-    if (data_->view.features.reflections) {
-        if (advanced)
-            features_->reflections.onFrameSubmitted(submission);
-        else
-            features_->reflections.onFrameAbandoned();
-    }
+    features_->frames.submitted(submission, advanced);
 }
 
 void CharacterSceneRenderer::onFrameAbandoned() noexcept {
-    if (!data_->view.features.depthOnly) features_->surfaces.onFrameAbandoned();
-    features_->geometry.onFrameAbandoned();
-    if (data_->view.features.shadows) features_->shadows.onFrameAbandoned();
     data_->geometry.motion.abandon(data_->view.state.temporalFrame);
-    if (data_->view.features.reflections) features_->reflections.onFrameAbandoned();
+    features_->frames.abandoned();
 }
 
 void CharacterSceneRenderer::onUnload(const RenderContext& context) {
     loader_->cancel();
-    invalidateTemporalHistory();
-    features_->active.clear();
+    programs_->invalidateHistory();
+    features_->frames = {};
     if (data_->device.rhi && data_->device.allocator) {
-        if (data_->view.features.depthOnly)
-            features_->depth.detach(context);
-        else
-            programs_->releaseGraphicsPipelines();
-        features_->detachTargets(context, *data_);
-        programs_->releaseBindings();
+        programs_->releaseView(context);
         loader_->releaseAssets();
     }
-    data_->surface.transparencyScratch = {};
-    data_->surface.transparentTopologies.clear();
     data_->device.preparationWorkers = nullptr;
-    data_->lighting.clusteredLightGrid.reset();
-    data_->inventory.faceSdfHeadNode.reset();
 }
 
 void CharacterSceneRenderer::appendHudText(std::ostringstream& text) const {

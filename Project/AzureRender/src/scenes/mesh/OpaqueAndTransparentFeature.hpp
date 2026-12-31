@@ -46,6 +46,7 @@ public:
     // descriptors can be written only once both attachments are available.
     void bindReflections(const RenderContext&);
     void resize(const RenderContext&) override;
+    bool canReusePass(const RenderContext&) const;
     bool compatiblePass() const noexcept { return compatiblePass_; }
     VkFormat snapshotSurfaceFormat(const RenderContext&) const;
     void prepareMaterialParameters();

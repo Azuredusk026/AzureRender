@@ -34,6 +34,7 @@ public:
                             RenderGraphBlackboard&) override;
     void attach(const RenderContext&) override;
     void resize(const RenderContext&) override;
+    bool canReusePass(const RenderContext&) const;
     void bindDescriptors();
     void prepareTrace();
     void prepare(const SceneFrameData&) override;

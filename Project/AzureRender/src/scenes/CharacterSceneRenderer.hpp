@@ -57,6 +57,5 @@ private:
     std::unique_ptr<mesh::MeshFrameBuilder> frame_;
     std::unique_ptr<mesh::MeshAssetLoader> loader_;
     RenderFeatureSchedule schedule_;
-    void invalidateTemporalHistory() noexcept;
 };
 } // namespace azurerender

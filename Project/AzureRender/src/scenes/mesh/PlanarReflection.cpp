@@ -30,6 +30,11 @@ void ReflectionFeature::attach(const RenderContext& context) {
     createScreenReflectionResources(context);
 }
 
+bool ReflectionFeature::canReusePass(const RenderContext& context) const {
+    return !reflection_.planar && !reflection_.screenReflectionPrepared() &&
+           !(context.renderSettings && context.renderSettings->screenSpaceReflection.enabled);
+}
+
 void ReflectionFeature::resize(const RenderContext& context) {
     detach(context);
     attach(context);

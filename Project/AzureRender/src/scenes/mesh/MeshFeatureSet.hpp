@@ -1,5 +1,6 @@
 #pragma once
 #include "scenes/mesh/MeshResources.hpp"
+#include "scenes/mesh/MeshFramePlan.hpp"
 #include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/OutlineAndPostFeature.hpp"
@@ -36,6 +37,6 @@ struct MeshFeatureSet final {
     OpaqueAndTransparentFeature surfaces;
     DepthOnlyFeature depth;
 
-    std::vector<IExecutableRenderFeature*> active;
+    MeshFramePlan frames;
 };
 } // namespace azurerender::mesh

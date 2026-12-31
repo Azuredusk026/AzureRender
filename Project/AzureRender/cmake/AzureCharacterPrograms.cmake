@@ -3,6 +3,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterPreview.cpp
     src/scenes/CharacterLoad.cpp
     src/scenes/mesh/MeshAssetLoader.cpp
+    src/scenes/mesh/MeshViewTargets.cpp
     src/scenes/CharacterSceneRenderer.cpp
     src/scenes/mesh/MeshCapture.cpp
     src/scenes/CharacterFrame.cpp

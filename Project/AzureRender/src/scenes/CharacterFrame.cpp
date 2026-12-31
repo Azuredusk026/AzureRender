@@ -28,6 +28,24 @@
 namespace azurerender {
 using namespace internal;
 
+void mesh::MeshFrameBuilder::prepare(const SceneFrameData& frame) {
+    begin(frame);
+    features_.geometry.buildInstances();
+    // Page assignment consumes model transforms before pose culling can
+    // discard casters that remain visible to the light.
+    if (data_.view.features.shadows) features_.shadows.bindInstances();
+    features_.frames.prepare(MeshPrepare::Instances, frame);
+    const auto occlusion = data_.geometry.occlusion.output(data_.view.currentFrame);
+    buildSceneState();
+    data_.view.playback = frame.playback;
+    features_.frames.prepare(MeshPrepare::SceneState, frame);
+    publishInstanceSnapshot(occlusion, frame);
+    if (!data_.view.features.depthOnly) prepareLocalTransport(frame);
+    features_.frames.prepare(MeshPrepare::Snapshot, frame);
+    if (!data_.view.features.depthOnly) features_.geometry.prepareMotion();
+    data_.bindings.uniforms.upload(frame.currentFrame, data_.view.staticCamera, static_cast<float>(frame.timeSeconds));
+}
+
 // Finalize the lighting flag after the instance bounds and joint poses
 // are frozen. The slot upload takes place after all feature preparations.
 void mesh::MeshFrameBuilder::prepareLocalTransport(const SceneFrameData& frame) {
