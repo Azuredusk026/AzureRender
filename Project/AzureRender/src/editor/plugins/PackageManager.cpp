@@ -10,7 +10,7 @@
 
 namespace azurerender {
 using Json = nlohmann::json;
-std::unique_ptr<IEditorPanel> makePackagePanel(EditorSession&);
+std::unique_ptr<IEditorPanel> makePackagePanel(EditorSession&,PackagePanelState&);
 
 Json EditorPlugins::readManifest(const EditorContext& target) {
     if (!target.isProject()) return Json::object();
@@ -51,13 +51,15 @@ void EditorPlugins::registerPackages(const EditorPluginRegistry& catalog, Editor
             }
             return Json{{"pending",pending()}};
         });
-    if (catalog.hasPackageManager()) panels_.push_back(makePackagePanel(session));
+    if (catalog.hasPackageManager()) panels_.push_back(makePackagePanel(session,packagePanel_));
 }
 
 void EditorPlugins::queuePackage(const EditorPluginRegistry& catalog,EditorSession& session,
                                  std::string id,bool enabled) {
     if (pending()) throw EditRejection("请等待当前包操作完成。");
     if (!catalog.contains(id)) throw EditRejection("当前编辑器未安装该包："+id);
+    if (session.documents().dirtyPlugins())
+        throw EditRejection("有未保存的插件文档。请按 Ctrl+Shift+S 全部保存后再更改包。");
     if (session.documentGuard().state()!=DocumentActionState::Idle)
         throw EditRejection("请先处理未保存的修改。");
     if (readManifest(session.context()) != manifest_)
@@ -80,6 +82,7 @@ void EditorPlugins::queuePackage(const EditorPluginRegistry& catalog,EditorSessi
     if (!found) entries.push_back(id);
     auto candidate=std::unique_ptr<EditorPlugins>(new EditorPlugins(session));
     candidate->manifest_=std::move(next);
+    candidate->packagePanel_=packagePanel_;
     candidate->install(catalog,session,session.context());
     // Check collisions with built-in panels while the initiating command can
     // still report the error. Draw callbacks may not destroy their own panel.
@@ -96,6 +99,10 @@ void EditorSession::applyPackageChanges() {
             (proposals_ && proposals_->state()==ProposalState::Generating))
             throw EditRejection("请在当前编辑任务结束后重试。");
 
+        if (documents_.dirtyPlugins())
+            throw EditRejection("插件文档已修改。请按 Ctrl+Shift+S 全部保存后重试。");
+        const auto& mode=plugins_->previewModes().active();
+        if (candidate->previewModes().sources().count(mode)) candidate->previewModes().select(mode);
         auto workspace=candidate->workspace(workspace_,plugins_.get());
         for (const auto& panel : candidate->panels()) {
             const std::string key(panel->id());

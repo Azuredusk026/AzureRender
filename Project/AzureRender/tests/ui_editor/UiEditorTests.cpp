@@ -54,7 +54,11 @@ void exercise(const fs::path& root) {
     };
     auto& doc = document(session);
     check(doc.model() && !doc.dirty() && doc.model()->sources().rml == source, "source load");
-    check(session.workspace().visible("ui-hierarchy") && session.workspace().visible("ui-palette"), "panel installation");
+    for (const auto* panel : {"ui-hierarchy","ui-palette","ui-inspector"}) {
+        check(session.workspace().offered(panel) && !session.workspace().visible(panel), "Plugin tools start closed");
+        session.workspace().setVisible(panel,true);
+        check(session.workspace().visible(panel), "Registered tools can be opened");
+    }
     edit("ui.save");
     check(readSource(rml) == source && readSource(css) == styles, "byte-exact roundtrip");
     const auto group = doc.model()->find("group"), go = doc.model()->find("go");

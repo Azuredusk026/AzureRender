@@ -21,21 +21,18 @@ class Plugin final : public IEditorPlugin {
 public:
     void install(EditorPluginContext& c) override {
         if (!c.config.empty()) throw std::invalid_argument("vfx-editor 使用场景发射器，无额外工程参数。");
-        const bool available = c.services.find<ISceneViewSource>() == nullptr;
-        if (available) {
-            source_ = std::make_unique<SceneSource>(c.session);
-            c.services.provide<ISceneViewSource>(*source_);
-        }
-        c.documents.add<Preview>([available](EditorContext&,EditService&) {
-            return std::make_shared<Preview>(available);
+        source_ = std::make_unique<SceneSource>(c.session);
+        c.services.provide<ISceneViewSource>(*source_);
+        c.documents.add<Preview>([](EditorContext&,EditService&) {
+            return std::make_shared<Preview>();
         });
         registerEdits(c.commands,c.session);
         registerOverlay(c.overlays,c.session);
         c.views.observations.add("vfxEditor",[&s=c.session] {
             return s.documentService<Preview>().describe(s.context(),false);
         });
-        c.views.endFrame.add("vfx-editor",[&s=c.session] {
-            if (!s.playing() && !s.building())
+        c.views.endFrame.add("vfx-editor",[&s=c.session,&modes=c.services.modes] {
+            if (modes.active()=="vfx-editor" && !s.playing() && !s.building())
                 s.documentService<Preview>().tick(s.context(),ImGui::GetCurrentContext() ? ImGui::GetIO().DeltaTime : 0.);
         });
         c.panels.registerFactory({"panel.vfx-editor",1,{"editor.panel"},{}},

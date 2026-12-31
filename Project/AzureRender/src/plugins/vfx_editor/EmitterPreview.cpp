@@ -16,7 +16,6 @@ void Preview::transport(const EditorContext& c, const std::string& action, doubl
         seconds_ = 0.;
         running_ = false;
     } else {
-        if (!available_) throw EditRejection("当前工程的场景预览由其他插件提供。");
         if (!emitter(node)) throw EditRejection("请选择粒子发射器。");
         if (action!="play" && action!="pause" && action!="step" && action!="reset" && action!="seek")
             throw EditRejection("未知的粒子预览操作。");
@@ -70,7 +69,7 @@ SceneViewSample Preview::sample(const EditorContext& c) const {
 }
 
 Json Preview::describe(const EditorContext& c, bool details) {
-    Json out{{"available",available_},{"target",target_},{"playing",running_},{"seconds",seconds_}};
+    Json out{{"available",true},{"target",target_},{"playing",running_},{"seconds",seconds_}};
     const auto* node = c.selectedNode();
     const auto* e = emitter(node);
     if (!e) return out;

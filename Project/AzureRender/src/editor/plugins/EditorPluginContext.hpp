@@ -4,6 +4,7 @@
 #include "editor/content/AssetEditorRegistry.hpp"
 #include "editor/plugins/DocumentServices.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
+#include "editor/plugins/EditorPreview.hpp"
 #include "editor/viewport/ViewportOverlayRegistry.hpp"
 #include "extensions/EditorExtensions.hpp"
 
@@ -39,14 +40,19 @@ using EditorDiagnostics = EditorProviders<nlohmann::json(EditorContext&)>;
 class EditorServices {
 public:
     template<class T> void provide(T& service) {
-        if (!entries_.emplace(typeid(T), &service).second)
+        if constexpr (std::is_same_v<T,ISceneViewSource>) modes.add(package_,service);
+        else if (!entries_.emplace(typeid(T), &service).second)
             throw std::invalid_argument("Duplicate editor service");
     }
     template<class T> T* find() const {
+        if constexpr (std::is_same_v<T,ISceneViewSource>) return modes.selected();
         const auto found = entries_.find(typeid(T));
         return found == entries_.end() ? nullptr : static_cast<T*>(found->second);
     }
+    ScenePreviewModes modes;
 private:
+    friend class EditorPlugins;
+    std::string package_;
     std::map<std::type_index, void*> entries_;
 };
 
@@ -73,5 +79,12 @@ struct EditorPluginContext {
     EditorDiagnostics& diagnostics;
     EditorViewContributions& views;
     EditorServices& services;
+
+    // Registered documents are created with their tab, on first use only.
+    template<class T, class Factory>
+    void registerDirtyDocument(Factory create) {
+        static_assert(std::is_base_of_v<IDirtyDocument,T>, "Implement IDirtyDocument");
+        documents.add<T>(std::move(create));
+    }
 };
 } // namespace azurerender

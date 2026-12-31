@@ -13,6 +13,7 @@ endif()
 target_include_directories(AzureUi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_library(AzureEditor STATIC
+    src/editor/plugins/DocumentServices.cpp
     src/editor/plugins/EditorPlugins.cpp
     src/editor/plugins/PackageManager.cpp
     src/editor/plugins/PackagePanel.cpp

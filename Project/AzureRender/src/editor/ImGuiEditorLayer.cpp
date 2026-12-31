@@ -495,6 +495,24 @@ void ImGuiEditorLayer::drawPanels() {
     if(ImGui::BeginPopupModal(ui::tr("未保存的修改###unsaved-changes"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextWrapped("%s",ui::tr(guard.action() == DocumentAction::Close ? "关闭前保存修改吗？" :
             guard.action() == DocumentAction::Open ? "切换项目前保存修改吗？" : "重新加载前保存修改吗？"));
+        if (guard.action()!=DocumentAction::Reload) {
+            const auto report=session_->documents().dirtyReport();
+            if (report.at("pluginCount")!=0) {
+                ImGui::TextDisabled("场景 %zu    插件文档 %zu",report.at("sceneCount").get<std::size_t>(),
+                                    report.at("pluginCount").get<std::size_t>());
+                const auto height=std::min(120.F*dpi_,ImGui::GetTextLineHeightWithSpacing()*
+                    (1.F+static_cast<float>(report.at("documents").size())));
+                if (ImGui::BeginChild("dirty-documents",{0,height})) {
+                    for (const auto& row : report.at("documents")) {
+                        auto line=row.at("file").get<std::string>();
+                        for (const auto& package : row.at("dirtyPlugins"))
+                            line+="   "+package.get<std::string>();
+                        ImGui::TextWrapped("%s",line.c_str());
+                    }
+                }
+                ImGui::EndChild();
+            }
+        }
         if(!guard.diagnostic().empty()){
             const auto size=ImGui::GetMainViewport()->WorkSize;
             const auto height=std::min(130.F*dpi_,size.y*.25F);

@@ -1,6 +1,7 @@
 #include "EmitterPreview.hpp"
 #include "LifetimeCurve.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "ui/Containers.hpp"
 #include "ui/Widgets.hpp"
 
@@ -16,10 +17,35 @@ public:
 
     void draw(PanelContext& context) override {
         const auto& view = context.ui();
-        ImGui::SetNextWindowSize({400*view.dpi,590*view.dpi},ImGuiCond_FirstUseEver);
+        const auto& modes=session_.plugins().previewModes();
+        if (firstDraw_ && modes.sources().size()>1) {
+            // Keep the scene visible while comparing providers. Users can
+            // still dock this panel after the initial placement.
+            const auto* vp=ImGui::GetMainViewport();
+            const auto w=std::min(440*view.dpi,vp->WorkSize.x*.48F);
+            const auto h=std::min(700*view.dpi,vp->WorkSize.y*.78F);
+            ImGui::SetNextWindowDockID(0,ImGuiCond_Appearing);
+            ImGui::SetNextWindowPos({vp->WorkPos.x+vp->WorkSize.x-w-14*view.dpi,
+                                     vp->WorkPos.y+(vp->WorkSize.y-h)*.5F},ImGuiCond_Appearing);
+            ImGui::SetNextWindowSize({w,h},ImGuiCond_Appearing);
+        } else ImGui::SetNextWindowSize({400*view.dpi,590*view.dpi},ImGuiCond_FirstUseEver);
+        firstDraw_=false;
         ui::WindowScope window("VFX Editor###vfx-editor",session_.workspace().open("vfx-editor"));
         if (!window) return;
         ImGui::BeginDisabled(session_.playing() || session_.building());
+        if (modes.sources().size()>1) {
+            ImGui::TextUnformatted("场景预览");
+            for (const auto& row : session_.plugins().packageReport().at("packages")) {
+                const auto& id=row.at("id").get_ref<const std::string&>();
+                if (!modes.sources().count(id)) continue;
+                if (ImGui::GetContentRegionAvail().x>180*view.dpi) ImGui::SameLine();
+                if (ImGui::RadioButton(row.at("chinese").get_ref<const std::string&>().c_str(),
+                                       modes.active()==id))
+                    run("preview.mode",{{"id",id}});
+                view.observe("preview.mode."+id);
+            }
+            ImGui::Separator();
+        }
         const bool wide = ImGui::GetContentRegionAvail().x>=1040*view.dpi &&
             ImGui::BeginTable("vfx-dock",2,ImGuiTableFlags_BordersInnerV);
         if (wide) {
@@ -36,6 +62,7 @@ public:
 
 private:
     EditorSession& session_;
+    bool firstDraw_=true;
     CurveEditor curve_, layout_;
     std::string selection_, asset_, error_;
     bool run(const std::string& command, Json args=Json::object(), const std::string& merge={}) {
@@ -55,7 +82,7 @@ private:
             return pressed;
         };
         if (button("新建发射器","create",Style::Primary)) {
-            if (run("vfx.create") && preview.available()) run("vfx.preview",{{"action","play"}});
+            if (run("vfx.create")) run("vfx.preview",{{"action","play"}});
             return;
         }
         ImGui::SameLine();
@@ -94,8 +121,9 @@ private:
         }
         const std::string owner = node->id;
         const auto e = *emitter(node);
-        if (preview.available()) {
-            const bool playing = preview.running() && preview.active();
+        const bool selectedMode=session_.plugins().previewModes().active()=="vfx-editor";
+        {
+            const bool playing = selectedMode && preview.running() && preview.active();
             for (const auto& action : {std::pair{playing?"暂停":"播放",playing?"pause":"play"},
                  {"单步","step"},{"重置","reset"},{"跟随场景","release"}}) {
                 if (button(action.first,action.second,Style::Toolbar)) run("vfx.preview",{{"action",action.second}});
@@ -107,9 +135,9 @@ private:
             if (ImGui::SliderFloat("##time",&time,0,std::max(2.F,e.lifetime+e.delay),"%.3f s"))
                 run("vfx.preview",{{"action","seek"},{"seconds",time}});
             view.observe("vfx.seek");
-        } else ImGui::TextWrapped("场景预览由其他插件占用，发射器沿用场景时钟。");
+        }
         ImGui::TextDisabled("%u 槽  /  %d 帧  /  %s",unsigned(info.roots/e.atlasFrames),e.atlasFrames,
-                            preview.active()?"独立时钟":"场景时钟");
+                            !selectedMode?"时钟已挂起":preview.active()?"独立时钟":"场景时钟");
         if (wide) ImGui::TableNextColumn();
         if (!ImGui::BeginTabBar("##vfx")) return;
         ImGui::PushItemWidth(-91*view.dpi);

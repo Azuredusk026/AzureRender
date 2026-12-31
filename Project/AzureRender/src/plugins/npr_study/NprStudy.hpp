@@ -60,7 +60,7 @@ public:
     const std::string& poseLabel() const noexcept {return poseLabel_;}
     bool showPoseToggle() const noexcept {return showPoseToggle_;}
     bool preservePathAcrossScenes() const noexcept {return preservePathAcrossScenes_;}
-    bool compactToolbar() const noexcept {return studyChrome_;}
+    bool compactToolbar() const noexcept override {return studyChrome_;}
     std::string_view editorChrome() const noexcept {return studyChrome_ ? "study" : "standard";}
     unsigned renderWidth() const noexcept override {return renderWidth_;}
     unsigned renderHeight() const noexcept override {return renderHeight_;}

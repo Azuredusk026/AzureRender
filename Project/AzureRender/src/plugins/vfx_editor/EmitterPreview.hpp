@@ -14,19 +14,17 @@ const Emitter* emitter(const SceneNode*);
 
 class Preview {
 public:
-    explicit Preview(bool available) : available_(available) {}
     void transport(const EditorContext&, const std::string& action, double seconds);
     void tick(const EditorContext&, double delta);
     SceneViewSample sample(const EditorContext&) const;
     Json describe(const EditorContext&, bool details);
-    bool available() const { return available_; }
     bool running() const { return running_; }
     bool active() const { return !target_.empty(); }
     double seconds() const { return seconds_; }
     PoolCache cache;
 
 private:
-    bool available_, running_ = false;
+    bool running_ = false;
     double seconds_ = 0.;
     std::string target_;
     mutable std::uint64_t revision_ = 0;

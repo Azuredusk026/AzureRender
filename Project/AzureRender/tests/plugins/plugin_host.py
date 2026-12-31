@@ -51,7 +51,10 @@ def wait_for(host, predicate, seconds=30):
 
 def focus(host, panel, widget):
     state = host.workspace()
-    assert state["panels"][panel]["open"], state["panels"]
+    if not state["panels"][panel]["open"]:
+        host.click("panel." + panel)
+        state = host.workspace()
+    assert state["panels"][panel]["open"], state["panels"][panel]
     if widget not in state["widgets"]:
         host.click("tab."+panel)
     assert widget in host.workspace()["widgets"], panel

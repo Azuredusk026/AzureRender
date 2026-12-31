@@ -7,6 +7,11 @@
 namespace azurerender {
 class EditorWorkspace;
 
+struct PackagePanelState {
+    std::string search;
+    bool enabledOnly=false;
+};
+
 // One complete, project-scoped registration set. All writes happen during
 // prepare(). A document gets a fresh command registry and lazy local services.
 class EditorPlugins final {
@@ -26,6 +31,8 @@ public:
     ViewportOverlayRegistry& overlays() { return overlays_; }
     AssetEditorRegistry& assets() { return assets_; }
     template<class T> T* service() const { return services_.find<T>(); }
+    ScenePreviewModes& previewModes() noexcept { return services_.modes; }
+    const ScenePreviewModes& previewModes() const noexcept { return services_.modes; }
     GameUiPreview* preview() const;
     void observe(nlohmann::json& report) const;
     bool pending() const noexcept { return bool(pending_); }
@@ -40,6 +47,7 @@ private:
     void queuePackage(const EditorPluginRegistry&,EditorSession&,std::string,bool);
     nlohmann::json manifest_, report_;
     std::string packageError_;
+    PackagePanelState packagePanel_;
     std::unique_ptr<EditorPlugins> pending_;
     void install(const EditorPluginRegistry&, EditorSession&, const EditorContext&);
     std::vector<std::unique_ptr<IEditorPlugin>> instances_;

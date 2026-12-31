@@ -8,6 +8,10 @@
 namespace azurerender::audio_mixer {
 std::unique_ptr<IEditorPanel> makePanel(EditorSession&);
 
+void MixerSession::save() {
+    preset.save(owner_.project(),presetPath,deck.settings());
+}
+
 namespace {
 MixerSession& current(EditorSession& session) { return session.documentService<MixerSession>(); }
 
@@ -34,6 +38,7 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
     registry.addSession({"mixer.load",1,file,false,false,true},[&session](EditorContext& context,const Json& args) {
         auto& state = current(session);
         const auto mix = state.preset.load(context.project(),args.at("path"));
+        state.presetPath = state.preset.name();
         state.deck.listen(false,false);
         state.deck.set(mix);
         return state.describe();
@@ -41,6 +46,7 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
     registry.add({"mixer.save",1,file,false,false,true},[&session](EditorContext& context,const Json& args) {
         auto& state = current(session);
         state.preset.save(context.project(),args.at("path"),state.deck.settings());
+        state.presetPath = state.preset.name();
         session.edits().endContinuousEdit();
         return state.describe();
     });
@@ -83,7 +89,9 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
 class Plugin final : public IEditorPlugin {
 public:
     void install(EditorPluginContext& c) override {
-        c.documents.add<MixerSession>([](EditorContext&,EditService&) { return std::make_shared<MixerSession>(); });
+        c.registerDirtyDocument<MixerSession>([](EditorContext& context,EditService&) {
+            return std::make_shared<MixerSession>(context);
+        });
         registerActions(c.commands,c.session);
         c.views.observations.add("audioMixer",[&s=c.session] { return current(s).describe(); });
         c.views.endFrame.add("audio-mixer",[this,&s=c.session] {

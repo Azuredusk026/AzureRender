@@ -22,6 +22,7 @@ public:
         WorkbenchPresetService workbench;
         std::shared_ptr<RenderTelemetry> telemetry;
         DocumentServices services;
+        bool dirty() const { return context->dirty() || services.dirty(); }
     };
     std::string add(Document document);
     Document& at(const std::string& id);
@@ -31,7 +32,9 @@ public:
     void save(const std::string& id);
     void erase(const std::string& id);
     void clear(){documents_.clear();}
-    bool dirtyExcept(const std::string& id) const;
+    bool dirtyExcept(const std::string& id = {}) const;
+    bool dirtyPlugins() const;
+    nlohmann::json dirtyReport() const;
     void saveAll();
     std::size_t size() const{return documents_.size();}
 private:

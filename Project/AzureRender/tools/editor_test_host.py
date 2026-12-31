@@ -42,7 +42,7 @@ def panel_menu(panel, groups=None):
 
 
 class EditorHost:
-    def __init__(self, executable, project, output, *, startup_timeout=45):
+    def __init__(self, executable, project, output, *, startup_timeout=45, close_policy="discard"):
         self.startup_timeout = startup_timeout
         self.executable=Path(executable)
         self.output=Path(output);self.output.mkdir(parents=True,exist_ok=True)
@@ -51,7 +51,7 @@ class EditorHost:
         self.logs=[(self.output/name).open('w',encoding='utf-8') for name in ('stdout.log','stderr.log')]
         env=dict(os.environ,AZURE_AUTHORING_TEST_TOKEN=self.token,AZURERENDER_EDITOR_CONFIG=str(self.output/'config'),AZURERENDER_EDITOR_DPI='1')
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-        command=[str(executable),'--editor-project',str(project),'--editor-close-policy','discard','--width','1920','--height','1080',
+        command=[str(executable),'--editor-project',str(project),'--editor-close-policy',close_policy,'--width','1920','--height','1080',
             '--fixed-frame-step','--validation-token-env','AZURE_AUTHORING_TEST_TOKEN','--validation-endpoint',str(self.endpoint_file),'--runtime-report',str(self.output/'runtime.json')]
         self.process=subprocess.Popen(command,cwd=self.output,env=env,startupinfo=startup,stdout=self.logs[0],stderr=self.logs[1])
     def __enter__(self):

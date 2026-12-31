@@ -19,6 +19,11 @@ add_executable(AzureEditorPluginTests tests/EditorPluginTests.cpp)
 target_link_libraries(AzureEditorPluginTests PRIVATE AzureEditor)
 add_test(NAME AzureEditor.Plugins COMMAND AzureEditorPluginTests)
 
+add_executable(AzureEditorPackageIntegrationTests EXCLUDE_FROM_ALL tests/plugins/EditorPackageIntegrationTests.cpp)
+target_link_libraries(AzureEditorPackageIntegrationTests PRIVATE AzureUiEditor AzureAnimatorGraphEditor
+    AzureAudioMixerEditor AzureNarrativeEditor AzureVfxEditor)
+add_test(NAME AzureEditor.PackageIntegration COMMAND AzureEditorPackageIntegrationTests)
+
 # Editor productization contracts.
 
 add_executable(AzureEditorProjectFlowTests tests/EditorProjectFlowTests.cpp)

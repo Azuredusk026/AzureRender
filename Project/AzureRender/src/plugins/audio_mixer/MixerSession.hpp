@@ -1,5 +1,6 @@
 #pragma once
 #include "MixerDeck.hpp"
+#include "editor/plugins/IDirtyDocument.hpp"
 #include "editor/commands/EditRegistry.hpp"
 
 namespace azurerender::audio_mixer {
@@ -10,7 +11,12 @@ struct LiveVoice {
     bool playing = false, metered = false;
 };
 
-struct MixerSession final : std::enable_shared_from_this<MixerSession> {
+struct MixerSession final : IDirtyDocument, std::enable_shared_from_this<MixerSession> {
+    explicit MixerSession(EditorContext& owner) : owner_(owner) {}
+    bool dirty() const override { return preset.dirty(deck.settings()); }
+    void save() override;
+    EditorContext& owner_;
+    std::string presetPath = "assets:/Mix.azuremix";
     MixerDeck deck;
     PresetFile preset;
     std::vector<LiveVoice> scene;

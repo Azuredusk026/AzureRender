@@ -34,7 +34,19 @@ EditRegistry editorOperations(EditorSession& session) {
 
     registry.add({"project.templates",1,schema(),false,false,false},[](EditorContext&,const Json&)->Json {return ProjectOpenService::templates();});
     registry.add({"document.describe",1,schema(),false,false,false},[&session](EditorContext& c,const Json&)->Json{return session.documents().describe(c.documentId());});
-    registry.add({"document.save",1,schema({{"id",text}}),true,false,true},[&session](EditorContext& c,const Json& a)->Json{session.documents().save(a.value("id",c.documentId()));return nullptr;});
+    registry.add({"document.save",1,schema({{"id",text}}),true,false,true},[&session](EditorContext& c,const Json& a)->Json {
+        if (a.contains("id")) session.documents().save(a.at("id"));
+        else c.save();
+        return nullptr;
+    });
+    registry.add({"document.dirty",1,schema()},[&session](EditorContext&,const Json&) {
+        return session.documents().dirtyReport();
+    });
+    registry.add({"document.save-all",1,schema(),true,false,true},[&session](EditorContext&,const Json&) {
+        auto report=session.documents().dirtyReport();
+        session.documents().saveAll();
+        return Json{{"saved",report.at("count")}};
+    });
     registry.add({"document.open",1,schema({{"path",text}},{"path"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{return {{"id",session.openDocument(a.at("path"))},{"pending",true}};});
     registry.add({"document.activate",1,schema({{"id",text}},{"id"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{session.requestDocumentActivation(a.at("id"));return {{"pending",true}};});
     registry.add({"project.recent",1,schema(),false,false,false},[&session](EditorContext&,const Json&)->Json {return session.projects().recent();});

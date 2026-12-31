@@ -49,9 +49,10 @@ void EditorSession::requestDocumentClose(const std::string& id,const std::string
     if(decision=="cancel")return;
     if(decision!="ask"&&decision!="save"&&decision!="discard")throw EditRejection("Unknown document close decision");
     if(documents_.size()==1)throw EditRejection("Keep one scene document open");
-    if(document.context->dirty()&&decision=="ask")throw EditRejection("Choose Save, Discard or Cancel for the dirty document");
+    if(document.dirty()&&decision=="ask")throw EditRejection("Choose Save, Discard or Cancel for the dirty document");
     requestDocumentActivation(context_->documentId());
-    if(decision=="save")documents_.save(id);
+    try { if (decision=="save") documents_.save(id); }
+    catch (...) { pendingDocument_.clear(); throw; }
     closingDocument_=id;
 }
 void EditorSession::activateDocument(const std::string& id){

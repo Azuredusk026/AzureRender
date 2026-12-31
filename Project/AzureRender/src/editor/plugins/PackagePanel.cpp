@@ -16,10 +16,11 @@ const char* field(const Json& row,const char* name) {
 class PackagePanel final : public IEditorPanel {
     EditorSession& session_;
     ImGuiTextFilter filter_;
-    bool enabledOnly_=false;
+    PackagePanelState& state_;
     bool firstFrame_=true;
 public:
-    explicit PackagePanel(EditorSession& session) : session_(session) {}
+    PackagePanel(EditorSession& session,PackagePanelState& state)
+        : session_(session), filter_(state.search.c_str()), state_(state) {}
     std::string_view id() const noexcept override { return "package-manager"; }
     std::string_view title() const noexcept override { return "包管理器 / Package Manager"; }
     void draw(PanelContext& context) override {
@@ -45,11 +46,13 @@ public:
         ImGui::SameLine();
         ImGui::TextDisabled("  %zu / %zu 已启用", data.at("active").size(),rows.size());
         ImGui::SetNextItemWidth(std::max(100*d,ImGui::GetContentRegionAvail().x-138*d));
-        if (ImGui::InputTextWithHint("##filter","搜索包名、ID 或用途",filter_.InputBuf,sizeof(filter_.InputBuf)))
+        if (ImGui::InputTextWithHint("##filter","搜索包名、ID 或用途",filter_.InputBuf,sizeof(filter_.InputBuf))) {
             filter_.Build();
+            state_.search=filter_.InputBuf;
+        }
         uiState.observe("package.search");
         ImGui::SameLine();
-        ImGui::Checkbox("仅显示已启用",&enabledOnly_);
+        ImGui::Checkbox("仅显示已启用",&state_.enabledOnly);
         uiState.observe("package.enabled-only");
         if (!plugins.packageError().empty())
             ImGui::TextWrapped("%s",plugins.packageError().c_str());
@@ -62,7 +65,7 @@ public:
         const auto& theme=ui::ThemeTokens::dark();
         for (const auto& row : rows) {
             const bool enabled=row.at("enabled");
-            if (enabledOnly_ && !enabled) continue;
+            if (state_.enabledOnly && !enabled) continue;
             const std::string key=field(row,"id");
             const auto name=std::string(field(row,"chinese"))+" / "+field(row,"english");
             if (!filter_.PassFilter((name+" "+key+" "+field(row,"summary")).c_str())) continue;
@@ -99,7 +102,7 @@ public:
     }
 };
 }
-std::unique_ptr<IEditorPanel> makePackagePanel(EditorSession& session) {
-    return std::make_unique<PackagePanel>(session);
+std::unique_ptr<IEditorPanel> makePackagePanel(EditorSession& session,PackagePanelState& state) {
+    return std::make_unique<PackagePanel>(session,state);
 }
 } // namespace azurerender

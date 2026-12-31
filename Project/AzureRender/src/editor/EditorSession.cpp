@@ -303,7 +303,14 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context, EditorPlugi
     if(context_->isProject())referenceViews_=loadProjectReferenceViews(context_->project());
     projects_=std::make_unique<ProjectOpenService>(EditorWorkspace::configDirectory()/"recent-projects.json");
     tasks_=std::make_unique<EditorTaskService>([this](const auto& source,const auto& message){recordError(source,message);});
-    documentGuard_=std::make_unique<DocumentActionGuard>([this]{return context_->dirty()||(documentGuard_->action()==DocumentAction::Close&&documents_.dirtyExcept(context_->documentId()));},[this]{if(documentGuard_->action()==DocumentAction::Close)documents_.saveAll();else context_->save();});
+    documentGuard_=std::make_unique<DocumentActionGuard>(
+        [this] {
+            return documentGuard_->action()==DocumentAction::Reload ? context_->dirty() : documents_.dirtyExcept();
+        },
+        [this] {
+            if (documentGuard_->action()==DocumentAction::Reload) context_->save();
+            else documents_.saveAll();
+        });
     plugins_ = EditorPlugins::prepare(catalog_, *this, *context_);
     workspace_ = plugins_->workspace(workspace_, nullptr);
     edits_=plugins_->edits(*this, context_, [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
@@ -362,7 +369,6 @@ std::string EditorSession::startProjectCreation(const std::string& templateId,co
 }
 void EditorSession::requestProject(std::shared_ptr<EditorContext> candidate) {
     if(!candidate||!candidate->isProject())throw EditRejection("Prepared project is required");
-    if(documents_.dirtyExcept(context_->documentId()))throw EditRejection("Save or close other modified documents before switching project");
     if(creatingProject_||playing()||building()||context_->importing()||dropImporting()||reimporting_||gizmo_->active()||pendingProject_||
         (proposals_&&proposals_->state()==ProposalState::Generating)||
         documentGuard_->state()==DocumentActionState::AwaitingDecision||documentGuard_->state()==DocumentActionState::Failed)

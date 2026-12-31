@@ -13,7 +13,7 @@ public:
             if (item.key() != "document" || !item.value().is_string())
                 throw std::invalid_argument("Expected ui-editor document path");
         const auto initial = ctx.config.value("document", std::string{});
-        ctx.documents.add<UiDocument>([initial](EditorContext& context, EditService&) {
+        ctx.registerDirtyDocument<UiDocument>([initial](EditorContext& context, EditService&) {
             return std::make_shared<UiDocument>(context, initial);
         });
         registerEdits(ctx.commands, ctx.session);

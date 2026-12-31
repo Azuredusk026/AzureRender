@@ -29,7 +29,7 @@ int main() {
             EditorPluginRegistry catalog; registerNprStudy(catalog);
             EditorSession ordinary(first,catalog);
             expect(!ordinary.workspace().offered("npr-study") && !ordinary.edit("npr.describe"),"No study contributions");
-            expect(!ordinary.study().enabled(),"Ordinary projects have no study");
+            expect(!ordinary.projectView().enabled(),"Ordinary projects have no study");
             expect(!ordinary.edit("npr.preview",{{"path",0}}),"An ordinary scene cannot switch bindings");
         }
         EditorPluginRegistry catalog;
@@ -58,7 +58,7 @@ int main() {
             auto& study=dynamic_cast<NprStudy&>(session.projectView());
             expect(study.active() && study.scenes().size()==2 && !study.frozen(),"Initial scene");
             expect(!study.showPoseToggle() && !study.preservePathAcrossScenes() &&
-                   !study.studyChrome() && study.editorChrome()=="standard","Version 1 defaults");
+                   !study.compactToolbar() && study.editorChrome()=="standard","Version 1 defaults");
             expect(study.strength()==1.F,"Neutral lighting by default");
             for (unsigned layer=0; layer<6; ++layer) {
                 study.preview({{"layer",layer},{"outline",true}});
@@ -190,7 +190,7 @@ int main() {
         write(Json::array({scene}),1,{{"posePreset",pose},{"editorChrome","standard"}});
         {
             const auto study=NprStudy::load(*first);
-            expect(study.posePreset()=="Neutral" && !study.showPoseToggle() && !study.studyChrome(),
+            expect(study.posePreset()=="Neutral" && !study.showPoseToggle() && !study.compactToolbar(),
                    "Legacy pose metadata does not opt in to a toggle");
         }
         {
@@ -211,7 +211,7 @@ int main() {
         {
             EditorSession session(EditorContext::openProject(file),catalog);
             auto& study=dynamic_cast<NprStudy&>(session.projectView());
-            expect(study.showPoseToggle() && study.preservePathAcrossScenes() && study.studyChrome() &&
+            expect(study.showPoseToggle() && study.preservePathAcrossScenes() && study.compactToolbar() &&
                    study.editorChrome()=="study","Opt in to study controls");
             const auto graph=[&] { return session.edit("graph.describe").value.at("state"); };
             expect(study.cleanView() && graph().at("clean")==true,"Graph reflects the study toolbar");

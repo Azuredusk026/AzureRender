@@ -149,6 +149,7 @@ tests/render/ReloadFixture.hpp assets_public/resource_validation/mechanical_pane
 examples/render-graph/main.cpp examples/render-graph/check_schedule.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/Narrative.cmake tests/cmake/Workspace.cmake tests/EditorPluginTests.cpp
+tests/plugins/EditorPackageIntegrationTests.cpp
 tests/cmake/RuntimeAndTools.cmake tests/ResourceFrameTraceTests.cpp
 tests/ScriptBackendContractTests.cpp tests/ScriptInteropTests.cpp
 tests/ManagedModuleTests.cpp tests/ManagedScriptRuntimeTests.cpp tests/python/test_managed_build.py
@@ -355,7 +356,7 @@ HELP = """# 编辑器操作
 从项目中心打开工程。在「窗口」菜单中选择面板。
 场景层级显示对象，检查器修改选中项，内容浏览器管理项目资源。
 用 Ctrl+K 查找命令，Ctrl+S 保存场景。
-界面文档、动画图和混音预设各自提供保存操作。
+Ctrl+Shift+S 保存所有已打开标签中的场景、界面文档、动画图和混音预设。
 
 在工具菜单打开包管理器，按工程启用编辑工具。
 工程清单中的 `plugins` 保存选择。
@@ -363,7 +364,7 @@ HELP = """# 编辑器操作
 `unity-import` 启动 Unity 导入向导，`animator-graph` 编辑动画状态机。
 `audio-mixer` 管理总线与试听。
 `vfx-editor` 编辑发射器、粒子池与寿命曲线。
-叙事提供场景预览时，如需独立控制粒子时钟，可在副本中只启用粒子编辑器。
+同时启用叙事和粒子编辑器时，在粒子面板顶部切换预览模式，切回后继续使用独立粒子时钟。
 `material-graph` 提供材质节点图和相机栈预览，可在场景视口拖动选中物体的局部体积边界。
 
 `npr-study` 提供镜头、材质阶段和计时面板。镜头数据由工程提供。

@@ -22,7 +22,6 @@ struct ProjectView {
     virtual bool enabled() const noexcept { return false; }
     virtual bool active() const noexcept { return false; }
     virtual bool compactToolbar() const noexcept { return false; }
-    bool studyChrome() const noexcept { return compactToolbar(); }
     virtual unsigned renderWidth() const noexcept { return 0; }
     virtual unsigned renderHeight() const noexcept { return 0; }
     virtual bool cleanView() const noexcept { return false; }

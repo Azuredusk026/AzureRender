@@ -1,5 +1,6 @@
 #include "EmitterPreview.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "editor/commands/EditorOperationGroups.hpp"
 #include "scene/SceneDescription.hpp"
 #include <algorithm>
@@ -119,11 +120,12 @@ void registerEdits(EditRegistry& registry, EditorSession& session) {
         true,true,true},[current](EditorContext& c,const Json& args) { return changePool(c,current().cache,args); });
     const Json seconds{{"type","number"},{"minimum",0},{"maximum",86400}};
     registry.add({"vfx.preview",1,schema({{"action",types.text},{"seconds",seconds}},{"action"}),false,false,true},
-        [current](EditorContext& c,const Json& args) {
+        [current,&session](EditorContext& c,const Json& args) {
             auto& preview = current();
             const auto action = args.at("action").get<std::string>();
             if (action=="seek" && !args.contains("seconds")) throw EditRejection("定位预览需要指定秒数。");
             preview.transport(c,action,args.value("seconds",1./60.));
+            if (action!="release") session.plugins().previewModes().select("vfx-editor");
             return preview.describe(c,false);
         });
 }

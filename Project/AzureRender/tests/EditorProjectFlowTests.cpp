@@ -275,6 +275,8 @@ int main() {
         EditorWorkspace workspace;workspace.registerPanel("custom","Custom");
         workspace.preset("authoring");require(!workspace.visible("capture"),"Authoring should focus content");
         workspace.preset("debugging");require(workspace.visible("gameplay-debug"),"Debugging should expose diagnostics");
+        require(workspace.offered("custom") && !workspace.visible("custom"), "Optional tools start closed");
+        workspace.setVisible("custom",true);
         workspace.save(root/"layout");EditorWorkspace loaded;loaded.registerPanel("custom","Custom");
         require(loaded.load(root/"layout")&&loaded.snapshot().at("preset")=="debugging"&&loaded.visible("custom"),"Preset and extension must restore");
         rejected=false;try{loaded.preset("unknown");}catch(const std::exception&){rejected=true;}

@@ -38,6 +38,8 @@ def exercise(executable, root):
             host.click("audio."+key)
 
         workbench = host.workspace()
+        assert set(workbench["plugins"]) == {"unity-import", "animator-graph", "audio-mixer"}
+        assert len(host.edit("package.list")["warnings"]) == 3
         assert {"unityImport","animatorGraph","audioMixer"} <= workbench.keys()
         assert {"unity-import","animator-graph","audio-mixer"} <= workbench["panels"].keys()
         focus(host, "audio-mixer", "audio.expand")
@@ -130,6 +132,9 @@ def exercise(executable, root):
         assert component["meter"] and component["muted"] and component["highPassHz"] > 0
         click("play")
         host.click("play")
+        # Play selects the viewport. Only a visible mixer samples the live device.
+        if not host.workspace()["panels"]["audio-mixer"]["selected"]:
+            host.click("tab.audio-mixer")
         live = wait_for(host, lambda s: any(v["playing"] and v["envelope"] > 0
                             for v in s["audioMixer"]["scene"]))["audioMixer"]
         assert not live["running"] and not live["listening"] and live["scene"][0]["gain"] == 0

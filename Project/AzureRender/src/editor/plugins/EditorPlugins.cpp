@@ -75,9 +75,25 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
         instances_.push_back(catalog.create(descriptor.id));
         EditorPluginContext bindings{session, target, it->second, panels, commands_, overlays_,
                                      assets_, documents_, diagnostics_, views_, services_};
+        services_.package_ = documents_.package_ = descriptor.id;
         instances_.back()->install(bindings);
         panelOwners.resize(panels.descriptors().size(), descriptor.id);
         active_.push_back(descriptor.id);
+    }
+    if (!previewModes().sources().empty()) {
+        commands_.add({"preview.modes",1,{{"type","object"},{"properties",Json::object()}}},
+            [this](EditorContext&,const Json&) {
+                Json available=Json::array();
+                for (const auto& [id,source] : previewModes().sources()) available.push_back(id);
+                return Json{{"active",previewModes().active()},{"available",available}};
+            });
+        commands_.add({"preview.mode",1,{{"type","object"},
+                       {"properties",{{"id",{{"type","string"},{"maxLength",128}}}}},
+                       {"required",Json::array({"id"})}},false,false,true},
+            [this](EditorContext&,const Json& args) {
+                previewModes().select(args.at("id"));
+                return Json{{"active",previewModes().active()}};
+            });
     }
     panels_ = panels.createAll();
     for (std::size_t i=0; i<panels_.size(); ++i)

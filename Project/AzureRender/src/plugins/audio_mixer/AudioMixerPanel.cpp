@@ -119,13 +119,13 @@ void PanelFrame::presets() {
     ImGui::TextUnformatted(mixer.preset.dirty(mixer.deck.settings()) ? "混音预设  *" : "混音预设");
     ImGui::SameLine(100*dpi);
     ImGui::SetNextItemWidth(std::clamp(ImGui::GetContentRegionAvail().x*.40F,165*dpi,500*dpi));
-    ui::inputText("##path",state.path);
+    ui::inputText("##path",mixer.presetPath);
     observe("path");
     ImGui::SameLine();
-    if (button("保存预设","save",Style::Default,state.path.empty()) && run("mixer.save",{{"path",state.path}}))
+    if (button("保存预设","save",Style::Default,mixer.presetPath.empty()) && run("mixer.save",{{"path",mixer.presetPath}}))
         state.receipt = "已保存 "+mixer.preset.name();
     ImGui::SameLine();
-    if (button("加载预设","load",Style::Default,state.path.empty()) && run("mixer.load",{{"path",state.path}}))
+    if (button("加载预设","load",Style::Default,mixer.presetPath.empty()) && run("mixer.load",{{"path",mixer.presetPath}}))
         state.receipt = "已加载 "+mixer.preset.name();
     if (!state.receipt.empty()) {
         ImGui::SameLine(0,20*dpi);
