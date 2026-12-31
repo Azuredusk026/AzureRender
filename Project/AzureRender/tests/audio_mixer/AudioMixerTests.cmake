@@ -1,0 +1,3 @@
+add_executable(AzureAudioMixerTests EXCLUDE_FROM_ALL tests/audio_mixer/AudioMixerTests.cpp)
+target_link_libraries(AzureAudioMixerTests PRIVATE AzureAudioMixerEditor)
+add_test(NAME AzureEditor.AudioMixer COMMAND AzureAudioMixerTests)

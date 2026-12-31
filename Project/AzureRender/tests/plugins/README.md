@@ -46,9 +46,61 @@
 末端节点两侧端口均可见。播放区同时显示五层读数、活跃节点和进度。
 核对 108 个编辑器目标文件及两种宿主清单，插件头依赖、链接和边界违规均为 0。
 
+## 音频混音器
+
+[混音器说明](../../src/plugins/audio_mixer/README.md)列出总线、预设与设备边界。
+[原生测试](../audio_mixer/AudioMixerTests.cpp)和[窗口回放](audio_window.py)使用临时 PCM16 波形。
+
+| 检查 | 验收结果 |
+| --- | --- |
+| 波形 | 17809 正弦 Peak 为 0.25，RMS 为 0.176774。脉冲 Peak 为 0.5，RMS 为 0.032275。反相信号在 Master 抵消。 |
+| 总线 | 17808 并发六个声部。BGM 增益从 1 拖至约 0.401，Ambient 保持原值。Mute 保留游标，Solo 切换后仅一路输出。 |
+| 滤波与音高 | 17809 的 1 kHz 信号经低通和高通分别降至 0.0175、0.0037 RMS。验证 Master 联动和音高倍率对应的游标。 |
+| 持久化 | 七条总线在新会话重载一致。拒绝越界值、独奏冲突、越界路径和并发覆盖。场景应用可撤销，重开后有原生包络。 |
+| 设备 | 17809 在 Master 静音下开启实际设备，五秒后自动停止。17808 取消了确认框，Play 静音声部的原生包络非零。 |
+
+初次调度将带测试的构建声明为纯编译，调度器拒绝启动。后续使用普通构建队列。
+17804 和 17806 的首个滤波窗口包含预读样本，未达到稳定衰减值。
+17809 分别核对切换窗口与后续窗口，稳定窗口沿用原衰减门槛。
+物理扬声器听感、硬件回采与端到端延迟未经测量。
+
+## 联合回归
+
+17811 再次通过 698 项导入器用例。
+17813 在同一个工程里加载三个插件及其面板，完成六声部窗口回放。
+14 项 Release CTest 全部通过。范围包含导入、画布、动画图、编辑历史、工程切换和插件装配。
+音频检查覆盖混音器、编解码、编辑工作流、设备关闭与通知队列。
+
+调度 17815 通过 `check_module_boundaries.py` 的源码、链接及 Ninja 实际编译依赖检查。
+检查覆盖 48 个目标与 `AzureEditor` 的 108 个编译目标文件。
+`pluginIncludes` 和 `pluginLinks` 均为 0，`violations` 为空。
+应用插件目录中的三个独立静态目标各自通过 `EditorPluginRegistry` 注册。
+完整应用选择三个工厂，裸编辑器和 Player 均无对应链接。
+
+同一轮构建完成全部 14 项 CTest 及三组窗口回放。
+导入、动画图、混音器分别渲染 233、450 和 575 帧。
+各窗口退出时缓冲区与图像计数均为 0。日志未发现 Vulkan 验证错误。
+本专项在 Windows 主 Release 配置上验收完成。
+
+三个插件可在工程顶层同时声明。
+
+```json
+{
+  "plugins": ["unity_import", "animator_graph", "audio_mixer"]
+}
+```
+
+保留原有工程字段和其他插件。重新打开工程时装配面板。
+
 ## 复核入口
 
-从引擎目录通过调度器运行以下命令。窗口脚本的输出路径应指向受管任务内的新目录。
+使用主 Release 配置并启用 `BUILD_TESTING`。
+按[应用插件目录](../../src/plugins/PluginTargets.cmake)中的默认清单配置编辑器目标。
+重建 `AzureRender`、`AzureEditorBare`、`AzurePlayer` 和相关测试目标。
+原生入口为 `AzureUnityImportTests`、`AzureAnimatorGraphTests` 和 `AzureAudioMixerTests`。
+
+在引擎目录通过调度器运行下列命令，使用配置构建时的 Python 和 Ninja。
+`$run` 指向已登记的任务目录。窗口脚本需要新的输出子目录。
 输入来自编辑器回放接口。实体键鼠和原生文件选择对话框需另行复核。
 
 ```powershell
@@ -56,4 +108,7 @@ python -B -X utf8 -m unittest discover -s tests/importers/unity
 python -B -X utf8 tests/importers/unity/check_runtime.py build/ninja-msvc-release/lua.dll
 python -B -X utf8 tests/plugins/unity_window.py --output "$run/unity"
 python -B -X utf8 tests/plugins/animator_window.py --output "$run/animator"
+python -B -X utf8 tests/plugins/audio_window.py --output "$run/audio"
+ctest --test-dir build/ninja-msvc-release -R "^AzureEditor[.](UnityImport|UnityWizard|UnityRuntime|AnimatorGraph|AudioMixer)$" --output-on-failure
+python -B tools/check_module_boundaries.py --source . --build-dir build/ninja-msvc-release --ninja (Get-Command ninja.exe).Source --output "$run/boundaries.json"
 ```
