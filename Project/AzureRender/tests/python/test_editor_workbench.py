@@ -342,6 +342,7 @@ def check_workspace(client, args, study):
     version = client.query("document.version")
     if args.mode == "layout":
         client.click("menu.View")
+        client.click("menu.window.layout")
         client.click("layout.workbench")
     else:
         client.edit("workspace.preset", id="workbench")
@@ -435,7 +436,9 @@ def layout_input(client, study):
     client.edit("graph.view", clean=True, hud=True)
     client.frames()
     widgets = client.workspace()["widgets"]
-    require("viewport.hud" in widgets and "mode.Hand" not in widgets, "HUD visibility depends on toolbar")
+    require("viewport.hud" in widgets and "viewport.view-options" not in widgets,
+            "Clean viewport must hide local controls independently of the HUD")
+    require("mode.Hand" in widgets, "Global transform controls must stay available")
     client.edit("history.undo")
     require(not state()["clean"] and not state()["hud"], "Clean Viewport undo failed")
 

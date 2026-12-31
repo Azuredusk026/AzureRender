@@ -5,6 +5,7 @@
 #include "runtime/IScriptWatch.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 #include "EditorWorkspace.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
 #include "AssetImportJob.hpp"
 #include "assets/AssetExportJob.hpp"
 #include "projects/ProjectCreateJob.hpp"
@@ -431,7 +432,9 @@ EditResult EditorSession::edit(const std::string& command,nlohmann::json paramet
     return result;
 }
 void EditorSession::recordError(const std::string& source,const std::string& message,const nlohmann::json& parameters){
-    lastError_=message;feedback_.record(source,message);context_->log("ERROR ["+source+"]: "+message);
+    lastError_=message;
+    feedback_.record(source,message);
+    RuntimeDiagnostics::instance().error("editor." + source, DiagnosticCode::Runtime, message);
     StructuredDiagnostic diagnostic;diagnostic.source=source;diagnostic.code="OperationFailed";diagnostic.message=message;diagnostic.document=context_->documentId();
     if(source.rfind("component.",0)==0&&context_->selectedNode())diagnostic.node=context_->selectedNode()->id;
     if(parameters.contains("path")&&parameters.at("path").is_string())diagnostic.path=parameters.at("path").get<std::string>();

@@ -20,13 +20,14 @@ std::uint64_t layoutHash(const std::filesystem::path& path) {
 void EditorWorkspace::reset() {
     preset_="custom";
     panels_={{"viewport","场景###viewport"},{"outliner","场景层级###outliner"},
-        {"inspector","属性###inspector"},{"assets","资源###assets"},
-        {"capture","捕获###capture",false},{"console","日志###console"},
+        {"inspector","属性###inspector"},{"assets","资源浏览器###assets"},
+        {"capture","捕获###capture",false},{"console","控制台###console"},
         {"build","发布项目###build",false},{"animation","动画预览###animation",false},
         {"render-graph","渲染图###render-graph",false},
         {"workbench-presets","草稿预设###workbench-presets",false},
         {"gameplay-debug","运行诊断###gameplay-debug",false},{"settings","设置###settings",false},{"projects","项目中心###projects",false},{"environment","环境###environment",false}};
     panels_.insert(panels_.end(),extraPanels_.begin(),extraPanels_.end());
+    for (const auto& extra : extraPanels_) setVisible(extra.id, false);
 }
 void EditorWorkspace::setProjectDetail(const std::string& id, bool enabled) {
     if (std::none_of(extraPanels_.begin(), extraPanels_.end(), [&](const auto& p) { return p.id == id; }))
@@ -49,9 +50,8 @@ void EditorWorkspace::preset(const std::string& id) {
                 panel.id == "workbench-presets" || projectDetail(panel.id);
             continue;
         }
-        if(std::any_of(extraPanels_.begin(),extraPanels_.end(),[&](const auto& p){return p.id==panel.id;}))continue;
-        panel.visible=panel.id=="viewport"||panel.id=="outliner"||panel.id=="inspector"||panel.id=="assets"||
-            (id=="debugging"&&(panel.id=="console"||panel.id=="gameplay-debug"||panel.id=="capture"));
+        if (id == "debugging" && (panel.id == "gameplay-debug" || panel.id == "capture"))
+            panel.visible = true;
     }
 }
 void EditorWorkspace::registerPanel(std::string id,std::string title,bool visible) {
@@ -133,11 +133,26 @@ EditorWorkspaceLayout EditorWorkspace::layout(float width,float height,float dpi
     dpi=std::clamp(dpi,.75F,3.F);
     const auto metrics=ui::UiMetrics::fromScale(dpi);
     EditorWorkspaceLayout r;r.menu=metrics.menuHeight;r.toolbar=metrics.toolbarHeight;r.status=metrics.statusHeight;
-    r.compact=compact || width/dpi<1280 || height/dpi<720;
-    r.left=std::min(240*dpi,width*.20F);r.right=std::min(320*dpi,width*.26F);
-    r.bottom=r.compact?88*dpi:220*dpi;
-    r.viewportWidth=width-r.left-r.right;
-    r.viewportHeight=height-r.menu-r.toolbar-r.status-r.bottom-36*dpi;
+    r.compact = compact || width/dpi < 1280 || height/dpi < 720;
+    const bool shortWindow = compact || height/dpi <= 800;
+    if (shortWindow) {
+        r.menu = 22*dpi;
+        r.toolbar = 34*dpi;
+    }
+    // Budget the central dock against the whole client, including both bars.
+    // At extreme scale, keep one readable row in each dock and a usable image.
+    const auto host = std::max(1.F, height - r.menu - r.toolbar - r.status);
+    r.bottom = std::min(host * .38F, std::clamp(height * (shortWindow ? .12F : .126F), 88.F * dpi, 172.F * dpi));
+    const auto viewHeight = std::max(1.F, host - r.bottom - 2.F);
+    // The viewport tab also has a height. Count only the image when the sidebars fit.
+    const float imageHeight = std::max(1.F, viewHeight - (shortWindow ? 20*dpi : metrics.controlHeight));
+    const float sideBudget = width - .603F * width * height / imageHeight - 4.F;
+    const float minimum = height/dpi < 720 || width/dpi < 1120 ? std::min(width*.40F, 310.F*dpi) : width*.18F;
+    const float sides = std::min(560.F*dpi, std::clamp(sideBudget, minimum, width*.40F));
+    r.left = std::round(sides * (sides < 260.F*dpi ? .43F : .40F));
+    r.right = std::round(sides-r.left);
+    r.viewportWidth = std::max(1.F, width - r.left - r.right - 4.F);
+    r.viewportHeight = viewHeight;
     return r;
 }
 }

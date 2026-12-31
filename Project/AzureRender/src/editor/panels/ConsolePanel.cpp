@@ -27,7 +27,7 @@ void ImGuiEditorLayer::drawConsolePanel(PanelContext&) {
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.50F, 0.72F, 0.50F, 0.28F);
 #endif
-    if(!ImGui::Begin(ui::tr("日志###console"),workspace_.open("console"))){ImGui::End();return;}
+    if(!ImGui::Begin(ui::tr("控制台###console"),workspace_.open("console"))){ImGui::End();return;}
     const auto metrics=ui::UiMetrics::fromScale(dpi_);
     const auto tasks=session_->tasks().report(),feedback=session_->feedback().report();
     const auto developer=session_->developerServices().report?session_->developerServices().report():nlohmann::json::object();
@@ -80,7 +80,19 @@ void ImGuiEditorLayer::drawConsolePanel(PanelContext&) {
     if(!compact&&hasDetails&&ImGui::CollapsingHeader(ui::tr("任务与诊断"),ImGuiTreeNodeFlags_DefaultOpen)){
         drawDetails(std::max(ImGui::GetFrameHeight(),std::min(metrics.controlHeight*4,ImGui::GetContentRegionAvail().y*.35F)));
     }
-    const auto searchWidth=ImGui::GetContentRegionAvail().x>metrics.widePanelWidth?ImGui::GetContentRegionAvail().x-metrics.filterWidth-metrics.spacing:-1;
+    const float available = ImGui::GetContentRegionAvail().x;
+    const bool narrow = available < 720.F*dpi_;
+    const char* pauseLabel = ui::tr(narrow ? "暂停" : "暂停日志");
+    const char* followLabel = ui::tr(narrow ? "跟随" : "自动跟随");
+    const char* copyLabel = ui::tr(narrow ? "复制" : "复制可见日志");
+    const char* detailsLabel = ui::tr(narrow ? "任务" : "任务与诊断");
+    const auto checkWidth = [](const char* label) {
+        return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
+    };
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float controls = metrics.filterWidth + checkWidth(pauseLabel) + checkWidth(followLabel)
+        + ui::buttonWidth(copyLabel) + 4*spacing + (compact && hasDetails ? ui::buttonWidth(detailsLabel) + spacing : 0);
+    const float searchWidth = std::max(68.F*dpi_, available - controls - 3.F*dpi_);
     ui::searchField("##Search logs",ui::tr("搜索日志"),consoleFilter_,searchWidth);observeWidget("console.search");
     ui::nextToolbarItem(metrics.filterWidth);ImGui::SetNextItemWidth(metrics.filterWidth);
     const char* labels[]={ui::tr("全部级别"),ui::tr("警告及错误"),ui::tr("仅错误")};
@@ -90,20 +102,29 @@ void ImGuiEditorLayer::drawConsolePanel(PanelContext&) {
         ImGui::EndCombo();
     }observeWidget("console.level");
     bool paused=consoleLogs_.paused();
-    ImGui::Checkbox(ui::tr("暂停日志"),&paused);consoleLogs_.setPaused(paused);observeWidget("console.pause");
+    ui::nextToolbarItem(checkWidth(pauseLabel));
+    ImGui::Checkbox(pauseLabel,&paused);consoleLogs_.setPaused(paused);observeWidget("console.pause");
     if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("固定日志快照；后台任务继续运行"));
-    ui::nextToolbarItem(ImGui::GetFrameHeight()+ImGui::CalcTextSize(ui::tr("自动跟随")).x+metrics.spacing);
-    ImGui::Checkbox(ui::tr("自动跟随"),&consoleAutoFollow_);observeWidget("console.follow");
+    ui::nextToolbarItem(checkWidth(followLabel));
+    ImGui::Checkbox(followLabel,&consoleAutoFollow_);observeWidget("console.follow");
     RuntimeDiagnostics::instance().visitMessages([this](const auto& messages) {
         consoleLogs_.update(messages);
     });
     const auto minimum=static_cast<DiagnosticLevel>(consoleLevel_);
     const auto rows=consoleLogs_.visible(minimum,[&](const auto& text){return consoleFilter_.PassFilter(text.c_str());});
-    ui::nextToolbarItem(ui::buttonWidth(ui::tr("复制可见日志")));
-    if(ui::button(ui::tr("复制可见日志"),{ui::ButtonVariant::Default,false,rows.empty(),rows.empty()?ui::tr("没有可复制的日志。"):""}))ImGui::SetClipboardText(consoleLogs_.copyVisible(rows).c_str());observeWidget("console.copy");
+    ui::nextToolbarItem(ui::buttonWidth(copyLabel));
+    if (ui::button(copyLabel, {ui::ButtonVariant::Default, false, rows.empty(), rows.empty() ? ui::tr("没有可复制的日志。") : ""})) {
+        const auto text = consoleLogs_.copyVisible(rows);
+        ImGui::SetClipboardText(text.c_str());
+        const auto* actual = ImGui::GetClipboardText();
+        if (actual && text == actual) notifications_.toasts.post("logs-copied", ui::tr("已复制可见日志"));
+        else notifications_.toasts.post("clipboard-error", ui::tr("复制失败，请检查剪贴板。"), ui::StatusKind::Error);
+    }
+    observeWidget("console.copy");
+    if (narrow && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", ui::tr("复制可见日志"));
     if(compact&&hasDetails){
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("任务与诊断")));
-        const bool open=ui::button(ui::tr("任务与诊断"));observeWidget("console.diagnostics");
+        ui::nextToolbarItem(ui::buttonWidth(detailsLabel));
+        const bool open=ui::button(detailsLabel);observeWidget("console.diagnostics");
         if(open||!requestedTask.empty())ImGui::OpenPopup(ui::tr("Console diagnostics"));
         const auto display=ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowSize({std::min(metrics.widePanelWidth*2,display.x-metrics.spacing*4),0},ImGuiCond_Appearing);

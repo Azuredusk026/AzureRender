@@ -7,7 +7,7 @@ import uuid
 
 import engine_paths
 from editor_test_host import EditorHost
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 from PIL import Image
 
 
@@ -36,6 +36,8 @@ def check_menus(executable, project, root, open_tutorial):
     with EditorHost(executable, project, root / 'standard', startup_timeout=120) as host:
         original = host.query('document.contentHash')
         host.click('menu.View')
+        assert {'menu.window.general', 'menu.window.render', 'menu.window.layout'} <= host.workspace()['widgets'].keys()
+        host.click('menu.window.general')
         state = host.workspace()
         menu = state['widgets']
         assert 'panel.viewport' in menu and 'panel.assistance' in menu
@@ -47,7 +49,7 @@ def check_menus(executable, project, root, open_tutorial):
         host.click('assistance.configure')
         assert 'setting.ai.enabled' in host.workspace()['widgets']
         host.click('menu.Help')
-        assert {'menu.tutorial', 'menu.interface', 'menu.shortcuts'} <= host.workspace()['widgets'].keys()
+        assert {'menu.about', 'menu.interface', 'menu.shortcuts'} <= host.workspace()['widgets'].keys()
         host.click('menu.shortcuts')
         assert 'shortcuts.close' in host.workspace()['widgets']
         host.screenshot('experience-shortcuts')
@@ -66,6 +68,7 @@ def check_menus(executable, project, root, open_tutorial):
     with EditorHost(executable, project, root / 'developer', startup_timeout=120) as host:
         assert host.workspace()['settings']['editor.language']['value'] == 1
         host.click('menu.View')
+        host.click('menu.window.render')
         assert 'panel.ui-catalog' in host.workspace()['widgets']
         host.screenshot('experience-window-en')
         host.click('panel.ui-catalog')
@@ -94,7 +97,7 @@ def press(host, key, ctrl=False):
 
 def native_key(host, key, ctrl=False):
     """Deliver Windows key messages only to this test process, through GLFW."""
-    window = NativeWindow(host.process.pid)
+    window = EditorWindow(host.process.pid)
     assert window.find()
     identity = 0x71 if key == 'F2' else ord(key)
 
@@ -349,7 +352,6 @@ def check_workflows(executable, project, root):
         host.frames()
         check_inline_rename(host)
         check_subtree(host, project)
-        host.click('menu.Edit')
         host.click('menu.commands')
         type_text(host, '快捷键总览')
         host.click('palette.command.menu.shortcuts')

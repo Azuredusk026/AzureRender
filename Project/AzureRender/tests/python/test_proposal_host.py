@@ -13,11 +13,11 @@ import time
 from create_playable_project import create
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 
 def close_host(process):
     assert process.poll() is None,'Host exited before all asynchronous checks completed'
-    window=NativeWindow(process.pid)
+    window=EditorWindow(process.pid)
     assert window.find(),'Owned editor window missing at normal shutdown'
     window.close()
     process.wait(timeout=120)
@@ -60,7 +60,7 @@ def run(executable,output,workflow):
             edit('ai.generate',runId=runId,domain=domain,target='document',instruction='Produce the declared structured candidate')
         frames();assert query('ai.available') is True
         initial=query('document.version');count=query('scene.nodeCount')
-        click('menu.View');frames();click('panel.assistance');frames();click('ai.instruction')
+        click('menu.View');frames();click('menu.window.general');frames();click('panel.assistance');frames();click('ai.instruction')
         call('input',event=dict(action='text',text='Create a scene candidate'))
         frames();click('ai.generate');wait('Ready')
         assert query('document.version')==initial,'Preview changed authored content'

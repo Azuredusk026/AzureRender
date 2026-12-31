@@ -38,6 +38,8 @@ def reveal_from_scrolled_browse(host, grid):
     rows = {row['path']: row['id'] for row in host.edit('assets.catalog', type='text')}
     initial = 'asset.' + rows['assets:/browse/entry-00.txt']
     target = rows['assets:/reveal/entry-59.txt']
+    if 'assets.expand' in host.workspace()['widgets']:
+        host.click('assets.expand')
     host.click('directory.assets:/browse')
     host.click('assets.type')
     host.click('type.Text')

@@ -18,11 +18,11 @@ void drawUiCatalog(bool* open) {
             options.variant = variant;
             options.selected = index == selected;
             if (ui::button(ui::tr(options.selected ? "选中状态" : "普通状态"), options))
-                storage->SetInt(key, 1 - selected);
+                storage->SetInt(key, index == selected ? -1 : index);
             ImGui::PopID();
             ImGui::SameLine();
         }
-        ui::button(ui::tr("禁用状态"), {variant, false, true, ui::tr("示例：当前操作不可用")});
+        ImGui::TextDisabled("%s", ui::tr("禁用状态"));
         ImGui::PopID();
     }
     for(auto kind:{ui::StatusKind::Neutral,ui::StatusKind::Info,ui::StatusKind::Warning,ui::StatusKind::Error,ui::StatusKind::Success})ui::statusText(ui::tr("带文字说明的状态反馈"),kind);

@@ -20,7 +20,7 @@ import subprocess
 import time
 from create_playable_project import create
 from character_test_fixture import copy_asset_fixture
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
@@ -80,7 +80,7 @@ def run(executable, output, workflow, drop_only=False):
             evidence.append(dict(op=op,parameters=parameters,response=response));return response.get('value')
         def wait(frames=5):call('wait-frames',frames=frames,timeoutMs=15000)
         def state():return json.loads(call('query',name='editor.workspace'))
-        window=NativeWindow(process.pid);assert window.find()
+        window=EditorWindow(process.pid);assert window.find()
         window.user.GetCursorPos.argtypes=[ctypes.POINTER(wintypes.POINT)]
         window.user.ClientToScreen.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.POINT)]
         window.user.SetCursorPos.argtypes=[ctypes.c_int,ctypes.c_int]

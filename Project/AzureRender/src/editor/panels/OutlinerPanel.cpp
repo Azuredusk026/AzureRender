@@ -55,7 +55,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     auto& filter=presentation.outlinerFilter_;
     auto& beforeReveal=presentation.beforeReveal_;
     if(beforeReveal && beforeReveal->document!=view.documentId())beforeReveal.reset();
-    if(ui::searchField("##Search objects",ui::tr("搜索对象名称或标识"),filter))beforeReveal.reset();
+    if(ui::searchField("##Search objects",ui::tr("搜索对象"),filter))beforeReveal.reset();
     services_.observe("outliner.search");
     const auto& nodes = view.scene().nodes;
     std::function<void()> pending;
@@ -70,10 +70,15 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     const auto* parent=view.selectedNode();
     if (rename && (!writable || rename->document != view.documentId() ||
                    view.selectedNodes().size() != 1 || !parent || parent->id != rename->node)) rename.reset();
-    const auto* childLabel=ui::tr("创建子对象");
+    const auto fullWidth = ui::buttonWidth(ui::tr("创建顶层对象")) + ui::buttonWidth(ui::tr("创建子对象"))
+                           + ImGui::GetStyle().ItemSpacing.x;
+    const bool narrow = ImGui::GetContentRegionAvail().x < fullWidth;
+    const auto* rootLabel = ui::tr(narrow ? "+ 顶层" : "创建顶层对象");
+    const auto* childLabel = ui::tr(narrow ? "+ 子级" : "创建子对象");
     ImGui::BeginDisabled(!writable);
-    if(ui::button(ui::tr("创建顶层对象")))ImGui::OpenPopup("outliner-create-root");
+    if(ui::button(rootLabel))ImGui::OpenPopup("outliner-create-root");
     services_.observe("outliner.create");
+    if (narrow && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", ui::tr("创建顶层对象"));
     ui::disabledHint(!writable, lockReason);
     ui::nextToolbarItem(ui::buttonWidth(childLabel));
     ui::ButtonOptions childOptions;
@@ -125,7 +130,9 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
             ImGui::EndDragDropTarget();
         }
     };
-    ImGui::Separator();ImGui::BeginChild("hierarchy-list",{0,0});
+    ImGui::Separator();
+    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, (narrow ? 10.F : 16.F)*services_.dpi);
+    ImGui::BeginChild("hierarchy-list",{0,0});
     const auto sceneLabel=view.scene().sceneId+(services_.session.context().dirty()?" *":"")+"###scene-container";
     if(!reveal.empty())ImGui::SetNextItemOpen(true,ImGuiCond_Always);
     const bool sceneOpen=ImGui::TreeNodeEx(sceneLabel.c_str(),ImGuiTreeNodeFlags_DefaultOpen|ImGuiTreeNodeFlags_SpanAvailWidth|ImGuiTreeNodeFlags_OpenOnArrow);
@@ -220,8 +227,10 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         }
         if(node.id==reveal)ImGui::SetScrollHereY(.5F);
     };
-    const auto label=[&](const SceneNode& node){
-        auto text=node.name;const auto width=std::max(24.F,ImGui::GetWindowWidth()-ImGui::GetCursorPosX()-48*services_.dpi);
+    const auto label=[&](const SceneNode& node, bool branch = false) {
+        auto text = node.name;
+        const auto width = std::max(16.F, ImGui::GetContentRegionAvail().x -
+                                     (branch ? ImGui::GetTreeNodeToLabelSpacing() : 0.F));
         if(ImGui::CalcTextSize(text.c_str()).x<=width)return text;
         while(!text.empty()&&ImGui::CalcTextSize((text+"...").c_str()).x>width){
             auto end=text.size()-1;while(end>0&&(static_cast<unsigned char>(text[end])&0xc0)==0x80)--end;text.resize(end);
@@ -271,7 +280,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
             }
             if(children) {
                 ImGui::SetNextItemOpen(presentation.openNodeIds_.count(node.id)>0,ImGuiCond_Always);
-                open=ImGui::TreeNodeEx(label(node).c_str(),ImGuiTreeNodeFlags_OpenOnArrow|ImGuiTreeNodeFlags_SpanAvailWidth|(selected(index)?ImGuiTreeNodeFlags_Selected:0));
+                open=ImGui::TreeNodeEx(label(node, true).c_str(),ImGuiTreeNodeFlags_OpenOnArrow|ImGuiTreeNodeFlags_SpanAvailWidth|(selected(index)?ImGuiTreeNodeFlags_Selected:0));
                 if(open)presentation.openNodeIds_.insert(node.id);else presentation.openNodeIds_.erase(node.id);
             }else ImGui::Selectable(label(node).c_str(),selected(index),0,{ImGui::GetContentRegionAvail().x,0});
             services_.observe("node."+node.id);selectionClick(node);dragItem(node);
@@ -306,6 +315,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         ImGui::EndPopup();
     }
     ImGui::EndChild();
+    ImGui::PopStyleVar();
     if(!referenceCandidate.empty())services_.session.edit("reference.deliver",{{"kind","node"},{"id",referenceCandidate}});
     ImGui::End();
     if(drop)services_.session.edit("node.move",*drop);

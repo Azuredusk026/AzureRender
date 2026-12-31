@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/projects/ProjectTemplatePicker.hpp"
+#include "editor/shell/EditorActions.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/UiScopes.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
@@ -18,6 +19,10 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
     ImGui::Separator();ui::sectionHeading(ui::tr("New project"));
     const auto& selected = drawProjectTemplatePicker(projectTemplate_, "project.template",
         [this](const std::string& id) { observeWidget(id); });
+    if (actions_ && std::exchange(actions_->newProjectRequested, false)) {
+        ImGui::SetKeyboardFocusHere();
+        ImGui::SetScrollHereY(.25F);
+    }
     ui::inputText(ui::tr("项目名称"),projectName_);observeWidget("project.name");
     drawPathInput(ui::tr("Parent directory"),projectDestination_,"project.create",true);
     ImGui::TextWrapped(ui::tr("The project is created in a new subdirectory named after the project."));

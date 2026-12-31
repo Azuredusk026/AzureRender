@@ -181,7 +181,7 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     std::stable_sort(panels_.begin(),panels_.end(),[&](const auto& a,const auto& b){return order(a->id())<order(b->id());});
     auto extensions=session_->panelRegistry().createAll();
     for(auto& panel:extensions) {
-        workspace_.registerPanel(std::string(panel->id()),std::string(panel->title()));
+        workspace_.registerPanel(std::string(panel->id()),std::string(panel->title()),false);
         panels_.push_back(std::move(panel));
     }
 }
@@ -214,6 +214,8 @@ void ImGuiEditorLayer::initialize(
     frontend_ = &frontend;
     auto* window = frontend.nativeHandle();
     setWindowIcon(window,64,ui::brandPixels(64));
+    windowTitle_ = EditorChrome::windowTitle(session_->context());
+    glfwSetWindowTitle(window, windowTitle_.c_str());
     configDirectory_=EditorWorkspace::configDirectory();
     try{session_->setPathHistoryFile(configDirectory_/"path-history.json");}catch(const std::exception& error){session_->log(std::string("Path history: ")+error.what());}
     io.IniFilename=nullptr;
@@ -352,7 +354,19 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     }
     float nextDpi = dpiOverride_ > 0 ? dpiOverride_ : frontend_->contentScale();
     nextDpi=std::clamp(nextDpi*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
-    if(std::abs(nextDpi-dpi_)>.01F){dpi_=nextDpi;EditorTheme::apply(dpi_);dockingLayoutInitialized_=false;workspaceRebuildRequested_=true;}
+    if (std::abs(nextDpi-dpi_) > .01F) {
+        dpi_ = nextDpi;
+        EditorTheme::apply(dpi_);
+        dockingLayoutInitialized_ = false;
+        workspaceRebuildRequested_ = true;
+    }
+    auto& style = ImGui::GetStyle();
+    const bool shortWindow = compact || ImGui::GetIO().DisplaySize.y <= 800*dpi_;
+    style.DockingNodeHasCloseButton = false; // Individual tabs own the close action.
+    style.WindowMenuButtonPosition = shortWindow ? ImGuiDir_None : ImGuiDir_Left;
+    style.FramePadding = shortWindow ? ImVec2(5*dpi_, 3*dpi_) : ImVec2(8*dpi_, 7*dpi_);
+    style.WindowPadding = shortWindow ? ImVec2(5*dpi_, 5*dpi_) : ImVec2(8*dpi_, 8*dpi_);
+    style.ScrollbarSize = (shortWindow ? 10.F : 14.F)*dpi_;
     ++uiFrame_;injectUiEvents();
     ImGui::NewFrame();
     ImGuizmo::BeginFrame();
@@ -371,7 +385,7 @@ void ImGuiEditorLayer::drawPanels() {
         toolbar->draw(*session_, {dpi_, [this](const auto& id) { observeWidget(id); },
             [this](const auto& id, const auto& rect) { observeWidget(id, rect); }});
     else EditorChrome::draw(*session_, workspace_, dpi_, [this](const auto& id) { observeWidget(id); },
-                       &notifications_, [this] { actions_->palette.requestOpen(); }, actions_->consumeHelp());
+                       &notifications_, actions_.get(), assetPanel_, samplingCanvas());
     // Starting the game can originate in any dock, including a tab that
     // covers the viewport. Reveal it once. Later tab choices stay with the user.
     const bool inGame = !session_->editCameraActive();
@@ -431,6 +445,10 @@ void ImGuiEditorLayer::drawPanels() {
         if (workspace_.visible("workbench-presets")) ImGui::SetWindowFocus("Draft Presets###workbench-presets");
         focusDrafts_ = false;
     }
+    if (std::exchange(focusAssets_, false) && workspace_.visible("assets")) {
+        ImGui::SetWindowFocus(ui::tr("资源浏览器###assets"));
+        if (workspace_.visible("viewport")) ImGui::SetWindowFocus(ui::tr("场景###viewport"));
+    }
     if (enteringGame) ImGui::SetWindowFocus(ui::tr("游戏###viewport"));
     drawAssetTransferPanel();
     drawMaterialAssetPanel();
@@ -444,7 +462,7 @@ void ImGuiEditorLayer::drawPanels() {
     }
     if(session_->assetRevealPending()){
         workspace_.setVisible("assets",true);
-        ImGui::SetWindowFocus(ui::tr("资源###assets"));
+        ImGui::SetWindowFocus(ui::tr("资源浏览器###assets"));
     }
     const auto* nav=ImGui::GetCurrentContext()->NavWindow;
     const bool sceneFocus=viewportFocused_ || (nav && std::string(nav->Name).find("###outliner")!=std::string::npos);
@@ -501,9 +519,13 @@ void ImGuiEditorLayer::drawPanels() {
     }
     EditorChrome::status(*session_,dpi_,[this](const auto& id){observeWidget(id);},[this](const auto& id){
         consoleTaskReveal_=id;
-        workspace_.setVisible("console",true);
-        ImGui::SetWindowFocus(ui::tr("日志###console"));
+        actions_->focusPanel("console");
     }, &notifications_);
+    const auto title = EditorChrome::windowTitle(*context_);
+    if (title != windowTitle_) {
+        windowTitle_ = title;
+        glfwSetWindowTitle(frontend_->nativeHandle(), windowTitle_.c_str());
+    }
     notifications_.pollCapture();
     notifications_.toasts.draw(dpi_, [this](const auto& id){observeWidget(id);});
     if(!ImGui::IsAnyItemActive()&&!viewportGizmoDragActive_)context_->closeEditMerge();

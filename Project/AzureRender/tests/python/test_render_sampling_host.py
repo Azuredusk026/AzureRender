@@ -5,7 +5,7 @@ from pathlib import Path
 from ctypes import wintypes
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 
 def run(executable,root):
     root.mkdir(parents=True,exist_ok=True);project=root/'project'
@@ -45,7 +45,7 @@ def run(executable,root):
             edit('settings.set',passed=False,name='render.scalePercent',value=invalid)
         edit('settings.reset',name='render.scalePercent')
         edit('settings.set',name='render.antiAliasing',value=2)
-        before=inspect(2);window=NativeWindow(process.pid);assert window.find()
+        before=inspect(2);window=EditorWindow(process.pid);assert window.find()
         window.user.SetWindowPos.argtypes=[wintypes.HWND,wintypes.HWND,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,wintypes.UINT]
         assert window.user.SetWindowPos(window.handle,None,0,0,1440,900,0x14)
         after=inspect(2);assert before['outputExtent']!=after['outputExtent']

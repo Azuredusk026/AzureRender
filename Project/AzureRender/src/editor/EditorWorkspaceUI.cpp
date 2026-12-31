@@ -6,6 +6,7 @@
 #include "platform/HostFrontend.hpp"
 #include "EditorTheme.hpp"
 #include "ui/Widgets.hpp"
+#include "editor/shell/StudioStatus.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <GLFW/glfw3.h>
 #include <imgui_internal.h>
@@ -171,15 +172,24 @@ void ImGuiEditorLayer::drawWorkspace() {
                 objects = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, layout.left/(hostSize.x-layout.right), nullptr, &center);
                 bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, layout.bottom/hostSize.y, nullptr, &center);
             }
+            const auto& groups = session_->toolGroups();
             for (const auto& panel : workspace_.panels()) {
+                const bool packageTool = !workspace_.projectDetail(panel.id) &&
+                    std::any_of(groups.begin(), groups.end(), [&](const auto& group) {
+                        return std::find(group.second.begin(), group.second.end(), panel.id) != group.second.end();
+                    });
                 const bool detail = workspace_.projectDetail(panel.id) || panel.id=="inspector" ||
-                    panel.id=="environment" || panel.id=="settings" || panel.id=="workbench-presets" ||
+                    panel.id=="environment" || panel.id=="workbench-presets" ||
                     (workbench && panel.id=="animation");
-                const auto target = (panel.id=="viewport" || panel.id=="projects") ? center :
-                    panel.id=="outliner" ? objects : detail ? right : bottom;
+                const bool mainTab = packageTool || panel.id == "package-manager" || panel.id == "viewport" || panel.id == "projects" || panel.id == "settings" ||
+                    panel.id == "build" || panel.id == "scripts" || panel.id == "prefabs" || panel.id == "assistance" ||
+                    panel.id == "ui-catalog" || (!workbench && (panel.id == "render-graph" || panel.id == "animation"));
+                const auto target = mainTab ? center : panel.id=="outliner" ? objects : detail ? right : bottom;
                 ImGui::DockBuilderDockWindow(panel.title.c_str(), target);
             }
             ImGui::DockBuilderFinish(dockspace);
+            focusAssets_ = !workbench && !projectLayout && workspace_.visible("assets") &&
+                           workspace_.presetId() != "debugging";
             if (workbench && workspace_.visible("workbench-presets")) focusDrafts_ = true;
         }
         dockingLayoutInitialized_=true;
@@ -189,8 +199,8 @@ void ImGuiEditorLayer::drawWorkspace() {
         const auto* viewport = ImGui::FindWindowByName(ui::tr("场景###viewport"));
         auto* node = viewport ? viewport->DockNode : nullptr;
         if (node && node->ID != dockspace) {
-            const float width = 484.F * dpi_ + 2.F * ui::UiMetrics::fromScale(dpi_).padding;
-            fitViewportDock(node, ImGuiAxis_X, width - node->Size.x, 160.F * dpi_);
+            const float width = std::max(484.F, std::min(484.F*dpi_, hostSize.x*.60F));
+            fitViewportDock(node, ImGuiAxis_X, width - node->Size.x, 110.F*dpi_);
             // Use the measured content height before aspect fitting. A letterboxed
             // image or a fixed-resolution study must not move the splitters.
             const float scale = ImGui::GetIO().DisplayFramebufferScale.y;
@@ -216,6 +226,11 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
         {"selectedName",context->selectedNode()?context->selectedNode()->name:""},
         {"nodeCount",context->scene().nodes.size()},{"gizmoTranslation",context->gizmoTranslation()},
         {"gizmoRotation",context->gizmoRotation()},{"gizmoScale",context->gizmoScale()},{"visibleAssets",assetPanel_->presentation.visibleAssets_}};
+    const auto logBar = studio::LogSummary::current();
+    data["windowTitle"] = windowTitle_;
+    data["toolGroups"] = session_->toolGroups();
+    data["status"] = {{"message", logBar.text}, {"level", diagnosticLevelName(logBar.level)},
+                      {"warnings", logBar.warnings}, {"errors", logBar.errors}};
     data["camera"]={{"position",cameraPosition_},{"target",cameraTarget_}};
     data["viewportView"]={{"projection",session_->viewportView().projection==CameraProjectionKind::Orthographic?"orthographic":"perspective"},{"editCameraActive",session_->editCameraActive()}};
     data["consoleView"]=consoleView_;data["contentView"]=assetPanel_->presentation.contentView_;
@@ -273,7 +288,11 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
             {"omittedFiles",examples.omittedFiles},{"omittedBytes",examples.omittedBytes}};
     for(const auto& panel:workspace_.panels()) {
         const auto* window=ImGui::FindWindowByName(panel.title.c_str());
-        data["panels"][panel.id]={{"open",panel.visible},{"docked",window&&window->DockId!=0},
+        data["panels"][panel.id]={{"title", ui::tr(panel.title.c_str())}, {"open",panel.visible},{"docked",window&&window->DockId!=0},
+            {"selected",window && panel.visible && window->Active && !window->Hidden &&
+                (!window->DockNode || window->DockNode->VisibleWindow == window)},
+            {"focused",window && ImGui::GetCurrentContext()->NavWindow &&
+                ImGui::GetCurrentContext()->NavWindow->RootWindow == window->RootWindow},
             {"scrollMax",window?nlohmann::json{window->ScrollMax.x,window->ScrollMax.y}:nlohmann::json::array()},
             {"rect",window?nlohmann::json{window->Pos.x,window->Pos.y,window->Size.x,window->Size.y}:nlohmann::json::array()}};
     }

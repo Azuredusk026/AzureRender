@@ -4,7 +4,7 @@ import argparse, ctypes, json, os, subprocess, time
 from ctypes import wintypes
 from pathlib import Path
 from PIL import ImageGrab
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 
 def run(executable, output):
     ctypes.WinDLL('user32').SetProcessDPIAware()
@@ -13,7 +13,7 @@ def run(executable, output):
     with (output/'window.log').open('w',encoding='utf-8') as log:
         process=subprocess.Popen([str(executable.resolve())],cwd=output,env=env,stdout=log,stderr=log)
         try:
-            window=NativeWindow(process.pid);deadline=time.monotonic()+15
+            window=EditorWindow(process.pid);deadline=time.monotonic()+15
             while not window.find():
                 assert process.poll() is None,'Center exited before window initialization'
                 assert time.monotonic()<deadline,'No project center window'

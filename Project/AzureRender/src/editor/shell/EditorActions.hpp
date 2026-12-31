@@ -51,8 +51,30 @@ public:
 
     HierarchyClipboard clipboard;
     CommandPalette palette;
+    bool newProjectRequested = false;
 
     const EditorChrome::HelpItem* consumeHelp() { return std::exchange(help_, nullptr); }
+
+    void focusPanel(const std::string& id) {
+        auto& workspace = session_.workspace();
+        if (workspace.offered(id) && (workspace.visible(id) || edit("workspace.panel", {{"id", id}, {"visible", true}})))
+            focus_ = id;
+    }
+
+    void saveAll() {
+        if (const auto* reason = EditorChrome::disabledReason(session_, EditorCommand::Save)) {
+            notifications_.toasts.post("save-error", reason, ui::StatusKind::Warning);
+            return;
+        }
+        // Each tab keeps its own version and undo history. Stop at the first failed write.
+        for (const auto& doc : session_.documents().describe(session_.context().documentId(), false))
+            if (doc.at("dirty") && !edit("document.save", {{"id", doc.at("id")}})) return;
+        notifications_.toasts.post("saved-all", ui::tr("所有场景已保存"));
+    }
+
+    void invoke(const std::string& operation) {
+        execute({PaletteKind::Command, operation, {}, {}, {}});
+    }
 
     bool consumeFocus(std::string_view id) {
         if (focus_ != id) return false;
@@ -63,7 +85,12 @@ public:
     bool route(const EditorInputEvent& event, bool gameInput) {
         const auto& io = ImGui::GetIO();
         if (event.text || event.modal || event.navigating || gameInput || io.AppFocusLost ||
-            io.KeyShift || io.KeyAlt || io.KeySuper || session_.gizmo().active()) return false;
+            io.KeyAlt || io.KeySuper || session_.gizmo().active()) return false;
+        if (io.KeyShift) {
+            if (!event.ctrl || event.key != "S") return false;
+            saveAll();
+            return true;
+        }
         if (event.ctrl && event.key == "K") palette.requestOpen();
         else if (!event.scene || event.playing || event.building) return false;
         else if (!event.ctrl && event.key == "F2") rename();
@@ -109,10 +136,10 @@ private:
         add("viewport.diagnostic-cycle", "切换视口观察模式", "0", lock ? lock :
             session_.viewportDiagnosticModes().size() < 2 ? ui::tr("当前渲染器不支持此模式") : nullptr);
         for (const auto& entry : EditorChrome::helpItems) add(entry.id, entry.label, ui::tr("帮助"));
-        if (session_.study().studyChrome()) add("layout.study-focus", "Study Focus", "", lock);
+        add("document.save-all", "全部保存", "Ctrl+Shift+S", EditorChrome::disabledReason(session_, EditorCommand::Save));
         add("settings.preferences", "个人偏好…");
         add("settings.project", "项目设置…");
-        add("layout.authoring", "制作布局");
+        add("layout.authoring", "默认布局");
         add("layout.debugging", "调试布局");
         add("layout.workbench", "渲染管线工作台");
 
@@ -154,8 +181,7 @@ private:
         const auto& id = item.id;
         auto& workspace = session_.workspace();
         if (item.kind == PaletteKind::Panel) {
-            if (workspace.offered(id) && (workspace.visible(id) || edit("workspace.panel", {{"id", id}, {"visible", true}})))
-                focus_ = id;
+            focusPanel(id);
             return;
         }
         if (item.kind == PaletteKind::Node || item.kind == PaletteKind::Asset) {
@@ -187,7 +213,7 @@ private:
             help_ = &entry;
             return;
         }
-        if (id == "layout.study-focus") notifications_.execute(session_, EditorCommand::ResetLayout);
+        if (id == "document.save-all") saveAll();
         else if (id == "node.rename") rename();
         else if (id == "node.copy") clipboard.copy(session_, notifications_);
         else if (id == "node.paste") clipboard.paste(session_, notifications_);

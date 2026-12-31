@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from create_playable_project import create
 from editor_gpu_groups import select
+from editor_test_host import panel_menu
 
 
 def launch(executable, root, name, size, dpi, actions=(), capture=True, config=None, close_policy="save"):
@@ -16,14 +17,33 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     config=config or folder/'config'
     project=root/'game/project.azureproject'
     opened={'viewport','outliner','inspector','assets','console'}
-    expanded=[]
-    for action in actions:
-        target=action.get('target','')
-        if target.startswith('tool.') and target[5:] not in opened:
-            expanded.append(dict(frame=action['frame']-4,action='click',target='menu.View'))
-            action=dict(action,target='panel.'+target[5:]);opened.add(target[5:])
-        expanded.append(action)
-    actions=sorted(expanded,key=lambda a:a['frame'])
+    expanded = []
+    shift = 0
+    for action in sorted(actions, key=lambda a: a['frame']):
+        target = action.get('target', '')
+        route = [target]
+        if action['action'] == 'click':
+            if target.startswith('tool.') and target[5:] not in opened:
+                route = panel_menu(target[5:])
+                opened.add(target[5:])
+            elif target.startswith('panel.'):
+                route = panel_menu(target[6:])
+            elif target in ('save', 'build'):
+                route = ['menu.File', target]
+            elif target == 'simulate':
+                route = ['play.options', target]
+            elif target.startswith('layout.') or target == 'menu.Reset Layout':
+                route = ['menu.View', 'menu.window.layout', target]
+        if len(route) > 1 and expanded and expanded[-1].get('target') == route[0]:
+            route = route[1:]
+        frame = action['frame'] + shift
+        if len(route) > 1:
+            first = max(expanded[-1]['frame'] + 3 if expanded else 3, frame - 4 * (len(route) - 1))
+            shift += first + 4 * (len(route) - 1) - frame
+            for index, widget in enumerate(route[:-1]):
+                expanded.append(dict(frame=first + 4 * index, action='click', target=widget))
+        expanded.append(dict(action, frame=action['frame'] + shift, **({'target': route[-1]} if target else {})))
+    actions = expanded
     task=folder/'ui-input.json';task.write_text(json.dumps(actions,ensure_ascii=False),encoding='utf-8')
     env=os.environ.copy();env['AZURERENDER_EDITOR_CONFIG']=str(config)
     env['AZURERENDER_EDITOR_UI_ACTIONS']=str(task);env['AZURERENDER_EDITOR_DPI']=str(dpi)
@@ -106,7 +126,7 @@ def check_dpi(executable, root, cases):
             from PIL import Image
             rect=results[name]['panels']['outliner']['rect']
             color=Image.open(root/name/'capture/frame_000015.png').convert('RGB').getpixel((round(rect[0]+12),round(rect[1]+rect[3]-20)))
-            assert max(abs(a-b) for a,b in zip(color,(20,20,20)))<=2,color
+            assert max(abs(a-b) for a,b in zip(color,(22,24,28)))<=2,color
     return hitErrors
 
 
@@ -122,7 +142,11 @@ def check_controls(executable, root):
     data=launch(executable,root,'controls',(1920,1080),1,actions,capture=False)
     assert data['selectedName']=='中文主角',data
     states={r['frame']:r for r in data['history']}
-    assert states[52]['playing'] and states[57]['paused'] and not states[72]['playing']
+    clicks = {a['target']: a['frame'] for a in json.loads((root/'controls/ui-input.json').read_text(encoding='utf-8'))
+              if a['action'] == 'click'}
+    after = {key: states[clicks[key]+2] for key in ('play', 'pause', 'resume', 'stop')}
+    assert after['play']['playing'] and after['pause']['paused']
+    assert after['resume']['playing'] and not after['resume']['paused'] and not after['stop']['playing']
     assert not data['panels']['console']['open']
     config=root/'controls/config'
     restored=launch(executable,root,'reopened',(1920,1080),1,capture=False,config=config)

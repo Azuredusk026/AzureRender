@@ -29,9 +29,6 @@ struct ViewChoice {
 };
 constexpr ViewChoice projections[]{{"perspective", "透视"}, {"orthographic", "正交"}};
 constexpr ViewChoice overlayPolicies[]{{"hidden", "隐藏"}, {"selected", "仅选中对象"}, {"all", "全部"}};
-constexpr ViewChoice gizmoSpaces[]{{"world", "世界坐标"}, {"local", "局部坐标"}};
-constexpr ViewChoice gizmoPivots[]{{"active", "活动对象原点"}, {"bounds", "选区包围盒中心"}};
-
 std::array<float, 4> renderStatus(const FrameRenderTelemetry& frame, bool frozen,
                                   ImVec2 origin, ImVec2 size, float scale) {
     const auto timing = [](float value) {
@@ -77,25 +74,36 @@ void setFallbackPanelRect(float x,float y,float width,float height){
 }
 }
 #endif
+bool ImGuiEditorLayer::samplingCanvas() const {
+    auto* layered = session_->plugins().service<ILayeredViewSource>();
+    return !session_->playing() && session_->context().isProject() &&
+        layered && layered->sample().frame &&
+        session_->workbenchPresets().layeredView().value_or(session_->context().renderSettings().layered.view) != 6;
+}
+
 void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.20F, 0.0F, 0.56F, 0.72F);
 #endif
     const auto metrics=ui::UiMetrics::fromScale(dpi_);
     const bool compact=EditorWorkspace::layout(ImGui::GetIO().DisplaySize.x,ImGui::GetIO().DisplaySize.y,dpi_,session_->settings().get("editor.compact").get<bool>()).compact;
-    if(compact){ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{metrics.padding,0});ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,{metrics.spacing * 0.5F,metrics.axisSpacing});}
-    if(!ImGui::Begin(session_->editCameraActive()?ui::tr("场景###viewport"):ui::tr("游戏###viewport"),workspace_.open("viewport"))){cancelViewportGizmo();navigationButton_=-1;setNavigationCapture(false);ImGui::End();if(compact)ImGui::PopStyleVar(2);return;}
-    // Dock titles use the shared padding; compact controls only affect panel contents.
-    if(compact)ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{metrics.padding,0});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+    const bool shown = ImGui::Begin(session_->editCameraActive() ? ui::tr("场景###viewport") : ui::tr("游戏###viewport"),
+                                    workspace_.open("viewport"));
+    ImGui::PopStyleVar();
+    if (!shown) {
+        cancelViewportGizmo();
+        navigationButton_ = -1;
+        setNavigationCapture(false);
+        ImGui::End();
+        return;
+    }
     const auto* graph = workspace_.visible("render-graph") ? &session_->renderTelemetry() : nullptr;
     const bool presentation = session_->projectCleanViewport(graph && graph->state().clean);
-    if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
+    if (!presentation && session_->documents().size() > 1) drawDocumentTabs();
     // A sampled canvas owns its framing. Return to 3D tools at the level pose
     // or when the workbench explicitly bypasses the layer stack.
-    auto* layered = session_->plugins().service<ILayeredViewSource>();
-    const bool sampling = !session_->playing() && context_->isProject() &&
-        layered && layered->sample().frame &&
-        session_->workbenchPresets().layeredView().value_or(context_->renderSettings().layered.view) != 6;
+    const bool sampling = samplingCanvas();
     const bool sceneTools = session_->editCameraActive() && !sampling;
     const bool play = !session_->editCameraActive();
     const bool canvas = play && gameUi_ && gameUi_->layers() && context_->renderSettings().layered.view != 6;
@@ -106,32 +114,23 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         ImGuiFocusedFlags_RootAndChildWindows);
     bool gameUiTyping=false;
     if (!viewportTextures_.empty()) {
-        if(!presentation) {
-            ImGui::BeginDisabled(session_->playing()||session_->building()||sampling);
-            struct ToolButton {const char* id;const char* label;const char* binding;EditorContext::GizmoMode mode;};
-            const ToolButton tools[]={
-                {"Hand","选择","editor.shortcuts.select",EditorContext::GizmoMode::Select},
-                {"Move","移动","editor.shortcuts.move",EditorContext::GizmoMode::Translate},
-                {"Rotate","旋转","editor.shortcuts.rotate",EditorContext::GizmoMode::Rotate},
-                {"Scale","缩放","editor.shortcuts.scale",EditorContext::GizmoMode::Scale},
-            };
-            for(const auto& tool:tools) {
-                const auto shortcut=session_->settings().get(tool.binding).get<std::string>();
-                const auto* label=ui::tr(tool.label);
-                const auto tooltip=std::string(label)+" ("+shortcut+")";
-                const auto buttonLabel=(compact?shortcut:std::string(label))+"###viewport-tool-"+tool.id;
-                if(ui::button(buttonLabel.c_str(),{ui::ButtonVariant::Toolbar,context_->gizmoMode()==tool.mode,false,tooltip})){
-                    session_->edit("viewport.gizmo-mode",{{"value",static_cast<unsigned>(tool.mode)}});
-                }
-                ui::disabledHint(session_->playing() || session_->building() || sampling,
-                    ui::tr(sampling ? "请先结束采样。" : "请先停止预览或等待发布结束。"));
-                observeWidget(std::string("mode.")+tool.id);ImGui::SameLine();
-            }
-            ImGui::EndDisabled();ui::nextToolbarItem(ui::buttonWidth(ui::tr("聚焦选择")));
+        if (!presentation) {
+            // A child above the image owns its pointer events and never resizes the camera target.
+            const auto origin = ImGui::GetCursorScreenPos();
+            const auto available = ImGui::GetContentRegionAvail();
+            const auto pad = metrics.padding;
+            ImGui::SetCursorScreenPos({origin.x + pad, origin.y + pad});
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {4.F*dpi_, 2.F*dpi_});
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {7.F*dpi_, (compact ? 3.F : 5.F)*dpi_});
+            const auto width = std::max(1.F, available.x - 2*pad);
+            ImGui::SetNextWindowSizeConstraints({1, 1}, {width, ImGui::GetFrameHeight()});
+            ImGui::BeginChild("##camera-tools", {0, ImGui::GetFrameHeight()},
+                ImGuiChildFlags_AutoResizeX, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar |
+                ImGuiWindowFlags_NoScrollWithMouse);
             if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty(),context_->selectedNodes().empty()?ui::tr("请先选择对象。"):""})) {
                 session_->edit("viewport.frame-selection");
-            }observeWidget("focus");ui::nextToolbarItem(ui::buttonWidth(ui::tr("正交")));
-            if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");ui::nextToolbarItem(ui::buttonWidth(ui::tr("变换选项")));
+            }observeWidget("focus");ImGui::SameLine();
+            if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");
             if(ImGui::BeginPopup(ui::tr("Viewport view options"))){
                 const bool locked = !session_->editCameraActive() || session_->building() || session_->gizmo().active();
                 const auto explainCamera = [&] { ui::disabledHint(locked, ui::tr("请先结束变换、预览或发布。")); };
@@ -165,43 +164,12 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 }
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
-            if(ui::button(ui::tr("变换选项"),{ui::ButtonVariant::Toolbar}))ImGui::OpenPopup(ui::tr("Transform options"));observeWidget("gizmo.options");
-            if(ImGui::BeginPopup(ui::tr("Transform options"))) {
-                const auto explainGizmo = [&] {
-                    ui::disabledHint(session_->gizmo().active(), ui::tr("请先结束当前变换。"));
-                };
-                ImGui::BeginDisabled(session_->gizmo().active());
-                const bool world = context_->gizmoSpace() == EditorContext::GizmoSpace::World;
-                for (const auto& [space, label] : gizmoSpaces) {
-                    if (ImGui::Selectable(ui::tr(label), world == (std::string_view(space) == "world")))
-                        session_->edit("viewport.gizmo-options", {{"space", space}});
-                    explainGizmo();
-                    observeWidget(std::string("gizmo.space.") + space);
-                }
-                ImGui::Separator();
-                const bool active = context_->gizmoPivot() == EditorContext::GizmoPivot::Active;
-                for (const auto& [pivot, label] : gizmoPivots) {
-                    if (ImGui::Selectable(ui::tr(label), active == (std::string_view(pivot) == "active")))
-                        session_->edit("viewport.gizmo-options", {{"pivot", pivot}});
-                    explainGizmo();
-                    observeWidget(std::string("gizmo.pivot.") + pivot);
-                }
-                bool snap=session_->settings().get("editor.gizmo.snap").get<bool>();
-                if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap},{"source","user-file"}});observeWidget("gizmo.snap");
-                explainGizmo();
-                for(const auto& entry:std::vector<std::pair<const char*,const char*>>{{ui::tr("Move step"),"editor.gizmo.moveStep"},{ui::tr("Rotate degrees"),"editor.gizmo.rotateStep"},{ui::tr("Scale step"),"editor.gizmo.scaleStep"}}) {
-                    float step=session_->settings().get(entry.second).get<float>();
-                    if(ImGui::InputFloat(entry.first,&step))session_->edit("settings.set",{{"name",entry.second},{"value",step},{"source","user-file"}});
-                    explainGizmo();
-                }
-                ImGui::EndDisabled();ImGui::EndPopup();
-            }
             const auto& modes=session_->viewportDiagnosticModes();
             if(modes.size()>1 && (!session_->study().active() || graph || session_->viewportDiagnosticMode())){
                 const auto mode=session_->viewportDiagnosticMode();
                 const auto* current=mode?ui::tr(modes.at(*mode).c_str()):ui::tr("场景显示");
                 const std::string label=std::string(current)+"###viewport-diagnostics";
-                ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
+                ImGui::SameLine();
                 const ui::ButtonOptions options{ui::ButtonVariant::Toolbar,mode.has_value(),
                     session_->playing()||session_->building(),ui::tr(session_->playing() || session_->building() ?
                     "请先停止预览或等待发布结束。" : "视口观察模式 (0)")};
@@ -225,12 +193,15 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             }
             if (focusInToolbar) {
                 const auto* hint = ui::tr("点击游戏画面聚焦输入");
-                const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+                const float right = origin.x + width;
                 if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(hint).x < right) {
                     ImGui::SameLine();
                     ImGui::TextDisabled("%s", hint);
                 }
             }
+            ImGui::EndChild();
+            ImGui::PopStyleVar(2);
+            ImGui::SetCursorScreenPos(origin);
         }
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 framebufferScale = ImGui::GetIO().DisplayFramebufferScale;
@@ -284,7 +255,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         imageRect_={itemMin.x,itemMin.y,imageSize.x,imageSize.y};
         if (sceneResourcesPending_) {
             const auto* text=ui::tr("正在准备场景资源");
-            const ImVec2 origin{itemMin.x+12.F,itemMin.y+12.F};
+            const ImVec2 origin{itemMin.x+12.F*dpi_,itemMin.y+48.F*dpi_};
             const auto size=ImGui::CalcTextSize(text);
             auto* draw=ImGui::GetWindowDrawList();
             draw->AddRectFilled(origin,{origin.x+size.x+16.F,origin.y+size.y+12.F},IM_COL32(22,24,30,220),4.F);
@@ -466,8 +437,15 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             session_->viewportView().projection == CameraProjectionKind::Orthographic ? ui::tr("正交") : ui::tr("透视"),
             session_->settings().get("editor.shortcuts.frame").get<std::string>().c_str());
         const auto theme=ui::ThemeTokens::dark();auto background=theme.recessed;background.w=.84F;
-        const ImVec2 lower{imageRect_[0]+imageRect_[2],imageRect_[1]+imageRect_[3]},hud{imageRect_[0]+metrics.padding,lower.y-46*dpi_};
-        draw->PushClipRect({imageRect_[0],imageRect_[1]},lower,true);draw->AddRectFilled({hud.x-4*dpi_,hud.y-2*dpi_},{std::min(lower.x,hud.x+330*dpi_),hud.y+42*dpi_},ImGui::ColorConvertFloat4ToU32(background),4*dpi_);draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);draw->PopClipRect();
+        const ImVec2 lower{imageRect_[0]+imageRect_[2], imageRect_[1]+imageRect_[3]};
+        const auto size = ImGui::CalcTextSize(status);
+        const float pad = metrics.padding;
+        const ImVec2 hud{imageRect_[0]+2*pad, lower.y-size.y-1.75F*pad};
+        draw->PushClipRect({imageRect_[0],imageRect_[1]},lower,true);
+        draw->AddRectFilled({hud.x-pad,hud.y-pad*.6F},{hud.x+size.x+pad,hud.y+size.y+pad*.6F},
+                            ImGui::ColorConvertFloat4ToU32(background),4*dpi_);
+        draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);
+        draw->PopClipRect();
     }
     if(!viewportTextures_.empty() && play && !focusInToolbar){
         const bool captured=glfwGetInputMode(frontend_->nativeHandle(),GLFW_CURSOR)==GLFW_CURSOR_DISABLED;
@@ -493,9 +471,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         && !ImGui::GetIO().WantTextInput
         && !ImGui::GetIO().AppFocusLost
         && !ImGui::IsAnyItemActive();
-    if(compact)ImGui::PopStyleVar();
     ImGui::End();
-    if(compact)ImGui::PopStyleVar(2);
 }
 
 }

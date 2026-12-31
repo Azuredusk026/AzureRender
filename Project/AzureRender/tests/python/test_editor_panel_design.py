@@ -73,8 +73,9 @@ def run(executable, output, cases=None):
             identity = compact_error['feedback'][-1]['id']
             task = compact_error['tasks'][-1]['id']
             linked = launch(executable, work, 'compact-task-link', (1120,720), 1, failure[:4] + [
-                dict(frame=53, action='click', target='status.task.' + task)], capture=False)
-            assert 'console.task.' + task in linked['widgets'], 'Status must open the exact task in compact diagnostics'
+                dict(frame=53, action='click', target='status.console'),
+                dict(frame=59, action='click', target='console.diagnostics')], capture=False)
+            assert 'console.task.' + task in linked['widgets'], 'The console must show the failed task in compact diagnostics'
             _, row_y, _, row_height = linked['widgets']['console.task.' + task]
             _, detail_y, _, detail_height = linked['widgets']['console.diagnostics-region']
             assert detail_y <= row_y and row_y + row_height <= detail_y + detail_height

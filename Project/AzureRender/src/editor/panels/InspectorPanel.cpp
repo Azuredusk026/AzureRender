@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/properties/PropertyWidgets.hpp"
 #include "CorePanels.hpp"
+#include "editor/shell/CreationMenus.hpp"
 #include "editor/PanelContext.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/UiScopes.hpp"
@@ -28,9 +29,7 @@ void setFallbackPanelRect(float x,float y,float width,float height) {
 #endif
 void InspectorPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
-    const auto componentLabel = [](const std::string& label) {
-        return ui::tr(label == "azure.scene-sampling" ? "场景采样" : label.c_str());
-    };
+    using studio::componentLabel;
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.76F, 0.0F, 0.24F, 0.72F);
 #endif
@@ -343,33 +342,19 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                         }
                         services_.observe("component.add.clear-search");
                     }
-                    std::map<std::string,std::vector<nlohmann::json>> groups;
-                    for(const auto& [type,descriptor]:runtimeComponentRegistry().metadata().types()){
-                        (void)descriptor;
-                        const auto info=runtimeComponentRegistry().describe(type);
-                        if(!info.at("removable").get<bool>()||!view.componentData(owners.front(),type).is_null())continue;
-                        const auto& label=info.at("label").get_ref<const std::string&>();
-                        const auto& category=info.at("category").get_ref<const std::string&>();
-                        const auto terms=label+" "+componentLabel(label)+" "+type+" "+category+" "+ui::tr(category.c_str());
-                        if(componentFilter.PassFilter(terms.c_str()))groups[category].push_back(info);
-                    }
+                    const auto groups = studio::componentChoices(view, owners.front(), &componentFilter);
                     if(groups.empty()){
                         ui::statusText(ui::tr(componentFilter.IsActive()?"没有匹配的组件":"没有可添加的组件"),ui::StatusKind::Neutral);
                         services_.observe("component.add.no-matches");
                     }
                     for(const auto& [category,options]:groups){
                         ImGui::TextDisabled("%s",ui::tr(category.c_str()));
-                        for(const auto& info:options){
-                            bool compatible=true;
-                            for(const auto& conflict:info.at("conflicts"))
-                                if(!view.componentData(owners.front(),conflict.get<std::string>()).is_null())compatible=false;
-                            const auto& type=info.at("type").get_ref<const std::string&>();
-                            const auto& label=info.at("label").get_ref<const std::string&>();
-                            ImGui::BeginDisabled(!compatible);
-                            if(ImGui::Selectable((std::string(componentLabel(label))+"##"+type).c_str()))add=type;
-                            services_.observe("component.add."+type);
+                        for (const auto& option : options) {
+                            ImGui::BeginDisabled(option.unavailable != nullptr);
+                            if (ImGui::Selectable((option.label + "##" + option.type).c_str())) add = option.type;
+                            services_.observe("component.add." + option.type);
                             ImGui::EndDisabled();
-                            ui::disabledHint(!compatible, ui::tr("与现有组件冲突；请使用单独的对象。"));
+                            ui::disabledHint(option.unavailable != nullptr, ui::tr(option.unavailable));
                         }
                     }
                 }

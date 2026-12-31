@@ -8,6 +8,7 @@ public:
 private:
     std::string projectPath_, parent_, name_="NewProject", diagnostic_;
     int template_=1,route_=0;
+    bool titleSet_ = false;
     std::string search_;
 };
 }

@@ -7,19 +7,24 @@
 #include "platform/PathSelection.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include <imgui.h>
+#include <GLFW/glfw3.h>
 #include <algorithm>
 namespace azurerender {
 void ProjectCenterView::draw(ProjectCenterController& controller,const std::function<void(const std::string&)>& observe) {
     const auto watch=[&](const std::string& id){if(observe)observe(id);};
     const auto* viewport=ImGui::GetMainViewport();
+    if (!titleSet_ && viewport->PlatformHandle) {
+        glfwSetWindowTitle(static_cast<GLFWwindow*>(viewport->PlatformHandle), "Azure Studio");
+        titleSet_ = true;
+    }
     const auto scale=ImGui::GetStyle().FontScaleDpi;
     const auto tokens=ui::ThemeTokens::dark();
     ImGui::SetNextWindowPos(viewport->WorkPos);ImGui::SetNextWindowSize(viewport->WorkSize);
-    ImGui::Begin(ui::tr("AzureRender Project Center"),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings);
+    ImGui::Begin(ui::tr("Azure Studio###project-center"),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings);
     const auto width=std::min(920*scale,ImGui::GetContentRegionAvail().x);
     ImGui::SetCursorPosX(std::max(ImGui::GetStyle().WindowPadding.x,(viewport->WorkSize.x-width)/2));
     ImGui::BeginChild("Center content",{width,0},ImGuiChildFlags_AlwaysUseWindowPadding);
-    ImGui::Spacing();ImGui::PushFont(nullptr,24);ui::brandMark(40*scale);ImGui::SameLine();ImGui::TextColored(tokens.accent,"AzureRender");ImGui::PopFont();
+    ImGui::Spacing();ImGui::PushFont(nullptr,24);ui::brandMark(40*scale);ImGui::SameLine();ImGui::TextColored(tokens.accent,"Azure Studio");ImGui::PopFont();
     ui::sectionHeading(ui::tr("项目中心"),ui::tr("创建独立项目，或打开已有项目继续制作。"));
     ImGui::Separator();
     if(controller.busy())ui::taskFeedback(ui::tr(controller.operation().c_str()),ui::tr("任务完成后进入编辑器。关闭窗口会等待当前项目事务结束。"));
@@ -91,7 +96,7 @@ void ProjectCenterView::draw(ProjectCenterController& controller,const std::func
 
     }
     ImGui::EndDisabled();ImGui::Spacing();
-    ImGui::TextDisabled("AzureRender · Windows");ImGui::SameLine();
+    ImGui::TextDisabled("Azure Studio · Windows");ImGui::SameLine();
     if(ui::button(ui::tr("查看启动日志"))){try{revealPath(EditorWorkspace::configDirectory()/"logs");}catch(const std::exception& e){diagnostic_=e.what();}}
     ImGui::EndChild();ImGui::End();
 }

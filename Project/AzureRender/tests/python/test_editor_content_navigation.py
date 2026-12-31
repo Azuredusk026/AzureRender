@@ -18,7 +18,8 @@ def run(executable, root):
     directory.mkdir(parents=True)
     (directory.parent / 'guide.txt').write_text('Content navigation fixture', encoding='utf-8')
     initial = launch(executable, root, 'baseline', (1920, 1080), 1, capture=False)
-    actions = [dict(frame=25, action='click', target='directory.assets:/navigation'),
+    actions = [dict(frame=15, action='click', target='assets.expand'),
+               dict(frame=25, action='click', target='directory.assets:/navigation'),
                dict(frame=32, action='click', target='folder.assets:/navigation/empty'),
                dict(frame=34, action='click', target='folder.assets:/navigation/empty'),
                dict(frame=40, action='click', target='assets.back'),

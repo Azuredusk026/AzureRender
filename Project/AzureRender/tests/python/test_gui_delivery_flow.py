@@ -13,7 +13,7 @@ import tempfile
 import time
 import secrets
 from PIL import ImageGrab
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 from validation_endpoint import exchange
 
 
@@ -43,7 +43,7 @@ class NativeUI:
                        AZURERENDER_STARTUP_VALIDATION_TOKEN=self.token, AZURERENDER_EDITOR_DPI='1')
         self.process = subprocess.Popen([str(executable)], cwd=output, env=env,
                                         stdout=self.log, stderr=self.log)
-        self.window = NativeWindow(self.process.pid)
+        self.window = EditorWindow(self.process.pid)
         self.window.user.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
         self.window.user.SetForegroundWindow.argtypes = [wintypes.HWND]
         self.window.user.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]

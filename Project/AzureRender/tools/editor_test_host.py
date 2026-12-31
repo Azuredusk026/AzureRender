@@ -10,6 +10,37 @@ from run_playable_long_run import NativeWindow
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
+class EditorWindow(NativeWindow):
+    """Match only the test process and the Studio shell, including renamed projects."""
+    def __init__(self, pid):
+        super().__init__(pid, title_prefix='')
+
+    def find(self):
+        handle = super().find()
+        if handle and (self.title() == 'Azure Studio' or self.title().endswith(' — Azure Studio')):
+            return handle
+        self.handle = None
+        return None
+
+
+def panel_menu(panel, groups=None):
+    if panel in ('viewport', 'outliner', 'inspector', 'assets', 'console', 'scripts', 'prefabs', 'assistance'):
+        return ['menu.View', 'menu.window.general', 'panel.' + panel]
+    if panel in ('environment', 'render-graph', 'gameplay-debug', 'capture', 'animation', 'problems',
+                 'workbench-presets', 'ui-catalog'):
+        return ['menu.View', 'menu.window.render', 'panel.' + panel]
+    if panel == 'settings':
+        return ['menu.Edit', 'menu.preferences']
+    if panel == 'projects':
+        return ['menu.File', 'menu.Projects']
+    if panel == 'build':
+        return ['menu.File', 'build']
+    for package, panels in (groups or {}).items():
+        if panel in panels:
+            return ['menu.Tools', 'menu.tools.' + package, 'panel.' + panel]
+    raise AssertionError(f'Panel has no active menu registration: {panel}')
+
+
 class EditorHost:
     def __init__(self, executable, project, output, *, startup_timeout=45):
         self.startup_timeout = startup_timeout
@@ -28,12 +59,13 @@ class EditorHost:
             self.endpoint = wait_for_endpoint(self.endpoint_file, self.process, self.startup_timeout)
             self.frames()
             return self
-        except BaseException:
-            self.__exit__(None,None,None);raise
+        except BaseException as error:
+            self.__exit__(type(error), error, error.__traceback__)
+            raise
     def __exit__(self,*_):
         try:
             if self.process.poll() is None:
-                window=NativeWindow(self.process.pid)
+                window=EditorWindow(self.process.pid)
                 if window.find():window.close()
                 else:self.process.terminate()
                 try:self.process.wait(timeout=60)
@@ -58,10 +90,22 @@ class EditorHost:
     def frames(self,count=6):
         self.call('wait-frames',frames=count,timeoutMs=30000)
     def click(self,target,**fields):
-        if target.startswith('tool.') and not self.workspace()['panels'][target[5:]]['open']:
-            self.click('menu.View')
-            target='panel.'+target[5:]
-        self.call('input',event=dict(action='click',target=target,**fields));self.frames()
+        route = [target]
+        if target.startswith(('tool.', 'panel.')) or target in ('save', 'build', 'simulate'):
+            state = self.workspace()
+            widgets = state['widgets']
+            if target not in widgets or (target.startswith('tool.') and not state['panels'][target[5:]]['open']):
+                if target in ('save', 'build'):
+                    route = ['menu.File', target]
+                elif target == 'simulate':
+                    route = ['play.options', target]
+                else:
+                    route = panel_menu(target.split('.',1)[1], state.get('toolGroups'))
+                    if route[1] in widgets:
+                        route = route[1:]
+        for widget in route:
+            self.call('input', event=dict(action='click', target=widget, **(fields if widget == route[-1] else {})))
+            self.frames()
     def screenshot(self,label):
         self.call('screenshot',label=label);self.frames()
         source=self.executable.parent/'captures'/f'{label}.png'

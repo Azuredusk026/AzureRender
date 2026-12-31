@@ -108,6 +108,7 @@ public:
     std::string_view id() const noexcept override { return "assets"; }
     std::string_view title() const noexcept override { return "资源"; }
     void draw(PanelContext&) override;
+    void drawAssetMenu(const std::function<void(const std::string&)>& focus);
     AssetPanelState presentation;
 private: CorePanelServices services_;
 };

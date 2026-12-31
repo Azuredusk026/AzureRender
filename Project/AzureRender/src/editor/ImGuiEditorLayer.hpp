@@ -122,6 +122,7 @@ private:
     void drawPathInput(const char* label,std::string& value,const std::string& purpose,bool directory,const std::vector<std::string>& extensions={});
 #endif
     std::array<float,16> viewportGizmoMatrix_{};
+    bool samplingCanvas() const;
     void drawViewportPanel(PanelContext& context);
     void drawTextureAssetPanel();
     void drawAssetTransferPanel();
@@ -202,6 +203,8 @@ private:
     bool dockingLayoutInitialized_ = false;
     bool workspaceRebuildRequested_ = false;
     bool focusDrafts_ = false;
+    bool focusAssets_ = false;
+    std::string windowTitle_;
     EditorWorkspace& workspace_;
     std::filesystem::path configDirectory_;
     std::string iniPath_;

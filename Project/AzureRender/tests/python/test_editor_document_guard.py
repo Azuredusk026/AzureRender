@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 from create_playable_project import create
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 from editor_content_wait import wait_content_scan
@@ -55,7 +55,7 @@ def run(executable, output, workflow, decision):
         edit('node.rename', value='Guard authored value')
         authored = call('query', name='document.contentHash')
         selection = call('query', name='selection.id')
-        window = NativeWindow(process.pid)
+        window = EditorWindow(process.pid)
         assert window.find(), "Native editor window must be identified before posting close"
         window.hide()
         window.close()

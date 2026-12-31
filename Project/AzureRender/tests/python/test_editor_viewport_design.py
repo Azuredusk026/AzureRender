@@ -28,7 +28,10 @@ def run(executable, root):
             assert image['width']>0 and image['height']>0
             assert panel[0]<=image['x'] and image['x']+image['width']<=panel[0]+panel[2]+1
             assert panel[1]<=image['y'] and image['y']+image['height']<=panel[1]+panel[3]+1
-            for target in ('focus','viewport.view-options','gizmo.options'):
+            transform = data['widgets']['gizmo.options']
+            assert 0 <= transform[0] and transform[0] + transform[2] < size[0] / 2
+            assert transform[1] + transform[3] <= panel[1], 'Transform options must remain in the global toolbar'
+            for target in ('focus','viewport.view-options'):
                 r=data['widgets'][target]
                 assert panel[0]<=r[0] and r[0]+r[2]<=panel[0]+panel[2]+1,(target,panel,r)
             perspective=launch(executable,work,'perspective-'+name,size,dpi,events+[

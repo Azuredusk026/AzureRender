@@ -12,6 +12,7 @@
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -33,6 +34,53 @@ constexpr AssetTemplate templates[] = {
     {"新建空关卡", "asset.new.level", "level.create", "NewLevel", ".azurelevel"},
     {"新建空预制体", "asset.new.prefab", "prefab.create-empty", "NewPrefab", ".azureprefab"},
 };
+
+std::vector<std::string> importExtensions() {
+    std::vector<std::string> extensions{".azuresceneexchange"};
+    for (const auto& [id, format] : assetFormatRegistry().formats()) {
+        if (format.canRead) extensions.insert(extensions.end(), format.extensions.begin(), format.extensions.end());
+    }
+    return extensions;
+}
+
+// Only adjust the split shared with the central viewport. Leave floating windows
+// and custom dock arrangements under the user's control.
+void browserHeight(CorePanelServices& services, bool compact) {
+#ifdef IMGUI_HAS_DOCK
+    auto* bottom = ImGui::GetCurrentWindow()->DockNode;
+    auto* parent = bottom ? bottom->ParentNode : nullptr;
+    if (!parent || parent->SplitAxis != ImGuiAxis_Y || parent->ChildNodes[1] != bottom ||
+        !parent->ChildNodes[0]->HasCentralNodeChild) return;
+    const auto dpi = services.dpi;
+    const auto maxHeight = parent->Size.y - 274.F - 28.F*dpi;
+    if (compact && maxHeight < 204.F*dpi) return;
+    const auto* label = ui::tr(compact ? "展开" : "收起");
+    if (ImGui::GetContentRegionAvail().x < 390.F*dpi) return;
+    if (ui::button(label)) {
+        auto* storage = ImGui::GetStateStorage();
+        const auto key = ImGui::GetID("original-height");
+        if (compact) storage->SetFloat(key, bottom->Size.y);
+        const auto display = ImGui::GetIO().DisplaySize;
+        const auto normal = EditorWorkspace::layout(display.x, display.y, dpi).bottom;
+        const auto desired = compact ? std::min(maxHeight, 325.F*dpi) : storage->GetFloat(key, normal);
+        const auto height = std::clamp(desired, 1.F, std::max(1.F, parent->Size.y - 2.F));
+        parent->ChildNodes[0]->SizeRef.y = parent->Size.y - height - 2.F;
+        bottom->SizeRef.y = height;
+        ImGui::MarkIniSettingsDirty();
+    }
+    services.observe(compact ? "assets.expand" : "assets.collapse");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", ui::tr(compact ? "展开目录树和缩略图选项" : "恢复紧凑资源浏览器"));
+    ImGui::SameLine();
+#endif
+}
+
+std::string currentFolder(const EditorContext& context, const AssetPanelState& state) {
+    if (!context.isProject() || context.project().mounts.empty()) return {};
+    const auto& mounts = context.project().mounts;
+    if (state.browseProject_ == context.project().file.u8string() && mounts.count(state.assetMount_))
+        return state.assetMount_ + ":/" + state.assetDirectory_;
+    return (mounts.count("assets") ? "assets" : mounts.begin()->first) + std::string(":/");
+}
 
 void createAndReveal(CorePanelServices& services, const AssetTemplate& entry, const std::string& folder) {
     auto& session = services.session;
@@ -65,12 +113,64 @@ void setFallbackPanelRect(float x,float y,float width,float height) {
 }
 }
 #endif
+void AssetBrowserPanel::drawAssetMenu(const std::function<void(const std::string&)>& focus) {
+    auto& session = services_.session;
+    const auto& context = session.context();
+    const auto item = [&](const char* label, const char* id, const char* reason) {
+        const bool clicked = ImGui::MenuItem(ui::tr(label), nullptr, false, !reason);
+        services_.observe(id);
+        ui::disabledHint(reason != nullptr, ui::tr(reason));
+        return clicked;
+    };
+    const bool busy = session.playing() || session.building() || context.importing() ||
+                      session.dropImporting() || session.reimporting();
+    const auto* lock = !context.isProject() ? "请先打开项目。" : busy ? "请等待当前操作结束。" : nullptr;
+    if (ImGui::BeginMenu(ui::tr("新建"))) {
+        const auto folder = currentFolder(context, presentation);
+        const auto* reason = asset_creation::unavailable(session, folder);
+        for (const auto& entry : templates) {
+            if (item(entry.label, entry.widget, reason)) {
+                focus("assets");
+                createAndReveal(services_, entry, folder);
+            }
+        }
+        if (item("脚本…", "asset.new.script", lock)) focus("scripts");
+        ImGui::EndMenu();
+    }
+    services_.observe("menu.assets.new");
+    ImGui::Separator();
+    if (item("导入资源…", "menu.assets.import", lock)) {
+        const auto choice = session.edit("path.choose", {{"purpose", "import"}, {"title", ui::tr("导入资源…")},
+            {"directory", false}, {"extensions", importExtensions()}});
+        if (choice && !choice.value.value("cancelled", true)) {
+            presentation.importPath_ = choice.value.at("path").get<std::string>();
+            const bool exchange = std::filesystem::u8path(presentation.importPath_).extension() == ".azuresceneexchange";
+            focus("assets");
+            session.edit(exchange ? "scene.import-start" : "asset.import-start", {{"path", presentation.importPath_}});
+        }
+    }
+    const auto& selected = presentation.selectedAssets_;
+    const bool valid = context.isProject() && presentation.browseProject_ == context.project().file.u8string() &&
+                       selected.size() == 1 && context.assets().records().count(*selected.begin());
+    const auto* selection = valid ? nullptr : "请在资源浏览器中选择一个资源。";
+    const auto* reason = lock ? lock : selection ? selection : context.dirty() ? "请先保存场景。" :
+        context.assets().records().at(*selected.begin()).virtualPath.rfind("engine:/", 0) == 0 ? "此资源为只读。" : nullptr;
+    if (item("重新导入", "menu.assets.reimport", reason)) {
+        const auto& id = *selected.begin();
+        session.edit("asset.reimport", {{"asset", id}, {"settings", nlohmann::json::object()},
+            {"baseFingerprint", std::to_string(context.assets().records().at(id).fingerprint)}});
+    }
+    ImGui::Separator();
+    if (item("在文件管理器中显示", "menu.assets.reveal", selection))
+        session.edit("path.reveal", {{"path", context.assets().records().at(*selected.begin()).path.u8string()}});
+}
+
 void AssetBrowserPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.0F, 0.72F, 0.50F, 0.28F);
 #endif
-    if(!ImGui::Begin(ui::tr("资源###assets"),services_.workspace.open("assets"))){ImGui::End();return;}
+    if(!ImGui::Begin(ui::tr("资源浏览器###assets"),services_.workspace.open("assets"))){ImGui::End();return;}
     {const auto p=ImGui::GetWindowPos(),s=ImGui::GetWindowSize();services_.widgets["assets.drop-region"]={p.x,p.y,s.x,s.y};}
     const auto metrics=ui::UiMetrics::fromScale(services_.dpi);
     const auto project=view.isProject()?services_.session.context().project().file.u8string():std::string();
@@ -112,6 +212,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         }
     }
     const bool compact=ImGui::GetContentRegionAvail().y<metrics.compactPanelHeight;
+    browserHeight(services_, compact);
     const bool renderGrid=presentation.assetGrid_&&!compact;
     const bool wide=compact||ImGui::GetContentRegionAvail().x>metrics.widePanelWidth;
     const auto tasks=view.isProject()?services_.session.tasks().report():nlohmann::json::array();
@@ -222,12 +323,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     const AssetTemplate* requested = nullptr;
     std::string requestedFolder;
     const auto newAssets = [&](std::string folder = {}) {
-        if (folder.empty() && view.isProject()) {
-            const auto& mounts = services_.session.context().project().mounts;
-            auto mount = presentation.assetMount_;
-            if (mount.empty()) mount = mounts.count("assets") ? "assets" : mounts.begin()->first;
-            folder = mount + ":/" + presentation.assetDirectory_;
-        }
+        if (folder.empty()) folder = currentFolder(services_.session.context(), presentation);
         const auto* reason = asset_creation::unavailable(services_.session, folder);
         if (!folder.empty()) {
             ImGui::PushTextWrapPos(22.F * ImGui::GetFontSize());
@@ -310,10 +406,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             }services_.observe("assets.directory");
             if(ui::button(ui::tr("Reload Assets")))static_cast<void>(services_.session.execute(EditorCommand::ReloadAssets));ImGui::Separator();
         }
-        std::vector<std::string> importExtensions;
-        importExtensions.push_back(".azuresceneexchange");
-        for(const auto& [id,format]:assetFormatRegistry().formats()){(void)id;if(format.canRead)importExtensions.insert(importExtensions.end(),format.extensions.begin(),format.extensions.end());}
-        services_.pathInput(ui::tr("Asset source"),presentation.importPath_,"import",false,importExtensions);
+        services_.pathInput(ui::tr("Asset source"),presentation.importPath_,"import",false,importExtensions());
         ui::ButtonOptions import;import.disabled=view.importing()||services_.session.dropImporting()||services_.session.playing()||services_.session.building()||presentation.importPath_.empty();
         import.tooltip = import.disabled && !presentation.importPath_.empty()
             ? ui::tr("请等待当前操作结束后再导入。") : ui::tr("Select a supported model, image or audio file. Import continues when this panel is closed.");

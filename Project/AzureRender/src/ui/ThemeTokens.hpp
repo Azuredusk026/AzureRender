@@ -9,8 +9,8 @@ struct ThemeTokens {
     ImVec4 text, muted, surface, recessed, border, control, hover, accent, selected, selectedHover, error, success, warning;
     static ThemeTokens dark() {
         auto rgb=[](int r,int g,int b){return ImVec4(r/255.F,g/255.F,b/255.F,1);};
-        return {rgb(231,231,231),rgb(172,172,172),rgb(27,27,27),rgb(20,20,20),rgb(57,57,57),
-            rgb(44,44,44),rgb(52,52,52),rgb(99,179,255),rgb(38,62,83),rgb(50,82,110),
+        return {rgb(233,236,242),rgb(177,184,195),rgb(30,32,36),rgb(22,24,28),rgb(57,61,69),
+            rgb(43,46,52),rgb(55,60,68),rgb(112,183,255),rgb(42,65,92),rgb(53,83,117),
             rgb(242,133,133),rgb(121,201,154),rgb(232,187,107)};
     }
 };

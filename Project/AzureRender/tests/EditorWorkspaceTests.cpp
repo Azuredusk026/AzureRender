@@ -4,6 +4,8 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/shell/DeveloperToolsPreference.hpp"
 #include "editor/shell/CommandSearch.hpp"
+#include "editor/shell/EditorChrome.hpp"
+#include "editor/shell/StudioStatus.hpp"
 #include <iostream>
 #include <cmath>
 #include "editor/EditorCameraController.hpp"
@@ -51,6 +53,26 @@ int main(){try{
  check(!workspace.visible("render-graph") && !workspace.visible("workbench-presets"),
        "Default layout must leave graph capture inactive");
  check(!workspace.visible("settings"),"Settings extension is closed by default");
+ {
+  const auto log = studio::LogSummary::from({"[12][error][editor][code=5] failed",
+      "[13][warning][loader][code=0] warning", "[14][info][editor][code=0] saved\r\nscene"});
+  check(log.errors == 1 && log.warnings == 1 && log.text == "saved  scene" &&
+        log.level == DiagnosticLevel::Info, "Single-line live console summary with independent counters");
+  check(studio::LogSummary::from({}).text.empty(), "Empty status");
+  EditorWorkspace standard;
+  standard.registerPanel("optional", "Optional");
+  for (const auto* preset : {"custom", "authoring"}) {
+   if (std::string_view(preset) == "authoring") standard.preset(preset);
+   std::set<std::string> open;
+   for (const auto& panel : standard.panels()) if (panel.visible) open.insert(panel.id);
+   check(open == std::set<std::string>{"viewport","outliner","inspector","assets","console"},
+         "Four docks and an inactive console tab only");
+  }
+  for (auto size : {std::array<float,2>{1280,720}, {1600,900}, {1920,1080}, {2560,1440}}) {
+   const auto layout = EditorWorkspace::layout(size[0], size[1], 1);
+   check(layout.viewportWidth*layout.viewportHeight >= .6F*size[0]*size[1], "Default viewport area");
+  }
+ }
  check(!workspace.visible("capture")&&!workspace.visible("build")&&!workspace.visible("animation"),"Authoring workspace keeps specialist tools closed until requested");
  workspace.setVisible("settings",true);
  for(float dpi:{1.F,1.5F,2.F})for(auto size:{std::array<float,2>{1920,1080},std::array<float,2>{1280,720}}){
@@ -101,6 +123,7 @@ int main(){try{
  check(!restored.load(path), "Version 4 requires both standard workbench panels");
  auto context = std::make_shared<EditorContext>(SceneDocument::fromAsset("tool.gltf"), path/"view.azscene");
  EditorSession session(context);
+ check(EditorChrome::windowTitle(*context) == "Azure Studio", "Single brand without a project");
  const auto original = context->documentVersion();
  const auto openSettings = session.edit("workspace.panel", {{"id","settings"},{"visible",true}});
  check(openSettings && openSettings.version == original && session.workspace().visible("settings"),

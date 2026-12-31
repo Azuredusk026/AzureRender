@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import time
 from create_playable_project import create
-from run_playable_long_run import NativeWindow
+from editor_test_host import EditorWindow
 from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
@@ -75,8 +75,8 @@ def run(executable, output, workflow):
         frames()
         automatic = json.loads(user.read_text(encoding='utf-8'))['values']
         assert automatic['editor.scale'] == 1.0 and automatic['render.exposure'] == .5
-        event('click', target='menu.View');frames()
-        event('click', target='panel.settings')
+        event('click', target='menu.Edit');frames()
+        event('click', target='menu.preferences')
         frames()
         event('click', target='settings.category')
         frames()
@@ -112,7 +112,7 @@ def run(executable, output, workflow):
         call('screenshot', label='u4-settings-' + workflow)
         wait('engine.screenshots', 1)
         # Persist the dock layout through the editor's normal close path.
-        window = NativeWindow(process.pid)
+        window = EditorWindow(process.pid)
         if process.poll() is None and window.find():
             window.close()
         process.wait(timeout=120)

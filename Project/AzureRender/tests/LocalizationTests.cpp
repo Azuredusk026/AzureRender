@@ -3,6 +3,14 @@
 #include <iostream>
 using namespace azurerender::ui;
 int main(){
+    for (const auto& pair : {std::pair{"文件","File"}, {"编辑","Edit"}, {"资源","Assets"},
+            {"物体","Object"}, {"组件","Component"}, {"工具","Tools"}, {"窗口","Window"}, {"帮助","Help"},
+            {"全部保存","Save all"}, {"构建与发布…","Build and publish…"}, {"常规","General"},
+            {"布局","Layouts"}, {"渲染与诊断","Rendering and diagnostics"}, {"控制台","Console"},
+            {"包管理器…","Package Manager…"}, {"快速入门文档","Quick start guide"}, {"关于 Azure Studio","About Azure Studio"}}) {
+        if (std::string(translate(pair.first, Language::English)) != pair.second ||
+            std::string(translate(pair.second, Language::Chinese)) != pair.first) return 8;
+    }
     setLanguage(Language::Chinese);if(std::string(tr("Save"))!="保存")return 1;
     if(std::string(tr("NPR Study###npr-study"))!="NPR 研究###npr-study"||
        std::string(tr("Local Lighting  %.2f"))!="局部补光  %.2f"||

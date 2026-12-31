@@ -34,7 +34,7 @@ public:
     bool* open(const std::string& id);
     void setVisible(const std::string& id, bool value);
     void unregisterPanel(const std::string& id);
-    void registerPanel(std::string id,std::string title,bool visible=true);
+    void registerPanel(std::string id,std::string title,bool visible=false);
     bool load(const std::filesystem::path& directory) noexcept;
     void save(const std::filesystem::path& directory) const;
     static std::filesystem::path configDirectory();

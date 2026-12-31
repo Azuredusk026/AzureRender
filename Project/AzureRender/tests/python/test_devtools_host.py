@@ -28,7 +28,7 @@ def find_window(pid):
         ctypes.windll.user32.GetWindowThreadProcessId(hwnd,ctypes.byref(owner))
         title=ctypes.create_unicode_buffer(256)
         ctypes.windll.user32.GetWindowTextW(hwnd,title,256)
-        if owner.value==pid and title.value.startswith('AzureRender'): windows.append(hwnd)
+        if owner.value==pid and title.value.endswith('Azure Studio'): windows.append(hwnd)
         return True
     ctypes.windll.user32.EnumWindows(visit,0)
     return windows[0] if windows else None
@@ -161,6 +161,9 @@ def run(executable, output, workflow, config, proof=None):
                 assert workspace['panels']['assets']['open'], workspace['panels']['assets']
                 click('tab.assets')
                 workspace = json.loads(call('query', name='editor.workspace'))
+            if 'assets.expand' in workspace['widgets']:
+                click('assets.expand')
+                workspace = json.loads(call('query', name='editor.workspace'))
             assert 'assets.grid' in workspace['widgets'], workspace['panels']['assets']
             if workspace['contentView']['grid'] != enabled:
                 click('assets.grid')
@@ -224,7 +227,7 @@ def run(executable, output, workflow, config, proof=None):
         set_asset_grid(False)
         edit('preview.clear');frames()
         # Camera preview is rendered through a real panel and stops when hidden.
-        click('menu.View');frames()
+        click('menu.View');frames();click('menu.window.render');frames()
         click('panel.capture')
         click('preview.camera');frames(15)
         camera = status()['camera'];assert camera and camera['renderCount'] > 1
@@ -232,7 +235,7 @@ def run(executable, output, workflow, config, proof=None):
         edit('preview.release',passed=False,handle=camera_handle)
         edit('preview.resize',handle=camera_handle,extent=[400,200]);frames(15)
         assert edit('preview.inspect',handle=camera_handle)['extent']==[400,200]
-        click('menu.View');click('panel.capture');frames()
+        click('menu.View');click('menu.window.render');click('panel.capture');frames()
         count = status()['camera']['renderCount'];frames(20)
         assert status()['camera']['renderCount'] == count, 'Hidden panel continues rendering'
         edit('preview.clear');frames()
