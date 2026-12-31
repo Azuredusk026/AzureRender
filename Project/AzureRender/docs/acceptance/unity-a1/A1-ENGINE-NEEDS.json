@@ -192,30 +192,46 @@
     "basis": "顶层十项对应原有运行时接口。pack11.items 保留原生分量的复核范围，nativeReview 对应原生独立样本。fixedReview 对应同一清单和同一包内播放器的实拍。原图逐区验收仍有差异，pendingNative 记录复验条件。",
     "evidenceRoot": "build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/tmp/runtime-contract-evidence/day4",
     "reference": "OriginalGameCapture/original-day-room-1280.png",
-    "visualManifest": "5a910c7b9aa973c880a459a3471871820c1acf260bc2db52eaeb3242b65919d0",
-    "manifest": "5a910c7b9aa973c880a459a3471871820c1acf260bc2db52eaeb3242b65919d0",
+    "visualManifest": "17b762072681c93588b2471c9c36e9a47eaf103d098aa2e3cd2f6437d062e13f",
+    "manifest": "17b762072681c93588b2471c9c36e9a47eaf103d098aa2e3cd2f6437d062e13f",
     "audit": [
-      "track11-fog-materials.json",
-      "track11-fog-delta.json",
-      "track11-fog-lighting.json",
-      "track11-fog-pose.json",
-      "track11-fog-schema.json",
-      "track11-fog-slots.json",
-      "track11-verified.json",
-      "track11-builds.json",
-      "track11-browser.json"
+      "graph11-materials.json",
+      "graph11-delta.json",
+      "graph11-lighting.json",
+      "graph11-pose.json",
+      "graph11-schema.json",
+      "graph11-slots.json",
+      "graph11-contract.json",
+      "graph11-sampling.json",
+      "graph11-consistency.json",
+      "graph11-post-settings.json",
+      "graph11-volumes.json",
+      "graph11-verified.json",
+      "graph11-builds.json",
+      "graph11-browser.json"
     ],
     "samples": {
-      "day": "core-track11-reading4-day.png",
-      "sunset": "core-track11-reading4-sunset.png",
-      "night": "core-track11-reading4-night.png",
-      "cloudy": "core-track11-reading4-cloudy.png",
-      "writing": "core-track11-pen-writing.png",
-      "sakura": "core-track11-weather-live-sakura.png",
-      "heavy": "core-track11-weather-live-heavy.png",
-      "emission": "core-track11-weather-live-pulse2.png",
-      "dialogue": "core-track11-actor-return-speak.png",
-      "tutorial": "core-track11-entry-ready-tutorial.png"
+      "day": "core-graph11-reading4-day.png",
+      "sunset": "core-graph11-reading4-sunset.png",
+      "night": "core-graph11-reading4-night.png",
+      "cloudy": "core-graph11-reading4-cloudy.png",
+      "writing": "core-graph11-pen-writing.png",
+      "heavy": "core-graph11-weather-live-heavy.png",
+      "thunder": "core-graph11-weather-live-thunder.png",
+      "sakura": "core-graph11-weather-live-sakura.png",
+      "snow": "core-graph11-weather-live-snow.png",
+      "space": "core-graph11-weather-live-space.png",
+      "fireworks": "core-graph11-weather-live-fireworks.png",
+      "jellyfish": "core-graph11-weather-live-jellyfish.png",
+      "aurora": "core-graph11-weather-live-aurora.png",
+      "greenery": "core-graph11-weather-live-greenery.png",
+      "emission": "core-graph11-weather-live-pulse2.png",
+      "held": "core-graph11-actor-return-held.png",
+      "drink": "core-graph11-actor-return-drink.png",
+      "outfit": "core-graph11-actor-return-outfit.png",
+      "beret": "core-graph11-actor-return-beret.png",
+      "dialogue": "core-graph11-actor-return-speak.png",
+      "tutorial": "core-graph11-entry-ready-tutorial.png"
     },
     "history": {
       "visualManifest": "055f7c6d2d9d465ef369f8e76577eb19abecc816cb0d58a533dbe7369a553d7b",
@@ -303,52 +319,136 @@
       "review": "tmp/track11-previous-page.html",
       "archive": "tmp/track11-previous.zip"
     },
+    "previousSamplingReview": {
+      "manifest": "5a910c7b9aa973c880a459a3471871820c1acf260bc2db52eaeb3242b65919d0",
+      "samples": {
+        "day": "core-track11-reading4-day.png",
+        "sunset": "core-track11-reading4-sunset.png",
+        "night": "core-track11-reading4-night.png",
+        "cloudy": "core-track11-reading4-cloudy.png",
+        "writing": "core-track11-pen-writing.png",
+        "sakura": "core-track11-weather-live-sakura.png",
+        "heavy": "core-track11-weather-live-heavy.png",
+        "emission": "core-track11-weather-live-pulse2.png",
+        "dialogue": "core-track11-actor-return-speak.png",
+        "tutorial": "core-track11-entry-ready-tutorial.png"
+      },
+      "audit": [
+        "track11-fog-materials.json",
+        "track11-fog-delta.json",
+        "track11-fog-lighting.json",
+        "track11-fog-pose.json",
+        "track11-fog-schema.json",
+        "track11-fog-slots.json",
+        "track11-verified.json",
+        "track11-builds.json",
+        "track11-browser.json"
+      ],
+      "fixedReview": {
+        "player": "51be3c5b3ea814ed81fff9b7dfb7e525ce40a6881815e9cf8efe5baa6027ff0b",
+        "shaders": "802787e11af505371d28f9aa85d15f24dec02a13028d9713841f0cc74f116475",
+        "review": "../../../tmp/graph11-previous-page.html",
+        "nativeSource": "16ce45a40",
+        "importer": "dea32cfd8",
+        "regression": "dea32cfd8",
+        "screen": "源图坐标按含窗口边框的图像定位，客户区为 [1,29,855,509)。实拍按客户区宽高映射。泛光开关对照直接取 1280 × 720 的同坐标区域。",
+        "verified": [
+          "99 项装饰、29 种窗景、28 条环境声和 603 章可读内容默认开放。旧档保留等级、点数、工时和阅读进度。",
+          "按原片段的开窗终帧装配。白天四条窗框暗带中心横向误差最大为原图 2.13 像素。主光滤波核为 5、5、1、5，四盏点光每盏六面硬影，两盏聚光各一面软影。",
+          "白天胸前暗面与右袖的黄度中位数分别由 +42 和 +50.5 降至 −14、−24。写字内衫由 +42.5 降至 +4.5，左袖受光处仍偏橙。四时段界面均未新增 8 × 8 纯黑块。",
+          "固定镜头下胸前受光区交并比为 77.2%，亮区中心向右 1.5 像素、向下 1.9 像素。逐行核对 49 行，亮带相对衣料中线的横向偏移中位数为零。多云天空与云层亮度分别比原图低 8.8 和 9.9 级。",
+          "同清单校验 653 项导入测试和 41 项 Lua 回归，九份现有存档摘要保持一致。"
+        ],
+        "evidence": [
+          "track11-fog-replay-windows.json",
+          "track11-registration.json",
+          "track11-reading4-shadows.json",
+          "track11-chroma.json",
+          "track11-sleeve.json",
+          "track11-hud-alpha.json",
+          "track11-work.json",
+          "track11-reading4-optics.json",
+          "track11-alignment.json",
+          "track11-ear.json",
+          "track11-views.json",
+          "track11-regression-a.json"
+        ],
+        "buildScope": "同一包内 Release 播放器、1,124 份着色器和同一工程清单。关闭泛光批次使用同一程序和着色器。主光可见性与边缘光分量使用 previousFixedReview 的旧批次，独立原生样本见 nativeReview。",
+        "captures": {
+          "reading": 17158,
+          "writing": 17187,
+          "weather": 17198,
+          "actor": 17211,
+          "entry": 17222,
+          "bloom": 17177
+        },
+        "diagnosis": {
+          "bloom": "track11-bloom.json",
+          "previousShadow": "native11-visibility.json",
+          "previousRim": "native11-rim.json"
+        },
+        "visual": "衣服暗面恢复紫灰色，桌面和胸口能看到斜射光。胸前亮带仍偏暖，发丝暗部过深，头顶反光偏红，白天窗边泛光弱，樱花夜树冠偏暗。",
+        "browser": 17231,
+        "integrity": 17240
+      },
+      "receipt": "tmp/graph11-previous-package.json",
+      "review": "tmp/graph11-previous-page.html",
+      "archive": "tmp/graph11-previous.zip"
+    },
     "fixedReview": {
-      "player": "51be3c5b3ea814ed81fff9b7dfb7e525ce40a6881815e9cf8efe5baa6027ff0b",
-      "shaders": "802787e11af505371d28f9aa85d15f24dec02a13028d9713841f0cc74f116475",
+      "player": "5e7cd98f07b3af71cf1186dd11edcc164c66d57a96cf9dea6095d8d5f41ca9bc",
+      "shaders": "10dfcaccb8b3d054fb160a137fec8ef8c5f5556f362e91a85f8a6c78d54da9b0",
       "review": "../../../FINAL-REVIEW.html",
-      "nativeSource": "16ce45a40",
-      "importer": "dea32cfd8",
-      "regression": "dea32cfd8",
-      "screen": "源图坐标按含窗口边框的图像定位，客户区为 [1,29,855,509)。实拍按客户区宽高映射。泛光开关对照直接取 1280 × 720 的同坐标区域。",
+      "nativeSource": "2df383a17",
+      "importer": "5562fcb73",
+      "regression": "5562fcb73",
+      "screen": "原图坐标包含窗口边框，客户区为 [1,29,855,509)。实拍按客户区宽高映射。整格窗景的泛光开关差值取实拍 1280 × 720 坐标，日落中央竖框取原图坐标。写字测区以反馈图 1280 × 720 客户区为准。",
       "verified": [
-        "99 项装饰、29 种窗景、28 条环境声和 603 章可读内容默认开放。旧档保留等级、点数、工时和阅读进度。",
-        "按原片段的开窗终帧装配。白天四条窗框暗带中心横向误差最大为原图 2.13 像素。主光滤波核为 5、5、1、5，四盏点光每盏六面硬影，两盏聚光各一面软影。",
-        "白天胸前暗面与右袖的黄度中位数分别由 +42 和 +50.5 降至 −14、−24。写字内衫由 +42.5 降至 +4.5，左袖受光处仍偏橙。四时段界面均未新增 8 × 8 纯黑块。",
-        "固定镜头下胸前受光区交并比为 77.2%，亮区中心向右 1.5 像素、向下 1.9 像素。逐行核对 49 行，亮带相对衣料中线的横向偏移中位数为零。多云天空与云层亮度分别比原图低 8.8 和 9.9 级。",
-        "同清单校验 653 项导入测试和 41 项 Lua 回归，九份现有存档摘要保持一致。"
+        "默认直接开放 99 项装饰、29 种窗景、28 条环境声和 603 章可读内容。存档保留实际等级、点数、工时和已读进度。七种语言各选三项窗景，均未扣点且可重新加载。",
+        "逐项核对 97 份 lilToon 材质。84 份进入原生风格化通道，13 份透明混合材质保留源记录并走混合路径。5 份环境材质按原程序的主光和裁剪参数绑定到 6 个模型。",
+        "230 张源图的采样设置覆盖基础材质和换装资源。四组 Volume 的 1,052 项参数和 294 个覆盖开关已核对。快速泛光启用四层重建，首层 588 × 330。",
+        "选用源开窗动作终帧。日间四条竖框中心最大横向偏差为原图 2.13 像素。四时段主光滤波核分别为 5、5、1、5。四盏点光和两盏聚光按时段分别提交六面硬影和单面软影。",
+        "按各通道中位数计算偏黄值。与 Pack 10 相比，胸前阴影从 +42 降至 −14，右袖从 +50 降至 −24。写字时内衫从反馈图的 +42.5 降至 +4。日间 189 个脸颊采样点均未截白。",
+        "日间桌面、企鹅、胸口、头枕亮区交并比依次为 92.8%、84.2%、78.9%、90.8%。胸口亮带中心向右 1.7 像素、向下 1.5 像素。四时段主图均未检出纯黑像素。",
+        "樱花夜树冠的亮部占比为 87.05%，原图为 89.73%。猫耳耳机显示五秒颜色循环，换装后普通耳机不再使用这条曲线。贝雷帽与中文对白已实拍。"
       ],
       "evidence": [
-        "track11-fog-replay-windows.json",
-        "track11-registration.json",
-        "track11-reading4-shadows.json",
-        "track11-chroma.json",
-        "track11-sleeve.json",
-        "track11-hud-alpha.json",
-        "track11-work.json",
-        "track11-reading4-optics.json",
-        "track11-alignment.json",
-        "track11-ear.json",
-        "track11-views.json",
-        "track11-regression-a.json"
+        "graph11-replay-windows.json",
+        "graph11-registration.json",
+        "graph11-reading4-shadows.json",
+        "graph11-chroma.json",
+        "graph11-sleeve.json",
+        "graph11-hud-alpha.json",
+        "graph11-work.json",
+        "graph11-reading4-optics.json",
+        "graph11-alignment.json",
+        "graph11-ear.json",
+        "graph11-views.json",
+        "graph11-regression-a.json",
+        "graph11-post-source.json",
+        "graph11-mullions.json",
+        "graph11-tint.json",
+        "graph11-response.json"
       ],
-      "buildScope": "同一包内 Release 播放器、1,124 份着色器和同一工程清单。关闭泛光批次使用同一程序和着色器。主光可见性与边缘光分量使用 previousFixedReview 的旧批次，独立原生样本见 nativeReview。",
+      "buildScope": "同一份工程清单、包内 Release Player 和 1,125 个着色器。关闭泛光的对照批次沿用这套程序和资源。主光可见性与边缘光分量保留先前批次，独立原生样本见 nativeReview。",
       "captures": {
-        "reading": 17158,
-        "writing": 17187,
-        "weather": 17198,
-        "actor": 17211,
-        "entry": 17222,
-        "bloom": 17177
+        "reading": 17440,
+        "writing": 17460,
+        "weather": 17471,
+        "actor": 17481,
+        "entry": 17491,
+        "bloom": 17447
       },
       "diagnosis": {
-        "bloom": "track11-bloom.json",
+        "bloom": "graph11-bloom.json",
         "previousShadow": "native11-visibility.json",
-        "previousRim": "native11-rim.json"
+        "previousRim": "native11-rim.json",
+        "shadow": "graph11-reading4-shadows.json",
+        "tone": "graph11-tint.json"
       },
-      "visual": "衣服暗面恢复紫灰色，桌面和胸口能看到斜射光。胸前亮带仍偏暖，发丝暗部过深，头顶反光偏红，白天窗边泛光弱，樱花夜树冠偏暗。",
-      "browser": 17231,
-      "integrity": 17240
+      "visual": "衣服暗面恢复灰紫，写字内衫的大面积黄色已退去。胸前亮带偏暖，发丝暗部层次不足，白天窗框柔光很弱。日落窗框与企鹅周围偏红，樱花树冠仍比原图暗。",
+      "browser": 17500,
+      "integrity": 17509
     },
     "pendingNative": [
       {
@@ -378,17 +478,19 @@
           "_BacklightDirectivity"
         ],
         "repro": "固定白天开窗阅读，与同一片段、相机、曝光的主光可见性和边缘光分量比对。核对材质、光照探针、泛光前线性颜色和 LiftGammaGain 黑位。",
-        "observed": "发丝暗区 [528,181,555,211) 亮度中位数 15.11，原图 26.59。邻区七帧均为 6.63。固定框的 810 个像素中，358 个等于色阶零输入的输出 [0,2,72]，原图为零。脸颊 [552,262,573,271) 亮度 135.73，原图 146.77。胸口亮部 RGB 中位数为 [225,206,157]，原图为 [215,213,167]。写字左袖受光框为 [219,144,127]。",
-        "accept": "发丝保留蓝紫亮边和暗部层次，脸颊保留肤色且无高光截断。衣料暗部为冷灰紫，亮带恢复乳白。按原图亮部阈值复核桌面、企鹅、胸口和头枕，当前交并比分别为 92.5%、80.3%、77.2%、91.9%。",
+        "observed": "日间发丝暗部 [528,181,555,211) 的亮度中位数为 6.74，原图为 26.59。810 点中有 405 点落在色阶零输入的显示值 [0,2,72]，原图为 0 点。跟随猫耳定位的七帧相邻暗区均为 6.63。发丝亮边固定区为 36.93，随局部轮廓平移后为 115.97，原图为 86.44。实拍脸颊为 135.73，原图为 146.77。胸前亮带为 [225,206,157]，原图为 [215,213,167]。写字左袖原框为 [186,135,126]。",
+        "accept": "对照蓝紫发缘和发丝暗部层次，检查面颊肤色与截白点。胸前亮带按原图乳白色与冷灰紫暗部验收。复核桌面、企鹅、胸前和头枕的亮区交并比、衣料明暗分界及其相对衣领的位置。",
         "evidence": [
-          "track11-chroma.json",
-          "track11-nearby.json",
-          "track11-grade-floor.json",
-          "track11-work.json",
-          "track11-trim.json",
-          "track11-sleeve.json",
-          "track11-alignment.json",
-          "track11-texture-source.json",
+          "graph11-chroma.json",
+          "graph11-tint.json",
+          "graph11-nearby.json",
+          "graph11-grade-floor.json",
+          "graph11-work.json",
+          "graph11-trim.json",
+          "graph11-sleeve.json",
+          "graph11-alignment.json",
+          "graph11-texture-source.json",
+          "graph11-sampling.json",
           "native11-source-limits.json",
           "native11-visibility.json",
           "native11-rim.json"
@@ -481,12 +583,17 @@
           "saturate",
           "LiftGammaGain"
         ],
-        "repro": "相机事件 500 在 550 前，源阈值 1.1。白天强度和扩散为 0.3、0.357，日落为 0.15、0.807。用同一动作的开关泛光对照核查阈值前峰值、逐层亮度和最终每通道响应。",
-        "observed": "窗格 [259,52,716,336) 内有 129,788 个像素。白天增幅至多 1 级，日落有 34,252 个像素至少一个通道增加超过 4 级。",
+        "repro": "按相机事件 500、线性空间、快速模式复核。原始阈值为 1.1，线性阈值 1.21。白天和日落的强度与扩散原值各为 0.3 / 0.357、0.15 / 0.807，生效值为 0.6 / 0.3713、0.3 / 0.7763。核查天空与室内阈值前峰值、四层重建和调色顺序。",
+        "observed": "白天实拍窗格 [259,52,716,336) 共 129,788 像素，其中 6 点有通道增幅超过 4 级。四条竖框内缘平均亮度增量为 0.066 级。日落同窗格有 34,233 点超过 4 级。按含边框原图定位，中央窗框 [412,140,418,240) 红通道中位数关泛光 98、开泛光 216、原图 132。日落 12 区平均色差由关泛光 8.86 升至开泛光 12.53。",
         "accept": "以原图对照白天窗边柔光和日落窗框、企鹅边缘的色相。复核是否保留桌面与头枕的冷暗部。",
         "evidence": [
-          "track11-bloom.json",
-          "track11-reading4-exposure.json"
+          "graph11-bloom.json",
+          "graph11-response.json",
+          "graph11-mullions.json",
+          "graph11-volumes.json",
+          "graph11-post-source.json",
+          "graph11-post-settings.json",
+          "graph11-reading4-exposure.json"
         ],
         "followUp": "调度 17158 与 17177 已用同一播放器、着色器和固定姿态检验泛光开关。独立样本的 open21/halo.json 见 nativeReview.supplement。继续核对窗格阈值前亮度及各级色相。"
       },
@@ -511,12 +618,12 @@
           "saturate"
         ],
         "repro": "源天气的多云输入为云量 2、雾深度系数 1.965、遮盖强度 1.5、亮度 0.63 和饱和度 0。保持天空与云层独立，按天气滤色、雾、后期的顺序核查输出，夜晚另核对星图和银河的采样坐标。",
-        "observed": "多云 [281,50,397,112) 和 [210,185,284,237) 两区亮度分别比原图低 8.8 和 9.9 级。大雨、雷雨左上窗格亮度均为 130.0，原图为 138.0 和 138.5。夜间星点密度为每万像素 66.19，原图为 70.33，亮点分布偏左。",
+        "observed": "多云天空与低云亮度分别比原图低 8.5 和 8.9 级，桌面高 17 级。大雨、雷雨左窗区域亮度为 130.17、130.96。夜空三个窗格的局部亮点分别为 165、93、46，原图为 69、33、38。按分辨率归一后，每万像素密度为 67.30、70.33，左窗聚集与右窗稀疏仍可见。",
         "accept": "多云天空、云层、雨窗与原图分区对照。复核四时段室内暗部和夜间星群分布，保持四时段的源光强与色阶。",
         "evidence": [
-          "track11-fog-lighting.json",
-          "track11-reading4-optics.json",
-          "track11-views.json",
+          "graph11-lighting.json",
+          "graph11-reading4-optics.json",
+          "graph11-views.json",
           "native11-source-limits.json",
           "native11-frequency.json",
           "native11-sky-contract.json"
@@ -601,16 +708,18 @@
             "parameter": "_SunlightScaler = 1，_Fade = 1，_Cutoff = 0.5"
           }
         ],
-        "repro": "原工程两个片元程序均读取主光并执行 discard。此批次按通用材质导入。接入原生环境材质时应按原程序核对主光归一化、贴图、顶点色和屏幕裁剪。",
-        "observed": "樱花夜树冠 [500,66,573,130) 的亮度中位数为 85.22，原图为 201.28。需区分主光、纹理、裁剪和后期贡献。",
+        "repro": "用夜间樱花、雪景及日间新绿复核源程序。读取 TreeShader 和 EnvUnlit 的主光归一化、倍率、顶点色与裁剪，保留叶片双线性基础层采样。按原图坐标 [500,66,573,130) 与 [355,142,402,239) 分别统计树冠和枝梢。",
+        "observed": "樱花树冠亮度中位数从 85.22 升至 165.00，原图为 201.28。亮度不低于 128 的树冠像素占 87.05%，原图为 89.73%。枝梢亮部覆盖 35.94%，原图为 37.46%。实拍的枝梢相邻亮暗翻转 989 次。此项限同分辨率比较。",
         "accept": "在樱花夜核对主光开关和屏幕空间覆盖率。对照 original-sakura-night-room-1280.png 检查枝叶亮度和花瓣轮廓，同时检查窗框遮挡。",
         "evidence": [
           "track11-surface-inputs.json",
           "track11-surface-vertices.json",
-          "native11-graph-limits.json",
-          "native11-source-limits.json",
-          "track11-views.json",
-          "core-track11-weather-live-sakura.png"
+          "graph11-sample2.json",
+          "graph11-consistency.json",
+          "graph11-sampling.json",
+          "graph11-views.json",
+          "core-graph11-weather-live-sakura.png",
+          "core-graph11-weather-live-greenery.png"
         ],
         "environmentMaterialReplay": {
           "commit": "4b6a489cb",
@@ -644,14 +753,14 @@
           "material._EmissionColor.a"
         ],
         "repro": "沿源换装表的 ModelObj、Renderer 和 Animator 定位目标。场景对象 384 初始未激活，选用对应的耳机时由 Apply 启用。源片段循环 5 秒，RGB 每通道 7 键。",
-        "observed": "源颜色轨道已绑定独立网格及角色候选槽 157 至 160，普通耳机槽 152 至 155 无轨道。固定包按呈现时间循环，选中普通耳机后停用。原图相位和重戴时的原始起点未知。",
+        "observed": "猫耳耳机槽 157 至 160 绑定 RGB_Gaming 的发光颜色曲线，普通耳机槽 152 至 155 无曲线。间隔五秒的耳罩采样 RGB 各差 1 级。固定包按呈现时间循环。重戴耳机的起始相位尚未对照原版。",
         "accept": "保留已验证的循环插值和材质隔离。若需要重戴时从首键播放，按 rendererReplay 核对源对象状态、材质槽与启用时刻，使用支持独立起点的播放器。",
         "evidence": [
-          "track11-fog-ear-model.json",
-          "track11-fog-graph-published.json",
-          "track11-fog-slots.json",
-          "track11-ear.json",
-          "track11-actions.json"
+          "graph11-ear-model.json",
+          "graph11-graph-published.json",
+          "graph11-slots.json",
+          "graph11-ear.json",
+          "graph11-actions.json"
         ],
         "nativeEvidence": "animation21-binding.json",
         "rendererReplay": {
@@ -699,7 +808,7 @@
           "按源 lil_common_frag.hlsl 的光方向定义分别核对主光方向与探针修正后的方向。检查明暗分层和逆光中的方向差项，以及双面材质的背面强制阴影。",
           "对 mt_Hair 执行高光和环境反射独立开关检查。对三份角色材质使用源 ShaderLab 的白色默认 MatCap，检验光照与底色乘积。空贴图不生成替代图像。"
         ],
-        "observed": "胸前和企鹅亮区与原版的重叠率分别为 44.7% 和 43.6%。头发底色亮度为 5.5，原版为 26.6。发丝 _UseRimShade 为 0，已保留原图。三份角色材质均启用 MatCap，原始 _MatCapMainStrength 为 0.408，未指定 _MatCapTex。调度 16331 的直射可见性图中，胸前和椅背的亮暗框中位数均为 255 和 0，桌面两框均为 255。企鹅左侧可见性亮区与原版亮区重叠 76.1%。84 份原生材质中有 12 份打开首层 MatCap 且未绑定图像，ShaderLab 中的默认图为白色。9 份仅开直接高光，8 份双面材质声明背面强制阴影。源材质是否出现在每个实拍像素中仍需逐绘制核对。",
+        "observed": "初次复核时，胸前和企鹅亮区与原版的重叠率分别为 44.7% 和 43.6%。头发底色亮度为 5.5，原版为 26.6。发丝 _UseRimShade 为 0，已保留原图。三份角色材质均启用 MatCap，原始 _MatCapMainStrength 为 0.408，未指定 _MatCapTex。调度 16331 的直射可见性图中，胸前和椅背的亮暗框中位数均为 255 和 0，桌面两框均为 255。企鹅左侧可见性亮区与原版亮区重叠 76.1%。84 份原生材质中有 12 份打开首层 MatCap 且未绑定图像，ShaderLab 中的默认图为白色。9 份仅开直接高光，8 份双面材质声明背面强制阴影。源材质是否出现在每个实拍像素中仍需逐绘制核对。",
         "evidence": [
           "src11-origin.json",
           "src11-work.json",
@@ -765,7 +874,7 @@
           "点光 9441、9452 常驻，9422 仅夜晚，9467 仅多云。检查六面接缝、活动灯采样与切换后的页回收。",
           "日落 9426 和夜晚 9425 使用 1024 聚光投影，验证与点光并存时的采样及深度预算。"
         ],
-        "observed": "四盏点光已导出颜色、强度、范围和阴影元数据，六面投影保留为 recordOnly。主光滤波当前全局使用 5。",
+        "observed": "初次复核时，四盏点光已导出颜色、强度、范围和阴影元数据，六面投影保留为 recordOnly。主光滤波当前全局使用 5。",
         "evidence": [
           "src11-casters.json",
           "src11-reading4-shadows.json",
@@ -805,7 +914,7 @@
           "使用同一固定步、相机和读书姿态，分别保留六层泛光及用 --qa-effect bloom --qa-effect-state disabled 关闭泛光。核对窗边、台灯和胸前，检查线性阈值 1.21 和各时段散射。",
           "对照源变体 4465、2737、2725 和 display_transform.glsl 的 adaptiveChroma。先核对 33 个中性灰，再覆盖 33³ 个线性输入，保留 HDR 输出。directWrite 使用 SwapColorBuffer，事件顺序不变。"
         ],
-        "observed": "原生 adaptiveChroma 的色度权重与明度系数不同。暗角在调色后执行。白天窗边最高增量为 1 级，台灯为 70 级，日落窗边为 69 级。两次运行的着色器和曝光一致，Player 摘要不同。按三个编译变体隔离色度运算，在线性 RGB 的 35,937 个网格点中，白天、日落、夜晚、多云的通道平均绝对误差依次为 0.042168、0.028211、0.035635、0。",
+        "observed": "初次复核时，原生 adaptiveChroma 的色度权重与明度系数不同。暗角在调色后执行。白天窗边最高增量为 1 级，台灯为 70 级，日落窗边为 69 级。两次运行的着色器和曝光一致，Player 摘要不同。按三个编译变体隔离色度运算，在线性 RGB 的 35,937 个网格点中，白天、日落、夜晚、多云的通道平均绝对误差依次为 0.042168、0.028211、0.035635、0。",
         "evidence": [
           "src11-post-contract.json",
           "src11-reading4-exposure.json",
@@ -876,7 +985,7 @@
           "白天和多云按各自配置采样大气曲线。检查云体明暗、透光和消光，保留原来的天空、云和雾三组输入。",
           "多云使用 Overcast Clouds、Light Storm Filter 和 Fog Light，复核累积覆盖值 2、雾密度 0.5。回到夜晚检查星点和窗框后方的叠加。"
         ],
-        "observed": "多云的覆盖值进入当前天空接口后上限为 1。原工程雾层及贴图采样未完整复现。四个源反射图的 RGB 均为零，Player 使用程序天空。",
+        "observed": "初次复核时，多云的覆盖值进入当前天空接口后上限为 1。原工程雾层及贴图采样未完整复现。四个源反射图的 RGB 均为零，Player 使用程序天空。",
         "evidence": [
           "src11-sky-inputs.json",
           "src11-lightmaps.json",
