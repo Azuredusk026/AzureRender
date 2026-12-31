@@ -1,0 +1,3 @@
+add_executable(AzureMaterialGraphEditorTests EXCLUDE_FROM_ALL tests/material_graph/MaterialGraphTests.cpp)
+target_link_libraries(AzureMaterialGraphEditorTests PRIVATE AzureMaterialGraphEditor AzureAssetFormats)
+add_test(NAME AzureEditor.MaterialGraph COMMAND AzureMaterialGraphEditorTests)

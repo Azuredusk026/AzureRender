@@ -1,0 +1,189 @@
+#include "plugins/material_graph/MaterialGraphPlugin.hpp"
+#include "plugins/material_graph/GraphDocument.hpp"
+#include "plugins/material_graph/GraphFiles.hpp"
+#include "plugins/material_graph/ViewportTools.hpp"
+#include "assets/image/ImageEncoder.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
+#include <iostream>
+
+using namespace azurerender;
+using namespace azurerender::material_graph;
+namespace {
+void check(bool ok,const char* message) { if (!ok) throw std::runtime_error(message); }
+
+fs::path project(const fs::path& root,bool enabled) {
+    Project::create(root,"Materials");
+    const auto file=root/"project.azureproject";
+    auto doc=Json::parse(std::ifstream(file));
+    doc["startupScene"]="assets:/test.azurelevel";
+    if (enabled) doc["plugins"]={"material-graph"};
+    std::ofstream(file)<<doc.dump(2);
+    const unsigned char pixels[]{255,0,0,255,0,0,255,255};
+    writeRgba8Png(root/"assets"/"tiles.png",2,1,pixels);
+    std::ofstream(root/"assets"/"test.azurelevel") << R"({
+        "schemaVersion":1,"id":"material-test","sceneType":"sample",
+        "resources":[{"id":"shape","asset":"engine:/assets_public/scene_inspector/assets/cube.gltf"}],
+        "nodes":[{"id":"block","resourceId":"shape","components":{}},
+            {"id":"box","components":{
+                "azure.transform":{"type":"azure.transform","version":1,"data":{"translation":[12,2,1]}},
+                "azure.post-process":{"type":"azure.post-process","version":1,"data":{
+                    "shape":1,"enabled":true,"center":[0,0,4],"halfExtents":[1,2,3],
+                    "blendDistance":0.5,"exposureEv":1,"layer":2}}}},
+            {"id":"camera","components":{"azure.camera":{"type":"azure.camera","version":2,"data":{"priority":2}},
+                "azure.transform":{"type":"azure.transform","version":1,"data":{"translation":[0,0,4]}}}},
+            {"id":"other","components":{"azure.camera":{"type":"azure.camera","version":2,"data":{}}}},
+            {"id":"top","components":{"azure.camera":{"type":"azure.camera","version":2,"data":{"priority":7}},
+                "azure.camera-output":{"type":"azure.camera-output","version":1,"data":{
+                    "renderType":"overlay","baseCamera":"camera","volumeMask":0,"inputCamera":"target"}}}},
+            {"id":"target","components":{"azure.camera":{"type":"azure.camera","version":2,"data":{}},
+                "azure.camera-output":{"type":"azure.camera-output","version":1,
+                    "data":{"renderType":"target-texture","target":"monitor"}}}}
+        ]
+    })";
+    return file;
+}
+
+void exercise(const fs::path& root) {
+    EditorPluginRegistry catalog;
+    registerPlugin(catalog);
+    auto context=EditorContext::openProject(project(root/"on",true));
+    EditorSession session(context,catalog);
+    session.setRecentProjectsPath(root/"recent.json");
+    const auto edit=[&](const std::string& op,Json args=nullptr,std::string merge={}) {
+        if (args.is_null()) args=Json::object();
+        auto r=session.edit(op,args,std::move(merge));
+        if (!r) throw std::runtime_error(op+" "+r.diagnostics.dump());
+        return r.value;
+    };
+    const auto start=edit("mg.open",{{"asset","assets:/demo.azurematerial"},{"create",true}});
+    auto& doc=session.documentService<GraphDocument>();
+    const auto file=doc.source().material;
+    const auto asset=start.at("asset").get<std::string>();
+    const auto slot=edit("material.slots",{{"node","block"}}).at("slots").at(0).at("id");
+    edit("material.assign",{{"nodes",{"block"}},{"slotId",slot},{"material",asset}});
+    edit("document.save");
+    const auto before=context->undoCount();
+    for (float x:{.2F,.3F}) edit("mg.patch",{{"node",1},{"fields",{{"color",{x,.5,.8}}}}},"color");
+    session.edits().endContinuousEdit();
+    // Scene counts exclude session history. A single undo must restore both patches.
+    check(context->undoCount()==before && context->canUndo(),"Graph changed scene history");
+    edit("history.undo");
+    check(edit("mg.describe").at("graph")==start.at("graph"),"Undo color");
+    edit("history.redo");
+    edit("mg.save");
+    check(MaterialData::load(file).parameters["baseColor"][0]==.3F,"Material color");
+    edit("mg.output",{{"kind","StylizedToon"}});
+    edit("mg.save");
+    check(MaterialData::load(file).interpret([&](const auto& id){return context->assets().resolve(id);}).stylizedToon!=nullptr,
+          "Constant StylizedToon");
+    edit("history.undo");
+    edit("mg.save");
+    check(MaterialData::load(file).typeId=="azure.pbr","Undo output type");
+    const auto add=[&](const std::string& kind,Json fields=nullptr) {
+        Json args{{"kind",kind}};
+        if (fields.is_object()) args["fields"]=fields;
+        return edit("mg.add",args).at("graph").at("nodes").back().at("id").get<Id>();
+    };
+    const auto connect=[&](Id a,Id b,const std::string& pin) {
+        return edit("mg.connect",{{"from",a},{"to",b},{"pin",pin}}).at("graph");
+    };
+    const auto scale=add("UVScale",{{"scale",{2,1}}});
+    const auto scroll=add("UVScroll");
+    const auto tex=add("Texture",{{"asset","assets:/tiles.png"}});
+    const auto mix=add("Mix");
+    const auto rim=add("Fresnel");
+    const auto math=add("Math");
+    const auto constant=add("Scalar",{{"value",.75}});
+    connect(scale,scroll,"uv"); connect(scroll,tex,"uv");
+    connect(tex,mix,"a"); connect(1,mix,"b"); connect(rim,mix,"t");
+    connect(constant,math,"a"); connect(math,2,"roughness");
+    const auto connected=connect(mix,2,"baseColor");
+    edit("mg.save");
+    const auto dynamic=Graph::parse(connected);
+    const auto program=Program::compile(dynamic);
+    const auto slower=Program::compile(dynamic.changed("patch",{{"node",scroll},{"fields",{{"speed",{-.5,0}}}}}));
+    const auto other=Program::compile(dynamic.changed("output",{{"kind","StylizedToon"}}));
+    check(program.hook()==slower.hook() && program.fragment()!=slower.fragment() &&
+        program.hook()==other.hook(),"Uniform edits or shading model invalidated a shared program");
+    check(evaluate(program,imagePaths(*context,program)).atlas!=evaluate(slower,imagePaths(*context,slower)).atlas,
+          "Parameter texture did not change with UV velocity");
+    check(Program::compile(dynamic.changed("connect",{{"from",tex},{"to",2},{"pin","baseColor"}})).key!=program.key,
+          "Connected program identity did not change");
+    const auto material=MaterialData::load(file);
+    check(material.typeId=="azure.pbr" && material.parameters["roughness"]==.375 && material.textures.size()==2,"PBR compile");
+    const auto loaded=material.interpret([&](const auto& id){return context->assets().resolve(id);});
+    check(loaded.baseColorWidth==tile && loaded.specularEmissiveHeight==height &&
+        loaded.baseColorPixels[0]>220 && loaded.baseColorPixels[4*48+2]>220,"Texture scale and sampling");
+    const auto accepted=files::read(file);
+    const auto history=context->documentVersion();
+    check(!session.edit("mg.connect",{{"from",scroll},{"to",scale},{"pin","uv"}}),"Accepted cycle");
+    check(!session.edit("mg.connect",{{"from",tex},{"to",math},{"pin","a"}}),"Accepted invalid type");
+    for (const auto* code:{"Cycle","TypeMismatch"})
+        check(session.diagnostics().query({{"source","material-graph"},{"code",code}})["entries"].size()==1,"Missing diagnostic");
+    check(history==context->documentVersion() && files::read(file)==accepted && edit("mg.describe")["graph"]==connected,
+          "Invalid graph replaced last good output");
+    const auto disconnected=edit("mg.disconnect",{{"to",2},{"pin","baseColor"}})["graph"];
+    edit("history.undo"); check(edit("mg.describe")["graph"]==connected,"Undo disconnect");
+    edit("history.redo"); check(edit("mg.describe")["graph"]==disconnected,"Redo disconnect");
+    edit("history.undo");
+    edit("mg.output",{{"kind","StylizedToon"}});
+    const auto toon=edit("mg.save").at("graph");
+    const auto stylized=MaterialData::load(file).interpret([&](const auto& id){return context->assets().resolve(id);});
+    check(stylized.stylizedToon && stylized.matcapHeight==height,"Native StylizedToon");
+    check(edit("mg.open",{{"asset",asset}})["graph"]==toon,"Lossless graph reload");
+    check(files::read(doc.source().shader).find("pow(")!=std::string::npos,"Missing shader body");
+    const auto source=doc.source();
+    const auto materialBytes=files::read(file);
+    files::replace(source.shader,source.shaderBytes+"// external\n");
+    check(!session.edit("mg.save") && !session.edit("mg.open",{{"asset",asset}}),"Overwrote an external fragment");
+    check(files::read(file)==materialBytes && files::read(source.graph)==source.graphBytes &&
+        files::read(source.shader)==source.shaderBytes+"// external\n","External edit lost");
+    files::replace(source.shader,source.shaderBytes);
+    auto corrupt=Json::parse(source.graphBytes);
+    corrupt["graph"]["nodes"][1]["fields"]["shadowBorder"]=.21;
+    files::replace(source.graph,corrupt.dump());
+    check(!session.edit("mg.open",{{"asset",asset}}),"Accepted a stale graph source");
+    files::replace(source.graph,source.graphBytes);
+    check(edit("mg.open",{{"asset",asset}})["graph"]==toon,"Failed to restore a verified graph");
+    const auto stack=edit("mg.cameras").at("order");
+    check(stack.size()==3 && stack[0]["camera"]=="target" && stack[1]["camera"]=="camera" && stack[2]["camera"]=="top",
+          "Resolved camera stack order");
+    check(stack[1]["view"]["grade"]["exposureEv"]==1 && stack[2]["view"]["grade"]["exposureEv"]==0,"Volume layer mask");
+    check(edit("mg.camera",{{"mode","stack"}})["mode"]=="stack","Stack mode");
+    check(!session.edit("mg.camera",{{"mode","solo"},{"camera","other"}}),"Inactive base preview");
+    edit("mg.camera",{{"mode","off"}});
+    edit("node.select",{{"id","box"}});
+    const auto box=*volumeAt(*context,"box");
+    const auto lines=session.viewportOverlays().collect({*context,session.viewportView()},
+        {{"post-process-volume","selected"}},{"box"});
+    check(lines.size()==156 && lines.front().from[0]==1,"Box bounds or falloff");
+    const auto saved=context->documentContent();
+    const auto revision=context->revision();
+    edit("mg.volume",{{"node","box"},{"revision",revision},{"halfExtents",{2,2,2}},{"blendDistance",1}});
+    check(!session.edit("mg.volume",{{"node","box"},{"revision",revision},{"blendDistance",2}}),"Stale gesture");
+    check(!session.edit("mg.volume",{{"node","box"},{"radius",0}}),"Incompatible shape");
+    edit("history.undo"); check(context->documentContent()==saved,"Volume undo");
+    edit("history.redo"); edit("document.save"); edit("document.reload");
+    check(volumeAt(*context,"box")->halfExtents[0]==2,"Volume reload");
+    auto sphere=box; sphere.shape=Volume::Shape::Sphere;
+    check(bounds(sphere,"sphere").size()==192,"Sphere and falloff");
+    session.requestProject(EditorContext::openProject(project(root/"off",false)));
+    session.pollTasks();
+    check(!session.viewportOverlays().contains("post-process-volume") &&
+        !session.viewportOverlays().contains("camera-stack") && !session.edits().registry().find("mg.open") &&
+        session.plugins().panels().empty(),"Plugin unload");
+}
+}
+
+int main() try {
+    const auto root=fs::temp_directory_path()/("graph-"+newDocumentIdentity());
+    check(fs::create_directory(root),"Cannot create test directory");
+    exercise(root);
+    fs::remove_all(root);
+    std::cout<<"Material graph, bake, renderer binding, volumes, cameras and isolation passed\n";
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr<<e.what()<<'\n';
+    return 1;
+}
