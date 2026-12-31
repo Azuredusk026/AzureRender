@@ -27,7 +27,7 @@ struct SceneSampleAttachments;
 struct RenderViewContext {
     const std::map<std::string, std::shared_ptr<const LoadedAsset>>* preparedMeshes = nullptr;
     SceneViewPreparation* sceneViewPreparation = nullptr;
-    bool backgroundPipelinePreparation = liveRenderReloadRequested();
+    bool backgroundPipelinePreparation = ReloadPreparationScope::active();
     scene::SceneDescription scene;
     bool sceneWorldCoordinates = false;
     SceneEnvironmentSource environment;

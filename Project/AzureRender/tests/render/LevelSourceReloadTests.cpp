@@ -1,4 +1,5 @@
 #include "ReloadFixture.hpp"
+#include "render/RenderViewContext.hpp"
 #include "render/reload/SceneProgramSettings.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "runtime/LevelSession.hpp"
@@ -43,6 +44,7 @@ int main(int argc, char** argv) try {
         int uploads = 0, commits = 0;
         bool fail = false;
         session.setPreloadHandler([&](const Level& level) {
+            require(RenderViewContext{}.backgroundPipelinePreparation, "Live candidate must prepare in background");
             require(std::this_thread::get_id() == owner && level.resourceKey != session.current().resourceKey,
                     "Upload modified the live resources");
             const auto* programs = SceneProgramSettings::get(&level.scene.renderSettings);
@@ -61,6 +63,7 @@ int main(int argc, char** argv) try {
             const auto deadline = std::chrono::steady_clock::now() + 12s;
             for (;;) {
                 if (session.poll()) ++events;
+                require(!RenderViewContext{}.backgroundPipelinePreparation, "Background policy escaped a live upload");
                 require(session.lastError().empty(), session.lastError());
                 const auto* service = session.renderReload();
                 require(service != nullptr, "No source service");

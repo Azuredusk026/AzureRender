@@ -1,6 +1,7 @@
 #pragma once
 #include "runtime/LevelSession.hpp"
 #include "render/reload/RenderReloadService.hpp"
+#include "render/reload/RenderReloadOptions.hpp"
 #include "render/reload/SceneProgramSettings.hpp"
 #include <set>
 
@@ -59,6 +60,7 @@ struct LevelSession::SourceWatch {
                 if (inputs.directoryLease)
                     selectPrograms(level, inputs.directory.u8string(), inputs.directoryLease);
             }
+            const ReloadPreparationScope background;
             return !owner.upload_ || owner.upload_(candidate->level);
         }
         void publish() override {
