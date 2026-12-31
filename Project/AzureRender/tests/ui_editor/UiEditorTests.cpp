@@ -129,10 +129,13 @@ void syntax() {
 }
 } // namespace
 
+void verifyLayout(const std::filesystem::path&);
+
 int main() try {
     auto root = fs::temp_directory_path() / ("ui-editor-" + newDocumentIdentity());
     syntax();
     exercise(root);
+    verifyLayout(root);
     fs::remove_all(root);
     std::cout << "UI model, commands, history, save and plugin lifecycle passed\n";
     return 0;

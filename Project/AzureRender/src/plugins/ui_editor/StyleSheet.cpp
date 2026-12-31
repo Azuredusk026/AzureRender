@@ -1,4 +1,7 @@
 #include "StyleSheet.hpp"
+#include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/PropertyDictionary.h>
+#include <RmlUi/Core/StyleSheetSpecification.h>
 
 #include <algorithm>
 #include <cctype>
@@ -147,6 +150,23 @@ std::string edit(std::string source, const std::vector<Declaration>& items, std:
 } // namespace
 
 void validate(const std::string& source) { Reader(source).sheet(); }
+void validateChanges(const Fields& fields) {
+    if (fields.empty()) return;
+    // Check only the new declarations. Hand-authored extensions can be
+    // installed by a game, and their original values must remain untouched.
+    const bool own = !Rml::GetSystemInterface();
+    if (own && !Rml::Initialise()) throw std::runtime_error("Cannot initialize RCSS property validation");
+    struct Scope {
+        bool own;
+        ~Scope() { if (own) Rml::Shutdown(); }
+    } scope{own};
+    for (const auto& [key, value] : fields) {
+        if (value.empty() || key.find("--") == 0) continue;
+        Rml::PropertyDictionary parsed;
+        if (!Rml::StyleSheetSpecification::ParsePropertyDeclaration(parsed, key, value))
+            throw std::invalid_argument("Invalid RCSS declaration: " + key + " = " + value);
+    }
+}
 Fields declarations(const std::string& source) { return values(source, Reader(source).properties()); }
 Fields rule(const std::string& source, const std::string& selector) {
     const auto rules = Reader(source).sheet();

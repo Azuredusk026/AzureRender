@@ -11,7 +11,7 @@ const char* initialRml = R"(<rml>
 <head>
     <title>HUD</title>
     <style>
-        body { margin: 0; width: 100%; height: 100%; font-family: AzureGame; font-size: 20px; color: #ffffff; }
+        body { display: block; margin: 0; width: 100%; height: 100%; font-family: AzureGame; font-size: 20px; color: #ffffff; }
     </style>
 </head>
 <body>

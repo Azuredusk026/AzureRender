@@ -20,14 +20,14 @@ void validSource(const std::string& source) {
 
 const std::vector<PaletteItem>& palette() {
     static const std::vector<PaletteItem> items{
-        {"div", "Container", "div", "style=\"width: 240px; height: 120px; background-color: #27304b;\"", ""},
+        {"div", "Container", "div", "style=\"display: block; position: relative; width: 240px; height: 120px; background-color: #27304b;\"", ""},
         {"text", "Text", "span", "style=\"display: block; color: #ffffff;\"", "Text"},
-        {"image", "Image", "img", "style=\"width: 96px; height: 96px; background-color: #68739c;\"", nullptr},
-        {"nine-slice", "Nine-slice", "div", "style=\"width: 200px; height: 80px; border: 4px #97aafa; background-color: #252d46;\"", ""},
-        {"button", "Button", "button", "style=\"padding: 8px 16px; background-color: #485eac;\"", "Button"},
-        {"input", "Input", "input", "type=\"text\" placeholder=\"Input\" style=\"width: 180px; height: 28px; background-color: #212940;\"", nullptr},
-        {"scroll", "Scroll list", "div", "style=\"width: 220px; height: 100px; overflow-y: auto;\"",
-            "<div>Item 1</div><div>Item 2</div>"}
+        {"image", "Image", "img", "style=\"display: inline-block; width: 96px; height: 96px; background-color: #68739c;\"", nullptr},
+        {"nine-slice", "Nine-slice", "div", "style=\"display: block; width: 200px; height: 80px; border: 4px #97aafa; background-color: #252d46;\"", ""},
+        {"button", "Button", "button", "style=\"display: inline-block; padding: 8px 16px; background-color: #485eac;\"", "Button"},
+        {"input", "Input", "input", "type=\"text\" placeholder=\"Input\" style=\"display: inline-block; width: 180px; height: 28px; background-color: #212940;\"", nullptr},
+        {"scroll", "Scroll list", "div", "style=\"display: block; position: relative; width: 220px; height: 100px; overflow-y: auto;\"",
+            "<div style=\"display: block;\">Item 1</div><div style=\"display: block;\">Item 2</div>"}
     };
     return items;
 }

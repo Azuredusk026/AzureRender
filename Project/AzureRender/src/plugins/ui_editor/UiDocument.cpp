@@ -1,4 +1,5 @@
 #include "UiDocument.hpp"
+#include "StyleSheet.hpp"
 #include "editor/EditorSession.hpp"
 #include <algorithm>
 
@@ -61,6 +62,7 @@ void UiDocument::apply(const std::string& operation, const Json& args) {
     Key selected = key;
     std::size_t inserted = none;
     Sources next;
+    if (args.contains("styles")) rcss::validateChanges(args.at("styles").get<Fields>());
     if (operation == "ui.insert" || operation == "ui.move") {
         const auto parent = args.value("parent", selection());
         const auto before = args.value("before", none);
