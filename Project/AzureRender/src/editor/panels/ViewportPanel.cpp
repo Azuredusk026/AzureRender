@@ -20,6 +20,7 @@
 #include <string_view>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include "editor/shell/EditorActions.hpp"
 namespace azurerender {
 namespace {
 struct ViewChoice {
@@ -389,7 +390,17 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 else explainSelection();
             };
             ImGui::BeginDisabled(blocked);
-            if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,!session_->selection().selected().empty()))session_->edit("node.duplicate");
+            const bool selected = !session_->selection().selected().empty();
+            if (ImGui::MenuItem(ui::tr("复制"), "Ctrl+C", false, selected))
+                actions_->clipboard.copy(*session_, notifications_);
+            explainEdit();
+            observeWidget("viewport.copy");
+            const bool paste = actions_->clipboard.hasData(*session_);
+            if (ImGui::MenuItem(ui::tr("粘贴"), "Ctrl+V", false, paste))
+                actions_->clipboard.paste(*session_, notifications_);
+            ui::disabledHint(blocked || !paste, ui::tr(blocked ? "请先停止预览或等待发布结束。" : "请先复制当前场景中的对象。"));
+            observeWidget("viewport.paste");
+            if(ImGui::MenuItem(ui::tr("创建副本"),"Ctrl+D",false,selected))session_->edit("node.duplicate");
             explainEdit();
             observeWidget("viewport.duplicate");
             if(ImGui::MenuItem(ui::tr("删除"),"Delete",false,!session_->selection().selected().empty()))session_->edit("node.delete");

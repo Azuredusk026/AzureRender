@@ -20,7 +20,8 @@ std::map<std::string,Entry>& catalog(){
 }
 void setLanguage(Language value){if(value!=Language::Chinese&&value!=Language::English)throw std::invalid_argument("Unknown UI language");current=value;}
 Language language(){return current;}
-const char* tr(const char* text){
+const char* tr(const char* text) { return translate(text, current); }
+const char* translate(const char* text, Language target) {
     if(!text)return text;
     auto& values=catalog();auto found=values.find(text);
     if(found==values.end()){
@@ -33,6 +34,6 @@ const char* tr(const char* text){
             }
         }
     }
-    return found==values.end()?text:found->second[static_cast<unsigned>(current)].c_str();
+    return found==values.end()?text:found->second.at(static_cast<unsigned>(target)).c_str();
 }
 }

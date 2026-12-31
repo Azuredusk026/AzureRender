@@ -3,6 +3,8 @@
 #include "editor/PanelContext.hpp"
 #include "ui/Widgets.hpp"
 #include "editor/content/AssetCatalog.hpp"
+#include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/EditorNotifications.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
 #include "ui/UiScopes.hpp"
 #include "reflection/Registry.hpp"
@@ -16,7 +18,44 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <string_view>
 namespace azurerender {
+namespace {
+struct AssetTemplate {
+    const char* label;
+    const char* widget;
+    const char* command;
+    const char* stem;
+    const char* extension;
+};
+constexpr AssetTemplate templates[] = {
+    {"新建空材质", "asset.new.material", "material.create", "NewMaterial", ".azurematerial"},
+    {"新建空关卡", "asset.new.level", "level.create", "NewLevel", ".azurelevel"},
+    {"新建空预制体", "asset.new.prefab", "prefab.create-empty", "NewPrefab", ".azureprefab"},
+};
+
+void createAndReveal(CorePanelServices& services, const AssetTemplate& entry, const std::string& folder) {
+    auto& session = services.session;
+    auto& toasts = services.notifications.toasts;
+    try {
+        if (const auto* reason = asset_creation::unavailable(session, folder)) throw EditRejection(reason);
+        const auto destination = asset_creation::nextPath(session.context().project(), folder, entry.stem, entry.extension);
+        nlohmann::json parameters = {{"destination", destination}};
+        if (std::string_view(entry.command) == "material.create") parameters["type"] = "azure.pbr";
+        const auto created = session.edit(entry.command, parameters);
+        if (!created) throw EditRejection(session.lastError());
+        const auto& id = created.value.at("asset");
+        if (session.edit("reference.reveal", {{"kind", "asset"}, {"id", id}}))
+            toasts.post("asset-created", std::string(ui::tr("已创建资源")) + "  " + destination);
+        else
+            toasts.post("asset-reveal-error", std::string(ui::tr("资源已创建，定位失败")) + "  " + destination +
+                        "\n" + session.lastError(), ui::StatusKind::Warning);
+    } catch (const std::exception& error) {
+        toasts.post("asset-create-error", std::string(ui::tr("资源创建失败")) + "  " + ui::tr(error.what()),
+                    ui::StatusKind::Error);
+    }
+}
+}
 #ifndef IMGUI_HAS_DOCK
 namespace {
 void setFallbackPanelRect(float x,float y,float width,float height) {
@@ -179,6 +218,45 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         }
     }
     auto& directories=services_.session.contentDirectories();
+    // Publish after all folder and asset rows have finished reading the snapshot.
+    const AssetTemplate* requested = nullptr;
+    std::string requestedFolder;
+    const auto newAssets = [&](std::string folder = {}) {
+        if (folder.empty() && view.isProject()) {
+            const auto& mounts = services_.session.context().project().mounts;
+            auto mount = presentation.assetMount_;
+            if (mount.empty()) mount = mounts.count("assets") ? "assets" : mounts.begin()->first;
+            folder = mount + ":/" + presentation.assetDirectory_;
+        }
+        const auto* reason = asset_creation::unavailable(services_.session, folder);
+        if (!folder.empty()) {
+            ImGui::PushTextWrapPos(22.F * ImGui::GetFontSize());
+            ImGui::TextDisabled("%s", folder.c_str());
+            ImGui::PopTextWrapPos();
+        }
+        for (const auto& entry : templates) {
+            if (ImGui::MenuItem(ui::tr(entry.label), nullptr, false, !reason)) {
+                requested = &entry;
+                requestedFolder = folder;
+            }
+            services_.observe(entry.widget);
+            ui::disabledHint(reason != nullptr, ui::tr(reason));
+        }
+    };
+    const auto newInFolder = [&](const std::string& reference) {
+        if (ImGui::BeginPopupContextItem()) {
+            newAssets(reference);
+            ImGui::EndPopup();
+        }
+    };
+    const auto newInBackground = [&] {
+        constexpr auto flags = ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems |
+                               ImGuiPopupFlags_NoOpenOverExistingPopup;
+        if (ImGui::BeginPopupContextWindow("##new-asset", flags)) {
+            newAssets();
+            ImGui::EndPopup();
+        }
+    };
     const auto navigate=[&](const std::string& mount,const std::string& path){
         if(presentation.assetMount_==mount&&presentation.assetDirectory_==path)return;
         presentation.assetNavigationDiagnostic_.clear();
@@ -219,8 +297,16 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             directoryFilter();ImGui::SetNextItemWidth(-1);
             if(ImGui::BeginCombo(ui::tr("Directory"),presentation.assetMount_.empty()?ui::tr("All directories"):(presentation.assetMount_+":/"+presentation.assetDirectory_).c_str())){
                 if(ImGui::Selectable(ui::tr("All directories"),presentation.assetMount_.empty()))navigate({},{});
-                for(const auto& directory:directories.tree())if(ImGui::Selectable(directory.at("reference").get<std::string>().c_str()))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
+                for (const auto& directory : directories.tree()) {
+                    const auto& reference = directory.at("reference").get_ref<const std::string&>();
+                    if (ImGui::Selectable(reference.c_str()))
+                        navigate(directory.at("mount").get<std::string>(), directory.at("path").get<std::string>());
+                    services_.observe("directory." + reference);
+                    newInFolder(reference);
+                }
+                if (requested) ImGui::CloseCurrentPopup();
                 ImGui::EndCombo();
+                if (requested) ImGui::CloseCurrentPopup();
             }services_.observe("assets.directory");
             if(ui::button(ui::tr("Reload Assets")))static_cast<void>(services_.session.execute(EditorCommand::ReloadAssets));ImGui::Separator();
         }
@@ -313,9 +399,11 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             if(path.empty())flags|=ImGuiTreeNodeFlags_DefaultOpen;
             const bool open=ImGui::TreeNodeEx(reference.c_str(),flags,"%s",label.c_str());services_.observe("directory."+reference);
             if(ImGui::IsItemClicked()&&!ImGui::IsItemToggledOpen())navigate(mount,path);
+            newInFolder(reference);
             if(open){for(const auto& entry:directories.tree())if(entry.at("mount")==mount){const auto candidate=entry.at("path").get<std::string>();if(!candidate.empty()&&std::filesystem::u8path(candidate).parent_path().generic_u8string()==path)self(mount,candidate,self);}ImGui::TreePop();}
         };
         for(const auto& entry:directories.tree())if(entry.at("path")=="")drawDirectory(entry.at("mount").get<std::string>(),{},drawDirectory);
+        newInBackground();
         ImGui::EndChild();ImGui::SameLine();
     }
     presentation.visibleAssets_=nlohmann::json::array();ImGui::BeginChild("asset-list",{0,0});std::size_t requestedPreviews=0;
@@ -323,6 +411,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         const auto reference=directory.at("reference").get<std::string>();
         if(ImGui::Selectable((std::string(ui::tr("[文件夹]"))+" "+reference).c_str(),false,ImGuiSelectableFlags_AllowDoubleClick)&&ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
         services_.observe("folder."+reference);
+        newInFolder(reference);
     }
     const auto& style=ImGui::GetStyle();
     const auto gridLabelHeight=ImGui::GetFrameHeight();
@@ -384,6 +473,8 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             services_.observe("asset."+id);
             if(ImGui::BeginPopupContextItem(ui::tr("Asset actions"))) {
                 if(!presentation.selectedAssets_.count(id))presentation.selectedAssets_={id};
+                newAssets();
+                ImGui::Separator();
                 if (ImGui::MenuItem(ui::tr("复制标识"))) services_.copyId(id);
                 services_.observe("asset.copy-id");
                 if(placeable){if(ImGui::MenuItem(ui::tr("Place in scene")))services_.session.edit("asset.place",{{"asset",id},{"origin",{0,5,0}},{"direction",{0,-1,0}}});services_.observe("asset.place");}
@@ -434,7 +525,9 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             if(ready&&ImGui::BeginDragDropSource()){ImGui::SetDragDropPayload("AZURE_RESOURCE",id.c_str(),id.size()+1);ImGui::TextUnformatted(label.c_str());ImGui::EndDragDropSource();}
             if(!renderGrid){ImGui::TableSetColumnIndex(1);ImGui::TextUnformatted(typeLabel);ImGui::TableSetColumnIndex(2);ui::statusText(ready?ui::tr("就绪"):ui::tr("源文件缺失"),ready?ui::StatusKind::Success:ui::StatusKind::Error);ImGui::TableSetColumnIndex(3);ImGui::Text("%zu",row.at("users").get<std::size_t>());}
             ImGui::PopID();
-        }}ImGui::EndTable();
+        }}
+        newInBackground();
+        ImGui::EndTable();
     }
     if(resources.empty()){
         presentation.assetScroll_=0;
@@ -446,13 +539,17 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             ui::emptyState(ui::tr("没有匹配的资源"),compact?"":ui::tr("调整搜索、类型或目录，也可导入和创建资源。"));
     }
     presentation.contentView_["scroll"]=presentation.assetScroll_;
+    newInBackground();
     ImGui::EndChild();services_.textureDialog();
     if(presentation.assetPreviewRequested_){ImGui::OpenPopup(ui::tr("Asset preview"));presentation.assetPreviewRequested_=false;}
     if(ImGui::BeginPopupModal(ui::tr("Asset preview"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(presentation.assetPreviewTitle_.c_str());
         if(const auto texture=services_.previewTexture(presentation.assetPreviewHandle_))ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{320*services_.dpi,320*services_.dpi});
         if(ui::button(ui::tr("Close preview"))){presentation.assetPreviewHandle_=0;ImGui::CloseCurrentPopup();}services_.observe("asset.close-preview");ImGui::EndPopup();
-    }ImGui::End();
+    }
+    newInBackground();
+    ImGui::End();
+    if (requested) createAndReveal(services_, *requested, requestedFolder);
 }
 
 

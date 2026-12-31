@@ -247,6 +247,132 @@ def check_feedback(executable, project, root, open_directory):
                 disabledHints=['inspector.name', 'script.attach', 'outliner.export'], projectRestore=True)
 
 
+def palette(host, query, target, screenshot=None, *, cancel=False):
+    native_key(host, 'K', ctrl=True)
+    assert 'palette.search' in host.workspace()['widgets']
+    type_text(host, query)
+    matches = [key for key in host.workspace()['widgets'] if key.startswith('palette.')]
+    assert 'palette.' + target in matches, (query, matches)
+    if screenshot:
+        host.screenshot(screenshot)
+    press(host, 'Escape' if cancel else 'Enter')
+    state = host.workspace()
+    assert 'palette.search' not in state['widgets']
+    return state
+
+
+def check_inline_rename(host):
+    host.click('node.asset-a')
+    before = host.workspace()
+    native_key(host, 'F2')
+    editing = host.workspace()
+    x, y, w, h = editing['widgets']['outliner.rename-input']
+    left, top, width, height = editing['panels']['outliner']['rect']
+    assert left <= x < x + w <= left + width and top <= y < y + h <= top + height
+    type_text(host, '取消编辑')
+    native_key(host, 'K', ctrl=True)
+    assert 'palette.search' not in host.workspace()['widgets'], 'Name editing owns the keyboard'
+    press(host, 'Escape')
+    cancelled = host.workspace()
+    assert cancelled['undoCount'] == before['undoCount'] and cancelled['selectedName'] == before['selectedName']
+
+    native_key(host, 'F2')
+    type_text(host, '蓝色样本')
+    host.screenshot('experience-inline-rename')
+    press(host, 'Enter')
+    renamed = host.workspace()
+    assert renamed['selectedName'] == '蓝色样本' and renamed['undoCount'] == before['undoCount'] + 1
+    press(host, 'Z', ctrl=True)
+    assert host.workspace()['selectedName'] == before['selectedName']
+    press(host, 'Y', ctrl=True)
+    assert host.workspace()['selectedName'] == '蓝色样本'
+
+
+def check_subtree(host, project):
+    host.click('node.asset-a')
+    native_key(host, 'C', ctrl=True)
+    assert 'toast.node-copy' in host.workspace()['widgets']
+    host.click('node.asset-a', button='right')
+    host.click('outliner.rename')
+    assert 'outliner.rename-input' in host.workspace()['widgets']
+    type_text(host, '蓝色原件')
+    press(host, 'Enter')
+    assert host.workspace()['selectedName'] == '蓝色原件'
+    host.click('node.observer')
+    host.click('tab.viewport')  # Copy in the tree and paste from a different dock.
+    before = host.workspace()
+    assert before['selection'] == ['observer']
+    native_key(host, 'V', ctrl=True)
+    pasted = host.workspace()
+    assert pasted['nodeCount'] == before['nodeCount'] + 2 and pasted['undoCount'] == before['undoCount'] + 1
+    duplicate, = pasted['selection']
+    assert pasted['selectedName'] == '蓝色样本', 'Paste must use the snapshot taken at copy time'
+    press(host, 'Z', ctrl=True)
+    assert host.workspace()['document']['contentHash'] == before['document']['contentHash']
+    press(host, 'Y', ctrl=True)
+    assert host.workspace()['document']['contentHash'] == pasted['document']['contentHash']
+    assert palette(host, 'svscn', 'command.document.save', cancel=True)['dirty']
+    saved = palette(host, '保场', 'command.document.save', 'experience-palette-save')
+    assert not saved['dirty'] and 'toast.saved' in saved['widgets']
+    level = json.loads((project.parent / 'assets/inspection.azurelevel').read_bytes())
+    nodes = {node['id']: node for node in level['nodes']}
+    assert nodes['asset-a']['name'] == '蓝色原件' and nodes['asset-b']['parentId'] == 'asset-a'
+    assert nodes[duplicate]['parentId'] == 'observer' and nodes[duplicate]['name'] == '蓝色样本'
+    child, = [node for node in nodes.values() if node['parentId'] == duplicate]
+    assert child['id'] != 'asset-b' and child['resourceId'] == nodes['asset-b']['resourceId']
+    # Compare the v1 fixture with its migrated v2 script, including the default library set.
+    script = child['components']['azure.script']
+    source = nodes['asset-b']['components']['azure.script']['data']
+    assert script['version'] == 2 and script['data'] == {'enabled': True, 'librarySet': '', **source}
+
+
+def create_assets(host):
+    host.click('tab.assets')
+    created = {}
+    for kind in ('material', 'level', 'prefab'):
+        rows = host.workspace()['visibleAssets']
+        host.click('asset.' + rows[len(rows) // 2]['id'], button='right')
+        if kind == 'material':
+            host.screenshot('experience-asset-menu')
+        host.click('asset.new.' + kind)
+        path = f'assets:/New{kind.title()}.azure{kind}'
+        row = next(item for item in host.edit('assets.catalog', type=kind) if item['path'] == path)
+        assert row['ready'] and host.workspace()['contentNavigation']['selected'] == [row['id']]
+        created[kind] = row['id']
+    return created
+
+
+def check_workflows(executable, project, root):
+    with EditorHost(executable, project, root / 'workflows', startup_timeout=120) as host:
+        # Arrange a two-node subtree using the same registered operation as scene editing.
+        host.edit('node.reparent', id='asset-b', parent='asset-a')
+        host.frames()
+        check_inline_rename(host)
+        check_subtree(host, project)
+        host.click('menu.Edit')
+        host.click('menu.commands')
+        type_text(host, '快捷键总览')
+        host.click('palette.command.menu.shortcuts')
+        assert 'shortcuts.close' in host.workspace()['widgets']
+        host.click('shortcuts.close')
+        assert palette(host, '蓝原', 'node.asset-a')['selection'] == ['asset-a']
+        assert 'settings.search' in palette(host, 'sttngs', 'panel.settings')['widgets']
+        created = create_assets(host)
+        state = palette(host, 'nwmtrl', 'asset.' + created['material'], 'experience-palette-asset')
+        assert state['contentNavigation']['selected'] == [created['material']]
+        assert 'asset.' + created['material'] in state['widgets']
+        assert host.edit('material.describe', asset=created['material'])['document']
+        host.edit('document.open', path=created['level'])
+        host.frames()
+        assert host.workspace()['nodeCount'] == 0
+        host.edit('prefab.place', asset=created['prefab'], instance='fresh')
+        host.frames()
+        state = host.workspace()
+        assert state['nodeCount'] == 1 and state['selection'] == ['fresh:root'] and not state['uiErrors']
+    return dict(inlineRename=['F2', 'context'], cancel=True, undoRedo=True, copiedSubtreeSize=2,
+                pasteFocus='viewport', palette=['command', 'node', 'panel', 'asset'], createdAssets=created)
+
+
 def run(executable, output, open_tutorial, only):
     root = output / ('run-' + uuid.uuid4().hex[:8])
     shutil.copytree(engine_paths.ROOT / 'assets_public/scene_inspector', root / 'game',
@@ -258,6 +384,8 @@ def run(executable, output, open_tutorial, only):
         summary['menus'] = check_menus(executable, project, root, open_tutorial)
     if only in (None, 'feedback'):
         summary['feedback'] = check_feedback(executable, project, root, open_tutorial)
+    if only in (None, 'workflows'):
+        summary['workflows'] = check_workflows(executable, project, root)
     report = json.dumps(summary, indent=2, ensure_ascii=False)
     (root / 'summary.json').write_text(report, encoding='utf-8')
     (output / 'latest.json').write_text(report, encoding='utf-8')
@@ -270,6 +398,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--open-tutorial', action='store_true',
                         help='Open the installed tutorial and capture directory with their system handlers')
-    parser.add_argument('--only', choices=('menus', 'feedback'))
+    parser.add_argument('--only', choices=('menus', 'feedback', 'workflows'))
     args = parser.parse_args()
     run(args.executable.resolve(), args.output.resolve(), args.open_tutorial, args.only)

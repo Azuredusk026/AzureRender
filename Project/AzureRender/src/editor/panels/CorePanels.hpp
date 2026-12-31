@@ -8,6 +8,8 @@
 #include <optional>
 #include <set>
 namespace azurerender {
+class HierarchyClipboard;
+class EditorNotifications;
 // Borrowed host capabilities; panel objects own their presentation state.
 struct CorePanelServices {
     EditorSession& session;
@@ -17,7 +19,8 @@ struct CorePanelServices {
     std::function<void(const std::string&)> observe;
     std::function<void(const std::string&)> copyId;
     std::function<void(const std::string&)> transferError;
-    std::function<void()> rename;
+    HierarchyClipboard& clipboard;
+    EditorNotifications& notifications;
     std::function<void(nlohmann::json)> exportSelection;
     std::function<void(const SceneNode&)> materialSlots,physics;
     std::function<void()> textureDialog;
@@ -27,13 +30,17 @@ struct CorePanelServices {
 };
 struct OutlinerPanelState {
     struct SearchLocation { std::string document, text; };
+    struct Rename {
+        std::string document, node, value;
+        bool focus = true;
+    };
     ImGuiTextFilter outlinerFilter_;
     std::optional<SearchLocation> beforeReveal_;
+    std::optional<Rename> rename_;
     std::set<std::string> openNodeIds_;
 };
 struct InspectorPanelState {
     ImGuiTextFilter referenceFilter_,componentFilter_,propertyFilter_;
-    bool focusObjectName_=false;
     bool focusComponentSearch_=false;
     bool focusReferenceSearch_=false;
 };
@@ -81,6 +88,7 @@ public:
     explicit OutlinerPanel(CorePanelServices services):services_(std::move(services)){}
     std::string_view id() const noexcept override { return "outliner"; }
     std::string_view title() const noexcept override { return "场景层级"; }
+    void requestRename();
     void draw(PanelContext&) override;
     OutlinerPanelState presentation;
 private: CorePanelServices services_;

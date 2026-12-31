@@ -30,6 +30,7 @@ namespace azurerender {
 class HostFrontend;
 namespace ui { class PreviewImage; }
 class GameUiPreview;
+class EditorActions;
 class StudioLightPicker;
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
@@ -223,6 +224,7 @@ private:
 #endif
 #ifdef AZURERENDER_HAS_IMGUI
     EditorNotifications notifications_;
+    std::unique_ptr<EditorActions> actions_;
 #endif
     SettingsState settingsState_;
     DeveloperToolsPreference developerTools_{EditorWorkspace::configDirectory()};

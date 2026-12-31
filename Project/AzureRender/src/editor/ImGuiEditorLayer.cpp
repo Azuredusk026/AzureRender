@@ -30,6 +30,8 @@
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 #include "ui/Containers.hpp"
+#include "shell/EditorActions.hpp"
+#include "shell/AssetCreation.hpp"
 #include "ui/PreviewImage.hpp"
 #include "editor/environment/StudioLightPicker.hpp"
 #include "ImGuizmo.h"
@@ -160,11 +162,12 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
         workspace_.registerPanel("ui-catalog", "控件目录", false);
         addPanel("ui-catalog", "控件目录", [this](PanelContext&) { drawUiCatalog(workspace_.open("ui-catalog")); });
     }
+    actions_ = std::make_unique<EditorActions>(*session_, notifications_, [this] { outlinerPanel_->requestRename(); });
     CorePanelServices services{*session_,workspace_,dpi_,widgets_,
         [this](const auto& id){observeWidget(id);},
         [this](const auto& id){notifications_.copyId(id);},
         [this](const auto& error){notifications_.toasts.post("import-error",std::string(ui::tr("资源导入失败"))+"  "+error, ui::StatusKind::Error);},
-        [this]{inspectorPanel_->presentation.focusObjectName_=true;},
+        actions_->clipboard, notifications_,
         [this](nlohmann::json request){assetPanel_->presentation.exportRequest_=std::move(request);assetPanel_->presentation.exportDialogRequested_=true;},
         [this](const auto& node){drawMaterialSlots(node);},[this](const auto& node){drawPhysicsAuthoring(node);},
         [this]{drawTextureAssetPanel();},[this](const auto& asset){openMaterialAsset(asset);},
@@ -362,7 +365,10 @@ void ImGuiEditorLayer::drawPanels() {
     }
     context_=&session_->context();
     widgets_=nlohmann::json::object();
-    EditorChrome::draw(*session_,workspace_,dpi_,[this](const std::string& id){observeWidget(id);}, &notifications_);
+    actions_->clipboard.bind(*session_);
+    registerAssetCreation(*session_);
+    EditorChrome::draw(*session_, workspace_, dpi_, [this](const auto& id) { observeWidget(id); },
+                       &notifications_, [this] { actions_->palette.requestOpen(); }, actions_->consumeHelp());
     // Starting the game can originate in any dock, including a tab that
     // covers the viewport. Reveal it once. Later tab choices stay with the user.
     const bool inGame = !session_->editCameraActive();
@@ -389,12 +395,12 @@ void ImGuiEditorLayer::drawPanels() {
     const EditorPanelUi panelUi{dpi_, [this](const auto& id) { observeWidget(id); },
         [this](const auto& id, const auto& rect) { observeWidget(id, rect); }};
     const auto drawPanel = [&](const std::unique_ptr<IEditorPanel>& panel) {
-        if (panel->id() == "npr-study" && !workspace_.projectDetail("npr-study")) {
-            workspace_.setVisible("npr-study", false);
+        if (!workspace_.offered(std::string(panel->id()))) {
+            workspace_.setVisible(std::string(panel->id()), false);
             return;
         }
         if(!workspace_.visible(std::string(panel->id())))return;
-        if(focusHierarchy && panel->id()=="outliner")ImGui::SetNextWindowFocus();
+        if (actions_->consumeFocus(panel->id()) || (focusHierarchy && panel->id()=="outliner")) ImGui::SetNextWindowFocus();
         const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
         const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" ||
                             panel->id()=="render-graph" || watchControls;
@@ -450,11 +456,13 @@ void ImGuiEditorLayer::drawPanels() {
         event.text=io.WantTextInput || ImGui::IsAnyItemActive();event.modal=modal;
         event.scene=sceneFocus;event.viewport=viewportFocused_;event.navigating=navigationButton_>=0;
         event.playing=session_->playing();event.simulating=session_->simulating();event.building=session_->building();
+        if (actions_->route(event, gameInputAllowed_ || gameCaptureRequested_)) continue;
         const auto routed=EditorInputRouter::route(event,bindings);
         if (routed.consumed && routed.operation == "document.save")
             notifications_.execute(*session_, EditorCommand::Save);
         else if(routed.consumed)session_->edit(routed.operation,routed.mode>=0?nlohmann::json{{"value",routed.mode}}:nlohmann::json::object());
     }
+    actions_->draw(dpi_, [this](const auto& id) { observeWidget(id); });
     auto& guard=session_->documentGuard();
     if(guard.state()==DocumentActionState::AwaitingDecision || guard.state()==DocumentActionState::Failed){
         ImGui::OpenPopup(ui::tr("未保存的修改###unsaved-changes"));

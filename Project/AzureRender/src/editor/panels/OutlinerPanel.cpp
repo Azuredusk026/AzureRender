@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "CorePanels.hpp"
 #include "editor/PanelContext.hpp"
+#include "editor/shell/HierarchyClipboard.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/UiScopes.hpp"
 #include "editor/ui/ObjectCreationMenu.hpp"
@@ -25,12 +26,31 @@ void setFallbackPanelRect(float x,float y,float width,float height) {
 }
 }
 #endif
+void OutlinerPanel::requestRename() {
+    auto& session = services_.session;
+    const auto& context = session.context();
+    if (session.playing() || session.building() || context.selectedNodes().size() != 1) {
+        services_.notifications.toasts.post("rename-unavailable",
+            ui::tr(session.playing() || session.building() ? "请先停止预览或等待构建完成。" :
+                   "名称只能逐个修改，请只选择一个对象。"), ui::StatusKind::Info);
+        return;
+    }
+    const auto& node = *context.selectedNode();
+    presentation.rename_ = OutlinerPanelState::Rename{context.documentId(), node.id, node.name};
+    session.selection().requestReveal();
+}
+
 void OutlinerPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.0F, 0.0F, 0.20F, 0.72F);
 #endif
-    if(!ImGui::Begin(ui::tr("场景层级###outliner"),services_.workspace.open("outliner"))){ImGui::End();return;}
+    auto& rename = presentation.rename_;
+    if(!ImGui::Begin(ui::tr("场景层级###outliner"),services_.workspace.open("outliner"))){
+        if (rename && !rename->focus) rename.reset();
+        ImGui::End();
+        return;
+    }
     {const auto p=ImGui::GetWindowPos(),s=ImGui::GetWindowSize();services_.widgets["outliner.drop-region"]={p.x,p.y,s.x,s.y};}
     auto& filter=presentation.outlinerFilter_;
     auto& beforeReveal=presentation.beforeReveal_;
@@ -48,6 +68,8 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         ImGui::EndPopup();
     };
     const auto* parent=view.selectedNode();
+    if (rename && (!writable || rename->document != view.documentId() ||
+                   view.selectedNodes().size() != 1 || !parent || parent->id != rename->node)) rename.reset();
     const auto* childLabel=ui::tr("创建子对象");
     ImGui::BeginDisabled(!writable);
     if(ui::button(ui::tr("创建顶层对象")))ImGui::OpenPopup("outliner-create-root");
@@ -110,16 +132,36 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     services_.observe("hierarchy.root");acceptDrop("");
     if(ImGui::IsItemClicked()&&!ImGui::IsItemToggledOpen()&&!ImGui::GetDragDropPayload())panelContext.selection().set({});
     if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("场景容器：拖入对象可移到场景顶层"));
+    const auto pasteItem = [&](const std::string& target) {
+        const bool enabled = writable && services_.clipboard.hasData(services_.session);
+        const auto* label = ui::tr(target.empty() ? "粘贴到场景顶层" : "粘贴为子对象");
+        if (ImGui::MenuItem(label, nullptr, false, enabled))
+            pending = [this, target] { services_.clipboard.pasteTo(services_.session, services_.notifications, target); };
+        services_.observe(target.empty() ? "outliner.paste-root" : "outliner.paste-child");
+        ui::disabledHint(!enabled, writable ? ui::tr("请先复制当前场景中的对象。") : lockReason);
+    };
     const auto dragItem=[&](const SceneNode& node) {
         if(ImGui::BeginPopupContextItem(ui::tr("Object actions"))){
             const auto id=node.id;
             const auto select=[this,id]{services_.session.selection().set({id});};
-            if(ImGui::MenuItem(ui::tr("重命名"),nullptr,false,writable))pending=[this,select]{select();services_.workspace.setVisible("inspector",true);services_.rename();ImGui::SetWindowFocus(ui::tr("属性###inspector"));};
+            if(ImGui::MenuItem(ui::tr("重命名"),"F2",false,writable))pending=[this,select]{select();requestRename();};
+            services_.observe("outliner.rename");
             ui::disabledHint(!writable, lockReason);
             if(ImGui::MenuItem(ui::tr("聚焦对象"),services_.session.settings().get("editor.shortcuts.frame").get<std::string>().c_str()))pending=[this,select]{select();services_.session.edit("viewport.frame-selection");};
             if (ImGui::MenuItem(ui::tr("复制对象标识"))) services_.copyId(id);
             services_.observe("outliner.copy-id");
-            if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,writable))pending=[this,select]{select();services_.session.edit("node.duplicate");};
+            if (ImGui::MenuItem(ui::tr("复制"), "Ctrl+C", false, writable)) {
+                const bool included = std::any_of(view.selectedNodes().begin(), view.selectedNodes().end(),
+                    [&](auto index) { return nodes[index].id == id; });
+                pending = [this, select, included] {
+                    if (!included) select();
+                    services_.clipboard.copy(services_.session, services_.notifications);
+                };
+            }
+            services_.observe("outliner.copy");
+            ui::disabledHint(!writable, lockReason);
+            pasteItem(id);
+            if(ImGui::MenuItem(ui::tr("创建副本"),"Ctrl+D",false,writable))pending=[this,select]{select();services_.session.edit("node.duplicate");};
             services_.observe("outliner.duplicate");
             ui::disabledHint(!writable, lockReason);
             if(ImGui::MenuItem(ui::tr("删除"),"Delete",false,writable))pending=[this,select]{select();services_.session.edit("node.delete");};
@@ -161,9 +203,10 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     if(filter.IsActive()) {
         for(const auto& node:nodes)if(filter.PassFilter(node.name.c_str())||filter.PassFilter(node.id.c_str()))visible.push_back(node.id);
     }else collect(collect,"");
-    if(visible.empty()){
+    if(visible.empty() && filter.IsActive()){
         ui::emptyState(ui::tr("没有匹配的对象"),ui::tr("清除搜索后查看场景层级。"));
-        if(ui::button(ui::tr("清除搜索")))filter.Clear();services_.observe("outliner.clear-search");
+        if(ui::button(ui::tr("清除搜索")))filter.Clear();
+        services_.observe("outliner.clear-search");
     }
     std::string referenceCandidate;
     const auto selectionClick=[&](const SceneNode& node) {
@@ -185,11 +228,47 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         }return text+"...";
     };
     const auto selected=[&](std::size_t index){return std::find(view.selectedNodes().begin(),view.selectedNodes().end(),index)!=view.selectedNodes().end();};
+    bool drewRename = false;
+    const auto renameRow = [&](const SceneNode& node) {
+        if (!rename || node.id != rename->node) return false;
+        drewRename = true;
+        if (rename->focus) ImGui::SetKeyboardFocusHere();
+        ImGui::SetNextItemWidth(-1);
+        const bool submit = ui::inputText("##rename", rename->value,
+            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        services_.observe("outliner.rename-input");
+        if (rename->focus) ImGui::SetScrollHereY(.5F);
+        rename->focus = false;
+        if (submit && rename->value.find_first_not_of(" \t\n\r") == std::string::npos) {
+            services_.notifications.toasts.post("rename-empty", ui::tr("对象名称不能为空。"), ui::StatusKind::Warning);
+            rename->focus = true;
+        } else if (submit) {
+            if (rename->value != node.name) {
+                pending = [this, edit = std::move(*rename)] {
+                    auto& session = services_.session;
+                    if (session.context().documentId() != edit.document || session.selection().active() != edit.node) return;
+                    if (session.edit("node.rename", {{"value", edit.value}})) session.selection().requestReveal();
+                    else services_.notifications.toasts.post("rename-error", session.lastError(), ui::StatusKind::Error);
+                };
+            }
+            rename.reset();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsItemDeactivated()) rename.reset();
+        return true;
+    };
     const auto drawNode=[&](const auto& self,const std::string& parent)->void {
         for(std::size_t index=0;index<nodes.size();++index) {
             const auto& node=nodes[index];if(node.parentId!=parent)continue;
             const bool children=std::any_of(nodes.begin(),nodes.end(),[&](const auto& child){return child.parentId==node.id;});
             ImGui::PushID(node.id.c_str());bool open=false;
+            if (renameRow(node)) {
+                if (children && presentation.openNodeIds_.count(node.id)) {
+                    ImGui::Indent();
+                    self(self, node.id);
+                    ImGui::Unindent();
+                }
+                ImGui::PopID();
+                continue;
+            }
             if(children) {
                 ImGui::SetNextItemOpen(presentation.openNodeIds_.count(node.id)>0,ImGuiCond_Always);
                 open=ImGui::TreeNodeEx(label(node).c_str(),ImGuiTreeNodeFlags_OpenOnArrow|ImGuiTreeNodeFlags_SpanAvailWidth|(selected(index)?ImGuiTreeNodeFlags_Selected:0));
@@ -202,17 +281,22 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     if(sceneOpen) {
     if(filter.IsActive()) {
         for(std::size_t index=0;index<nodes.size();++index)if(std::find(visible.begin(),visible.end(),nodes[index].id)!=visible.end()) {
-            ImGui::PushID(nodes[index].id.c_str());ImGui::Selectable(label(nodes[index]).c_str(),selected(index),0,{ImGui::GetContentRegionAvail().x,0});
+            ImGui::PushID(nodes[index].id.c_str());
+            if (renameRow(nodes[index])) { ImGui::PopID(); continue; }
+            ImGui::Selectable(label(nodes[index]).c_str(),selected(index),0,{ImGui::GetContentRegionAvail().x,0});
             services_.observe("node."+nodes[index].id);selectionClick(nodes[index]);dragItem(nodes[index]);
             ImGui::SameLine();ImGui::TextDisabled("%s",nodes[index].resourceId.empty()?ui::tr("Node"):ui::tr("mesh"));ImGui::PopID();
         }
     }else drawNode(drawNode,"");
     ImGui::TreePop();
     }
+    if (!drewRename) rename.reset();
     ImGui::InvisibleButton("##root-drop-space",{ImGui::GetContentRegionAvail().x,std::max(24.F,ImGui::GetContentRegionAvail().y)});
     services_.observe("hierarchy.empty");acceptDrop("");
     if(ImGui::IsItemClicked()&&!ImGui::GetDragDropPayload())panelContext.selection().set({});
     if(ImGui::BeginPopupContextItem(ui::tr("Hierarchy creation"))){
+        pasteItem("");
+        ImGui::Separator();
         ImGui::BeginDisabled(!writable);
         ui::objectCreationMenu(services_.session.nodePresets().describe(),
             [&](const auto& preset) {

@@ -52,6 +52,7 @@ void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float 
             ImGui::TextWrapped("%s", ui::tr(action));
         };
         ImGui::SeparatorText(ui::tr("全局快捷键"));
+        row("Ctrl+K", "命令面板");
         row("Ctrl+S", "保存");
         row("Ctrl+Z", "撤销");
         row("Ctrl+Y", "重做");
@@ -65,6 +66,9 @@ void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float 
         scene("editor.shortcuts.rotate", "旋转");
         scene("editor.shortcuts.scale", "缩放");
         scene("editor.shortcuts.frame", "聚焦选择");
+        row("F2", "重命名");
+        row("Ctrl+C", "复制对象子树");
+        row("Ctrl+V", "粘贴对象子树");
         row("Ctrl+D", "创建副本");
         row("Delete", "删除选中项");
         ImGui::SeparatorText(ui::tr("视口导航"));
@@ -117,19 +121,24 @@ const char* EditorChrome::disabledReason(EditorSession& s, EditorCommand command
     }
     return ui::tr("请先停止预览。");
 }
+std::string EditorChrome::panelLabel(EditorSession& session, const EditorPanelState& panel) {
+    if (panel.id == "assistance" && !session.modelAvailable()) return "配置内容辅助…";
+    return panel.title.substr(0, panel.title.find("###"));
+}
+void EditorChrome::resetLayout(EditorSession& session) {
+    const auto& preset = session.workspace().presetId();
+    if (session.study().studyChrome() && preset != "custom")
+        session.edit("workspace.preset", {{"id", preset}});
+    else static_cast<void>(session.execute(EditorCommand::ResetLayout));
+}
 void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi, const Observer& observe,
-                        EditorNotifications* notifications) {
+                        EditorNotifications* notifications, const std::function<void()>& openCommands, const HelpItem* help) {
     const auto execute = [&](EditorCommand command) {
         if (notifications) notifications->execute(s, command);
         else static_cast<void>(s.execute(command));
     };
     const auto* vp=ImGui::GetMainViewport();const auto layout=EditorWorkspace::layout(vp->Size.x,vp->Size.y,dpi,s.settings().get("editor.compact").get<bool>());
     const bool studyChrome = s.study().studyChrome();
-    const auto resetLayout = [&] {
-        if (studyChrome && workspace.presetId() != "custom")
-            s.edit("workspace.preset", {{"id", workspace.presetId()}});
-        else static_cast<void>(s.execute(EditorCommand::ResetLayout));
-    };
     const auto publishPanel = [&] {
         if (!workspace.visible("build")) s.edit("workspace.panel", {{"id", "build"}, {"visible", true}});
         ImGui::SetWindowFocus(ui::tr("发布项目###build"));
@@ -142,14 +151,20 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
         auto item=[&](const char* label,const char* shortcut,EditorCommand command){
             const auto* name = command == EditorCommand::Reload ? ui::tr("重新加载场景") : ui::tr(label);
             if (ImGui::MenuItem(name, shortcut, false, enabled(s, command))) {
-                if (command == EditorCommand::ResetLayout) resetLayout();
+                if (command == EditorCommand::ResetLayout) resetLayout(s);
                 else execute(command);
             }
             ui::disabledHint(!enabled(s,command), disabledReason(s,command));
             observe(std::string("menu.")+label);
         };
         if(ImGui::BeginMenu(ui::tr("文件"))){if(ImGui::MenuItem(ui::tr("项目中心…")))workspace.setVisible("projects",true);observe("menu.Projects");item("Save","Ctrl+S",EditorCommand::Save);item("Reload",nullptr,EditorCommand::Reload);ImGui::EndMenu();}observe("menu.File");
-        if(ImGui::BeginMenu(ui::tr("编辑"))){item("Undo","Ctrl+Z",EditorCommand::Undo);item("Redo","Ctrl+Y",EditorCommand::Redo);item("Reload Assets",nullptr,EditorCommand::ReloadAssets);
+        if(ImGui::BeginMenu(ui::tr("编辑"))){
+            if (openCommands) {
+                if (ImGui::MenuItem(ui::tr("命令面板…"), "Ctrl+K")) openCommands();
+                observe("menu.commands");
+                ImGui::Separator();
+            }
+            item("Undo","Ctrl+Z",EditorCommand::Undo);item("Redo","Ctrl+Y",EditorCommand::Redo);item("Reload Assets",nullptr,EditorCommand::ReloadAssets);
             ImGui::Separator();
             if(ImGui::MenuItem(ui::tr("项目设置…"))){workspace.showSettings(EditorSettingsPage::Project);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.project-settings");
             if(ImGui::MenuItem(ui::tr("个人偏好…"))){workspace.showSettings(EditorSettingsPage::Preferences);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.preferences");
@@ -171,9 +186,8 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
         }
         if(ImGui::BeginMenu(ui::tr("窗口"))){
             for(auto& panel:workspace.panels()) {
-                if (panel.id == "npr-study" && !workspace.projectDetail(panel.id)) continue;
-                const auto title = panel.id == "assistance" && !s.modelAvailable()
-                    ? std::string("配置内容辅助…") : panel.title.substr(0, panel.title.find("###"));
+                if (!workspace.offered(panel.id)) continue;
+                const auto title = panelLabel(s, panel);
                 if (ImGui::MenuItem(ui::tr(title.c_str()), nullptr, panel.visible))
                     s.edit("workspace.panel", {{"id", panel.id}, {"visible", !panel.visible}});
                 observe("panel."+panel.id);observe("tool."+panel.id);
@@ -195,24 +209,22 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
         }observe("menu.GameObject");
         ui::disabledHint(s.playing() || s.building(), ui::tr("请先停止预览或等待发布结束。"));
         if (ImGui::BeginMenu(ui::tr("帮助"))) {
-            const auto tutorial = [&](const char* label, const char* filename, const char* id) {
-                if (ImGui::MenuItem(ui::tr(label))) {
-                    if (openTutorial(s, filename)) observe("help.opened");
-                    else requestedPopup = ui::tr("无法打开本地教程");
-                }
-                observe(id);
-            };
-            tutorial("编辑器界面说明", "editor-interface.md", "menu.interface");
-            tutorial("首个游戏教程", "editor-first-game.md", "menu.tutorial");
-            ImGui::Separator();
-            if (ImGui::MenuItem(ui::tr("快捷键总览"))) requestedPopup = ui::tr("快捷键总览");
-            observe("menu.shortcuts");
+            for (const auto& entry : helpItems) {
+                if (!entry.filename) ImGui::Separator();
+                if (ImGui::MenuItem(ui::tr(entry.label))) help = &entry;
+                observe(entry.id);
+            }
             ImGui::EndMenu();
         }
         observe("menu.Help");
         ImGui::EndMenuBar();
     }
     // The menu closes on selection. Keep dialogs scoped to its persistent host window.
+    if (help) {
+        if (!help->filename) requestedPopup = ui::tr(help->label);
+        else if (openTutorial(s, help->filename)) observe("help.opened");
+        else requestedPopup = ui::tr("无法打开本地教程");
+    }
     if (requestedPopup) ImGui::OpenPopup(requestedPopup);
     shortcutOverview(s, workspace, dpi, observe);
     if (ImGui::BeginPopupModal(ui::tr("无法打开本地教程"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -260,7 +272,7 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
             s.edit("workspace.preset", {{"id", "workbench"}});
         observe("toolbar.workbench");
         ImGui::SameLine(std::max(start + group + gap, width - right));
-        if (ui::button(reset, {ui::ButtonVariant::Toolbar})) resetLayout();
+        if (ui::button(reset, {ui::ButtonVariant::Toolbar})) resetLayout(s);
         observe("toolbar.reset-layout");
         ImGui::End();
         return;
@@ -338,7 +350,7 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
 }
 #else
 namespace azurerender {
-void EditorChrome::draw(EditorSession&,EditorWorkspace&,float,const Observer&,EditorNotifications*){}
+void EditorChrome::draw(EditorSession&,EditorWorkspace&,float,const Observer&,EditorNotifications*,const std::function<void()>&,const HelpItem*){}
 void EditorChrome::status(EditorSession&,float,const Observer&,const Observer&,EditorNotifications*){}
 }
 #endif

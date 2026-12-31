@@ -80,7 +80,6 @@ void InspectorPanel::draw(PanelContext& panelContext) {
         ImGui::TextUnformatted(ui::tr("名称"));
         auto name=node->name;
         ImGui::SetNextItemWidth(-1);
-        if(this->presentation.focusObjectName_){ImGui::SetKeyboardFocusHere();this->presentation.focusObjectName_=false;}
         if(ui::inputText("##name",name))services_.session.edit("node.rename",{{"value",name}},"details-name");
         if(ImGui::IsItemDeactivatedAfterEdit())services_.session.edit("history.end-edit");
         services_.observe("name");

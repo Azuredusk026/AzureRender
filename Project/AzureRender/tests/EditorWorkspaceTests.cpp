@@ -3,6 +3,7 @@
 #include "ui/AppChrome.hpp"
 #include "ui/localization/Localization.hpp"
 #include "editor/shell/DeveloperToolsPreference.hpp"
+#include "editor/shell/CommandSearch.hpp"
 #include <iostream>
 #include <cmath>
 #include "editor/EditorCameraController.hpp"
@@ -25,7 +26,27 @@ int main(){try{
  check(target[0]==4 && target[2]==-3 && camera[2]>target[2],"Focus selected world coordinates");
  check(ui::toolbarGroupStart(1280,100,400,200)>=100,"Run controls preserve left action space");
  check(ui::toolbarGroupStart(800,180,400,220)==180,"Narrow toolbar reserves publish space before centering");
+ {
+  CommandSearch search;
+  for (const auto language : {ui::Language::English, ui::Language::Chinese}) {
+   ui::setLanguage(language);
+   search.clear();
+   search.add(PaletteKind::Asset, "asset-id", "Backup", "assets:/save-scene-backup");
+   search.add(PaletteKind::Command, "document.save", "保存场景");
+   search.add(PaletteKind::Node, "node-id", "一乙");
+   for (const auto* query : {"保场", "SV scn", "document.save"}) {
+    search.filter(query);
+    check(search.size() && search.at(0).id=="document.save", "Bilingual command ranks before a path");
+    check(ui::language()==language, "Searching the other language keeps the interface language");
+   }
+   search.filter("丙");
+   check(!search.size(), "A Han character cannot match bytes split across other characters");
+   search.filter("asset-id");
+   check(search.size()==1 && search.at(0).kind==PaletteKind::Asset, "Find a resource by stable ID");
+  }
+ }
  EditorWorkspace workspace;
+ check(!workspace.offered("npr-study") && workspace.offered("settings"), "Menu and palette share project visibility");
  check(workspace.panels().size()==14,"Standard panels and workbench tools registered");
  check(!workspace.visible("render-graph") && !workspace.visible("workbench-presets"),
        "Default layout must leave graph capture inactive");

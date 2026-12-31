@@ -24,6 +24,7 @@ public:
     const std::string& presetId() const noexcept { return preset_; }
     void setProjectDetail(const std::string& id, bool enabled);
     bool projectDetail(const std::string& id) const { return projectDetails_.count(id) != 0; }
+    bool offered(const std::string& id) const { return id != "npr-study" || projectDetail(id); }
     bool hasProjectDetails() const noexcept { return !projectDetails_.empty(); }
     void resetForProject();
     std::vector<EditorPanelState>& panels() { return panels_; }
