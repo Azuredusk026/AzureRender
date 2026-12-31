@@ -67,12 +67,25 @@ def check_menus(executable, project, root, open_tutorial):
                     ignore=shutil.ignore_patterns('logs'))
     with EditorHost(executable, project, root / 'developer', startup_timeout=120) as host:
         assert host.workspace()['settings']['editor.language']['value'] == 1
+        host.click('menu.Help')
+        host.click('menu.interface')
+        assert {'guide.local', 'guide.close'} <= host.workspace()['widgets'].keys()
+        host.screenshot('experience-guide-en')
+        press(host, 'Escape')
+        assert 'guide.close' not in host.workspace()['widgets']
         host.click('menu.View')
         host.click('menu.window.render')
         assert 'panel.ui-catalog' in host.workspace()['widgets']
         host.screenshot('experience-window-en')
         host.click('panel.ui-catalog')
         assert host.workspace()['panels']['ui-catalog']['open']
+        samples = [key for key in host.workspace()['widgets'] if key.startswith('catalog.') and key.endswith('.0.normal')]
+        assert len(samples) == 4, samples
+        for sample in samples:
+            host.click(sample)
+            keys = host.workspace()['widgets']
+            assert sample.replace('.normal', '.selected') in keys
+            assert sample.replace('.0.normal', '.1.normal') in keys
         host.click('menu.Edit')
         host.click('menu.preferences')
         choose_language(host, 0)
@@ -80,6 +93,7 @@ def check_menus(executable, project, root, open_tutorial):
         if open_tutorial:
             host.click('menu.Help')
             host.click('menu.interface')
+            host.click('guide.local')
             host.click('tab.console')
             logs = host.workspace()['consoleView']['visible']
             assert any('已打开本地教程' in row['text'] and tutorial.as_posix() in row['text'].replace('\\', '/')

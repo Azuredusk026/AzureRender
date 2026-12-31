@@ -61,6 +61,7 @@ struct AssetPanelState {
     bool assetGrid_ = false;
     bool closeImportPopup_ = false;
     std::string assetDirectory_;
+    std::string selectedFolder_;
     std::string assetMount_;
     std::string assetNavigationDiagnostic_;
     std::vector<std::pair<std::string,std::string>> assetNavigation_={{"",""}};

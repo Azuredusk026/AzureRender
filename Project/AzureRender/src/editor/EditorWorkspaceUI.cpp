@@ -241,7 +241,7 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     data["navigation"]["nativeCursorMode"]=nativeWindow&&glfwGetInputMode(nativeWindow,GLFW_CURSOR)==GLFW_CURSOR_DISABLED?"disabled":"normal";
     data["navigation"]["rawMouse"]=nativeWindow&&glfwRawMouseMotionSupported()&&glfwGetInputMode(nativeWindow,GLFW_RAW_MOUSE_MOTION)==GLFW_TRUE;
     data["materialEditor"]={{"asset",assetPanel_->presentation.materialAsset_},{"snapshot",assetPanel_->presentation.materialSnapshot_}};
-    data["contentNavigation"]={{"mount",assetPanel_->presentation.assetMount_},{"path",assetPanel_->presentation.assetDirectory_},{"historyIndex",assetPanel_->presentation.assetNavigationIndex_},{"historySize",assetPanel_->presentation.assetNavigation_.size()},{"selected",assetPanel_->presentation.selectedAssets_},{"previewHandle",assetPanel_->presentation.assetPreviewHandle_},{"statistics",session_->contentDirectories().statistics()}};
+    data["contentNavigation"]={{"mount",assetPanel_->presentation.assetMount_},{"path",assetPanel_->presentation.assetDirectory_},{"folder",assetPanel_->presentation.selectedFolder_},{"historyIndex",assetPanel_->presentation.assetNavigationIndex_},{"historySize",assetPanel_->presentation.assetNavigation_.size()},{"selected",assetPanel_->presentation.selectedAssets_},{"previewHandle",assetPanel_->presentation.assetPreviewHandle_},{"statistics",session_->contentDirectories().statistics()}};
     if(includeHistory)data["history"]=uiHistory_;
     data["gizmoSpace"]=context->gizmoSpace()==EditorContext::GizmoSpace::World?"world":"local";
     data["gizmoPivot"]=context->gizmoPivot()==EditorContext::GizmoPivot::Active?"active":"bounds";

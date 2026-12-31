@@ -159,7 +159,9 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("problems", "Problems", [this](PanelContext& context) { drawProblemsPanel(context); });
     if (developerTools_.enabled()) {
         workspace_.registerPanel("ui-catalog", "控件目录", false);
-        addPanel("ui-catalog", "控件目录", [this](PanelContext&) { drawUiCatalog(workspace_.open("ui-catalog")); });
+        addPanel("ui-catalog", "控件目录", [this](PanelContext&) {
+            drawUiCatalog(workspace_.open("ui-catalog"), [this](const auto& id) { observeWidget(id); });
+        });
     }
     actions_ = std::make_unique<EditorActions>(*session_, notifications_, [this] { outlinerPanel_->requestRename(); });
     CorePanelServices services{*session_,workspace_,dpi_,widgets_,
@@ -214,7 +216,7 @@ void ImGuiEditorLayer::initialize(
     frontend_ = &frontend;
     auto* window = frontend.nativeHandle();
     setWindowIcon(window,64,ui::brandPixels(64));
-    windowTitle_ = EditorChrome::windowTitle(session_->context());
+    windowTitle_ = EditorChrome::windowTitle(session_->context(), session_->activePluginDirty());
     glfwSetWindowTitle(window, windowTitle_.c_str());
     configDirectory_=EditorWorkspace::configDirectory();
     try{session_->setPathHistoryFile(configDirectory_/"path-history.json");}catch(const std::exception& error){session_->log(std::string("Path history: ")+error.what());}
@@ -362,6 +364,7 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     }
     auto& style = ImGui::GetStyle();
     const bool shortWindow = compact || ImGui::GetIO().DisplaySize.y <= 800*dpi_;
+    style.Colors[ImGuiCol_ModalWindowDimBg] = {0.035F, 0.045F, 0.065F, 0.68F};
     style.DockingNodeHasCloseButton = false; // Individual tabs own the close action.
     style.WindowMenuButtonPosition = shortWindow ? ImGuiDir_None : ImGuiDir_Left;
     style.FramePadding = shortWindow ? ImVec2(5*dpi_, 3*dpi_) : ImVec2(8*dpi_, 7*dpi_);
@@ -540,7 +543,7 @@ void ImGuiEditorLayer::drawPanels() {
         consoleTaskReveal_=id;
         actions_->focusPanel("console");
     }, &notifications_);
-    const auto title = EditorChrome::windowTitle(*context_);
+    const auto title = EditorChrome::windowTitle(*context_, session_->activePluginDirty());
     if (title != windowTitle_) {
         windowTitle_ = title;
         glfwSetWindowTitle(frontend_->nativeHandle(), windowTitle_.c_str());

@@ -109,17 +109,40 @@ def buses(mixer):
 
 
 class History:
-    """The editor has one chronological history. Check all four owners at every boundary."""
+    """Check panel visibility and all four document owners at every history boundary."""
 
     def __init__(self, host, assets):
         self.host = host
         self.assets = assets
         self.document = host.workspace()["document"]["documentId"]
         self.steps = []
+        self.writes = files(assets)
         self.states = [self.snapshot()]
 
+    def settled_workspace(self):
+        # Saved files are picked up by the content browser on a 300 ms poll.
+        # Wait through a scan before issuing versioned reads. Never retry an edit.
+        writes = files(self.assets)
+        changed = writes != self.writes
+        start = time.monotonic()
+        while True:
+            state = self.host.workspace()
+            elapsed = time.monotonic() - start
+            if (not changed or elapsed >= .35) and not state["contentNavigation"]["statistics"]["refreshing"]:
+                self.writes = writes
+                return state
+            assert elapsed < 10, "Content refresh did not finish"
+            self.host.frames(4)
+
+    def open_panel(self, panel):
+        previous = self.states[-1]["panels"]
+        assert panel not in previous
+        self.host.click("tool." + panel)
+        self.record("open " + panel, "panels")
+        assert self.states[-1]["panels"] == previous | {panel}
+
     def snapshot(self):
-        state = self.host.workspace()
+        state = self.settled_workspace()
         assert set(state["plugins"]) == PLUGINS and not state["uiErrors"], state["uiErrors"]
         assert state["document"]["documentId"] == self.document
         assert state["storySource"]["bound"] and not state["storySource"]["diagnostic"]
@@ -128,6 +151,8 @@ class History:
         story = self.assets / "story.azluadata"
         assert self.host.edit("story.describe")["document"] == read(story)["value"]
         return {
+            "panels": {name for tools in state["toolGroups"].values() for name in tools
+                       if state["panels"][name]["open"]},
             "story": digest(story),
             "hud": self.host.edit("ui.describe")["nodes"],
             "graph": (self.host.edit("animator.describe")["graph"] if graph["opened"]
@@ -165,7 +190,7 @@ def check_story(host):
 
 
 def edit_story(host, history):
-    host.click("tab.story-writing")
+    history.open_panel("story-writing")
     target = "story.dialogue"
     # Scroll the inspector column, avoiding the graph's independent zoom wheel.
     for _ in range(8):
@@ -202,7 +227,7 @@ def edit_hud(host, history):
     path = assets / "hud.rml"
     original = path.read_bytes()
     for panel in ("ui-hierarchy", "ui-inspector", "ui-palette"):
-        host.click("tab." + panel)
+        history.open_panel(panel)
     host.edit("ui.select", id="status-bar")
     host.edit("ui.canvas", enabled=True, snap=False, width=1280, height=720)
     host.click("mode.Hand")
@@ -239,7 +264,7 @@ def edit_hud(host, history):
 
 
 def edit_graph(host, history):
-    host.click("tab.animator-graph")
+    history.open_panel("animator-graph")
     host.click("animator.expand")
     host.click("animator.bound")
     status = host.workspace()["animatorGraph"]
@@ -265,7 +290,7 @@ def edit_graph(host, history):
 
 def edit_mix(host, history):
     host.edit("node.select", id="BGM")
-    host.click("tab.audio-mixer")
+    history.open_panel("audio-mixer")
     host.click("audio.expand")
     assert not host.workspace()["audioMixer"]["voices"]
     path = history.assets / "Mix.azuremix"
@@ -330,6 +355,9 @@ def edit(install, output, source, original):
         copied = files(project)
         assert all(copied[p] == sha for p, sha in original.items() if p != ENTRY)
         announce(f'project center -> editor {ui.process.pid}')
+        state = host.workspace()
+        assert set(state["toolGroups"]) == PLUGINS
+        assert all(not state["panels"][name]["open"] for tools in state["toolGroups"].values() for name in tools)
         history = History(host, project / "assets")
         report = dict(pid=ui.process.pid, document=history.document, projectId=created["id"])
         report["story"] = edit_story(host, history)

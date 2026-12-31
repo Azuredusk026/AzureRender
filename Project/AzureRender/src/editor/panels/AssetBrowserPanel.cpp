@@ -45,6 +45,29 @@ std::vector<std::string> importExtensions() {
     return extensions;
 }
 
+// The image and its caption share a single hit target. While a preview is
+// loading the placeholder uses the same dimensions and keeps the same ID.
+bool assetItem(const std::string& path, bool selected, const ImVec2& top, float tileHeight) {
+    if (tileHeight <= 0)
+        return ImGui::Selectable(path.c_str(), selected,
+                                 ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick);
+
+    ImGui::SetCursorScreenPos(top);
+    const auto theme = ui::ThemeTokens::dark();
+    auto tint = theme.accent;
+    tint.w = .20F;
+    auto hover = tint;
+    hover.w = selected ? .32F : .12F;
+    ui::ScopedStyle style;
+    style.variable(ImGuiStyleVar_SelectableTextAlign, {.5F, 1})
+        .color(ImGuiCol_Header, tint)
+        .color(ImGuiCol_HeaderHovered, hover)
+        .color(ImGuiCol_HeaderActive, tint);
+    const auto filename = path.substr(path.find_last_of('/') + 1);
+    return ImGui::Selectable(filename.c_str(), selected, ImGuiSelectableFlags_AllowDoubleClick,
+                             {ImGui::GetContentRegionAvail().x, tileHeight});
+}
+
 // Only adjust the split shared with the central viewport. Leave floating windows
 // and custom dock arrangements under the user's control.
 void browserHeight(CorePanelServices& services, bool compact) {
@@ -183,6 +206,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         presentation.pendingReveal_.clear();
         presentation.assetMount_.clear();
         presentation.assetDirectory_.clear();
+        presentation.selectedFolder_.clear();
         presentation.assetTypeId_.clear();
         presentation.assetFilter_.Clear();
         presentation.selectedAssets_.clear();
@@ -356,6 +380,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         }
     };
     const auto navigate=[&](const std::string& mount,const std::string& path){
+        presentation.selectedFolder_.clear();
         if(presentation.assetMount_==mount&&presentation.assetDirectory_==path)return;
         presentation.assetNavigationDiagnostic_.clear();
         presentation.assetMount_=mount;presentation.assetDirectory_=path;
@@ -364,6 +389,10 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     std::shared_ptr<const ContentDirectorySnapshot> snapshot;
     try{snapshot=directories.snapshot(services_.session.context(),presentation.assetMount_,presentation.assetDirectory_,presentation.assetTypeId_,presentation.assetFilter_.InputBuf);}
     catch(const std::exception& error){presentation.assetNavigationDiagnostic_=error.what();presentation.assetMount_.clear();presentation.assetDirectory_.clear();snapshot=directories.snapshot(services_.session.context(),{}, {},presentation.assetTypeId_,presentation.assetFilter_.InputBuf);}
+    if (!presentation.selectedFolder_.empty() && (!presentation.selectedAssets_.empty() || compact ||
+        std::none_of(snapshot->directories.begin(), snapshot->directories.end(), [&](const auto& directory) {
+            return directory.at("reference") == presentation.selectedFolder_;
+        }))) presentation.selectedFolder_.clear();
     const auto& resources=snapshot->assets;
     presentation.contentView_={{"matchingAssets",resources.size()},{"search",presentation.assetFilter_.InputBuf},{"type",presentation.assetTypeId_},{"grid",renderGrid},{"compact",compact},{"selectedCount",presentation.selectedAssets_.size()},{"diagnostic",presentation.assetNavigationDiagnostic_}};
     const auto directoryFilter=[&]{
@@ -508,7 +537,14 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     presentation.visibleAssets_=nlohmann::json::array();ImGui::BeginChild("asset-list",{0,0});std::size_t requestedPreviews=0;
     if(!compact)for(const auto& directory:snapshot->directories){
         const auto reference=directory.at("reference").get<std::string>();
-        if(ImGui::Selectable((std::string(ui::tr("[文件夹]"))+" "+reference).c_str(),false,ImGuiSelectableFlags_AllowDoubleClick)&&ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
+        if (ImGui::Selectable((std::string(ui::tr("[文件夹]")) + " " + reference).c_str(),
+                              presentation.selectedFolder_ == reference, ImGuiSelectableFlags_AllowDoubleClick)) {
+            presentation.selectedAssets_.clear();
+            presentation.selectedFolder_ = reference;
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                navigate(directory.at("mount").get<std::string>(), directory.at("path").get<std::string>());
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", ui::tr("双击打开文件夹"));
         services_.observe("folder."+reference);
         newInFolder(reference);
     }
@@ -519,8 +555,18 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     const auto thumbnailSize=std::min(requestedThumbnailSize,
         std::max(services_.dpi*8,gridHeight-gridLabelHeight-tilePadding-style.ScrollbarSize));
     const int columns=renderGrid?std::max(1,static_cast<int>(ImGui::GetContentRegionAvail().x/(requestedThumbnailSize+28*services_.dpi))):4;
-    if(!resources.empty()&&ImGui::BeginTable("assets",columns,ImGuiTableFlags_RowBg|ImGuiTableFlags_Resizable|ImGuiTableFlags_ScrollY)){
-        if(!renderGrid){for(const auto* title:{ui::tr("资源"),ui::tr("类型"),ui::tr("状态"),ui::tr("引用")})ImGui::TableSetupColumn(title);if(!compact)ImGui::TableHeadersRow();}
+    // A resizable metadata table and a uniform thumbnail grid cannot share saved column widths.
+    const auto flags = ImGuiTableFlags_ScrollY | (renderGrid
+        ? ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoSavedSettings
+        : ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable);
+    if (!resources.empty() && ImGui::BeginTable(renderGrid ? "assets-grid" : "assets", columns, flags)) {
+        if (!renderGrid) {
+            ImGui::TableSetupColumn(ui::tr("资源"), ImGuiTableColumnFlags_WidthStretch, .52F);
+            ImGui::TableSetupColumn(ui::tr("类型"), ImGuiTableColumnFlags_WidthStretch, .18F);
+            ImGui::TableSetupColumn(ui::tr("状态"), ImGuiTableColumnFlags_WidthStretch, .16F);
+            ImGui::TableSetupColumn(ui::tr("引用"), ImGuiTableColumnFlags_WidthStretch, .14F);
+            if (!compact) ImGui::TableHeadersRow();
+        }
         ImGuiListClipper clipper;const int perRow=renderGrid?columns:1;
         const float rowHeight=renderGrid?thumbnailSize+gridLabelHeight+tilePadding:ImGui::GetTextLineHeightWithSpacing()+style.CellPadding.y*2;
         if(presentation.restoreScroll_){
@@ -540,6 +586,11 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             const auto path=std::filesystem::u8path(row.at("source").get<std::string>());const bool ready=row.at("ready").get<bool>();
             presentation.visibleAssets_.push_back(row);ImGui::PushID(id.c_str());
             if(renderGrid)ImGui::TableNextColumn();else{ImGui::TableNextRow();ImGui::TableSetColumnIndex(0);}
+            const auto top = ImGui::GetCursorScreenPos();
+            if (renderGrid) {
+                const auto inset = std::max(0.F, (ImGui::GetContentRegionAvail().x - thumbnailSize) * .5F);
+                ImGui::SetCursorScreenPos({top.x + inset, top.y});
+            }
             bool thumbnailDrawn=false;
             if(renderGrid&&(type=="model"||type=="material"||type=="image")&&requestedPreviews<2&&ImGui::IsRectVisible({thumbnailSize,thumbnailSize})&&services_.session.developerServices().image){
                 ++requestedPreviews;
@@ -550,7 +601,8 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             const auto* typeLabel = registered == types.end() ? type.c_str() : ui::tr(registered->second.label.c_str());
             if (renderGrid && !thumbnailDrawn) ui::previewPlaceholder(typeLabel, {thumbnailSize, thumbnailSize});
             const bool placeable=registered!=types.end()&&registered->second.placeable;
-            if(ImGui::Selectable(label.c_str(),presentation.selectedAssets_.count(id)!=0,ImGuiSelectableFlags_AllowDoubleClick,{ImGui::GetContentRegionAvail().x,renderGrid?gridLabelHeight:0})) {
+            const auto tileHeight = renderGrid ? thumbnailSize + style.ItemSpacing.y + gridLabelHeight : 0.F;
+            if (assetItem(label, presentation.selectedAssets_.count(id) != 0, top, tileHeight)) {
                 if(ImGui::GetIO().KeyCtrl){if(presentation.selectedAssets_.count(id))presentation.selectedAssets_.erase(id);else presentation.selectedAssets_.insert(id);}else presentation.selectedAssets_={id};
                 if(services_.session.references().active())services_.session.edit("reference.deliver",{{"kind","asset"},{"id",id}});
                 else if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)){
@@ -633,7 +685,15 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             }
             if(ImGui::IsItemHovered())ImGui::SetTooltip("%s\n%s\n%s",label.c_str(),path.u8string().c_str(),ready?ui::tr("Ready"):ui::tr("Missing source"));
             if(ready&&ImGui::BeginDragDropSource()){ImGui::SetDragDropPayload("AZURE_RESOURCE",id.c_str(),id.size()+1);ImGui::TextUnformatted(label.c_str());ImGui::EndDragDropSource();}
-            if(!renderGrid){ImGui::TableSetColumnIndex(1);ImGui::TextUnformatted(typeLabel);ImGui::TableSetColumnIndex(2);ui::statusText(ready?ui::tr("就绪"):ui::tr("源文件缺失"),ready?ui::StatusKind::Success:ui::StatusKind::Error);ImGui::TableSetColumnIndex(3);ImGui::Text("%zu",row.at("users").get<std::size_t>());}
+            if (!renderGrid) {
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextUnformatted(typeLabel);
+                ImGui::TableSetColumnIndex(2);
+                ui::statusText(ready ? ui::tr("就绪") : ui::tr("源文件缺失"),
+                               ready ? ui::StatusKind::Success : ui::StatusKind::Error);
+                ImGui::TableSetColumnIndex(3);
+                ImGui::Text(compact ? ui::tr("引用 %zu") : "%zu", row.at("users").get<std::size_t>());
+            }
             ImGui::PopID();
         }}
         newInBackground();

@@ -115,6 +115,7 @@ public:
     void requestProject(std::shared_ptr<EditorContext> candidate);
     EditorDocumentManager& documents(){return documents_;}
     const EditorDocumentManager& documents() const{return documents_;}
+    bool activePluginDirty() const { return documents_.at(context_->documentId()).services.dirty(); }
     AnimationPreviewService& animations(){return documents_.at(context_->documentId()).animations;}
     RenderTelemetry& renderTelemetry();
     WorkbenchPresetService& workbenchPresets(){return documents_.at(context_->documentId()).workbench;}

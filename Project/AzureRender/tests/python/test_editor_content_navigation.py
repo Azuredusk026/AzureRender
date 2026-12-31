@@ -24,10 +24,14 @@ def run(executable, root):
                dict(frame=34, action='click', target='folder.assets:/navigation/empty'),
                dict(frame=40, action='click', target='assets.back'),
                dict(frame=45, action='click', target='assets.forward')]
+    selected = launch(executable, root, 'folder-selected', (1920, 1080), 1, actions[:3], capture=False)
+    assert selected['contentNavigation']['folder'] == 'assets:/navigation/empty'
+    assert selected['contentNavigation']['path'] == 'navigation'
+    assert not selected['contentNavigation']['selected']
     navigation = launch(executable, root, 'navigation', (1920, 1080), 1, actions)
     assert navigation['contentNavigation']['mount'] == 'assets'
     assert navigation['contentNavigation']['path'] == 'navigation/empty'
-    assert navigation['visibleAssets'] == []
+    assert navigation['visibleAssets'] == [] and not navigation['contentNavigation']['folder']
     assert navigation['feedback'] == [] and not navigation['dirty']
     breadcrumb = launch(executable, root, 'breadcrumb', (1920, 1080), 1, actions + [
         dict(frame=52, action='click', target='assets.breadcrumb.navigation')], capture=False)

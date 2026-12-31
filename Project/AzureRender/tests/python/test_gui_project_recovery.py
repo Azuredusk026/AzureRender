@@ -39,6 +39,9 @@ def run(install, output, executable=None):
             assert 'Cannot open project:' not in item['diagnostic']
         assert 'center.clear-unavailable' in state['widgets']
         ui.snapshot('invalid-recents')
+        ui.click('center.refresh')
+        refreshed = ui.state()
+        assert 'center.notice' in refreshed['widgets'] and refreshed['recent'] == state['recent']
         ui.click('center.open.tab')
         # The Windows picker only accepts existing files. Simulate a subsequent move.
         missing = root / 'missing.azureproject'

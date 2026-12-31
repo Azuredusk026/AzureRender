@@ -66,10 +66,8 @@ public:
             notifications_.toasts.post("save-error", reason, ui::StatusKind::Warning);
             return;
         }
-        // Each tab keeps its own version and undo history. Stop at the first failed write.
-        for (const auto& doc : session_.documents().describe(session_.context().documentId(), false))
-            if (doc.at("dirty") && !edit("document.save", {{"id", doc.at("id")}})) return;
-        notifications_.toasts.post("saved-all", ui::tr("所有场景已保存"));
+        if (edit("document.save-all"))
+            notifications_.toasts.post("saved-all", ui::tr("所有文档已保存"));
     }
 
     void invoke(const std::string& operation) {

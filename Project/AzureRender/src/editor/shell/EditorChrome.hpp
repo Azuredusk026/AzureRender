@@ -19,7 +19,7 @@ public:
         {"menu.shortcuts", "快捷键总览", nullptr},
         {"menu.about", "关于 Azure Studio", nullptr},
     };
-    static std::string windowTitle(const EditorContext&);
+    static std::string windowTitle(const EditorContext&, bool pluginDirty = false);
     static void resetLayout(EditorSession&);
     static const char* disabledReason(EditorSession&, EditorCommand);
     static bool enabled(EditorSession&,EditorCommand);

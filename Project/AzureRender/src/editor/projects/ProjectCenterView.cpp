@@ -98,7 +98,7 @@ void ProjectCenterView::draw(ProjectCenterController& controller, const std::fun
                         available > tools + 150 * scale ? available - tools - 2 : -1.F);
         watch("center.search");
         ui::nextToolbarItem(ui::buttonWidth(refresh));
-        if (ui::button(refresh)) { clear(); controller.refreshRecent(); }
+        if (ui::button(refresh)) { clear(); controller.refreshRecent(true); }
         watch("center.refresh");
         if (clearUnavailableButton(controller.recent())) {
             diagnostic_.clear();

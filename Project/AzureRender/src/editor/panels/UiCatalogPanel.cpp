@@ -4,7 +4,7 @@
 #include "ui/BrandMark.hpp"
 #include "ui/Containers.hpp"
 namespace azurerender {
-void drawUiCatalog(bool* open) {
+void drawUiCatalog(bool* open, const std::function<void(const std::string&)>& observe) {
     ui::WindowScope window(ui::tr("控件目录###ui-catalog"), open);if(!window)return;
     ui::brandMark(48);ui::sectionHeading(ui::tr("公共控件与状态"),ui::tr("项目中心与编辑器共享此设计系统。"));
     for(auto variant:{ui::ButtonVariant::Default,ui::ButtonVariant::Primary,ui::ButtonVariant::Toolbar,ui::ButtonVariant::Danger}){
@@ -19,6 +19,8 @@ void drawUiCatalog(bool* open) {
             options.selected = index == selected;
             if (ui::button(ui::tr(options.selected ? "选中状态" : "普通状态"), options))
                 storage->SetInt(key, index == selected ? -1 : index);
+            observe("catalog." + std::to_string(static_cast<int>(variant)) + "." +
+                    std::to_string(index) + (options.selected ? ".selected" : ".normal"));
             ImGui::PopID();
             ImGui::SameLine();
         }

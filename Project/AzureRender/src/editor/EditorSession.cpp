@@ -512,7 +512,12 @@ bool EditorSession::execute(const EditorCommand command) noexcept {
         {EditorCommand::Pause,"preview.pause"},{EditorCommand::Resume,"preview.resume"},{EditorCommand::Step,"preview.step"},
         {EditorCommand::Stop,"preview.stop"},{EditorCommand::ResetLayout,"workspace.reset"},{EditorCommand::ReloadAssets,"assets.reload"},
         {EditorCommand::Capture,"viewport.capture"}};
-    try { return static_cast<bool>(edit(ids.at(command))); }
+    try {
+        // The active tab owns both the scene and its registered document services.
+        if (command == EditorCommand::Save && activePluginDirty())
+            return static_cast<bool>(edit("document.save", {{"id", context_->documentId()}}));
+        return static_cast<bool>(edit(ids.at(command)));
+    }
     catch(const std::exception& error) { recordError("editor.command",error.what());return false; }
 }
 bool EditorSession::executeInternal(const EditorCommand command) noexcept {

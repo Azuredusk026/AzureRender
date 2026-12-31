@@ -4,8 +4,8 @@
 #include "ui/Widgets.hpp"
 #include "ui/AdvancedInfo.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
-#include "editor/graph/MaterialGraphModel.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
+#include "MaterialGraphCanvas.hpp"
 #include <imgui.h>
 #include <algorithm>
 #include <map>
@@ -50,45 +50,6 @@ void profileImages(const EditorContext& context, nlohmann::json& images) {
     if (!images.empty() && ui::button(ui::tr("移除最后一张图片"))) images.erase(std::to_string(images.size() - 1));
 }
 
-void materialGraphCanvas(EditorSession& session,const std::string& asset,const nlohmann::json& document,float scale){
-    auto material=MaterialData::parse(document);
-    auto graph=material.authoringGraph.is_null()?MaterialGraphModel::fromMaterial(material).encode():material.authoringGraph;
-    ImGui::TextWrapped(ui::tr("拖动节点调整布局，通过连接设置输出参数和纹理。"));
-    ImGui::BeginChild(ui::tr("Material graph canvas"),{0,260*scale},true,ImGuiWindowFlags_HorizontalScrollbar);
-    const auto origin=ImGui::GetCursorScreenPos();auto* draw=ImGui::GetWindowDrawList();
-    const auto position=[&](const nlohmann::json& node){return ImVec2(origin.x+node.at("position")[0].get<float>()*scale,origin.y+node.at("position")[1].get<float>()*scale);};
-    const auto output=std::find_if(graph["nodes"].begin(),graph["nodes"].end(),[](const auto& node){return node.at("id")=="output";});
-    for(const auto& link:graph["links"]){
-        const auto source=std::find_if(graph["nodes"].begin(),graph["nodes"].end(),[&](const auto& node){return node.at("id")==link.at("source");});
-        auto a=position(*source),b=position(*output);a.x+=150*scale;a.y+=25*scale;b.y+=25*scale;
-        draw->AddBezierCubic(a,{a.x+60*scale,a.y},{b.x-60*scale,b.y},b,IM_COL32(90,180,230,255),2*scale);
-    }
-    bool changed=false;
-    for(auto& node:graph["nodes"]){
-        const auto id=node.at("id").get<std::string>();ImGui::PushID(id.c_str());auto p=position(node);
-        ImGui::SetCursorScreenPos(p);ImGui::InvisibleButton("node",{150*scale,50*scale});
-        if(ImGui::IsItemActive()&&ImGui::IsMouseDragging(0)){const auto delta=ImGui::GetMouseDragDelta();p.x+=delta.x;p.y+=delta.y;}
-        draw->AddRectFilled(p,{p.x+150*scale,p.y+50*scale},id=="output"?IM_COL32(85,85,95,255):IM_COL32(30,65,95,255),5*scale);
-        draw->AddText({p.x+8*scale,p.y+7*scale},IM_COL32_WHITE,id.c_str());
-        if(ImGui::IsItemDeactivated()){const auto delta=ImGui::GetMouseDragDelta();if(std::abs(delta.x)+std::abs(delta.y)>1){node["position"]={node["position"][0].get<float>()+delta.x/scale,node["position"][1].get<float>()+delta.y/scale};changed=true;}}
-        ImGui::PopID();
-    }
-    ImGui::SetCursorPos({1000*scale,1400*scale});ImGui::Dummy({1,1});ImGui::EndChild();
-    for(const auto& field:material.parameters.items()){
-        auto& links=graph["links"];const auto found=std::find_if(links.begin(),links.end(),[&](const auto& link){return link.at("slot")==field.key();});
-        const auto current=found==links.end()?std::string("Default"):found->at("source").get<std::string>();
-        if(ImGui::BeginCombo((std::string(ui::tr(field.key().c_str()))+" "+ui::tr("input")+"###"+field.key()+"-input").c_str(),ui::tr(current.c_str()))){
-            if(ImGui::Selectable(ui::tr("Default"),found==links.end())){if(found!=links.end())links.erase(found);changed=true;}
-            for(const auto& node:graph["nodes"]){
-                if(node.at("kind")!="value"||node.at("value").type()!=field.value().type())continue;
-                const auto id=node.at("id").get<std::string>();
-                if(ImGui::Selectable(id.c_str(),current==id)){links.erase(std::remove_if(links.begin(),links.end(),[&](const auto& link){return link.at("slot")==field.key();}),links.end());links.push_back({{"source",id},{"target","output"},{"slot",field.key()}});changed=true;}
-            }ImGui::EndCombo();
-        }
-    }
-    if(changed)session.edit("material.graph",{{"asset",asset},{"graph",graph}});
-    if(material.authoringGraph.is_null()&&ui::button(ui::tr("保存节点图")))session.edit("material.graph",{{"asset",asset},{"graph",graph}});
-}
 }
 void ImGuiEditorLayer::openMaterialAsset(const std::string& asset){
     const auto result=session_->edit("material.describe",{{"asset",asset}});
@@ -109,13 +70,13 @@ void ImGuiEditorLayer::drawMaterialAssetPanel(){
     ImGui::BeginChild(ui::tr("Material parameters"),{0,-42*dpi_},false);
     if(assetPanel_->presentation.materialSnapshot_.contains("document")){
         const bool graphOpen=ImGui::CollapsingHeader(ui::tr("材质节点图"));observeWidget("material.graph.toggle");
-        if(graphOpen)materialGraphCanvas(*session_,assetPanel_->presentation.materialAsset_,assetPanel_->presentation.materialSnapshot_.at("document"),dpi_);
         const auto& document = assetPanel_->presentation.materialSnapshot_.at("document");
+        const auto observe = [this](const auto& id) { observeWidget(id); };
+        const auto copy = [this](const auto& value) { notifications_.copyId(value); };
+        if (graphOpen) materialGraphCanvas(*session_, assetPanel_->presentation.materialAsset_, document, dpi_, observe, copy);
         const auto& typeId = document.at("typeId").get_ref<const std::string&>();
         ImGui::TextUnformatted(ui::tr(MaterialTypeRegistry::builtins().type(typeId).label.c_str()));
-        const auto observe = [this](const auto& id) { observeWidget(id); };
         ui::advancedInfo("material.advanced", observe, [&] {
-            const auto copy = [this](const auto& value) { notifications_.copyId(value); };
             ui::readOnlyInfo(ui::tr("资源标识"), assetPanel_->presentation.materialAsset_, "material.copy-id", observe, copy);
             ui::readOnlyInfo(ui::tr("材质类型标识"), typeId, "material.copy-type", observe, copy);
             ui::readOnlyInfo(ui::tr("材质格式版本"), document.at("schemaVersion").dump(), "material.copy-version", observe, copy);
@@ -182,20 +143,20 @@ void ImGuiEditorLayer::drawMaterialAssetPanel(){
                 if(ImGui::Checkbox((std::string(ui::tr("覆盖"))+"###override-"+field.key()).c_str(),&enabled))
                     session_->edit("material.field",{{"asset",assetPanel_->presentation.materialAsset_},{"field",field.key()},{"value",enabled?specification.at("default"):nlohmann::json(nullptr)}});
                 observeWidget("material.override."+field.key());ImGui::SameLine();
-                if(!parameters.contains(field.key())){ImGui::Text("%s (%s)",ui::tr(field.key().c_str()),ui::tr("继承"));continue;}
+                if(!parameters.contains(field.key())){ImGui::Text("%s (%s)",materialFieldLabel(field.key()),ui::tr("继承"));continue;}
             }
             const auto value=parameters.at(field.key());const auto kind=specification.at("type").get<std::string>();
             nlohmann::json next=value;bool changed=false;
-            if(kind=="color"){auto color=value.get<std::array<float,4>>();changed=ImGui::ColorEdit4(ui::tr(field.key().c_str()),color.data());next=color;}
-            else if(kind=="boolean"){auto boolean=value.get<bool>();changed=ImGui::Checkbox(ui::tr(field.key().c_str()),&boolean);next=boolean;}
-            else {float number=value.get<float>();changed=ImGui::SliderFloat(ui::tr(field.key().c_str()),&number,specification.at("min").get<float>(),specification.at("max").get<float>());next=number;}
+            if(kind=="color"){auto color=value.get<std::array<float,4>>();changed=ImGui::ColorEdit4(materialFieldLabel(field.key()),color.data());next=color;}
+            else if(kind=="boolean"){auto boolean=value.get<bool>();changed=ImGui::Checkbox(materialFieldLabel(field.key()),&boolean);next=boolean;}
+            else {float number=value.get<float>();changed=ImGui::SliderFloat(materialFieldLabel(field.key()),&number,specification.at("min").get<float>(),specification.at("max").get<float>());next=number;}
             observeWidget("material.field."+field.key());
             if(changed)session_->edit("material.field",{{"asset",assetPanel_->presentation.materialAsset_},{"field",field.key()},{"value",next}});
         }
         for(const auto& slot:assetPanel_->presentation.materialSnapshot_.at("textures").items()){
             const auto& document=assetPanel_->presentation.materialSnapshot_.at("document");const auto current=document.at("textures").contains(slot.key())?document.at("textures").at(slot.key()).at("asset").get<std::string>():std::string();
             const auto emptyLabel=ui::tr(parameterOverride?"继承":"None");
-            if(ImGui::BeginCombo((std::string(ui::tr(slot.key().c_str()))+" "+ui::tr("texture")+"###"+slot.key()+"-texture").c_str(),current.empty()?emptyLabel:label(current).c_str())){
+            if(ImGui::BeginCombo((std::string(materialFieldLabel(slot.key()))+" "+ui::tr("texture")+"###"+slot.key()+"-texture").c_str(),current.empty()?emptyLabel:label(current).c_str())){
                 if(ImGui::Selectable(emptyLabel,current.empty()))session_->edit("material.field",{{"asset",assetPanel_->presentation.materialAsset_},{"field","textures."+slot.key()},{"value",nullptr}});
                 for(const auto& [id,record]:session_->context().assets().records())if(assetTypeRegistry().matches(record.path,{"image"})){
                     if(ImGui::Selectable(record.virtualPath.c_str(),current==id))session_->edit("material.field",{{"asset",assetPanel_->presentation.materialAsset_},{"field","textures."+slot.key()},{"value",{{"asset",id},{"usage",slot.value()}}}});

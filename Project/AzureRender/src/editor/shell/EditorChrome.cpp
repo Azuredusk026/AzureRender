@@ -40,6 +40,47 @@ bool openTutorial(EditorSession& session, const char* filename) {
     return false;
 }
 
+// Keep the first steps available even on machines without a Markdown application.
+void quickStart(EditorSession& session, const EditorChrome::HelpItem& guide, float dpi,
+                const EditorChrome::Observer& observe) {
+    const auto* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->GetWorkCenter(), ImGuiCond_Always, {.5F, .5F});
+    ImGui::SetNextWindowSize({std::min(550.F*dpi, viewport->WorkSize.x*.92F), 0});
+    if (!ImGui::BeginPopupModal(ui::tr(guide.label), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) return;
+    ImGui::SetNextWindowSizeConstraints({0, 0}, {viewport->WorkSize.x, viewport->WorkSize.y*.68F});
+    if (ImGui::BeginChild("##guide", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding)) {
+        const auto section = [](const char* title, const char* text) {
+            ImGui::Spacing();
+            ImGui::TextColored(ui::ThemeTokens::dark().accent, "%s", ui::tr(title));
+            ImGui::TextWrapped("%s", ui::tr(text));
+            ImGui::Spacing();
+        };
+        section("打开或新建项目",
+                "从文件菜单打开项目。新建时，Empty 3D 提供空场景，Empty 2D 提供画布与正交相机。");
+        section("编辑场景",
+                "在物体菜单中添加对象。选中左侧层级中的对象，在右侧编辑属性。按 F2 改名，按回车或点击别处提交，按 Esc 取消。");
+        section("导入与查找",
+                "从资源菜单导入文件，在底部资源浏览器中查看。按 Ctrl+K 搜索命令、面板、对象和资源。");
+        section("预览与排查",
+                "用中间的播放按钮开始或停止预览。暂停后可单步运行。点击底部日志栏的任意位置，打开控制台。");
+        section("保存与发布",
+                "按 Ctrl+S 保存当前文档，按 Ctrl+Shift+S 全部保存。在文件菜单中选择“构建与发布…”。");
+    }
+    ImGui::EndChild();
+    ImGui::Separator();
+    const bool local = ui::button(ui::tr("打开本地教程（旧版菜单）"));
+    observe("guide.local");
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("关闭")));
+    if (ui::button(ui::tr("关闭"), {ui::ButtonVariant::Primary}) || local ||
+        ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+    observe("guide.close");
+    ImGui::EndPopup();
+    if (local) {
+        if (openTutorial(session, guide.filename)) observe("help.opened");
+        else ImGui::OpenPopup(ui::tr("无法打开本地教程"));
+    }
+}
+
 void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float dpi, const EditorChrome::Observer& observe) {
     const auto* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Appearing, {.5F, .5F});
@@ -128,11 +169,11 @@ std::string EditorChrome::panelLabel(EditorSession& session, const EditorPanelSt
     if (panel.id == "assistance" && !session.modelAvailable()) return "配置内容辅助…";
     return panel.title.substr(0, panel.title.find("###"));
 }
-std::string EditorChrome::windowTitle(const EditorContext& context) {
+std::string EditorChrome::windowTitle(const EditorContext& context, bool pluginDirty) {
     if (!context.isProject()) return "Azure Studio";
     const auto scene = context.scenePath().stem().u8string();
     return context.project().name + " - " + (scene.empty() ? context.scene().sceneId : scene)
-        + (context.dirty() ? " •" : "") + " — Azure Studio";
+        + (context.dirty() || pluginDirty ? " •" : "") + " — Azure Studio";
 }
 
 void EditorChrome::resetLayout(EditorSession& session) {
@@ -160,12 +201,10 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
     }
     const char* requestedPopup = packages ? ui::tr("包管理器") : nullptr;
     // The menu closes on selection. Keep dialogs scoped to its persistent host window.
-    if (help) {
-        if (!help->filename) requestedPopup = ui::tr(help->label);
-        else if (openTutorial(s, help->filename)) observe("help.opened");
-        else requestedPopup = ui::tr("无法打开本地教程");
-    }
+    if (help) requestedPopup = ui::tr(help->label);
     if (requestedPopup) ImGui::OpenPopup(requestedPopup);
+    for (const auto& entry : helpItems)
+        if (entry.filename) quickStart(s, entry, dpi, observe);
     shortcutOverview(s, workspace, dpi, observe);
     if (ImGui::BeginPopupModal(ui::tr("无法打开本地教程"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::PushTextWrapPos(400.F * dpi);

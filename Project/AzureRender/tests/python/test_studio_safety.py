@@ -209,7 +209,31 @@ def details(host):
     return dict(advancedInfo=True, nodeCopy=True, assetCopy=True, duplicate='Copies/Copy.gltf')
 
 
-CASES = {'rename': rename, 'shortcuts': shortcuts, 'build-paths': build_paths, 'asset-paths': asset_paths,
+def material_graph(host):
+    path = Path(host.workspace()['project']['path']).parent / 'assets/Material.azurematerial'
+    host.click('assets.import-create')
+    host.click('assets.create-material')
+    host.click('material.create.azure.pbr')
+    before = path.read_bytes()
+    require(host, 'material.graph.toggle', 'material.preview')
+    host.click('material.graph.toggle')
+    state = require(host, 'material.graph.node.0', 'material.graph.node.1', 'material.graph.advanced')
+    assert 'material.graph.copy-id' not in state['widgets']
+    host.click('material.graph.node.1')
+    require(host, 'material.graph.selected.1')
+    host.screenshot('material-graph')
+    host.click('material.graph.advanced')
+    host.click('material.graph.copy-id')
+    require(host, 'toast.copied')
+    host.click('material.graph.advanced')
+    assert 'material.graph.copy-id' not in host.workspace()['widgets']
+    assert before == path.read_bytes(), 'Selection and copying must leave the graph unchanged'
+    host.click('material.graph.toggle')
+    host.click('material.close')
+    return dict(select=True, advancedCopy=True, unchanged=True)
+
+
+CASES = {'material-graph': material_graph, 'rename': rename, 'shortcuts': shortcuts, 'build-paths': build_paths, 'asset-paths': asset_paths,
          'details': details}
 
 

@@ -146,6 +146,12 @@ def menus(host):
     verify_default(host)
     host.click('menu.Help')
     require(host, 'menu.interface', 'menu.about', 'menu.shortcuts')
+    host.click('menu.interface')
+    require(host, 'guide.local', 'guide.close')
+    host.screenshot('studio-guide')
+    host.click('guide.close')
+    assert 'guide.close' not in host.workspace()['widgets']
+    host.click('menu.Help')
     host.click('menu.about')
     host.click('about.close')
     return normal
@@ -250,6 +256,26 @@ def plugins(host, project, starter):
     host.screenshot('studio-tools')
     host.click('panel.ui-inspector')
     assert host.workspace()['panels']['ui-inspector']['open']
+    # A plugin document can be the only pending write. Its title and Save commands
+    # must agree with the document guard even while the scene itself is clean.
+    hud = starter.parent / 'assets/hud.rml'
+    original = hud.read_bytes()
+    clean_title = title(host)
+    for px, command in ((5, 'menu.save-all'), (7, 'save')):
+        host.edit('ui.select', id='status-bar')
+        host.edit('ui.patch', styles={'border-radius': f'{px}px'})
+        host.frames()
+        pending = host.edit('document.dirty')
+        assert pending['pluginCount'] == 1 and pending['sceneCount'] == 0, pending
+        assert hud.read_bytes() == original
+        assert title(host) == clean_title.replace(' — Azure Studio', ' • — Azure Studio')
+        host.click('menu.File')
+        host.click(command)
+        require(host, 'toast.saved-all' if command == 'menu.save-all' else 'toast.saved')
+        assert not host.edit('document.dirty')['count'] and title(host) == clean_title
+        changed = hud.read_bytes()
+        assert changed != original and f'{px}px'.encode() in changed
+        original = changed
     host.edit('project.open', path=str(project))
     host.frames(12)
     host.click('menu.Tools')
@@ -257,7 +283,7 @@ def plugins(host, project, starter):
     assert not state['toolGroups'] and not state['plugins']
     assert not any(k.startswith('menu.tools.') for k in state['widgets'])
     assert 'ui-inspector' not in state['panels']
-    return dict(groups=groups, labels=labels)
+    return dict(groups=groups, labels=labels, pluginSave=['all', 'active'])
 
 
 def run(executable, output, only):

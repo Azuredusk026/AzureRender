@@ -17,10 +17,15 @@ ProjectCenterController::ProjectCenterController(std::filesystem::path history) 
     refreshRecent();
 }
 
-void ProjectCenterController::refreshRecent() {
+void ProjectCenterController::refreshRecent(bool notify) {
     if (busy()) return;
     dismissFeedback();
-    recent_ = service_.recent();
+    try {
+        recent_ = service_.recent();
+        if (notify) notice_ = "已刷新最近项目。";
+    } catch (const std::exception& error) {
+        diagnostic_ = historyFailure(error);
+    }
 }
 
 void ProjectCenterController::forget(const std::string& path) {

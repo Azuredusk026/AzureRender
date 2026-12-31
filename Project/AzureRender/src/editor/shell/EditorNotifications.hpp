@@ -28,7 +28,7 @@ public:
     }
 
     void saved(bool success, const std::string& diagnostic) {
-        if (success) toasts.post("saved", ui::tr("场景已保存"));
+        if (success) toasts.post("saved", ui::tr("文档已保存"));
         else toasts.post("save-error", std::string(ui::tr("保存失败")) + "  " + diagnostic, ui::StatusKind::Error);
     }
 

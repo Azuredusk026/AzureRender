@@ -14,7 +14,7 @@ public:
     const std::string& diagnostic() const { return diagnostic_; }
     const std::string& operation() const { return operation_; }
     const nlohmann::json& recent() const { return recent_; }
-    void refreshRecent();
+    void refreshRecent(bool notify = false);
     void forget(const std::string& path);
     void clearUnavailable();
     const std::string& notice() const noexcept { return notice_; }

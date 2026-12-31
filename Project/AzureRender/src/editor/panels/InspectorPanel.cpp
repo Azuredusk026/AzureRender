@@ -310,7 +310,11 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                     ui::disabledHint(disabled, reason);
                     services_.observe("field.reset."+type+"."+field.name);ImGui::EndPopup();
                 }
-                if (readOnly) ImGui::TextDisabled("%s", reason);
+                if (readOnly) {
+                    ImGui::PushTextWrapPos();
+                    ImGui::TextDisabled("%s", reason);
+                    ImGui::PopTextWrapPos();
+                }
                 if(event.cancelled)services_.session.edit("history.cancel-edit");
                 else if(event.changed) {
                     nlohmann::json args={{"nodes",owners},{"type",type},{"field",field.name},{"value",event.value}};
@@ -398,8 +402,9 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                 ImGui::EndPopup();
             }
             ImGui::EndDisabled();
-            if(hasScript)ImGui::TextDisabled(ui::tr("在脚本组件中更换脚本引用。"));
-            else ImGui::TextDisabled(ui::tr("也可将脚本资源拖到附加脚本按钮。"));
+            ImGui::PushTextWrapPos();
+            ImGui::TextDisabled("%s", ui::tr(hasScript ? "在脚本组件中更换脚本引用。" : "也可将脚本资源拖到附加脚本按钮。"));
+            ImGui::PopTextWrapPos();
         }
         if(services_.session.references().active()) {
             ImGui::Separator();ui::statusText(ui::tr("从层级、视口或资源面板选择兼容引用；Esc 取消。"),ui::StatusKind::Info);
