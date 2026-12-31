@@ -5,6 +5,7 @@
 #include "rhi/Rhi.hpp"
 #include "rhi/OneShotSubmission.hpp"
 #include "rhi/PipelineInspection.hpp"
+#include "rhi/TextureUpload.hpp"
 
 #include <functional>
 #include <optional>
@@ -38,10 +39,15 @@ struct DynamicRenderingCommands {
 };
 
 // Callers own created resources. Unresolved owned submissions stay here until idle.
-class VulkanRhi final : public IRhi {
+class VulkanRhi final : public IRhi, public ITextureUploadDevice {
 public:
-    struct CacheUsage {std::uint64_t requests=0,hits=0,feedback=0;};
-    CacheUsage pipelineCacheUsage()const noexcept{return {cacheRequests_.load(),cacheHits_.load(),cacheFeedback_.load()};}
+    struct CacheUsage {
+        std::uint64_t requests = 0, hits = 0, feedback = 0;
+        std::uint64_t graphics = 0, compute = 0, localRead = 0;
+        // Sum of host driver calls. Parallel workers can overlap.
+        std::uint64_t creationNs = 0;
+    };
+    CacheUsage pipelineCacheUsage() const noexcept;
     bool startedWithEmptyPipelineCache() const noexcept { return emptyCacheAtStartup_; }
     VulkanRhi(
         VkDevice device,
@@ -63,6 +69,7 @@ public:
     void enablePipelineCacheCheckpoints(VulkanPipelineCache& owner, std::chrono::milliseconds interval);
 
     GpuAllocator& allocator() override { return *allocator_; }
+    std::unique_ptr<ITextureUploadBatch> textureUploadBatch(std::size_t frameBytes) override;
     DynamicRenderingCommands dynamicRenderingCommands() const noexcept { return dynamicRendering_; }
     bool supportsSampledImage(VkFormat format,bool linearFilter) const override;
     bool supportsStorageImage(VkFormat format) const override;
@@ -185,12 +192,9 @@ private:
     DynamicRenderingCommands dynamicRendering_;
     std::atomic<std::uint64_t> cacheRequests_{0},cacheHits_{0},cacheFeedback_{0};
     OneShotSubmission oneShot_;
-    void notePipelineCache(const VkPipelineCreationFeedback& feedback)noexcept{
-        if(!pipelineCache_)return;
-        cacheRequests_.fetch_add(1,std::memory_order_relaxed);
-        if(feedback.flags&VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT){cacheFeedback_.fetch_add(1,std::memory_order_relaxed);
-            if(feedback.flags&VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT)cacheHits_.fetch_add(1,std::memory_order_relaxed);}
-    }
+    enum class Creation { Graphics, Compute, LocalRead };
+    std::atomic<std::uint64_t> graphicsRequests_{0}, computeRequests_{0}, localReadRequests_{0}, creationNs_{0};
+    void notePipelineCache(const VkPipelineCreationFeedback&, Creation, std::chrono::steady_clock::time_point) noexcept;
 };
 
 // Records onto a live VkCommandBuffer. Created per frame by the engine.

@@ -6,6 +6,7 @@
 #include <limits>
 
 #include "rhi/VulkanResult.hpp"
+#include "rhi/VulkanMipmaps.hpp"
 
 #include <algorithm>
 #include <array>
@@ -49,6 +50,28 @@ VulkanRhi::VulkanRhi(
         vkGetPhysicalDeviceProperties(physicalDevice_, &properties);
         limits_ = properties.limits;
         cacheFeedbackEnabled_ = pipelineCache_ && properties.apiVersion >= VK_API_VERSION_1_3;
+    }
+}
+
+VulkanRhi::CacheUsage VulkanRhi::pipelineCacheUsage() const noexcept {
+    return {cacheRequests_.load(), cacheHits_.load(), cacheFeedback_.load(), graphicsRequests_.load(),
+            computeRequests_.load(), localReadRequests_.load(), creationNs_.load()};
+}
+
+void VulkanRhi::notePipelineCache(const VkPipelineCreationFeedback& feedback, Creation kind,
+                                  std::chrono::steady_clock::time_point start) noexcept {
+    if (!pipelineCache_) return;
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    creationNs_.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count(),
+                          std::memory_order_relaxed);
+    auto& counter = kind == Creation::Graphics ? graphicsRequests_ :
+                    kind == Creation::Compute ? computeRequests_ : localReadRequests_;
+    counter.fetch_add(1, std::memory_order_relaxed);
+    cacheRequests_.fetch_add(1, std::memory_order_relaxed);
+    if (feedback.flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT) {
+        cacheFeedback_.fetch_add(1, std::memory_order_relaxed);
+        if (feedback.flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT)
+            cacheHits_.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -317,6 +340,12 @@ void VulkanRhi::generateMipmaps(
     }
 
     runOneShot("generateMipmaps", [&](VkCommandBuffer commandBuffer) {
+        recordMipmaps(commandBuffer, image, width, height, mipLevels);
+    });
+}
+
+void recordMipmaps(VkCommandBuffer commandBuffer, const GpuImage& image,
+                   std::uint32_t width, std::uint32_t height, std::uint32_t mipLevels) {
         std::int32_t mipWidth = static_cast<std::int32_t>(width);
         std::int32_t mipHeight = static_cast<std::int32_t>(height);
         for (std::uint32_t level = 1; level < mipLevels; ++level) {
@@ -416,7 +445,6 @@ void VulkanRhi::generateMipmaps(
             nullptr,
             1,
             &lastBarrier);
-    });
 }
 
 bool VulkanRhi::supportsImage(const VkImageCreateInfo& image) const {
@@ -574,8 +602,9 @@ VkPipeline VulkanRhi::createComputePipeline(const ComputePipelineDesc& desc) {
     VkPipeline pipeline = VK_NULL_HANDLE;
     std::shared_lock<std::shared_mutex> creationLock(checkpointMutex_, std::defer_lock);
     if (checkpointOwner_) creationLock.lock();
+    const auto start = std::chrono::steady_clock::now();
     vkCheck(vkCreateComputePipelines(device_, pipelineCache_, 1, &info, nullptr, &pipeline), "vkCreateComputePipelines");
-    notePipelineCache(feedback);
+    notePipelineCache(feedback, Creation::Compute, start);
     if (checkpointOwner_) {
         creationLock.unlock();
         checkpointAfterMiss(feedback);
@@ -789,11 +818,12 @@ VkPipeline VulkanRhi::createGraphicsPipeline(
     VkPipeline pipeline = VK_NULL_HANDLE;
     std::shared_lock<std::shared_mutex> creationLock(checkpointMutex_, std::defer_lock);
     if (checkpointOwner_) creationLock.lock();
+    const auto start = std::chrono::steady_clock::now();
     vkCheck(
         vkCreateGraphicsPipelines(
             device_, pipelineCache_, 1, &pipelineInfo, nullptr, &pipeline),
         "vkCreateGraphicsPipelines");
-    notePipelineCache(feedback);
+    notePipelineCache(feedback, Creation::Graphics, start);
     if (checkpointOwner_) {
         creationLock.unlock();
         checkpointAfterMiss(feedback);

@@ -541,7 +541,7 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
                 workers = context.preparationWorkers;
             } else if (vulkan->startedWithEmptyPipelineCache() && !color.alphaBlend && !snapshot.alphaBlend) {
                 const auto* flag = std::getenv("AZURERENDER_PARALLEL_MATERIAL_PIPELINES");
-                if (flag && std::string_view(flag) == "1") lightingWorkers = context.preparationWorkers;
+                if (!flag || std::string_view(flag) == "1") lightingWorkers = context.preparationWorkers;
             }
         }
 #endif

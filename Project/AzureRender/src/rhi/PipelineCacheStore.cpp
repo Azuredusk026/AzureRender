@@ -21,15 +21,41 @@
 
 namespace azurerender::rhi {
 namespace {
-constexpr std::size_t headerBytes=52;
-constexpr std::array<std::uint8_t,8> magic{'A','Z','V','K','P','C','0','1'};
+// The engine envelope is little endian. The vk1- pool name denotes the
+// underlying Vulkan header, independent of this envelope's format version.
+constexpr std::size_t headerBytes = 60;
+constexpr std::array<std::uint8_t, 8> magic{'A','Z','V','K','P','C','0','2'};
 void put(PipelineCacheBytes& bytes,std::size_t at,std::uint64_t value,unsigned count){for(unsigned i=0;i<count;++i)bytes[at+i]=static_cast<std::uint8_t>(value>>(8*i));}
 std::uint64_t get(const PipelineCacheBytes& bytes,std::size_t at,unsigned count){std::uint64_t value=0;for(unsigned i=0;i<count;++i)value|=std::uint64_t(bytes[at+i])<<(8*i);return value;}
 std::uint64_t checksum(const std::uint8_t* data,std::size_t size){std::uint64_t hash=14695981039346656037ULL;for(std::size_t i=0;i<size;++i){hash^=data[i];hash*=1099511628211ULL;}return hash;}
-bool payloadMatches(const PipelineCacheIdentity& id,const PipelineCacheBytes& payload){return payload.size()>=32
-    &&get(payload,0,4)>=32&&get(payload,0,4)<=payload.size()&&get(payload,4,4)==1
-    &&get(payload,8,4)==id.vendor&&get(payload,12,4)==id.device
-    &&std::equal(id.uuid.begin(),id.uuid.end(),payload.begin()+16);}
+bool payloadMatches(const PipelineCacheIdentity& id, const PipelineCacheBytes& bytes, std::size_t at = 0) {
+    return bytes.size() >= at + 32 && get(bytes, at, 4) == 32 && get(bytes, at + 4, 4) == 1
+        && get(bytes, at + 8, 4) == id.vendor && get(bytes, at + 12, 4) == id.device
+        && std::equal(id.uuid.begin(), id.uuid.end(), bytes.begin() + at + 16);
+}
+
+bool validEnvelope(const PipelineCacheIdentity& id, const PipelineCacheBytes& bytes, std::uint64_t maximum) {
+    return bytes.size() >= headerBytes + 32 && bytes.size() <= maximum
+        && std::equal(magic.begin(), magic.end(), bytes.begin())
+        && get(bytes, 8, 4) == id.vendor && get(bytes, 12, 4) == id.device && get(bytes, 16, 4) == id.driver
+        && std::equal(id.uuid.begin(), id.uuid.end(), bytes.begin() + 20)
+        && get(bytes, 36, 8) == bytes.size() - headerBytes && get(bytes, 52, 8) == id.profile
+        && payloadMatches(id, bytes, headerBytes)
+        && get(bytes, 44, 8) == checksum(bytes.data() + headerBytes, bytes.size() - headerBytes);
+}
+
+PipelineCacheBytes readEnvelope(const std::filesystem::path& path, const PipelineCacheIdentity& id,
+                                std::uint64_t maximum) {
+    const auto size = std::filesystem::file_size(path);
+    if (size < headerBytes + 32 || size > maximum || size > std::numeric_limits<std::size_t>::max()
+        || size > static_cast<std::uint64_t>(std::numeric_limits<std::streamsize>::max())) return {};
+    PipelineCacheBytes bytes(static_cast<std::size_t>(size));
+    std::ifstream input(path, std::ios::binary);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size))
+        || input.peek() != std::char_traits<char>::eof() || input.bad() || !validEnvelope(id, bytes, maximum))
+        return {};
+    return bytes;
+}
 std::string key(const PipelineCacheIdentity& id){std::ostringstream out;out<<"vk1-"<<std::hex<<id.vendor<<'-'<<id.device<<'-'<<id.driver<<'-'<<std::setfill('0');for(auto byte:id.uuid)out<<std::setw(2)<<static_cast<unsigned>(byte);if(id.profile)out<<'-'<<std::setw(16)<<id.profile;return out.str()+".azpc";}
 bool safePath(const std::filesystem::path& input){
     namespace fs=std::filesystem;
@@ -159,14 +185,15 @@ std::optional<PipelineCacheBytes> encodePipelineCache(const PipelineCacheIdentit
     if(maximumBytes<headerBytes||payload.size()>maximumBytes-headerBytes||!payloadMatches(id,payload))return {};
     PipelineCacheBytes bytes(headerBytes+payload.size());std::copy(magic.begin(),magic.end(),bytes.begin());
     put(bytes,8,id.vendor,4);put(bytes,12,id.device,4);put(bytes,16,id.driver,4);std::copy(id.uuid.begin(),id.uuid.end(),bytes.begin()+20);
-    put(bytes,36,payload.size(),8);put(bytes,44,checksum(payload.data(),payload.size()),8);std::copy(payload.begin(),payload.end(),bytes.begin()+headerBytes);return bytes;
+    put(bytes, 36, payload.size(), 8);
+    put(bytes, 44, checksum(payload.data(), payload.size()), 8);
+    put(bytes, 52, id.profile, 8);
+    std::copy(payload.begin(), payload.end(), bytes.begin() + headerBytes);
+    return bytes;
 }
 std::optional<PipelineCacheBytes> decodePipelineCache(const PipelineCacheIdentity& id,const PipelineCacheBytes& bytes,std::uint64_t maximumBytes){
-    if(bytes.size()<headerBytes+32||bytes.size()>maximumBytes||!std::equal(magic.begin(),magic.end(),bytes.begin())
-        ||get(bytes,8,4)!=id.vendor||get(bytes,12,4)!=id.device||get(bytes,16,4)!=id.driver
-        ||!std::equal(id.uuid.begin(),id.uuid.end(),bytes.begin()+20)||get(bytes,36,8)!=bytes.size()-headerBytes
-        ||get(bytes,44,8)!=checksum(bytes.data()+headerBytes,bytes.size()-headerBytes))return {};
-    PipelineCacheBytes payload(bytes.begin()+headerBytes,bytes.end());if(!payloadMatches(id,payload))return {};return payload;
+    if (!validEnvelope(id, bytes, maximumBytes)) return {};
+    return PipelineCacheBytes(bytes.begin() + headerBytes, bytes.end());
 }
 PipelineCacheStore::PipelineCacheStore(std::filesystem::path directory,PipelineCacheIdentity identity,PipelineCacheLimits limits)
     :directory_(directory.empty()?std::filesystem::path{}:std::filesystem::absolute(directory).lexically_normal()),identity_(identity),limits_(limits){}
@@ -174,9 +201,9 @@ std::filesystem::path PipelineCacheStore::file()const{return directory_.empty()?
 PipelineCacheBytes PipelineCacheStore::load()const noexcept{try{
     const auto path=file();if(path.empty()||!safePath(path)||!std::filesystem::is_regular_file(path))return {};
     if(std::filesystem::file_time_type::clock::now()-std::filesystem::last_write_time(path)>std::chrono::seconds(limits_.retentionSeconds))return {};
-    const auto size=std::filesystem::file_size(path);if(size<headerBytes+32||size>limits_.maximumFileBytes||size>std::numeric_limits<std::size_t>::max())return {};
-    PipelineCacheBytes bytes(static_cast<std::size_t>(size));std::ifstream input(path,std::ios::binary);if(!input.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(size)))return {};
-    auto result=decodePipelineCache(identity_,bytes,limits_.maximumFileBytes);return result?std::move(*result):PipelineCacheBytes{};
+    auto bytes = readEnvelope(path, identity_, limits_.maximumFileBytes);
+    if (!bytes.empty()) bytes.erase(bytes.begin(), bytes.begin() + headerBytes);
+    return bytes;
 }catch(...){return {};}}
 bool PipelineCacheStore::retain(std::uint64_t payloadBytes) const noexcept {
     try {
@@ -191,16 +218,8 @@ bool PipelineCacheStore::retain(std::uint64_t payloadBytes) const noexcept {
         PoolLock lock(lockPath);
         if (!lock || !fs::is_regular_file(target) || fs::file_size(target) != headerBytes + payloadBytes)
             return false;
-        PipelineCacheBytes header(headerBytes);
-        {
-            std::ifstream input(target, std::ios::binary);
-            if (!input.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size())))
-                return false;
-        }
-        if (!std::equal(magic.begin(), magic.end(), header.begin()) || get(header, 8, 4) != identity_.vendor
-            || get(header, 12, 4) != identity_.device || get(header, 16, 4) != identity_.driver
-            || !std::equal(identity_.uuid.begin(), identity_.uuid.end(), header.begin() + 20)
-            || get(header, 36, 8) != payloadBytes)
+        // A file may have been replaced since startup, even on a hit-only run.
+        if (readEnvelope(target, identity_, limits_.maximumFileBytes).empty())
             return false;
         fs::last_write_time(target, fs::file_time_type::clock::now());
         return true;
@@ -227,7 +246,7 @@ bool PipelineCacheStore::save(const PipelineCacheBytes& payload)const noexcept{t
         if(!owned(path)&&!temp)continue;
         if(!safePath(path)||!fs::is_regular_file(entry.symlink_status()))return false;
         const auto bytes=entry.file_size();const auto time=entry.last_write_time();
-        if(temp||bytes>limits_.maximumFileBytes||(path!=target&&now-time>std::chrono::seconds(limits_.retentionSeconds))){if(!fs::remove(path))return false;continue;}
+        if(temp||(path!=target&&(bytes>limits_.maximumFileBytes||now-time>std::chrono::seconds(limits_.retentionSeconds)))){if(!fs::remove(path))return false;continue;}
         entries.push_back({path,bytes,time});
     }
     std::sort(entries.begin(),entries.end(),[](const Entry& a,const Entry& b){return a.time<b.time;});
@@ -240,7 +259,12 @@ bool PipelineCacheStore::save(const PipelineCacheBytes& payload)const noexcept{t
     }
     if(total-oldBytes+encoded->size()>limits_.maximumPoolBytes||count>limits_.maximumEntries)return false;
     if(fs::space(directory_).available<encoded->size()+16ULL*1024*1024)return false;
-    {std::ofstream output(temporary,std::ios::binary|std::ios::trunc);output.write(reinterpret_cast<const char*>(encoded->data()),static_cast<std::streamsize>(encoded->size()));output.flush();if(!output){output.close();fs::remove(temporary);return false;}}
+    {
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+        output.write(reinterpret_cast<const char*>(encoded->data()), static_cast<std::streamsize>(encoded->size()));
+        output.close();
+        if (!output) { fs::remove(temporary); return false; }
+    }
 #ifdef _WIN32
     const bool stored=MoveFileExW(temporary.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0;
 #else

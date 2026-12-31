@@ -1,8 +1,11 @@
 #pragma once
 
+#include "assets/GltfPrewarm.hpp"
+
 #include "render/CameraViewValidation.hpp"
 #include "render/OffscreenSurface.hpp"
 #include "render/RenderViewService.hpp"
+#include "render/SceneViewPreparation.hpp"
 #include "render/ViewClipRange.hpp"
 #include "render/ViewRenderer.hpp"
 
@@ -113,6 +116,10 @@ public:
     std::uint64_t outputSubmission = 0, sampledSubmission = 0, beforeSample = 0;
     RenderGraph::ResourceId outputResource = UINT32_MAX;
     bool requested = false, loaded = false;
+    std::unique_ptr<SceneViewPreparation> preparation;
+    std::unique_ptr<GltfPrewarm> meshPrewarm;
+    bool preparationStarted = false, rendererReady = false;
+    std::size_t uploadFrames = 0, peakUploadBytes = 0, uploadedBytes = 0;
     VkExtent2D pendingExtent{};
 
 private:

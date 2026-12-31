@@ -28,6 +28,7 @@ endif()
 
 # CPU-side scene data needs Vulkan's sampler value types, not a device.
 add_library(AzureAssets STATIC
+    src/assets/AssetStreamQueue.cpp
     src/assets/GeneratorRegistry.cpp
     src/assets/PrimitiveGenerator.cpp
     src/assets/primitives/RoundPrimitives.cpp
@@ -37,6 +38,7 @@ add_library(AzureAssets STATIC
     src/assets/Scene2D.cpp
     src/assets/TextureImportSettings.cpp
     src/assets/GltfLoader.cpp
+    src/assets/GltfPrewarm.cpp
     src/assets/UnlitTextureLayers.cpp
     src/animation/AnimationBlend.cpp
     src/animation/ExpressionPose.cpp

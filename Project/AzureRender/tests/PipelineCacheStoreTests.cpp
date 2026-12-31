@@ -103,6 +103,18 @@ int main(int argc,char** argv)try{
     PipelineCacheStore legacy(root/"generations",id);
     require(generation.file()!=legacy.file(),"Program generations must have independent cache files");
     require(generation.save(data)&&generation.load()==data&&legacy.load().empty(),"Fresh generations must persist independently");
+    const auto scoped = encodePipelineCache(profiled, data, 512);
+    require(scoped && !decodePipelineCache(id, *scoped, 512), "A renamed profile must not seed an unrelated cache");
+    write(legacy.file(), *scoped);
+    require(legacy.load().empty() && !legacy.retain(data.size()), "Check the shader manifest inside the envelope");
+    for (std::size_t byte = 0; byte < scoped->size(); ++byte) {
+        auto damaged = *scoped;
+        damaged[byte] ^= 1;
+        require(!decodePipelineCache(profiled, damaged, 512), "Reject a changed header or payload byte");
+    }
+    auto padded = data;
+    put(padded, 0, 36);
+    require(!encodePipelineCache(profiled, padded, 512), "Vulkan version one headers have an exact size");
     PipelineCacheLimits oneGeneration;oneGeneration.maximumEntries=1;
     auto next=profiled;++next.profile;
     PipelineCacheStore replacement(root/"generations",next,oneGeneration);
@@ -115,7 +127,7 @@ int main(int argc,char** argv)try{
     auto other=id;++other.driver;require(!decodePipelineCache(other,*encoded,512),"Driver changes must reject cached data");
     other=id;other.uuid[0]^=1;require(!decodePipelineCache(other,*encoded,512),"Cache UUID changes must reject data");
     other=id;++other.device;require(!encodePipelineCache(other,data,512),"Payload and identity must refer to one device");
-    PipelineCacheLimits limits;limits.maximumFileBytes=512;limits.maximumPoolBytes=240;limits.maximumEntries=2;limits.retentionSeconds=3600;
+    PipelineCacheLimits limits;limits.maximumFileBytes=512;limits.maximumPoolBytes=2*encoded->size();limits.maximumEntries=2;limits.retentionSeconds=3600;
     const auto pool=root/"pool";PipelineCacheStore first(pool,id,limits);
     require(first.save(data),"First cache must persist");require(first.load()==data,"Stored cache must load its original payload");
     PipelineCacheStore retained(root/"retained",id,limits);
@@ -131,6 +143,10 @@ int main(int argc,char** argv)try{
     wrongEnvelope[0] ^= 1;
     write(retained.file(),wrongEnvelope);
     require(!retained.retain(data.size()),"A replaced envelope must request a flush");
+    auto damagedData = *encoded;
+    damagedData.back() ^= 1;
+    write(retained.file(),damagedData);
+    require(!retained.retain(data.size()),"Corruption during a hit-only session must request a flush");
     write(first.file(),corrupted);require(first.load().empty(),"Broken persisted cache must use an empty fallback");require(first.save(data),"A rebuilt cache must replace its broken predecessor");
     other=id;++other.driver;PipelineCacheStore second(pool,other,limits);require(second.save(payload(other)),"Second cache must persist");
     std::filesystem::last_write_time(first.file(),std::filesystem::file_time_type::clock::now()-std::chrono::seconds(60));

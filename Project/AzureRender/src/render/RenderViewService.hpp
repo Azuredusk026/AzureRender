@@ -26,6 +26,9 @@ struct RenderViewDescriptor {
     bool multisampleStencil=false;
     bool reuseMsaaAttachments = false;
     std::optional<RendererProfile> profile;
+    // For private, incrementally prepared views. Zero requests synchronous
+    // material uploads. Shared preparations keep the host's cache policy.
+    std::size_t textureUploadBytesPerFrame = 8u * 1024 * 1024;
 };
 struct RenderViewSample {
     VkImageView view;

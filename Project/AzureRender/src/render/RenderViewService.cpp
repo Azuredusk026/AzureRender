@@ -156,7 +156,40 @@ bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::
     context.preparedMeshes=meshes;
     context.sceneViewPreparation=preparation;
     context.backgroundPipelinePreparation |= backgroundPipelines;
-    if (!view.renderer->prepareLoad(context, budgetMs)) return false;
+    if (!view.preparationStarted) {
+        if (!preparation && budgetMs < std::numeric_limits<double>::max() &&
+            view.descriptor.textureUploadBytesPerFrame) {
+            auto local = std::make_unique<SceneViewPreparation>();
+            auto textures = local->textures(*context.allocator, *context.rhi);
+            if (textures->beginStreaming(view.descriptor.textureUploadBytesPerFrame))
+                view.preparation = std::move(local);
+            if (view.preparation && !meshes && view.descriptor.rendererId == "character" &&
+                !context.scene.resources.empty()) {
+                std::vector<std::string> paths;
+                for (const auto& resource : context.scene.resources) paths.push_back(resource.path);
+                view.meshPrewarm = std::make_unique<GltfPrewarm>(std::move(paths));
+            }
+        }
+        view.preparationStarted = true;
+    }
+    if (view.preparation) context.sceneViewPreparation = view.preparation.get();
+    if (view.meshPrewarm) {
+        context.preparedMeshes = view.meshPrewarm->poll();
+        if (!context.preparedMeshes) return false;
+    }
+    if (!view.rendererReady) view.rendererReady = view.renderer->prepareLoad(context, budgetMs);
+    if (view.preparation) {
+        const auto textures = view.preparation->textures(*context.allocator, *context.rhi);
+        std::size_t bytes = 0;
+        const bool ready = textures->pumpStreaming(view.rendererReady, bytes);
+        view.uploadFrames += bytes != 0;
+        view.peakUploadBytes = std::max(view.peakUploadBytes, bytes);
+        view.uploadedBytes += bytes;
+        if (!ready) return false;
+        view.meshPrewarm.reset();
+        view.preparation.reset();
+    }
+    if (!view.rendererReady) return false;
     view.loaded = true;
     state_->applyResize(state_->slot(handle));
     return true;
@@ -302,6 +335,8 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
     const auto* msaa = view.surface.sampling.multisample();
     const auto* temporal = view.surface.sampling.temporal();
     return {{"schemaVersion",1},
+        {"textureUploadFrames",view.uploadFrames},{"textureUploadBytes",view.uploadedBytes},
+        {"peakTextureUploadBytes",view.peakUploadBytes},
         {"features",view.descriptor.featureIds ? nlohmann::json(*view.descriptor.featureIds) : nlohmann::json(nullptr)},{"extent",{view.descriptor.extent.width,view.descriptor.extent.height}},
         {"sceneExtent",{view.context.renderExtent.width,view.context.renderExtent.height}},{"antiAliasing",view.descriptor.settings.antiAliasing},
         {"frameExtent",{view.frame.swapchainWidth,view.frame.swapchainHeight}},

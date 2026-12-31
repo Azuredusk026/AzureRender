@@ -214,8 +214,9 @@ VkPipeline VulkanLocalReadPass::Impl::pipeline(const VkGraphicsPipelineCreateInf
         annotated.pNext=&report;
     }
     VkPipeline result{};
+    const auto start = std::chrono::steady_clock::now();
     vkCheck(vkCreateGraphicsPipelines(device,cache,1,&annotated,nullptr,&result),"create local read pipeline");
-    rhi.notePipelineCache(feedback);
+    rhi.notePipelineCache(feedback, VulkanRhi::Creation::LocalRead, start);
     if(rhi.checkpointOwner_) {
         lock.unlock();
         rhi.checkpointAfterMiss(feedback);

@@ -124,7 +124,9 @@ void ImportDocument::readFile(const std::string& path, bool binary, bool& selfCo
     tinygltf::TinyGLTF loader;
     loader.SetStoreOriginalJSONForExtrasAndExtensions(true);
     materials.attach(loader, cache);
-    materials.enableImageBatch(std::getenv("AZURERENDER_GLTF_IMAGE_JOBS"));
+    // At most one document may schedule the bounded image batch at a time.
+    const auto* imageJobs = std::getenv("AZURERENDER_GLTF_IMAGE_JOBS");
+    materials.enableImageBatch(imageJobs ? imageJobs : "1");
     std::string error, warning;
     tinygltf::FsCallbacks fs{
         [&](const std::string& file, void* user) {

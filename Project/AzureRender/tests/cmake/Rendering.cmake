@@ -129,6 +129,11 @@ if(AZURE_ENABLE_BATCHED_SHADOW_BOUNDS)
 endif()
 
 add_executable(AzureShadowFilteringGpuTests tests/ShadowFilteringGpuTests.cpp)
+add_executable(AzureAssetStreamQueueTests tests/render/AssetStreamQueueTests.cpp)
+target_link_libraries(AzureAssetStreamQueueTests PRIVATE AzureAssets)
+add_test(NAME AzureAssets.StreamQueue COMMAND AzureAssetStreamQueueTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector/assets/cube.gltf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/resource_validation/mechanical_panel.gltf")
 add_executable(AzurePipelineCacheStoreTests tests/PipelineCacheStoreTests.cpp)
 target_link_libraries(AzurePipelineCacheStoreTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.PipelineCacheStore COMMAND AzurePipelineCacheStoreTests "${CMAKE_BINARY_DIR}/test-artifacts/pipeline-cache-store")
@@ -137,6 +142,10 @@ target_link_libraries(AzureVulkanPipelineCacheTests PRIVATE AzureSceneRenderers)
 add_dependencies(AzureVulkanPipelineCacheTests AzureRenderShaders)
 add_test(NAME AzureRender.VulkanPipelineCache COMMAND AzureVulkanPipelineCacheTests "${SHADER_BINARY_DIR}/shadow_bounds.comp.spv" "${CMAKE_BINARY_DIR}/test-artifacts/vulkan-pipeline-cache")
 set_tests_properties(AzureRender.VulkanPipelineCache PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+add_test(NAME AzureRender.PipelineStartupGpu COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_pipeline_startup_gpu.py"
+    "$<TARGET_FILE:AzureVulkanPipelineCacheTests>" "${SHADER_BINARY_DIR}/shadow_bounds.comp.spv")
+set_tests_properties(AzureRender.PipelineStartupGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 140)
 add_executable(AzureObjectShadowFilteringGpuTests tests/ObjectShadowFilteringGpuTests.cpp)
 target_link_libraries(AzureObjectShadowFilteringGpuTests PRIVATE AzureRenderCore)
 add_dependencies(AzureObjectShadowFilteringGpuTests AzureRenderShaders)

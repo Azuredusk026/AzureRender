@@ -61,6 +61,10 @@ public:
                                   const SampledTextureUpload& upload);
     SampledTextureBinding acquirePrepared(std::shared_ptr<const ImmutableBytes> pixels,
                                   const SampledTextureUpload& upload);
+    // Deferred loaders may build descriptors immediately but must withhold
+    // the entire view until the final upload fence signals. One pump per frame.
+    bool beginStreaming(std::size_t frameBytes);
+    bool pumpStreaming(bool acquisitionsFinished, std::size_t& uploadedBytes);
     // Finish acquisition and release CPU comparison bytes. Existing bindings
     // keep their native objects; further acquire calls fail without mutation.
     // Idempotent and serialized with acquire. clear() starts a writable cycle.
@@ -75,9 +79,11 @@ private:
                                      std::vector<std::uint8_t>* consumed,
                                      std::shared_ptr<const ImmutableBytes> prepared={});
     struct Entry;
+    struct Stream;
     rhi::IGpuAllocator& allocator_;
     rhi::IRhi& rhi_;
     std::unordered_multimap<std::uint32_t, std::unique_ptr<Entry>> entries_;
+    std::unique_ptr<Stream> stream_;
     bool sealed_ = false;
     bool compactLinearChannels_ = true;
     SampledTextureCacheStatistics statistics_;

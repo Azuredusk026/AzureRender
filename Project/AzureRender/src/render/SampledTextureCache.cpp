@@ -1,5 +1,7 @@
 #include "render/SampledTextureCache.hpp"
+#include "assets/AssetStreamQueue.hpp"
 #include "foundation/ImmutableBytes.hpp"
+#include "rhi/TextureUpload.hpp"
 
 #include <cmath>
 #include <chrono>
@@ -108,6 +110,56 @@ struct SampledTextureCache::Entry {
     }
 };
 
+struct SampledTextureCache::Stream {
+    std::unique_ptr<rhi::ITextureUploadBatch> batch;
+    AssetStreamQueue queue;
+
+    Stream(rhi::ITextureUploadDevice& device, std::size_t frameBytes)
+        : batch(device.textureUploadBatch(frameBytes)), queue([&] {
+            AssetStreamQueue::Limits limits;
+            limits.frameBytes = frameBytes;
+            return limits;
+        }()) {}
+
+    void schedule(const Entry& entry, std::size_t bytes) {
+        // Small, unprepared inputs are copied before their caller relinquishes
+        // ownership. Prepared inputs share the immutable compressed allocation.
+        auto decode = [source = entry.prepared, pixels = entry.pixels, request = entry.upload]() mutable {
+            auto decoded = source ? source->read() : std::move(pixels);
+            if (!request.mipLevels)
+                return buildTextureMipChain(decoded, request.width, request.height, request.semantic,
+                                              request.alphaCutoff, request.sampler.filter == VK_FILTER_LINEAR).pixels;
+            if (request.mipLevels == 1) decoded.resize(std::size_t(request.width) * request.height * 4);
+            return decoded;
+        };
+        queue.enqueue(bytes, 4, std::move(decode), [this, image = entry.image](AssetStreamQueue::Slice slice) {
+            batch->append(image, slice.data, slice.offset, slice.bytes, slice.total);
+        });
+    }
+};
+
+bool SampledTextureCache::beginStreaming(std::size_t frameBytes) {
+    if (sealed_ || stream_) throw std::logic_error("Texture streaming requires an idle writable cache");
+    auto* device = dynamic_cast<rhi::ITextureUploadDevice*>(&rhi_);
+    if (!device || !frameBytes) return false;
+    stream_ = std::make_unique<Stream>(*device, frameBytes);
+    return true;
+}
+
+bool SampledTextureCache::pumpStreaming(bool acquisitionsFinished, std::size_t& uploadedBytes) {
+    uploadedBytes = 0;
+    if (!stream_) return acquisitionsFinished;
+    if (!stream_->batch->ready()) return false;
+    uploadedBytes = stream_->queue.pump();
+    if (uploadedBytes) {
+        stream_->batch->submit();
+        return false;
+    }
+    if (!acquisitionsFinished || !stream_->queue.empty()) return false;
+    stream_.reset();
+    return true;
+}
+
 SampledTextureCache::SampledTextureCache(rhi::IGpuAllocator& allocator, rhi::IRhi& rhi,bool compactLinearChannels)
     : allocator_(allocator), rhi_(rhi),compactLinearChannels_(compactLinearChannels) {}
 SampledTextureCache::~SampledTextureCache() { clear(); }
@@ -196,6 +248,41 @@ SampledTextureBinding SampledTextureCache::acquireImpl(const std::vector<std::ui
 
     auto entry=std::make_unique<Entry>(allocator_,rhi_);
     entry->upload=effective;
+    if (stream_) {
+        // Streaming fixes the native format before decoding, since descriptor
+        // construction can overlap filtering. Identity and sampling stay RGBA8.
+        if (request.mipLevels > 1 && inputBytes == baseBytes && !rhi_.supportsSampledImage(request.format, true))
+            throw std::runtime_error("Texture mip generation requires linear filtering");
+        entry->image = allocator_.createImage2D(request.width, request.height, request.format,
+            VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                (levels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0), levels);
+        entry->view = rhi_.createImageView(entry->image.image, request.format, VK_IMAGE_ASPECT_COLOR_BIT, levels);
+        entry->sampler = rhi_.createSampler(effective.sampler);
+        if (prepared) entry->prepared = std::move(prepared);
+        else entry->pixels = *rawPixels;
+        const auto inserted = entries_.emplace(bucket, std::move(entry));
+        const auto& stored = *inserted->second;
+        try {
+            const auto bytes = request.mipLevels ? std::min<std::uint64_t>(inputBytes, residentBytes) : residentBytes;
+            stream_->schedule(stored, static_cast<std::size_t>(bytes));
+        } catch (...) {
+            entries_.erase(inserted);
+            throw;
+        }
+        if (consumed) {
+            std::vector<std::uint8_t>{}.swap(*consumed);
+            statistics_.discardedPixelBytes += inputBytes;
+        }
+        if (stored.prepared) statistics_.referencedPixelBytes += inputBytes;
+        else statistics_.copiedPixelBytes += inputBytes;
+        ++statistics_.requests;
+        ++statistics_.uniqueTextures;
+        statistics_.requestedBytes += residentBytes;
+        statistics_.residentBytes += residentBytes;
+        statistics_.retainedPixelBytes += inputBytes;
+        statistics_.retainedIdentityStorageBytes += stored.prepared ? stored.prepared->storedBytes() : stored.pixels.capacity();
+        return {stored.view, stored.sampler};
+    }
     const auto& pixels=readPixels();
     std::vector<std::uint8_t> filtered;
     const std::vector<std::uint8_t>* storage=&pixels;
@@ -277,5 +364,10 @@ SampledTextureBinding SampledTextureCache::acquirePrepared(std::shared_ptr<const
     if(!prepared)throw std::invalid_argument("Immutable texture payload is required");
     return acquireImpl(nullptr,request,nullptr,std::move(prepared));
 }
-void SampledTextureCache::clear() noexcept { entries_.clear(); statistics_ = {}; sealed_=false; }
+void SampledTextureCache::clear() noexcept {
+    stream_.reset(); // join decoders and retire the transfer before destroying destinations
+    entries_.clear();
+    statistics_ = {};
+    sealed_ = false;
+}
 }

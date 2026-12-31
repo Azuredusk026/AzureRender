@@ -8,6 +8,7 @@ add_library(AzureRhi STATIC
     VulkanPipelineCache.cpp
     UploadRingBuffer.cpp
     VulkanRhi.cpp
+    VulkanTextureUpload.cpp
     VulkanLocalReadPass.cpp
     VulkanDepthReadback.cpp
     VulkanImageViews.cpp
