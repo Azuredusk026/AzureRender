@@ -14,6 +14,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [采集清单](docs/runtime/stylized-toon-material.md#采集清单)记录赛璐璐材质的光照输入、纹理槽与自发光轨道。清单、附件校验和性能报告由独立模块生成。
 - [网格录制](docs/architecture/render-pipeline.md#实例快照与间接绘制)按帧冻结绘制选择和附件。网格黑板使用 `mesh.geometry.v2` 发布只读输入。
 - [网格视图](docs/runtime/view-renderer.md#网格视图配置)按同一份特性清单调度帧准备、图声明和历史提交。视图尺寸变化由目标资源所属特性处理。
 - [视图计时](docs/runtime/view-renderer.md#帧槽时间戳)按设备代和帧槽管理查询池。图检查器和性能报告分别处理部分可用与完整的时间戳。

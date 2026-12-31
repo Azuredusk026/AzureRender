@@ -166,6 +166,22 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 贴图和参数绑定见 `src/assets/StylizedToon.hpp`、`src/assets/StylizedToonMaterial.hpp`。
 着色模型依据本地 lilToon 1.8.5 的材质属性和 `Shader/Includes/lil_common_frag.hlsl` 独立实现。参考项目采用 MIT 许可，版权归 lilxyzw 所有。
 
+## 采集清单
+
+使用 `--capture-dir` 采集场景时，在帧目录的 `capture_manifest.json` 查看 `materialInventory`。
+每个材质槽给出材质名、序号、来源和引用它的图元数，未使用的槽位保留零计数。
+关卡含有 `stylizedToon` 时，`materialProfileSchemaVersion` 为 2，`qaStateFingerprintVersion` 为 5。
+其余关卡的这两项分别为 1 和 4。按材质读取版本时使用该项的 `profileVersion`。
+
+`materialInventory[i].stylizedToon` 记录加载后的颜色、首阶阴影边界与模糊、亮度范围、无光混合和轮廓宽度。
+`textures` 按本页槽位表的字段名列出已绑定的贴图。`index` 是 glTF 纹理索引，`slot` 是材质槽号，
+`settings` 标明导入时采用的色彩空间和采样设置。指定探针和抗锯齿强度时，清单另存 `probeAnchor` 和 `aaStrength`。
+
+`surfaceLayout` 标明材质行布局，`surfaceFingerprint` 取自提交给表面着色器的打包行。
+`lightingWord` 记录光照模式和标记。配置自发光轨道时，`emissionColorTrack` 记录绑定方式、
+线性静止颜色与源曲线指纹 `sourceFingerprint`。两类指纹采用 FNV-1a-64，参与场景状态标识 `qaStateHash`。
+对照时先核对版本，再核对状态标识和可读字段。逐帧曲线采样结果与贴图文件内容需分别检查。
+
 ## 单帧契约验证
 
 [材质响应](../../tests/python/test_toon_response.py)在一张图中检查 16 个解析色块。

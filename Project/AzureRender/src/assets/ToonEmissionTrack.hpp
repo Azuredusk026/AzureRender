@@ -18,6 +18,7 @@ public:
     [[nodiscard]] Color sample(double seconds) const;
     [[nodiscard]] const Color& restColor() const noexcept { return rest_; }
     [[nodiscard]] Binding binding() const noexcept { return binding_; }
+    [[nodiscard]] const std::string& sourceFingerprint() const noexcept { return sourceFingerprint_; }
 
 private:
     ToonEmissionTrack(AnimationCurve curve, bool srgb, bool loop, double offset, Binding binding);
@@ -27,6 +28,7 @@ private:
     Binding binding_;
     Color rest_{1.F, 1.F, 1.F};
     PreparedAnimationCurve curve_;
+    std::string sourceFingerprint_;
 };
 
 } // namespace azurerender

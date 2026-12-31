@@ -1,4 +1,5 @@
 #include "assets/ToonEmissionTrack.hpp"
+#include "assets/AssetFingerprint.hpp"
 #include "assets/StylizedToonMaterial.hpp"
 
 #include <algorithm>
@@ -83,6 +84,8 @@ ToonEmissionTrack ToonEmissionTrack::read(const Json& input, const std::string& 
             if (track.srgb_) value = toonLinearColor(value);
             std::copy_n(value.begin(), 3, track.rest_.begin());
         }
+        // Preserve the key and tangent identity without retaining the authoring JSON.
+        track.sourceFingerprint_ = AssetFingerprint::of(input.dump());
         return track;
     } catch (const Json::exception& e) {
         throw std::invalid_argument(prefix + e.what());

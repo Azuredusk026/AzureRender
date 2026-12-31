@@ -3,6 +3,11 @@ target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../SwapchainTiming.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../GpuTimingHistory.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureAttachments.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureManifest.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureMaterials.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/CaptureState.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../capture/PerformanceReport.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
 add_library(AzureHostOptions STATIC
@@ -32,6 +37,12 @@ if(BUILD_TESTING)
     add_executable(AzureViewTimestampTests "${CMAKE_CURRENT_LIST_DIR}/../tests/ViewTimestampTests.cpp")
     target_link_libraries(AzureViewTimestampTests PRIVATE AzurePlayerHost)
     add_test(NAME AzureHost.ViewTimestamps COMMAND AzureViewTimestampTests)
+
+    add_executable(AzureCaptureManifestTests "${CMAKE_CURRENT_LIST_DIR}/../tests/CaptureManifestTests.cpp")
+    target_link_libraries(AzureCaptureManifestTests PRIVATE AzurePlayerHost)
+    add_test(NAME AzureHost.CaptureManifest COMMAND AzureCaptureManifestTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/project.azureproject")
+
     add_executable(AzureFrameExecutionTests "${CMAKE_CURRENT_LIST_DIR}/../tests/FrameExecutionTests.cpp")
     target_link_libraries(AzureFrameExecutionTests PRIVATE AzureBuildOptions)
     target_include_directories(AzureFrameExecutionTests PRIVATE "${Vulkan_INCLUDE_DIRS}")
