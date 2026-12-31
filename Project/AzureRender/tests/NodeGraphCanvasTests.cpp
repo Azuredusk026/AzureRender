@@ -265,7 +265,109 @@ struct Fixture {
     void move(ImVec2 p) { io.AddMousePosEvent(p.x, p.y); frame(); }
     void button(int index, bool down) { io.AddMouseButtonEvent(index, down); frame(); }
     void click(ImVec2 p) { move(p); button(0, true); button(0, false); }
+    void key(ImGuiKey k) { io.AddKeyEvent(k, true); frame(); io.AddKeyEvent(k, false); frame(); }
+    void drag(ImVec2 start, ImVec2 end) { move(start); button(0,true); move(end); button(0,false); }
 };
+
+void editableGraph() {
+    ImGui::GetStyle().FontScaleDpi = 1.F;
+    Fixture ui;
+    auto& data = ui.data;
+    auto& state = ui.state;
+    auto& hooks = ui.hooks;
+    using Kind = GraphPortKind;
+    using Mode = NodeGraphDrag::Mode;
+    data.nodes[0].inputs = {{6, "Retry", Kind::Flow}};
+    data.nodes[0].outputs[0].kind = Kind::Flow;
+    data.nodes[1].inputs[0].kind = Kind::Flow;
+    data.nodes[1].outputs[0].kind = Kind::Flow;
+    data.nodes[1].inputs.push_back({8, "Gain", Kind::Number});
+    data.nodes[0].position = ImVec2{-320,-60};
+    data.nodes[1].position = ImVec2{60,-60};
+    const auto layout = NodeGraphCanvas::layout(data);
+    require(layout.origin.x == -320 && layout.size.x == 618, "Manual positions keep a stable logical origin");
+    int connections = 0, moves = 0, breaks = 0;
+    NodeGraphPlacements placed;
+    ImVec2 menu{};
+    bool preview = false, snapped = false, blocked = false;
+    hooks.connect = [&](auto, auto, auto, auto) { ++connections; };
+    hooks.arrange = [&](const NodeGraphPlacements& positions) { placed = positions; ++moves; };
+    hooks.disconnect = [&](auto id) { require(id == 11, "Wrong disconnect target"); ++breaks; };
+    hooks.observe = [&](GraphPart part, NodeGraphId, NodeGraphId, ImVec2 p) {
+        if (part == GraphPart::Preview) preview = true;
+        if (part == GraphPart::Snap) snapped = true;
+        if (part == GraphPart::Rejected) blocked = true;
+        if (part == GraphPart::Disconnect) menu = p;
+    };
+    ui.frame();
+    const auto fit = state;
+    const auto wire = layout.edges.front();
+    const auto out = ui.project(wire.from), in = ui.project(wire.to), mid = ui.project(wire.at(.5F));
+    const auto begin = [&](ImVec2 from, ImVec2 to) { ui.move(from); ui.button(0,true); ui.move(to); };
+    begin(out, mid);
+    require(preview && !snapped && state.drag.mode == Mode::Link && connections == 0, "Live link preview");
+    ui.move({in.x-14, in.y});
+    require(snapped && !blocked && state.drag.target == 7 && connections == 0, "Snap precedes commit");
+    ui.button(0,false);
+    require(connections == 1 && state.drag.mode == Mode::Idle, "One atomic drop");
+    begin(out, {in.x, in.y+21});
+    require(blocked && !state.drag.rejection.empty() && state.drag.input == 8, "Incompatible input feedback");
+    ui.button(0,false);
+    blocked = false;
+    begin(ui.project({layout.nodes[1].max.x, wire.to.y}), ui.project({layout.nodes[0].min.x, wire.from.y}));
+    require(blocked && state.drag.target == 0, "Reject a cycle through an existing forward edge");
+    ui.button(0,false);
+    hooks.validate = [](auto,auto,auto,auto) { return "Locked target"; };
+    begin(out, in);
+    require(state.drag.rejection == "Locked target", "Owner validation visible before release");
+    ui.button(0,false);
+    hooks.validate = {};
+    begin(out, in); ++hooks.revision; ui.button(0,false);
+    begin(out, in); ui.key(ImGuiKey_Escape); ui.button(0,false);
+    ui.drag(out, {2,2});
+    require(connections == 1, "Invalid, stale, cancelled and outside drops must be inert");
+
+    ui.drag(ui.project({-350,-90}), ui.project({330,72}));
+    require(state.selection == std::vector<NodeGraphId>{0,7}, "Marquee selects both nodes");
+    const auto head = ui.project({-245,-40});
+    begin(head, {head.x+33,head.y-18});
+    require(moves == 0 && state.drag.mode == Mode::Move, "Move previews must not issue edits");
+    ui.button(0,false);
+    require(moves == 1 && placed.size() == 2 && same(placed[0].second,{-287,-78}) &&
+            same(placed[1].second,{93,-78}), "Group move submitted once, preserving spacing");
+    ui.click(mid);
+    ui.move({ui.center.x,ui.center.y+210});
+    ui.key(ImGuiKey_Delete);
+    require(breaks == 1 && state.selection.empty(), "Delete disconnects the selected edge");
+    ui.move(mid); ui.button(1,true); ui.button(1,false); ui.frame();
+    require(menu.x > 0 && menu.y > 0, "Context menu opened on right release");
+    ui.click(menu); ui.frame();
+    require(breaks == 2, "Context action disconnects once");
+    ui.move(mid); ui.button(1,true); ui.move({mid.x+45, mid.y+15}); ui.button(1,false);
+    require(state.contextEdge == noGraphId && state.panX != fit.panX, "Right drag must never open a menu");
+    ui.key(ImGuiKey_F);
+    require(state.panX == fit.panX && state.panY == fit.panY && state.zoom == fit.zoom, "F frames manual bounds");
+    data.edges.front().removable = false;
+    ui.click(mid); ui.key(ImGuiKey_Delete);
+    require(breaks == 2, "A required edge is protected");
+    data.edges.front().removable = true;
+    data.edges.push_back({15,0,7,0,GraphEdgeStyle::Explicit,false,0});
+    int batches = 0;
+    hooks.disconnectMany = [&](const auto& ids) {
+        require(ids == std::vector<NodeGraphId>{11,15}, "Wrong incident edges"); ++batches;
+    };
+    ui.io.AddKeyEvent(ImGuiMod_Alt, true); ui.click(out); ui.io.AddKeyEvent(ImGuiMod_Alt, false);
+    require(batches == 1 && breaks == 2, "Fan-out removal is one transaction");
+    ui.click(head); ui.click(head);
+    require(state.selectedNode == 0 && state.zoom > fit.zoom &&
+            std::abs(ui.project({-201,-20.5F}).x-ui.center.x) < 1, "Double click focuses a node");
+    state.focus = GraphFocus::FitAll;
+    ui.frame();
+    begin(out, in);
+    ui.data.nodes.clear(); ui.data.edges.clear(); ui.frame();
+    require(state.drag.mode == Mode::Idle, "An empty view drops its gesture");
+    ui.button(0,false);
+}
 
 void interactions() {
     Fixture ui;
@@ -292,6 +394,13 @@ void interactions() {
     ui.move(node); ui.button(0, true); ui.move({node.x + 30, node.y + 20}); ui.button(0, false);
     ui.io.AddKeyEvent(ImGuiMod_Alt, true); ui.click(mid); ui.io.AddKeyEvent(ImGuiMod_Alt, false);
     require(connected && moved && disconnected && ui.data.edges.size() == 1, "Editing hooks only propose operations");
+    connected = disconnected = false;
+    const auto input = ui.project(wire.to);
+    ui.move(ui.project(wire.from)); ui.button(0, true);
+    ui.move({input.x - 13, input.y}); ui.button(0, false);
+    require(connected, "A near miss just outside an input must snap to it");
+    ui.io.AddKeyEvent(ImGuiMod_Alt, true); ui.click(input); ui.io.AddKeyEvent(ImGuiMod_Alt, false);
+    require(disconnected, "Alt-click on the input pin must disconnect its wire");
 
     ui.move(node);
     ui.io.AddMouseWheelEvent(0, 1);
@@ -383,6 +492,7 @@ int main() {
         returnContracts();
         ImGui::CreateContext();
         interactions();
+        editableGraph();
         ImGui::DestroyContext();
         std::cout << "Node graph layout, navigation, selection, edit hooks and telemetry passed\n";
         return 0;

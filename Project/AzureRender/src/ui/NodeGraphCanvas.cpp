@@ -28,7 +28,16 @@ ImVec4 graphColor(GraphTone tone) {
 bool NodeGraphCanvasState::operator==(const NodeGraphCanvasState& other) const {
     return panX == other.panX && panY == other.panY && zoom == other.zoom &&
            selectedNode == other.selectedNode && selectedEdge == other.selectedEdge &&
-           selectedResource == other.selectedResource && search == other.search && focus == other.focus;
+           selectedResource == other.selectedResource && search == other.search && focus == other.focus &&
+           selection == other.selection && contextEdge == other.contextEdge && contextRevision == other.contextRevision &&
+           drag.mode == other.drag.mode && drag.source == other.drag.source && drag.output == other.drag.output &&
+           drag.start.x == other.drag.start.x && drag.start.y == other.drag.start.y && drag.moved == other.drag.moved &&
+           drag.revision == other.drag.revision && drag.target == other.drag.target && drag.input == other.drag.input &&
+           drag.rejection == other.drag.rejection;
+}
+
+bool NodeGraphCanvasState::selected(NodeGraphId id) const {
+    return selectedNode == id || std::find(selection.begin(), selection.end(), id) != selection.end();
 }
 
 namespace {
@@ -179,6 +188,31 @@ NodeGraphLayout NodeGraphCanvas::layout(const NodeGraphViewData& data) {
         result.size.x = left + layer.width;
     }
     result.size.y += returnSpace;
+    const bool manual = std::any_of(data.nodes.begin(), data.nodes.end(), [](const auto& n) {
+        return n.position.has_value();
+    });
+    if (manual) {
+        for (std::size_t i = 0; i < data.nodes.size(); ++i) {
+            const auto& node = data.nodes[i];
+            if (!node.position) continue;
+            const auto p = *node.position;
+            if (!(std::abs(p.x) <= maxPan && std::abs(p.y) <= maxPan))
+                throw std::invalid_argument("Invalid node position.");
+            result.nodes[i] = {p, {p.x + cardWidth, p.y + cardHeight(node)}};
+        }
+        for (std::size_t i = 0; i < data.groups.size(); ++i) {
+            auto& box = result.groups[i];
+            box = result.nodes[blocks[i].members.front()];
+            for (auto n : blocks[i].members) {
+                const auto r = result.nodes[n];
+                box.min.x = std::min(box.min.x, r.min.x);
+                box.min.y = std::min(box.min.y, r.min.y);
+                box.max.x = std::max(box.max.x, r.max.x);
+                box.max.y = std::max(box.max.y, r.max.y);
+            }
+            box = {{box.min.x - inset, box.min.y - groupHeader}, {box.max.x + inset, box.max.y + inset}};
+        }
+    }
     result.edges.reserve(data.edges.size());
     for (const auto& edge : data.edges) {
         const auto a = index(edge.from), b = index(edge.to);
@@ -191,10 +225,10 @@ NodeGraphLayout NodeGraphCanvas::layout(const NodeGraphViewData& data) {
             result.edges.push_back({{src.max.x, anchor(src, from.outputs, from.inputs, edge.resource)},
                                     {dst.min.x, anchor(dst, to.inputs, to.outputs,
                                                        edge.input == noGraphId ? edge.resource : edge.input)}});
-            result.edges.back().pinReturn = edge.feedback && src.max.x >= dst.min.x;
+            result.edges.back().pinReturn = (edge.feedback || manual) && src.max.x >= dst.min.x;
         }
     }
-    wires::route(result, data.edges);
+    wires::route(result, data.edges, manual);
     return result;
 }
 
@@ -248,7 +282,8 @@ void focus(NodeGraphCanvasState& state, const NodeGraphViewData& data, const Nod
         state.panX = -center(r).x * state.zoom;
         state.panY = -center(r).y * state.zoom;
     };
-    if (request == GraphFocus::FitAll) return frame({{}, layout.size}, 1.F);
+    if (request == GraphFocus::FitAll)
+        return frame({layout.origin, {layout.origin.x + layout.size.x, layout.origin.y + layout.size.y}}, 1.F);
     if (request == GraphFocus::Search && state.search.empty()) return;
     for (std::size_t i = 0; i < data.nodes.size(); ++i) {
         const auto& node = data.nodes[i];
@@ -290,22 +325,53 @@ struct Hit {
     std::size_t node = missing, edge = missing;
     const NodeGraphPort* port = nullptr;
     bool output = false;
+    ImVec2 point{};
 };
 
-Hit pick(ImVec2 mouse, const Camera& camera, const NodeGraphViewData& data, const NodeGraphLayout& layout) {
+ImVec2 pinAt(const Camera& camera, NodeGraphRect box, bool output, std::size_t index) {
+    return camera.point({output ? box.max.x : box.min.x, portY(box, index)});
+}
+
+Hit nearestPin(ImVec2 mouse, const Camera& camera, const NodeGraphViewData& data,
+               const NodeGraphLayout& layout, float radius) {
     Hit hit;
-    const float radius = std::min(6.F * camera.dpi, 10.F * camera.scale);
-    for (std::size_t i = 0; i < layout.nodes.size(); ++i) {
-        const auto r = camera.rect(layout.nodes[i]);
-        if (!contains(r, mouse, radius)) continue;
-        const bool output = mouse.x > center(r).x;
-        const auto& ports = output ? data.nodes[i].outputs : data.nodes[i].inputs;
-        const float y = (mouse.y - r.min.y) / camera.scale - header - bodyPadding;
-        if (y >= 0 && y < row * static_cast<float>(ports.size()) &&
-            (camera.scale >= .55F * camera.dpi || std::abs(mouse.x - (output ? r.max.x : r.min.x)) <= radius))
-            return {i, missing, &ports[static_cast<std::size_t>(y / row)], output};
-        if (contains(r, mouse, 0)) return {i};
+    float best = radius * radius;
+    for (std::size_t i = data.nodes.size(); i-- > 0;) {
+        const auto& box = layout.nodes[i];
+        if (!contains(camera.rect(box), mouse, radius)) continue;
+        const auto& node = data.nodes[i];
+        for (bool output : {false, true}) {
+            const auto& pins = output ? node.outputs : node.inputs;
+            for (std::size_t j = 0; j < pins.size(); ++j) {
+                const auto p = pinAt(camera, box, output, j);
+                const auto d = distanceSquared(mouse, p, p);
+                if (d >= best || !contains(camera.viewport, p, 0)) continue;
+                best = d;
+                hit = {i, missing, &pins[j], output, p};
+            }
+        }
     }
+    return hit;
+}
+
+Hit pick(ImVec2 mouse, const Camera& camera, const NodeGraphViewData& data,
+         const NodeGraphLayout& layout, bool editor) {
+    auto hit = nearestPin(mouse, camera, data, layout, (editor ? 10.F : 6.F) * camera.dpi);
+    if (hit.port) return hit;
+    for (std::size_t i = layout.nodes.size(); i-- > 0;) {
+        const auto r = camera.rect(layout.nodes[i]);
+        if (!contains(r, mouse, 0)) continue;
+        // Inspection-only diagrams also allow selecting the resource by its label.
+        if (!editor && camera.scale >= .55F * camera.dpi) {
+            const bool output = mouse.x > center(r).x;
+            const auto& ports = output ? data.nodes[i].outputs : data.nodes[i].inputs;
+            const float y = (mouse.y - r.min.y) / camera.scale - header - bodyPadding;
+            if (y >= 0 && y < row * static_cast<float>(ports.size()))
+                return {i, missing, &ports[static_cast<std::size_t>(y / row)], output};
+        }
+        return {i};
+    }
+
     float nearest = 25.F * camera.dpi * camera.dpi;
     for (std::size_t i = 0; i < layout.edges.size(); ++i) {
         const auto curve = camera.project(layout.edges[i]);
@@ -325,29 +391,221 @@ Hit pick(ImVec2 mouse, const Camera& camera, const NodeGraphViewData& data, cons
     return hit;
 }
 
-void select(NodeGraphCanvasState& state, const NodeGraphViewData& data, const Hit& hit) {
-    state.selectedNode = state.selectedEdge = state.selectedResource = noGraphId;
-    if (hit.port && hit.port->resource != noGraphId) state.selectedResource = hit.port->resource;
-    else if (hit.node != missing) state.selectedNode = data.nodes[hit.node].id;
-    else if (hit.edge != missing) state.selectedEdge = data.edges[hit.edge].id;
+using Mode = NodeGraphDrag::Mode;
+const char* caption(const char* zh, const char* en) { return language() == Language::Chinese ? zh : en; }
+
+ImVec4 portColor(GraphPortKind kind, ImVec4 fallback) {
+    switch (kind) {
+    case GraphPortKind::Flow: return {.90F,.92F,.98F,1};
+    case GraphPortKind::Number: return {.42F,.76F,1.F,1};
+    case GraphPortKind::Color: return {1.F,.72F,.36F,1};
+    case GraphPortKind::UV: return {.76F,.60F,1.F,1};
+    default: return fallback;
+    }
 }
 
-void proposeEdit(const NodeGraphEditHooks& hooks, const NodeGraphViewData& data,
-                 const NodeGraphLayout& layout, const Camera& camera, const Hit& hit) {
-    if (hooks.disconnect && hit.edge != missing && ImGui::GetIO().KeyAlt && ImGui::IsItemClicked())
-        hooks.disconnect(data.edges[hit.edge].id);
-    if ((!hooks.move && !hooks.connect) || !ImGui::IsItemDeactivated() ||
-        !ImGui::IsMouseReleased(ImGuiMouseButton_Left)) return;
-    const auto delta = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left);
-    if (delta.x == 0 && delta.y == 0) return;
-    const auto source = pick(ImGui::GetIO().MouseClickedPos[0], camera, data, layout);
-    if (source.node == missing) return;
-    const auto id = data.nodes[source.node].id;
-    if (!source.port && hooks.move)
-        hooks.move(id, {delta.x / camera.scale, delta.y / camera.scale});
-    if (source.port && source.output && hit.port && !hit.output && hooks.connect)
-        hooks.connect(id, source.port->resource, data.nodes[hit.node].id, hit.port->resource);
+NodeGraphRect ordered(ImVec2 a, ImVec2 b) {
+    return {{std::min(a.x,b.x), std::min(a.y,b.y)}, {std::max(a.x,b.x), std::max(a.y,b.y)}};
 }
+
+struct Interaction {
+    NodeGraphCanvasState& state;
+    const NodeGraphViewData& data;
+    const NodeGraphEditHooks& hooks;
+    NodeGraphLayout& layout;
+    const Camera& camera;
+    const ImGuiIO& io = ImGui::GetIO();
+    const bool canDisconnect = hooks.disconnect || hooks.disconnectMany;
+    const bool editor = hooks.connect || hooks.arrange || hooks.move || canDisconnect;
+    const bool hovered = ImGui::IsItemHovered();
+    NodeGraphDrag& drag = state.drag;
+    Hit source, target;
+    std::vector<NodeGraphId> removed;
+    NodeGraphPlacements placements;
+
+    void select(const Hit& hit) const {
+        state.selection.clear();
+        state.selectedNode = state.selectedEdge = state.selectedResource = noGraphId;
+        if (hit.port && !editor) state.selectedResource = hit.port->resource;
+        else if (hit.node != missing) state.selectedNode = data.nodes[hit.node].id;
+        else if (hit.edge != missing) state.selectedEdge = data.edges[hit.edge].id;
+    }
+
+    void start(Mode mode, NodeGraphId id = noGraphId) const {
+        drag = {};
+        drag.mode = mode;
+        drag.start = io.MousePos;
+        drag.source = id;
+        drag.revision = hooks.revision;
+    }
+
+    void detach(NodeGraphId id) {
+        for (const auto& e : data.edges) if (e.id == id && e.removable) removed.push_back(e.id);
+    }
+
+    void press(const Hit& hit) {
+        if (io.KeyAlt && canDisconnect) {
+            if (hit.port) {
+                const auto node = data.nodes[hit.node].id, pin = hit.port->resource;
+                for (const auto& e : data.edges) {
+                    const bool attached = hit.output ? e.from == node && e.resource == pin :
+                        e.to == node && (e.input == noGraphId ? e.resource : e.input) == pin;
+                    if (attached && e.removable) removed.push_back(e.id);
+                }
+            } else if (hit.edge != missing) detach(data.edges[hit.edge].id);
+            return;
+        }
+        if (editor && hit.port) {
+            if (hooks.connect && hit.output && hit.port->editable) {
+                start(Mode::Link, data.nodes[hit.node].id);
+                drag.output = hit.port->resource;
+            }
+            return;
+        }
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            select(hit);
+            state.focus = hit.node == missing && hit.edge == missing ? GraphFocus::FitAll : GraphFocus::Selected;
+            return;
+        }
+        if (hit.node != missing && (hooks.arrange || hooks.move)) {
+            const auto id = data.nodes[hit.node].id;
+            if (!state.selected(id)) select(hit);
+            state.selectedNode = id;
+            start(Mode::Move, id);
+        } else {
+            select(hit);
+            if (hit.node == missing && hit.edge == missing && hooks.arrange) start(Mode::Marquee);
+        }
+    }
+
+    void link() {
+        for (std::size_t i = 0; i < data.nodes.size(); ++i) {
+            const auto& node = data.nodes[i];
+            if (node.id != drag.source) continue;
+            for (std::size_t j = 0; j < node.outputs.size(); ++j) {
+                const auto& port = node.outputs[j];
+                if (port.resource == drag.output && port.editable)
+                    source = {i, missing, &port, true, pinAt(camera, layout.nodes[i], true, j)};
+            }
+        }
+        if (!source.port || !hooks.connect) { drag = {}; return; }
+        drag.target = drag.input = noGraphId;
+        drag.rejection.clear();
+        if (!hovered || !drag.moved) return;
+        target = nearestPin(io.MousePos, camera, data, layout, 17.F * camera.dpi);
+        if (!target.port || target.port == source.port) { target = {}; return; }
+        drag.target = data.nodes[target.node].id;
+        drag.input = target.port->resource;
+        if (target.output) drag.rejection = caption("请连接输入端口", "Connect to an input");
+        else if (!target.port->editable) drag.rejection = caption("此端口只读", "Read-only port");
+        else if (target.port->kind != source.port->kind)
+            drag.rejection = caption("端口类型不匹配", "Incompatible port types");
+        else if (wires::closesCycle(data.edges, drag.source, drag.target))
+            drag.rejection = caption("此连接会形成环路", "This connection would create a cycle");
+        else if (hooks.validate)
+            drag.rejection = hooks.validate(drag.source, drag.output, drag.target, drag.input);
+    }
+
+    void move() {
+        const auto box = ordered(drag.start, io.MousePos);
+        if (drag.mode == Mode::Marquee) {
+            state.selection.clear();
+            for (std::size_t i = 0; i < data.nodes.size(); ++i) {
+                const auto r = camera.rect(layout.nodes[i]);
+                if (r.min.x <= box.max.x && r.max.x >= box.min.x && r.min.y <= box.max.y && r.max.y >= box.min.y)
+                    state.selection.push_back(data.nodes[i].id);
+            }
+            state.selectedNode = state.selection.empty() ? noGraphId : state.selection.front();
+            return;
+        }
+        auto preview = data;
+        for (std::size_t i = 0; i < data.nodes.size(); ++i) {
+            const auto id = data.nodes[i].id;
+            auto p = layout.nodes[i].min;
+            if (state.selected(id)) {
+                const auto limit = NodeGraphCanvas::maxPan;
+                p.x = std::clamp(p.x + (io.MousePos.x - drag.start.x) / camera.scale, -limit, limit);
+                p.y = std::clamp(p.y + (io.MousePos.y - drag.start.y) / camera.scale, -limit, limit);
+                placements.emplace_back(id, p);
+            }
+            preview.nodes[i].position = p;
+        }
+        layout = NodeGraphCanvas::layout(preview);
+    }
+
+    void update(const Hit& hit) {
+        const bool down = ImGui::IsItemActive();
+        const bool releasing = ImGui::IsItemDeactivated();
+        if (drag.mode != Mode::Idle && (drag.revision != hooks.revision ||
+            ImGui::IsKeyPressed(ImGuiKey_Escape, false) || (!down && !releasing) ||
+            !ImGui::IsMousePosValid())) drag = {};
+        if (drag.mode == Mode::Idle && ImGui::IsItemClicked()) press(hit);
+        if (drag.mode == Mode::Idle && canDisconnect && hit.edge != missing &&
+            ImGui::IsItemClicked(ImGuiMouseButton_Right)) start(Mode::Context, data.edges[hit.edge].id);
+        if (drag.mode == Mode::Context) {
+            drag.moved |= ImGui::IsMouseDragging(ImGuiMouseButton_Right);
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Right)) {
+                if (!drag.moved && hovered && hit.edge != missing && drag.source == data.edges[hit.edge].id) {
+                    select(hit);
+                    state.contextEdge = drag.source;
+                    state.contextRevision = hooks.revision;
+                }
+                drag = {};
+            }
+        } else if (drag.mode != Mode::Idle) {
+            drag.moved |= ImGui::IsMouseDragging(ImGuiMouseButton_Left) ||
+                std::hypot(io.MousePos.x - drag.start.x, io.MousePos.y - drag.start.y) >= io.MouseDragThreshold;
+            if (drag.mode == Mode::Link) link();
+            else if (drag.moved) move();
+        }
+        const bool keyboard = ImGui::IsWindowFocused() && !io.WantTextInput && !ImGui::IsAnyItemActive() &&
+            !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+        if (keyboard && !io.KeyAlt && !io.KeyCtrl && !io.KeyShift && !io.KeySuper) {
+            if ((hovered || (editor && (state.selectedNode != noGraphId || state.selectedEdge != noGraphId))) &&
+                ImGui::IsKeyPressed(ImGuiKey_F, false)) state.focus = GraphFocus::FitAll;
+            if (canDisconnect && state.selectedEdge != noGraphId && ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+                detach(state.selectedEdge);
+        }
+    }
+
+    void menu(const char* id) {
+        ImGui::PushID(id);
+        if (state.contextEdge != noGraphId && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+            ImGui::OpenPopup("##wire-actions");
+        if (ImGui::BeginPopup("##wire-actions")) {
+            const auto it = std::find_if(data.edges.begin(), data.edges.end(),
+                [&](const auto& edge) { return edge.id == state.contextEdge; });
+            if (it == data.edges.end() || hooks.revision != state.contextRevision || !canDisconnect)
+                ImGui::CloseCurrentPopup();
+            else {
+                if (ImGui::MenuItem(caption("断开连线", "Disconnect"), "Del", false, it->removable)) detach(it->id);
+                if (hooks.observe) hooks.observe(GraphPart::Disconnect, it->id, noGraphId,
+                    center({ImGui::GetItemRectMin(), ImGui::GetItemRectMax()}));
+            }
+            ImGui::EndPopup();
+        } else state.contextEdge = noGraphId;
+        ImGui::PopID();
+    }
+
+    void submit() {
+        if (!removed.empty()) {
+            if (removed.size() == 1 && hooks.disconnect) hooks.disconnect(removed.front());
+            else if (hooks.disconnectMany) hooks.disconnectMany(removed);
+            return;
+        }
+        if (drag.mode == Mode::Idle || drag.mode == Mode::Context || !ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            return;
+        const auto done = std::exchange(drag, {});
+        if (!done.moved || !ImGui::IsItemDeactivated()) return;
+        if (done.mode == Mode::Link && hovered && target.port && done.rejection.empty())
+            hooks.connect(done.source, done.output, done.target, done.input);
+        if (done.mode == Mode::Move && !placements.empty()) {
+            if (hooks.arrange) hooks.arrange(placements);
+            else if (hooks.move) hooks.move(done.source, {(io.MousePos.x - done.start.x) / camera.scale,
+                                                          (io.MousePos.y - done.start.y) / camera.scale});
+        }
+    }
+};
 
 ImU32 ink(ImVec4 color, float opacity = 1) {
     color.w *= opacity;
@@ -372,9 +630,44 @@ struct Painter {
     const Camera& camera;
     const NodeGraphCanvasState& state;
     const Hit& hit;
+    const Interaction& interaction;
     const ThemeTokens theme = ThemeTokens::dark();
     const float k = camera.scale;
     const float dpi = camera.dpi;
+
+    void mark(GraphPart part, NodeGraphId id, NodeGraphId pin, ImVec2 p) const {
+        if (interaction.hooks.observe && contains({draw.GetClipRectMin(), draw.GetClipRectMax()}, p, -1.F))
+            interaction.hooks.observe(part, id, pin, p);
+    }
+
+    void gesture() const {
+        const auto& drag = state.drag;
+        if (drag.mode == Mode::Marquee && drag.moved) {
+            const auto box = ordered(drag.start, interaction.io.MousePos);
+            draw.AddRectFilled(box.min, box.max, ink(theme.accent,.12F));
+            draw.AddRect(box.min, box.max, ink(theme.accent), 0, dpi);
+            mark(GraphPart::Marquee, noGraphId, noGraphId, center(box));
+        }
+        if (drag.mode != Mode::Link || !interaction.source.port || !drag.moved) return;
+        const auto& src = interaction.source;
+        const auto& dst = interaction.target;
+        const bool rejected = !drag.rejection.empty();
+        const auto color = ink(rejected ? theme.error : dst.port ? theme.accent :
+                               portColor(src.port->kind, theme.accent));
+        const auto mouse = interaction.io.MousePos;
+        const auto end = dst.port ? dst.point : ImVec2{
+            std::clamp(mouse.x, camera.viewport.min.x, camera.viewport.max.x),
+            std::clamp(mouse.y, camera.viewport.min.y, camera.viewport.max.y)};
+        const auto curve = wires::preview(src.point, end, k);
+        wires::dashed(draw, curve, color, dpi);
+        draw.AddCircle(src.point, 8.F * dpi, color, 0, 1.6F * dpi);
+        mark(GraphPart::Preview, drag.source, drag.output, curve.at(.5F));
+        if (dst.port) {
+            draw.AddCircleFilled(end, 13.F * dpi, ink(rejected ? theme.error : theme.accent,.22F));
+            draw.AddCircle(end, 9.F * dpi, color, 0, 2.F * dpi);
+            mark(rejected ? GraphPart::Rejected : GraphPart::Snap, drag.target, drag.input, end);
+        }
+    }
 
     // Measure and clip on UTF-8 glyph boundaries. Rounding bounds the atlas sizes used while zooming.
     void label(const std::string& text, ImVec2 at, float width, float font, ImU32 color, bool right = false) const {
@@ -437,11 +730,20 @@ struct Painter {
         const auto curve = camera.project(wire);
         const auto box = curve.bounds();
         if (!camera.visible(box)) return;
-        const bool active = hit.edge == index || state.selectedEdge == edge.id || edge.from == state.selectedNode ||
-            edge.to == state.selectedNode || (edge.resource != noGraphId && state.selectedResource == edge.resource);
+        const bool selected = state.selectedEdge == edge.id;
+        const bool active = hit.edge == index || selected || state.selected(edge.from) ||
+            state.selected(edge.to) || (edge.resource != noGraphId && state.selectedResource == edge.resource);
         if (!active && box.max.x - box.min.x < dpi && box.max.y - box.min.y < dpi) return;
         const bool local = edge.style == GraphEdgeStyle::LocalRead, subpass = edge.style == GraphEdgeStyle::Subpass;
-        const auto tone = graphColor(wireStyle(edge.style).tone);
+        auto tone = graphColor(wireStyle(edge.style).tone);
+        if (interaction.editor) {
+            for (const auto& node : interaction.data.nodes) if (node.id == edge.from) {
+                for (const auto& pin : node.outputs) if (pin.resource == edge.resource)
+                    tone = portColor(pin.kind, tone);
+                break;
+            }
+        }
+        if (selected) tone = theme.accent;
         const auto color = ink(tone, active || local || subpass ? 1.F : .72F);
         const float width = (active ? 2.9F : local || subpass ? 2.1F : 1.5F) * dpi;
         const auto stroke = [&](ImU32 paint, float thickness) {
@@ -455,13 +757,15 @@ struct Painter {
                 cubic(fall);
             } else cubic(curve);
         };
+        if (selected) stroke(ink(tone,.30F), width + 7 * dpi);
         if (active || local || subpass) stroke(ink(tone, .21F), width + 3 * dpi);
         stroke(color, width);
         const auto p = curve.at(.5F), before = curve.at(.45F);
+        mark(GraphPart::Wire, edge.id, noGraphId, p);
         const float dx = p.x - before.x, dy = p.y - before.y;
         const float length = std::hypot(dx, dy);
         if (length < .45F * dpi) return;
-        const float factor = std::min(4.F * dpi, 3.F * length) / length;
+        const float factor = std::min(5.5F * dpi, 4.F * length) / length;
         const float x = dx * factor, y = dy * factor;
         draw.AddTriangleFilled({p.x + x, p.y + y}, {p.x - x + y, p.y - y - x}, {p.x - x - y, p.y - y + x}, color);
         if (local || subpass) {
@@ -471,20 +775,30 @@ struct Painter {
         }
     }
 
-    void ports(const std::vector<NodeGraphPort>& ports, NodeGraphRect box, bool output, ImVec4 tone) const {
+    void ports(NodeGraphId id, const std::vector<NodeGraphPort>& ports, NodeGraphRect box, bool output, ImVec4 tone) const {
         const auto r = camera.rect(box);
         const float font = std::round(std::max(9.F * dpi, 12.F * k));
-        const float radius = std::min(4.F * k, 5.F * dpi);
+        const float radius = std::min(std::max(3.5F * dpi, 5.5F * k), std::min(7.F * dpi, 8.F * k));
         for (std::size_t j = 0; j < ports.size(); ++j) {
             const auto& port = ports[j];
-            const ImVec2 p{output ? r.max.x : r.min.x, camera.origin.y + portY(box, j) * k};
+            const auto p = pinAt(camera, box, output, j);
             if (p.y + row * k < camera.viewport.min.y || p.y - row * k > camera.viewport.max.y) continue;
             const bool selected = hit.port == &port ||
                 (port.resource != noGraphId && port.resource == state.selectedResource);
             const bool matched = matches(port.label, state.search);
-            const auto color = ink(matched ? theme.warning : selected ? theme.text : tone);
-            draw.AddCircleFilled(p, radius, color);
-            if (!output && radius >= 1.7F) draw.AddCircleFilled(p, radius * .55F, ink(theme.surface));
+            const auto color = ink(matched ? theme.warning : selected ? theme.text : portColor(port.kind,tone),
+                                   port.editable ? 1.F : .5F);
+            mark(output ? GraphPart::Output : GraphPart::Input, id, port.resource, p);
+            if (port.kind == GraphPortKind::Flow) {
+                const auto triangle = [&](float s, ImU32 fill) {
+                    draw.AddTriangleFilled({p.x-s, p.y-s}, {p.x+s*1.25F, p.y}, {p.x-s, p.y+s}, fill);
+                };
+                triangle(radius, color);
+                if (!output) triangle(radius * .48F, ink(theme.surface));
+            } else {
+                draw.AddCircleFilled(p, radius, color);
+                if (!output && radius >= 1.7F) draw.AddCircleFilled(p, radius * .55F, ink(theme.surface));
+            }
             if (selected) draw.AddCircle(p, radius + 2.F * dpi, color, 0, 1.F * dpi);
             if (k < .55F * dpi) continue;
             const float x = output ? center(r).x + 3 * k : r.min.x + 10 * k;
@@ -497,7 +811,8 @@ struct Painter {
         const auto r = camera.rect(box);
         if (!camera.visible(r)) return;
         const auto tone = node.tint.w > 0 ? node.tint : graphColor(node.tone);
-        const bool selected = state.selectedNode == node.id, hovered = hit.node == i;
+        const bool selected = state.selected(node.id), hovered = hit.node == i;
+        mark(GraphPart::Node, node.id, noGraphId, {center(r).x, r.min.y + header * .5F * k});
         const bool matched = matches(node.title, state.search) || hasPort(node, noGraphId, state.search);
         const bool related = state.selectedResource != noGraphId && hasPort(node, state.selectedResource, {});
         const auto outline = matched ? theme.warning : selected ? theme.accent : hovered || related ? tone : theme.border;
@@ -531,8 +846,8 @@ struct Painter {
                 label(node.badge, {left + 4 * k, secondY}, badge - 8 * k, small, ink(theme.text), true);
             }
         }
-        ports(node.inputs, box, false, tone);
-        ports(node.outputs, box, true, tone);
+        ports(node.id, node.inputs, box, false, tone);
+        ports(node.id, node.outputs, box, true, tone);
     }
 };
 
@@ -546,7 +861,13 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
     if (!(size.y > 0) || !std::isfinite(size.y)) size.y = std::max(1.F, available.y);
     ImGui::InvisibleButton(id, size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle |
                                      ImGuiButtonFlags_MouseButtonRight);
-    if (!ImGui::IsItemVisible()) return state;
+    auto next = state;
+    const auto inactive = [&] {
+        next.drag = {};
+        next.contextEdge = noGraphId;
+        return next;
+    };
+    if (!ImGui::IsItemVisible()) return inactive();
     const NodeGraphRect viewport{ImGui::GetItemRectMin(), ImGui::GetItemRectMax()};
     const auto metrics = UiMetrics::fromScale(std::clamp(ImGui::GetStyle().FontScaleDpi, .75F, 3.F));
     const float dpi = metrics.scale;
@@ -563,14 +884,16 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
         graph = layout(data);
     } catch (const std::invalid_argument& error) {
         message(error.what());
-        return state;
+        return inactive();
     }
     if (graph.nodes.empty() || size.x <= 3 * metrics.padding || size.y <= 3 * metrics.padding) {
         message(graph.nodes.empty() ? "No nodes" : "Expand the canvas");
-        return state;
+        return inactive();
     }
 
-    auto next = state;
+    if (!next.selection.empty() &&
+        std::find(next.selection.begin(), next.selection.end(), next.selectedNode) == next.selection.end())
+        next.selection.clear();
     const auto clampPan = [](float p) { return std::isfinite(p) ? std::clamp(p, -maxPan, maxPan) : 0.F; };
     next.zoom = std::isfinite(next.zoom) ? std::clamp(next.zoom, minZoom, maxZoom) : 1.F;
     next.panX = clampPan(next.panX);
@@ -580,7 +903,8 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
     const bool hovered = ImGui::IsItemHovered();
     const bool panning = ImGui::IsItemActive() && (ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
                                                    ImGui::IsMouseDragging(ImGuiMouseButton_Right));
-    if (ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY) && hovered && std::isfinite(io.MouseWheel) && io.MouseWheel != 0) {
+    if (ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY) && hovered && next.drag.mode == Mode::Idle &&
+        std::isfinite(io.MouseWheel) && io.MouseWheel != 0) {
         const auto pivot = center(viewport);
         const float zoom = std::clamp(next.zoom * std::pow(1.18F, io.MouseWheel), minZoom, maxZoom);
         const float ratio = zoom / next.zoom;
@@ -596,28 +920,30 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
     next.panX = clampPan(next.panX);
     next.panY = clampPan(next.panY);
     Camera camera(viewport, dpi, next);
-    Hit hit = hovered && !panning ? pick(io.MousePos, camera, data, graph) : Hit{};
-    if (ImGui::IsItemClicked() && !panning) {
-        select(next, data, hit);
-        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-            next.focus = hit.node == missing && hit.edge == missing ? GraphFocus::FitAll : GraphFocus::Selected;
-            focus(next, data, graph, size, dpi);
-            camera = Camera(viewport, dpi, next);
-            hit = {};
-        }
+    Interaction interaction{next, data, hooks, graph, camera};
+    Hit hit = hovered && !panning ? pick(io.MousePos, camera, data, graph, interaction.editor) : Hit{};
+    interaction.update(hit);
+    if (next.focus != GraphFocus::None) {
+        focus(next, data, graph, size, dpi);
+        camera = Camera(viewport, dpi, next);
+        hit = {};
     }
 
     draw.PushClipRect(viewport.min, viewport.max, true);
-    const Painter painter{draw, camera, next, hit};
+    const Painter painter{draw, camera, next, hit, interaction};
     painter.background();
     for (std::size_t i = 0; i < data.groups.size(); ++i) painter.group(data.groups[i], graph.groups[i]);
     for (std::size_t i = 0; i < data.edges.size(); ++i) painter.edge(data.edges[i], graph.edges[i], i);
     for (std::size_t i = 0; i < data.nodes.size(); ++i) painter.node(data.nodes[i], graph.nodes[i], i);
+    painter.gesture();
     draw.AddRect(viewport.min, viewport.max, ink(painter.theme.border));
     draw.PopClipRect();
 
     if (hit.node != missing || hit.edge != missing) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort) && !ImGui::IsItemActive()) {
+    if (!next.drag.rejection.empty()) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_NotAllowed);
+        ImGui::SetTooltip("%s", next.drag.rejection.c_str());
+    } else if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort) && !ImGui::IsItemActive()) {
         if (hit.node != missing) {
             const auto& node = data.nodes[hit.node];
             if (hit.port) ImGui::SetTooltip("%s\n%s    %s", node.title.c_str(), tr(hit.output ? "输出端口" : "输入端口"),
@@ -629,10 +955,13 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
                 return std::find_if(data.nodes.begin(), data.nodes.end(),
                     [=](const auto& n) { return n.id == node; })->title.c_str();
             };
-            ImGui::SetTooltip("%s\n%s -> %s", tr(wireStyle(edge.style).label), title(edge.from), title(edge.to));
+            const auto* hint = !interaction.editor ? tr(wireStyle(edge.style).label) : edge.removable ?
+                caption("右键或 Delete 断开", "Right-click or Delete to disconnect") : caption("固定连接", "Fixed connection");
+            ImGui::SetTooltip("%s\n%s -> %s", hint, title(edge.from), title(edge.to));
         }
     }
-    proposeEdit(hooks, data, graph, camera, hit);
+    if (next.contextEdge != noGraphId) interaction.menu(id);
+    interaction.submit();
     return next;
 }
 

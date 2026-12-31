@@ -5,7 +5,9 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace azurerender::ui {
@@ -16,11 +18,15 @@ inline constexpr NodeGraphId noGraphId = (std::numeric_limits<NodeGraphId>::max)
 enum class GraphTone { Accent, Violet, Amber, Rose, Neutral };
 enum class GraphEdgeStyle { Explicit, RAW, WAR, WAW, Subpass, LocalRead };
 enum class GraphFocus { None, FitAll, Selected, Search };
+enum class GraphPortKind { Generic, Flow, Number, Color, UV };
+enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect };
 ImVec4 graphColor(GraphTone tone);
 
 struct NodeGraphPort {
     NodeGraphId resource = noGraphId;
     std::string label;
+    GraphPortKind kind = GraphPortKind::Generic;
+    bool editable = true;
 };
 
 struct NodeGraphNode {
@@ -29,6 +35,7 @@ struct NodeGraphNode {
     GraphTone tone = GraphTone::Accent;
     std::vector<NodeGraphPort> inputs, outputs;
     ImVec4 tint{}; // Use the theme tone when no alpha is supplied.
+    std::optional<ImVec2> position; // Manual top-left in the owner's logical coordinate space.
 };
 
 struct NodeGraphGroup {
@@ -43,6 +50,7 @@ struct NodeGraphEdge {
     GraphEdgeStyle style = GraphEdgeStyle::Explicit;
     bool feedback = false; // A return arc does not constrain the forward layout.
     NodeGraphId input = noGraphId; // Defaults to the resource for symmetric dataflow pins.
+    bool removable = true;
 };
 
 struct NodeGraphViewData {
@@ -51,11 +59,28 @@ struct NodeGraphViewData {
     std::vector<NodeGraphEdge> edges;
 };
 
+// Transient, per-view capture. Never retain pointers into a frame's view model.
+struct NodeGraphDrag {
+    enum class Mode { Idle, Link, Marquee, Move, Context };
+    Mode mode = Mode::Idle;
+    NodeGraphId source = noGraphId, output = noGraphId;
+    NodeGraphId target = noGraphId, input = noGraphId;
+    ImVec2 start{};
+    std::uint64_t revision = 0;
+    bool moved = false;
+    std::string rejection;
+};
+
 struct NodeGraphCanvasState {
     float panX = 0, panY = 0, zoom = 1; // Center-relative translation in logical pixels.
     NodeGraphId selectedNode = noGraphId, selectedEdge = noGraphId, selectedResource = noGraphId;
     std::string search;
     GraphFocus focus = GraphFocus::FitAll;
+    std::vector<NodeGraphId> selection; // Multi-selection includes the primary node.
+    NodeGraphDrag drag;
+    NodeGraphId contextEdge = noGraphId;
+    std::uint64_t contextRevision = 0;
+    bool selected(NodeGraphId id) const;
 
     bool operator==(const NodeGraphCanvasState& other) const;
     bool operator!=(const NodeGraphCanvasState& other) const { return !(*this == other); }
@@ -79,13 +104,24 @@ struct NodeGraphLayout {
     std::vector<NodeGraphRect> nodes, groups;
     std::vector<NodeGraphWire> edges;
     ImVec2 size;
+    ImVec2 origin{}; // Manual positions can extend left or above the auto layout.
 };
 
-// Optional proposals only. Owners validate against the document after drawing.
+using NodeGraphPlacements = std::vector<std::pair<NodeGraphId, ImVec2>>;
+
+// Optional proposals only. A drop or a group move produces one proposal.
+// The owner revalidates the revision and commits via its own editing service.
 struct NodeGraphEditHooks {
     std::function<void(NodeGraphId node, ImVec2 delta)> move;
     std::function<void(NodeGraphId from, NodeGraphId output, NodeGraphId to, NodeGraphId input)> connect;
     std::function<void(NodeGraphId edge)> disconnect;
+    std::function<void(const std::vector<NodeGraphId>& edges)> disconnectMany;
+    std::function<void(const NodeGraphPlacements& positions)> arrange;
+    // Empty accepts. This check is also called while hovering, so it must be pure.
+    std::function<std::string(NodeGraphId, NodeGraphId, NodeGraphId, NodeGraphId)> validate;
+    std::uint64_t revision = 0;
+    // Projected anchors for overlays and input replay. Pin IDs are local to a node.
+    std::function<void(GraphPart, NodeGraphId, NodeGraphId, ImVec2)> observe;
 };
 
 class NodeGraphCanvas final {
