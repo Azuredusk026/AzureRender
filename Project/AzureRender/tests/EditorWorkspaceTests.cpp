@@ -1,6 +1,8 @@
 #include "editor/EditorWorkspace.hpp"
 #include "editor/EditorSession.hpp"
 #include "ui/AppChrome.hpp"
+#include "ui/localization/Localization.hpp"
+#include "editor/shell/DeveloperToolsPreference.hpp"
 #include <iostream>
 #include <cmath>
 #include "editor/EditorCameraController.hpp"
@@ -37,6 +39,18 @@ int main(){try{
  }
  auto path=std::filesystem::temp_directory_path()/"azure-workspace-unit";
  std::filesystem::create_directories(path);
+ DeveloperToolsPreference optIn(path);
+ optIn.save(true);
+ check(DeveloperToolsPreference(path).enabled(),"Developer tools preference survives restart");
+ optIn.save(false);
+ check(!DeveloperToolsPreference(path).enabled(),"Developer tools can be disabled");
+ for (const auto& panel : workspace.panels()) {
+  ui::setLanguage(ui::Language::English);
+  const std::string title=ui::tr(panel.title.c_str());
+  ui::setLanguage(ui::Language::Chinese);
+  check(title!=ui::tr(panel.title.c_str()) && title.substr(title.find("###"))=="###"+panel.id,
+        "Panel titles translate without changing their docking ID");
+ }
  workspace.setVisible("console",false);workspace.save(path);
  EditorWorkspace restored;check(restored.load(path),"Valid workspace loads");check(!restored.visible("console"),"Panel closure persists");check(restored.visible("settings"),"Extension panel persists");
  restored.setVisible("console",true);check(restored.visible("console"),"Window menu restoration");

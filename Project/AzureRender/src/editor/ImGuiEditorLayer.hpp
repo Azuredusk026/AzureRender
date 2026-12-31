@@ -6,6 +6,7 @@
 #include "runtime/GameUi.hpp"
 #include "IEditorPanel.hpp"
 #include "EditorWorkspace.hpp"
+#include "shell/DeveloperToolsPreference.hpp"
 #include "platform/FileDropEvent.hpp"
 #include <deque>
 
@@ -220,6 +221,7 @@ private:
 #endif
     int settingSourceIndex_=0;
     std::string settingDiagnostic_;
+    DeveloperToolsPreference developerTools_{EditorWorkspace::configDirectory()};
     bool settingsSaveRequested_=false,compactPreference_=false;
     bool buildReplace_=false, buildArchive_=false, buildTestLaunch_=false;
     bool buildFilterExamples_=false;

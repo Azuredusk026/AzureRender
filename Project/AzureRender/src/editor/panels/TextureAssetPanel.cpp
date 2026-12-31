@@ -11,7 +11,7 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
     if(assetPanel_->presentation.dependencyDialogRequested_){ImGui::OpenPopup(ui::tr("Asset dependencies"));assetPanel_->presentation.dependencyDialogRequested_=false;}
     if(ImGui::BeginPopupModal(ui::tr("Content request"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextUnformatted(assetPanel_->presentation.contentOperation_.c_str());
-        ui::inputText("Name / destination",assetPanel_->presentation.contentValue_);observeWidget("content.value");
+        ui::inputText(ui::tr("名称或目标路径"),assetPanel_->presentation.contentValue_);observeWidget("content.value");
         if(ui::button(ui::tr("Preview impact"))) {
             auto request=assetPanel_->presentation.contentRequest_;request["dryRun"]=true;
             if(assetPanel_->presentation.contentOperation_=="content.create-directory"||assetPanel_->presentation.contentOperation_=="asset.rename")request["name"]=assetPanel_->presentation.contentValue_;
@@ -90,7 +90,7 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
         if(assetPanel_->presentation.dependencySnapshot_.contains("path")) {
             ImGui::TextWrapped("%s",assetPanel_->presentation.dependencySnapshot_.at("path").get<std::string>().c_str());
             ImGui::Text(ui::tr("Type: %s"),assetPanel_->presentation.dependencySnapshot_.at("type").get<std::string>().c_str());
-            ImGui::Text(ui::tr("Source: %s"),assetPanel_->presentation.dependencySnapshot_.at("ready").get<bool>()?"Available":"Missing");
+            ImGui::Text(ui::tr("Source: %s"),assetPanel_->presentation.dependencySnapshot_.at("ready").get<bool>()?ui::tr("可用"):ui::tr("缺失"));
             if(assetPanel_->presentation.dependencySnapshot_.value("sourceChanged",false)||assetPanel_->presentation.dependencySnapshot_.value("activeChanged",false))ImGui::TextWrapped(ui::tr("Source or active content changed. Validate with Reimport or Reload Assets."));
             for(const auto* field:{"dependencies","referencedBy"})if(ImGui::CollapsingHeader(field))
                 for(const auto& row:assetPanel_->presentation.dependencySnapshot_.at(field))ImGui::TextWrapped("%s",row.at("path").get<std::string>().c_str());

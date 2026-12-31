@@ -103,9 +103,9 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     ui::nextToolbarItem(metrics.filterWidth);ImGui::SetNextItemWidth(metrics.filterWidth);
     const auto& types=assetTypeRegistry().types();
     const auto current=types.find(presentation.assetTypeId_);
-    if(ImGui::BeginCombo("##Type",current==types.end()?ui::tr("所有类型"):current->second.label.c_str(),ImGuiComboFlags_HeightLarge)) {
+    if(ImGui::BeginCombo("##Type",current==types.end()?ui::tr("所有类型"):ui::tr(current->second.label.c_str()),ImGuiComboFlags_HeightLarge)) {
         if(ImGui::Selectable(ui::tr("所有类型"),presentation.assetTypeId_.empty()))presentation.assetTypeId_.clear();services_.observe("type.All");
-        for(const auto& [id,type]:types){if(ImGui::Selectable(type.label.c_str(),presentation.assetTypeId_==id))presentation.assetTypeId_=id;services_.observe("type."+type.label);}
+        for(const auto& [id,type]:types){if(ImGui::Selectable(ui::tr(type.label.c_str()),presentation.assetTypeId_==id))presentation.assetTypeId_=id;services_.observe("type."+type.label);}
         ImGui::EndCombo();
     }services_.observe("assets.type");
     if(!compact){ui::nextToolbarItem(gridWidth);ImGui::Checkbox(ui::tr("网格"),&presentation.assetGrid_);services_.observe("assets.grid");}
@@ -215,7 +215,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         services_.widgets["assets.import-popup-region"]={popupPosition.x,popupPosition.y,popupSize.x,popupSize.y};
         if(compact){
             directoryFilter();ImGui::SetNextItemWidth(-1);
-            if(ImGui::BeginCombo(ui::tr("Directory"),presentation.assetMount_.empty()?"All directories":(presentation.assetMount_+":/"+presentation.assetDirectory_).c_str())){
+            if(ImGui::BeginCombo(ui::tr("Directory"),presentation.assetMount_.empty()?ui::tr("All directories"):(presentation.assetMount_+":/"+presentation.assetDirectory_).c_str())){
                 if(ImGui::Selectable(ui::tr("All directories"),presentation.assetMount_.empty()))navigate({},{});
                 for(const auto& directory:directories.tree())if(ImGui::Selectable(directory.at("reference").get<std::string>().c_str()))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
                 ImGui::EndCombo();
@@ -242,10 +242,10 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         if(ui::button(ui::tr("Create directory"))){presentation.contentOperation_="content.create-directory";presentation.contentRequest_={{"parent",(presentation.assetMount_.empty()?"assets":presentation.assetMount_)+":/"+presentation.assetDirectory_}};presentation.contentValue_="New Folder";presentation.contentDialogRequested_=true;ImGui::CloseCurrentPopup();}
         services_.observe("content.create-directory");
         if(ImGui::BeginMenu(ui::tr("Create material"))){
-            ui::inputText("Name",presentation.materialName_);services_.observe("material.create-name");
+            ui::inputText(ui::tr("Name"),presentation.materialName_);services_.observe("material.create-name");
             for(const auto& type:MaterialTypeRegistry::builtins().describe())for(const bool parameterOverride:{false,true}){
                 const auto id=type.at("id").get<std::string>();if(parameterOverride&&id=="azure.profile")continue;
-                const auto label=type.at("label").get<std::string>()+(parameterOverride?std::string(" - ")+ui::tr("参数覆盖"):std::string());
+                const auto label=std::string(ui::tr(type.at("label").get_ref<const std::string&>().c_str()))+(parameterOverride?std::string(" - ")+ui::tr("参数覆盖"):std::string());
                 if(ImGui::MenuItem(label.c_str())){
                     const auto destination=(presentation.assetMount_.empty()?"assets:/":presentation.assetMount_+":/")+(presentation.assetDirectory_.empty()?"":presentation.assetDirectory_+"/")+presentation.materialName_;
                     const auto created=services_.session.edit("material.create",{{"type",id},{"mode",parameterOverride?"parameters":"replace"},{"destination",destination}});
@@ -254,7 +254,18 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             }ImGui::EndMenu();
         }services_.observe("assets.create-material");
         if(ImGui::BeginMenu(ui::tr("Generate primitive"))){
-            if(ImGui::BeginCombo(ui::tr("Shape"),presentation.primitiveKind_.c_str())){for(const auto* kind:{"cube","plane","sphere","cylinder"})if(ImGui::Selectable(kind,presentation.primitiveKind_==kind))presentation.primitiveKind_=kind;ImGui::EndCombo();}services_.observe("primitive.kind");
+            constexpr std::pair<const char*, const char*> shapes[] = {
+                {"cube", "立方体"}, {"plane", "平面"}, {"sphere", "球体"}, {"cylinder", "圆柱体"}};
+            const char* currentShape = presentation.primitiveKind_.c_str();
+            for (const auto& [kind, label] : shapes)
+                if (presentation.primitiveKind_ == kind) currentShape = ui::tr(label);
+            if (ImGui::BeginCombo(ui::tr("Shape"), currentShape)) {
+                for (const auto& [kind, label] : shapes)
+                    if (ImGui::Selectable(ui::tr(label), presentation.primitiveKind_ == kind))
+                        presentation.primitiveKind_ = kind;
+                ImGui::EndCombo();
+            }
+            services_.observe("primitive.kind");
             ImGui::InputFloat3(ui::tr("Dimensions"),presentation.primitiveSize_.data());services_.observe("primitive.size");
             ImGui::InputInt(ui::tr("Segments"),&presentation.primitiveSegments_);services_.observe("primitive.segments");
             ui::inputText(ui::tr("File name"),presentation.primitiveName_);services_.observe("primitive.name");
@@ -301,7 +312,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     presentation.visibleAssets_=nlohmann::json::array();ImGui::BeginChild("asset-list",{0,0});std::size_t requestedPreviews=0;
     if(!compact)for(const auto& directory:snapshot->directories){
         const auto reference=directory.at("reference").get<std::string>();
-        if(ImGui::Selectable(("[Folder] "+reference).c_str(),false,ImGuiSelectableFlags_AllowDoubleClick)&&ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
+        if(ImGui::Selectable((std::string(ui::tr("[文件夹]"))+" "+reference).c_str(),false,ImGuiSelectableFlags_AllowDoubleClick)&&ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))navigate(directory.at("mount").get<std::string>(),directory.at("path").get<std::string>());
         services_.observe("folder."+reference);
     }
     const auto& style=ImGui::GetStyle();
@@ -338,8 +349,10 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                 const auto handle = services_.session.assetThumbnail(id);
                 if(handle)if(const auto texture=services_.previewTexture(handle)){ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{thumbnailSize,thumbnailSize});thumbnailDrawn=true;}
             }
-            if(renderGrid&&!thumbnailDrawn)ui::previewPlaceholder(type.c_str(),{thumbnailSize,thumbnailSize});
-            const auto registered=types.find(type);const bool placeable=registered!=types.end()&&registered->second.placeable;
+            const auto registered = types.find(type);
+            const auto* typeLabel = registered == types.end() ? type.c_str() : ui::tr(registered->second.label.c_str());
+            if (renderGrid && !thumbnailDrawn) ui::previewPlaceholder(typeLabel, {thumbnailSize, thumbnailSize});
+            const bool placeable=registered!=types.end()&&registered->second.placeable;
             if(ImGui::Selectable(label.c_str(),presentation.selectedAssets_.count(id)!=0,ImGuiSelectableFlags_AllowDoubleClick,{ImGui::GetContentRegionAvail().x,renderGrid?gridLabelHeight:0})) {
                 if(ImGui::GetIO().KeyCtrl){if(presentation.selectedAssets_.count(id))presentation.selectedAssets_.erase(id);else presentation.selectedAssets_.insert(id);}else presentation.selectedAssets_={id};
                 if(services_.session.references().active())services_.session.edit("reference.deliver",{{"kind","asset"},{"id",id}});
@@ -367,7 +380,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                 const bool writable=view.isProject()&&label.rfind("engine:/",0)!=0;
                 ImGui::BeginDisabled(!writable||services_.session.playing()||services_.session.building()||view.importing()||services_.session.reimporting());
                 for(const auto& option:std::vector<std::pair<const char*,const char*>>{{"Rename","asset.rename"},{"Move","asset.move"},{"Duplicate","asset.duplicate"}}) {
-                    if(ImGui::MenuItem(option.first)){presentation.contentOperation_=option.second;presentation.contentRequest_={{"asset",id}};presentation.contentValue_=option.second==std::string("asset.rename")?path.filename().u8string():label;presentation.contentDialogRequested_=true;}
+                    if(ImGui::MenuItem(ui::tr(option.first))){presentation.contentOperation_=option.second;presentation.contentRequest_={{"asset",id}};presentation.contentValue_=option.second==std::string("asset.rename")?path.filename().u8string():label;presentation.contentDialogRequested_=true;}
                     services_.observe(option.second);
                 }
                 if(ImGui::MenuItem(ui::tr("Duplicate with dependencies"))){presentation.contentOperation_="asset.duplicate";presentation.contentRequest_={{"asset",id},{"includeDependencies",true}};presentation.contentValue_=label;presentation.contentDialogRequested_=true;}services_.observe("asset.duplicate-tree");
@@ -391,15 +404,15 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                     if(result){presentation.dependencySnapshot_=result.value;presentation.dependencyDialogRequested_=true;}
                 }services_.observe("asset.inspect");
                 for(const auto* direction:{"forward","reverse"}) {
-                    if(ImGui::MenuItem(direction==std::string("forward")?"Dependencies":ui::tr("Referenced by"))) {
+                    if(ImGui::MenuItem(direction==std::string("forward")?ui::tr("Dependencies"):ui::tr("Referenced by"))) {
                         const auto result=services_.session.edit("asset.dependencies",{{"asset",id},{"direction",direction}});
                         if(result){presentation.dependencySnapshot_=result.value;presentation.dependencyDialogRequested_=true;}
                     }services_.observe(std::string("asset.dependencies.")+direction);
                 }ImGui::EndPopup();
             }
-            if(ImGui::IsItemHovered())ImGui::SetTooltip("%s\n%s\n%s",label.c_str(),path.u8string().c_str(),ready?"Ready":ui::tr("Missing source"));
+            if(ImGui::IsItemHovered())ImGui::SetTooltip("%s\n%s\n%s",label.c_str(),path.u8string().c_str(),ready?ui::tr("Ready"):ui::tr("Missing source"));
             if(ready&&ImGui::BeginDragDropSource()){ImGui::SetDragDropPayload("AZURE_RESOURCE",id.c_str(),id.size()+1);ImGui::TextUnformatted(label.c_str());ImGui::EndDragDropSource();}
-            if(!renderGrid){ImGui::TableSetColumnIndex(1);ImGui::TextUnformatted(type.c_str());ImGui::TableSetColumnIndex(2);ui::statusText(ready?ui::tr("就绪"):ui::tr("源文件缺失"),ready?ui::StatusKind::Success:ui::StatusKind::Error);ImGui::TableSetColumnIndex(3);ImGui::Text("%zu",row.at("users").get<std::size_t>());}
+            if(!renderGrid){ImGui::TableSetColumnIndex(1);ImGui::TextUnformatted(typeLabel);ImGui::TableSetColumnIndex(2);ui::statusText(ready?ui::tr("就绪"):ui::tr("源文件缺失"),ready?ui::StatusKind::Success:ui::StatusKind::Error);ImGui::TableSetColumnIndex(3);ImGui::Text("%zu",row.at("users").get<std::size_t>());}
             ImGui::PopID();
         }}ImGui::EndTable();
     }

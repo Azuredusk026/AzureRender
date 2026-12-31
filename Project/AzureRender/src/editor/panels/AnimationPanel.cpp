@@ -1,3 +1,4 @@
+#include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/animation/AnimationOperations.hpp"
 #include "ui/Containers.hpp"
@@ -14,11 +15,11 @@ namespace azurerender {
 void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
     const auto& view = panelContext.view();
     ImGui::SetNextWindowSize({360 * dpi_, 480 * dpi_}, ImGuiCond_FirstUseEver);
-    const auto* title = workspace_.presetId() == "workbench" ? "Animation###animation" : "Animation Preview###animation";
+    const auto* title = workspace_.presetId() == "workbench" ? ui::tr("动画###animation") : ui::tr("动画预览###animation");
     ui::WindowScope window(title, workspace_.open("animation"));
     if (!window) return;
     if (!view.selectedNode() || view.selectedNode()->resourceId.empty()) {
-        ui::emptyState("Select a model", "Choose a model in the hierarchy to inspect its clips and morph targets.");
+        ui::emptyState(ui::tr("Select a model"), ui::tr("Choose a model in the hierarchy to inspect its clips and morph targets."));
         return;
     }
     const auto node = view.selectedNode()->id;
@@ -26,7 +27,7 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
         const auto preview = inspectAnimation(*session_, node);
         const auto animated = !preview.clips.empty();
         if (!animated && preview.targets.empty()) {
-            ui::emptyState("No clips or morph targets", "Select a model with animation or blend shapes.");
+            ui::emptyState(ui::tr("No clips or morph targets"), ui::tr("Select a model with animation or blend shapes."));
             return;
         }
         ui::ScopedId scope(node.c_str());
@@ -53,13 +54,13 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
 
         const auto drawClip = [&] {
             if (animated) {
-                if (button(preview.playing ? "Pause" : "Play", "animation.play-pause", "Play or pause this clip", true))
+                if (button(preview.playing ? ui::tr("Pause") : ui::tr("Play"), "animation.play-pause", ui::tr("Play or pause this clip"), true))
                     session_->edit(preview.playing ? "animation.pause" : "animation.play", {{"node", node}});
-                ui::nextToolbarItem(ui::buttonWidth("Preview Pose"));
-                if (button("Preview Pose", "animation.seek")) seek(preview.time, preview.crossfade, false);
-                ui::nextToolbarItem(ui::buttonWidth("Clear"));
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("Preview Pose")));
+                if (button(ui::tr("Preview Pose"), "animation.seek")) seek(preview.time, preview.crossfade, false);
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("Clear")));
             }
-            if (button("Clear", "animation.clear", "Release this preview and restore the scene pose"))
+            if (button(ui::tr("Clear"), "animation.clear", ui::tr("Release this preview and restore the scene pose")))
                 session_->edit("animation.clear", {{"node", node}});
 
             if (animated) {
@@ -77,8 +78,8 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
             }
         };
         const auto drawFrameStep = [&] {
-            ImGui::SeparatorText("Frame Step");
-            ImGui::Text("Frame %u / %u", preview.frame, preview.total);
+            ImGui::SeparatorText(ui::tr("Frame Step"));
+            ImGui::Text(ui::tr("Frame %u / %u"), preview.frame, preview.total);
             const auto fpsWidth = ImGui::CalcTextSize("60 FPS").x + ImGui::GetFrameHeight() +
                                   ImGui::GetStyle().FramePadding.x * 3;
             ui::nextToolbarItem(fpsWidth);
@@ -96,62 +97,62 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
             observeWidget("animation.fps");
 
             const auto wide = ImGui::GetContentRegionAvail().x >=
-                ui::buttonWidth("Reset (0)") + ui::buttonWidth("Back (-1f)") + ui::buttonWidth("Next (+1f)") +
+                ui::buttonWidth(ui::tr("Reset (0)")) + ui::buttonWidth(ui::tr("Back (-1f)")) + ui::buttonWidth(ui::tr("Next (+1f)")) +
                 ImGui::GetStyle().ItemSpacing.x * 2;
-            if (button(wide ? "Reset (0)" : "Reset", "animation.reset", "Reset to Start (0)"))
+            if (button(wide ? ui::tr("Reset (0)") : ui::tr("Reset"), "animation.reset", ui::tr("Reset to Start (0)")))
                 session_->edit("animation.reset", {{"node", node}});
-            ui::nextToolbarItem(ui::buttonWidth(wide ? "Back (-1f)" : "-1f"));
-            if (button(wide ? "Back (-1f)" : "-1f", "animation.step-back", "Step Back (-1f)"))
+            ui::nextToolbarItem(ui::buttonWidth(wide ? ui::tr("Back (-1f)") : "-1f"));
+            if (button(wide ? ui::tr("Back (-1f)") : "-1f", "animation.step-back", ui::tr("Step Back (-1f)")))
                 session_->edit("animation.step", {{"node", node}, {"frames", -1}});
-            ui::nextToolbarItem(ui::buttonWidth(wide ? "Next (+1f)" : "+1f"));
-            if (button(wide ? "Next (+1f)" : "+1f", "animation.step-forward", "Step Forward (+1f)"))
+            ui::nextToolbarItem(ui::buttonWidth(wide ? ui::tr("Next (+1f)") : "+1f"));
+            if (button(wide ? ui::tr("Next (+1f)") : "+1f", "animation.step-forward", ui::tr("Step Forward (+1f)")))
                 session_->edit("animation.step", {{"node", node}, {"frames", 1}});
             float time = static_cast<float>(preview.time);
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##timeline", &time, 0, static_cast<float>(preview.duration), "Time  %.4f s",
+            if (ImGui::SliderFloat("##timeline", &time, 0, static_cast<float>(preview.duration), ui::tr("Time  %.4f s"),
                                    ImGuiSliderFlags_AlwaysClamp))
                 seek(time, preview.crossfade, true);
             observeWidget("animation.time");
             endEdit();
         };
         const auto drawPlayback = [&] {
-            ImGui::SeparatorText("Playback");
+            ImGui::SeparatorText(ui::tr("Playback"));
             float speed = static_cast<float>(preview.speed);
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##speed", &speed, .05F, 4.F, "Speed  %.2fx", ImGuiSliderFlags_AlwaysClamp))
+            if (ImGui::SliderFloat("##speed", &speed, .05F, 4.F, ui::tr("Speed  %.2fx"), ImGuiSliderFlags_AlwaysClamp))
                 session_->edit("animation.configure", {{"node", node}, {"speed", speed}, {"loop", preview.loop}},
                                "animation.speed." + node);
             observeWidget("animation.speed");
             endEdit();
             float fade = static_cast<float>(preview.crossfade);
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::SliderFloat("##fade", &fade, 0, 2, "Crossfade  %.2f s", ImGuiSliderFlags_AlwaysClamp))
+            if (ImGui::SliderFloat("##fade", &fade, 0, 2, ui::tr("Crossfade  %.2f s"), ImGuiSliderFlags_AlwaysClamp))
                 seek(preview.time, fade, true);
             observeWidget("animation.crossfade");
             endEdit();
             bool loop = preview.loop;
-            if (ImGui::Checkbox("Loop", &loop))
+            if (ImGui::Checkbox(ui::tr("Loop"), &loop))
                 session_->edit("animation.configure", {{"node", node}, {"speed", speed}, {"loop", loop}});
             observeWidget("animation.loop");
-            ui::nextToolbarItem(ImGui::CalcTextSize("Skeleton").x + ImGui::GetFrameHeightWithSpacing());
+            ui::nextToolbarItem(ImGui::CalcTextSize(ui::tr("Skeleton")).x + ImGui::GetFrameHeightWithSpacing());
             const auto& policies = session_->viewportOverlayPolicies();
             bool skeleton = policies.count("skeleton") && policies.at("skeleton") == "selected";
-            if (ImGui::Checkbox("Skeleton", &skeleton))
+            if (ImGui::Checkbox(ui::tr("Skeleton"), &skeleton))
                 session_->edit("viewport.overlay-policy", {{"category", "skeleton"}, {"policy", skeleton ? "selected" : "hidden"}});
             observeWidget("animation.skeleton");
         };
         const auto drawMorphs = [&] {
-            ImGui::SeparatorText("Morph Targets");
+            ImGui::SeparatorText(ui::tr("Morph Targets"));
             const auto form = session_->animations().form();
             ImGuiTextFilter filter(form.search.c_str());
-            if (ui::searchField("##morph-search", "Search morph targets", filter))
+            if (ui::searchField("##morph-search", ui::tr("Search morph targets"), filter))
                 session_->edit("animation.morph.search", {{"query", filter.InputBuf}}, "animation.morph.search");
             observeWidget("animation.morph.search");
             endEdit();
-            if (button("Reset All Morphs", "animation.morph.reset", "Set all morph weights to zero"))
+            if (button(ui::tr("Reset All Morphs"), "animation.morph.reset", ui::tr("Set all morph weights to zero")))
                 session_->edit("animation.morph.reset", {{"node", node}});
-            ui::nextToolbarItem(ImGui::CalcTextSize("64 targets").x);
-            ImGui::TextDisabled("%zu targets", preview.targets.size());
+            ui::nextToolbarItem(ImGui::CalcTextSize(ui::tr("64 targets")).x);
+            ImGui::TextDisabled(ui::tr("%zu targets"), preview.targets.size());
             const auto sliders = [&] {
                 bool matched = false;
                 for (std::size_t i = 0; i < preview.targets.size(); ++i) {
@@ -161,7 +162,7 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                     ui::ScopedId targetScope(static_cast<int>(i));
                     if (preview.targets.front().owner == preview.targets.back().owner)
                         ImGui::TextWrapped("%s", target.name.c_str());
-                    else ImGui::TextWrapped("Node %u  /  %s", target.owner, target.name.c_str());
+                    else ImGui::TextWrapped(ui::tr("Node %u  /  %s"), target.owner, target.name.c_str());
                     float value = target.weight;
                     const auto id = "animation.morph." + std::to_string(i);
                     ImGui::SetNextItemWidth(-1);
@@ -171,7 +172,7 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                     observeWidget(id);
                     endEdit();
                 }
-                if (!matched) ImGui::TextDisabled("No matching targets");
+                if (!matched) ImGui::TextDisabled(ui::tr("No matching targets"));
             };
             if (preview.targets.size() <= 4) sliders();
             else {
@@ -182,31 +183,31 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
         const auto drawExpression = [&] {
             const auto& form = session_->animations().form();
             const auto pose = session_->animations().previewPose(node);
-            ImGui::SeparatorText("Expression Pose");
+            ImGui::SeparatorText(ui::tr("Expression Pose"));
             std::array<char, 41> name{};
             std::snprintf(name.data(), name.size(), "%s", form.name.c_str());
             ImGui::SetNextItemWidth(-1);
-            if (ImGui::InputTextWithHint("##pose-name", "Pose name", name.data(), name.size()))
+            if (ImGui::InputTextWithHint("##pose-name", ui::tr("Pose name"), name.data(), name.size()))
                 session_->edit("animation.expression.name", {{"name", name.data()}}, "animation.expression.name");
             observeWidget("animation.expression.name");
             endEdit();
-            if (button("Preview Expression", "animation.expression.preview",
-                       "Read a saved pose from config without changing the level"))
+            if (button(ui::tr("Preview Expression"), "animation.expression.preview",
+                       ui::tr("Read a saved pose from config without changing the level")))
                 session_->edit("animation.expression.preview", {{"node", node}, {"name", name.data()}});
             if (pose) {
-                ui::nextToolbarItem(ui::buttonWidth("Stop Preview"));
-                if (button("Stop Preview", "animation.expression.stop"))
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("Stop Preview")));
+                if (button(ui::tr("Stop Preview"), "animation.expression.stop"))
                     session_->edit("animation.expression.preview", {{"node", node}});
-                ui::statusText(("Previewing " + pose->id).c_str(), ui::StatusKind::Info);
+                ui::statusText((std::string(ui::tr("正在预览")) + " " + pose->id).c_str(), ui::StatusKind::Info);
             }
-            if (!preview.targets.empty() && button("Save Expression Pose", "animation.expression.save",
-                                                   "Create a new ExpressionPose JSON file in the project config folder"))
+            if (!preview.targets.empty() && button(ui::tr("Save Expression Pose"), "animation.expression.save",
+                                                   ui::tr("Create a new ExpressionPose JSON file in the project config folder")))
                 session_->edit("animation.expression.save", {{"node", node}, {"name", name.data()}});
-            if (!form.exported.empty()) ui::statusText(("Saved " + form.exported).c_str(), ui::StatusKind::Info);
+            if (!form.exported.empty()) ui::statusText((std::string(ui::tr("已保存")) + " " + form.exported).c_str(), ui::StatusKind::Info);
         };
         const auto drawAnimator = [&] {
-            ImGui::SeparatorText("Level Animator");
-            if (button("Set Initial State", "animation.initial-state", "Change the animator in the level document"))
+            ImGui::SeparatorText(ui::tr("Level Animator"));
+            if (button(ui::tr("Set Initial State"), "animation.initial-state", ui::tr("Change the animator in the level document")))
                 session_->edit("component.field", {{"type", "azure.animator"}, {"field", "state"}, {"value", preview.state}});
             const auto data = view.componentData(node, "azure.animator");
             const auto expression = data.value("expression", std::string());
@@ -216,11 +217,11 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                 ImGui::TextWrapped("%s", pose.at("id").get<std::string>().c_str());
                 float weight = data.value("expressionWeight", 1.F);
                 ImGui::SetNextItemWidth(-1);
-                if (ImGui::SliderFloat("##expression", &weight, 0, 1, "Weight  %.3f", ImGuiSliderFlags_AlwaysClamp))
+                if (ImGui::SliderFloat("##expression", &weight, 0, 1, ui::tr("Weight  %.3f"), ImGuiSliderFlags_AlwaysClamp))
                     session_->edit("animation.expression.weight", {{"weight", weight}}, "animation.expression." + node);
                 observeWidget("animation.expression.weight");
                 endEdit();
-                if (button("Clear Expression", "animation.expression.clear"))
+                if (button(ui::tr("Clear Expression"), "animation.expression.clear"))
                     session_->edit("animation.expression.clear");
             }
         };
@@ -234,7 +235,7 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                 ~EndTableOnExit() { ImGui::EndTable(); }
             } table;
             ImGui::TableNextColumn();
-            ImGui::SeparatorText("Clip");
+            ImGui::SeparatorText(ui::tr("Clip"));
             drawClip();
             ImGui::TableNextColumn();
             drawFrameStep();

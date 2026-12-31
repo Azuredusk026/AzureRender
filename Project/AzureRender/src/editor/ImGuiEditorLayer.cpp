@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/panels/CorePanels.hpp"
 #include "ui/BrandMark.hpp"
+#include "ui/Widgets.hpp"
 #include "platform/WindowIcon.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/InputPreferences.hpp"
@@ -144,18 +145,20 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
     addPanel("projects", "Projects", [this](PanelContext& context) { drawProjectBrowserPanel(context); });
     addPanel("environment", "Environment", [this](PanelContext& context) { drawEnvironmentPanel(context); });
-    workspace_.registerPanel("npr-study","NPR Study",false);
+    workspace_.registerPanel("npr-study","NPR 研究",false);
     addPanel("npr-study", "NPR Study", [this](PanelContext& context) { drawNprStudyPanel(context); });
-    workspace_.registerPanel("scripts","Script Authoring",false);
+    workspace_.registerPanel("scripts","脚本制作",false);
     workspace_.registerPanel("problems","Problems",false);
-    workspace_.registerPanel("assistance","Content Assistance",false);
-    workspace_.registerPanel("prefabs","Prefab Authoring",false);
+    workspace_.registerPanel("assistance","内容辅助",false);
+    workspace_.registerPanel("prefabs","预制体制作",false);
     addPanel("prefabs", "Prefab Authoring", [this](PanelContext& context) { drawPrefabAuthoringPanel(context); });
     addPanel("assistance", "Content Assistance", [this](PanelContext& context) { drawContentAssistancePanel(context); });
     addPanel("scripts", "Script Authoring", [this](PanelContext& context) { drawScriptAuthoringPanel(context); });
     addPanel("problems", "Problems", [this](PanelContext& context) { drawProblemsPanel(context); });
-    workspace_.registerPanel("ui-catalog","控件目录",false);
-    addPanel("ui-catalog", "控件目录", [](PanelContext&) { drawUiCatalog(); });
+    if (developerTools_.enabled()) {
+        workspace_.registerPanel("ui-catalog", "控件目录", false);
+        addPanel("ui-catalog", "控件目录", [this](PanelContext&) { drawUiCatalog(workspace_.open("ui-catalog")); });
+    }
     CorePanelServices services{*session_,workspace_,dpi_,widgets_,
         [this](const auto& id){observeWidget(id);},
         [this]{inspectorPanel_->presentation.focusObjectName_=true;},
@@ -379,6 +382,10 @@ void ImGuiEditorLayer::drawPanels() {
     const EditorPanelUi panelUi{dpi_, [this](const auto& id) { observeWidget(id); },
         [this](const auto& id, const auto& rect) { observeWidget(id, rect); }};
     const auto drawPanel = [&](const std::unique_ptr<IEditorPanel>& panel) {
+        if (panel->id() == "npr-study" && !workspace_.projectDetail("npr-study")) {
+            workspace_.setVisible("npr-study", false);
+            return;
+        }
         if(!workspace_.visible(std::string(panel->id())))return;
         if(focusHierarchy && panel->id()=="outliner")ImGui::SetNextWindowFocus();
         const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
@@ -427,14 +434,15 @@ void ImGuiEditorLayer::drawPanels() {
     }
     auto& guard=session_->documentGuard();
     if(guard.state()==DocumentActionState::AwaitingDecision || guard.state()==DocumentActionState::Failed){
-        ImGui::OpenPopup("Unsaved changes");
+        ImGui::OpenPopup(ui::tr("未保存的修改###unsaved-changes"));
         const auto* viewport=ImGui::GetMainViewport();
         const auto width=std::min(520.F*dpi_,viewport->WorkSize.x*.9F);
         ImGui::SetNextWindowPos(viewport->GetWorkCenter(),ImGuiCond_Always,{.5F,.5F});
         ImGui::SetNextWindowSize({width,0},ImGuiCond_Always);
     }
-    if(ImGui::BeginPopupModal("Unsaved changes",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextWrapped("%s",guard.action()==DocumentAction::Close?"Save changes before closing?":guard.action()==DocumentAction::Open?"Save changes before switching project?":"Save changes before reloading?");
+    if(ImGui::BeginPopupModal(ui::tr("未保存的修改###unsaved-changes"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextWrapped("%s",ui::tr(guard.action() == DocumentAction::Close ? "关闭前保存修改吗？" :
+            guard.action() == DocumentAction::Open ? "切换项目前保存修改吗？" : "重新加载前保存修改吗？"));
         if(!guard.diagnostic().empty()){
             const auto size=ImGui::GetMainViewport()->WorkSize;
             const auto height=std::min(130.F*dpi_,size.y*.25F);
@@ -444,7 +452,9 @@ void ImGuiEditorLayer::drawPanels() {
             ImGui::EndChild();
         }
         for(const auto* decision:{"save","discard","cancel"}) {
-            if(ImGui::Button(decision)) {session_->edit("document.decision",{{"value",decision}});if(guard.state()!=DocumentActionState::Failed)ImGui::CloseCurrentPopup();}
+            const char* label = std::string_view(decision) == "save" ? "保存" :
+                std::string_view(decision) == "discard" ? "放弃修改" : "取消";
+            if (ui::button(ui::tr(label))) {session_->edit("document.decision",{{"value",decision}});if(guard.state()!=DocumentActionState::Failed)ImGui::CloseCurrentPopup();}
             observeWidget(std::string("document.")+decision);ImGui::SameLine();
         }
         ImGui::NewLine();ImGui::EndPopup();

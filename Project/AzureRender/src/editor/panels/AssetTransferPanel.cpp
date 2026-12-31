@@ -9,7 +9,7 @@ void ImGuiEditorLayer::drawAssetTransferPanel(){
     if(assetPanel_->presentation.exportDialogRequested_){assetPanel_->presentation.exportDialogRequested_=false;assetPanel_->presentation.exportImpact_=nullptr;assetPanel_->presentation.exportFormat_.clear();assetPanel_->presentation.exportTask_.clear();assetPanel_->presentation.exportReplace_=false;assetPanel_->presentation.exportDestination_=(session_->context().project().file.parent_path().parent_path()/"exchange").u8string();ImGui::OpenPopup(ui::tr("Asset export"));}
     ImGui::SetNextWindowSize({600*dpi_,0},ImGuiCond_Always);
     if(!ImGui::BeginPopupModal(ui::tr("Asset export"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))return;
-    ImGui::TextUnformatted(assetPanel_->presentation.exportRequest_.contains("node")?ui::tr("Export selected subtree"):"Export selected asset");
+    ImGui::TextUnformatted(assetPanel_->presentation.exportRequest_.contains("node")?ui::tr("Export selected subtree"):ui::tr("Export selected asset"));
     const auto selector=assetPanel_->presentation.exportRequest_.contains("node")?nlohmann::json{{"node",assetPanel_->presentation.exportRequest_.at("node")}}:nlohmann::json{{"asset",assetPanel_->presentation.exportRequest_.at("asset")}};
     const auto discovered=session_->edit("asset.formats",selector);
     if(discovered&&!discovered.value.empty()){

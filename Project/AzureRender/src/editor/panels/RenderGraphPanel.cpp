@@ -56,6 +56,20 @@ std::string shortLabel(const std::string& text) {
     return std::string(text.c_str(), end) + "..." + suffix;
 }
 
+// A Vulkan mask may combine several named bits and an unknown hexadecimal remainder.
+std::string barrierDescription(const std::string& mask) {
+    std::string text;
+    std::size_t start = 0;
+    for (;;) {
+        const auto end = mask.find(" + ", start);
+        const auto term = mask.substr(start, end - start);
+        text += ui::tr(term.c_str());
+        if (end == std::string::npos) return text;
+        text += " + ";
+        start = end + 3;
+    }
+}
+
 void field(const char* name, const std::string& value) {
     const float indent = ImGui::GetCursorPosX() + std::min(ImGui::GetContentRegionAvail().x * .4F,
                                                          ImGui::GetFontSize() * 6.8F);
@@ -111,51 +125,51 @@ struct Inspector {
 
     void passLink(Id id, const std::string& prefix = {}) {
         const auto& pass = graph.passes.at(id);
-        const auto text = prefix + optionalNumber(pass.position) + "    " + pass.name;
+        const auto text = (prefix.empty() ? std::string() : prefix + "   ") + optionalNumber(pass.position) + "    " + pass.name;
         if (link("graph.pass." + std::to_string(id), text)) canvas.selectedNode = id;
     }
 
     void resourceLink(Id id) {
         const auto& resource = graph.resources.at(id);
-        const auto text = std::string(graphview::resourceType(resource.kind)) + "    " + resource.name;
+        const auto text = std::string(ui::tr(graphview::resourceType(resource.kind))) + "    " + resource.name;
         if (link("graph.resource." + std::to_string(id), text)) canvas.selectedResource = id;
     }
 
     void edgeLink(Id id) {
         const auto& edge = graph.edges.at(id);
         const auto text = std::to_string(edge.from) + " -> " + std::to_string(edge.to) + "    " +
-                          (edge.resource ? graph.resources.at(*edge.resource).name : "Explicit");
+                          (edge.resource ? graph.resources.at(*edge.resource).name : ui::tr("显式"));
         if (link("graph.edge." + std::to_string(id), text)) canvas.selectedEdge = id;
     }
 
     void overview(const std::string& search) {
         const bool searching = !search.empty();
-        ImGui::TextColored(ui::graphColor(Tone::Accent), "%s", searching ? "Search Results" : "Frame Overview");
+        ImGui::TextColored(ui::graphColor(Tone::Accent), "%s", searching ? ui::tr("搜索结果") : ui::tr("整帧概览"));
         if (searching) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Clear")) clearSelection(canvas);
+            if (ImGui::SmallButton(ui::tr("清除"))) clearSelection(canvas);
             observe("graph.clear");
         } else {
-            ImGui::TextDisabled("%zu passes   /   %zu resources   /   %zu barriers",
+            ImGui::TextDisabled(ui::tr("%zu 个通道   /   %zu 项资源   /   %zu 道屏障"),
                                 graph.executionOrder.size(), graph.resources.size(), graph.barriers.size());
         }
         bool any = false;
         if (filters.groups) {
             for (const auto& group : graph.groups) {
                 if (group.members.empty() || !graph.passes.at(group.members.front()).position) continue;
-                const auto label = std::string(graphview::groupMode(group.mode)) + "    " + group.name;
+                const auto label = std::string(ui::tr(graphview::groupMode(group.mode))) + "    " + group.name;
                 if (!matches(label, search)) continue;
-                if (!any) ImGui::SeparatorText("Pass Groups");
+                if (!any) ImGui::SeparatorText(ui::tr("通道组"));
                 any = true;
                 if (link("graph.group." + std::to_string(group.id), label)) canvas.selectedNode = group.members.front();
                 if (!group.handoffs.empty())
-                    ImGui::TextDisabled("%s", graphview::synchronization(group.handoffs.front().sync));
+                    ImGui::TextDisabled("%s", ui::tr(graphview::synchronization(group.handoffs.front().sync)));
             }
         }
         bool first = true;
         for (auto id : graph.executionOrder) {
             if (!matches(graph.passes.at(id).name, search)) continue;
-            if (first) ImGui::SeparatorText("Passes");
+            if (first) ImGui::SeparatorText(ui::tr("渲染通道"));
             first = false;
             any = true;
             passLink(id);
@@ -164,20 +178,20 @@ struct Inspector {
         for (Id id = 0; id < graph.resources.size(); ++id) {
             const auto& resource = graph.resources[id];
             if (!resource.firstUse || !graphview::visible(resource, filters) || !matches(resource.name, search)) continue;
-            if (first) ImGui::SeparatorText("Resources");
+            if (first) ImGui::SeparatorText(ui::tr("资源列表"));
             first = false;
             any = true;
             resourceLink(id);
         }
-        if (!any) ImGui::TextDisabled("No matches in this view");
+        if (!any) ImGui::TextDisabled(ui::tr("当前视图中没有匹配项"));
     }
 
     void scopes(std::uint32_t srcStages, std::uint32_t dstStages, std::uint32_t srcAccess,
                 std::uint32_t dstAccess) const {
-        field("Src stage", graphview::stages(srcStages));
-        field("Src access", graphview::access(srcAccess));
-        field("Dst stage", graphview::stages(dstStages));
-        field("Dst access", graphview::access(dstAccess));
+        field(ui::tr("源阶段"), barrierDescription(graphview::stages(srcStages)));
+        field(ui::tr("源访问"), barrierDescription(graphview::access(srcAccess)));
+        field(ui::tr("目标阶段"), barrierDescription(graphview::stages(dstStages)));
+        field(ui::tr("目标访问"), barrierDescription(graphview::access(dstAccess)));
     }
 
     void handoffs(std::optional<Id> pass, std::optional<Id> resource) const {
@@ -186,16 +200,16 @@ struct Inspector {
                 if (pass && h.from != *pass && h.to != *pass) continue;
                 if (resource && std::none_of(h.inputs.begin(), h.inputs.end(),
                     [&](const auto& input) { return input.resource == *resource; })) continue;
-                ImGui::SeparatorText(graphview::synchronization(h.sync));
-                field("Members", std::to_string(h.from) + " -> " + std::to_string(h.to));
+                ImGui::SeparatorText(ui::tr(graphview::synchronization(h.sync)));
+                field(ui::tr("成员"), std::to_string(h.from) + " -> " + std::to_string(h.to));
                 for (const auto& input : h.inputs) {
                     if (resource && *resource != input.resource) continue;
                     ImGui::TextWrapped("%s", graph.resources.at(input.resource).name.c_str());
-                    ImGui::TextDisabled("Location %u  /  Input %u", input.location, input.inputIndex);
+                    ImGui::TextDisabled(ui::tr("位置 %u  /  输入 %u"), input.location, input.inputIndex);
                 }
                 if (filters.barriers) {
                     const auto& d = h.dependency;
-                    field("By region", d.dependencyFlags & VK_DEPENDENCY_BY_REGION_BIT ? "Yes" : "No");
+                    field(ui::tr("按区域"), d.dependencyFlags & VK_DEPENDENCY_BY_REGION_BIT ? ui::tr("是") : ui::tr("否"));
                     scopes(d.srcStageMask, d.dstStageMask, d.srcAccessMask, d.dstAccessMask);
                 }
             }
@@ -204,7 +218,7 @@ struct Inspector {
 
     void barriers(std::optional<Id> pass, std::optional<Id> resource) const {
         if (!filters.barriers) return;
-        ImGui::SeparatorText("Barriers");
+        ImGui::SeparatorText(ui::tr("屏障"));
         bool any = false;
         for (const auto& b : graph.barriers) {
             if ((pass && pass != b.pass) || (resource && *resource != b.resource)) continue;
@@ -212,27 +226,27 @@ struct Inspector {
             any = true;
             const char* point = "";
             switch (b.point) {
-            case Graph::Point::InitialRelease: point = "Initial release"; break;
-            case Graph::Point::BeforePass: point = "Before pass"; break;
-            case Graph::Point::AfterPass: point = "After pass"; break;
-            case Graph::Point::FinalAcquire: point = "Final acquire"; break;
-            case Graph::Point::RestoreImport: point = "Restore import"; break;
+            case Graph::Point::InitialRelease: point = ui::tr("初始释放"); break;
+            case Graph::Point::BeforePass: point = ui::tr("通道前"); break;
+            case Graph::Point::AfterPass: point = ui::tr("通道后"); break;
+            case Graph::Point::FinalAcquire: point = ui::tr("最终获取"); break;
+            case Graph::Point::RestoreImport: point = ui::tr("恢复导入状态"); break;
             }
             ImGui::TextColored(ui::graphColor(Tone::Accent), "%s  %s", point,
                                b.pass ? std::to_string(*b.pass).c_str() : "");
             if (pass) ImGui::TextWrapped("%s", graph.resources.at(b.resource).name.c_str());
             else if (b.pass) ImGui::TextWrapped("%s", graph.passes.at(*b.pass).name.c_str());
             scopes(b.srcStages, b.dstStages, b.srcAccess, b.dstAccess);
-            if (b.oldLayout) field("Old layout", graphview::layoutName(*b.oldLayout));
-            if (b.newLayout) field("New layout", graphview::layoutName(*b.newLayout));
+            if (b.oldLayout) field(ui::tr("原布局"), barrierDescription(graphview::layoutName(*b.oldLayout)));
+            if (b.newLayout) field(ui::tr("新布局"), barrierDescription(graphview::layoutName(*b.newLayout)));
             if (b.srcFamily != VK_QUEUE_FAMILY_IGNORED || b.dstFamily != VK_QUEUE_FAMILY_IGNORED) {
                 const auto family = [](std::uint32_t id) {
-                    return id == VK_QUEUE_FAMILY_IGNORED ? std::string("Ignored") : std::to_string(id);
+                    return id == VK_QUEUE_FAMILY_IGNORED ? std::string(ui::tr("已忽略")) : std::to_string(id);
                 };
-                field("Queue family", family(b.srcFamily) + " -> " + family(b.dstFamily));
+                field(ui::tr("队列族"), family(b.srcFamily) + " -> " + family(b.dstFamily));
             }
         }
-        if (!any) ImGui::TextDisabled("None");
+        if (!any) ImGui::TextDisabled(ui::tr("无"));
     }
 
     void effectSlider(const char* key, const char* label, float value, ImGuiSliderFlags flags = 0) {
@@ -258,51 +272,51 @@ struct Inspector {
     void lensControls() {
         ui::ScopedDisabled lock(session.playing() || session.building());
         const auto lens = session.workbenchPresets().controls(session.context()).lens;
-        ImGui::SeparatorText("Screen Lens");
+        ImGui::SeparatorText(ui::tr("镜头效果"));
         const auto order = [&](bool first, const char* label) {
             const bool selected = lens.weatherFirst == first;
             if (ui::button(label, {ui::ButtonVariant::Toolbar, selected}) && !selected)
                 post.values["lensWeatherFirst"] = first;
             observe(first ? "graph.post.weatherFirst" : "graph.post.defocusFirst");
         };
-        order(false, "Defocus > Weather");
-        ui::nextToolbarItem(ui::buttonWidth("Weather > Defocus"));
-        order(true, "Weather > Defocus");
-        effectSlider("lensRain", "Raindrops", lens.rain);
-        effectSlider("lensRipple", "Ripple", lens.ripple);
-        effectSlider("lensRadius", "Defocus (px)", lens.radius);
-        effectSlider("lensFocus", "Focus (m)", lens.focus, ImGuiSliderFlags_Logarithmic);
-        effectSlider("lensRange", "Range (m)", lens.range, ImGuiSliderFlags_Logarithmic);
+        order(false, ui::tr("先散焦，后天气"));
+        ui::nextToolbarItem(ui::buttonWidth(ui::tr("先天气，后散焦")));
+        order(true, ui::tr("先天气，后散焦"));
+        effectSlider("lensRain", ui::tr("雨滴"), lens.rain);
+        effectSlider("lensRipple", ui::tr("波纹"), lens.ripple);
+        effectSlider("lensRadius", ui::tr("散焦（像素）"), lens.radius);
+        effectSlider("lensFocus", ui::tr("焦距（米）"), lens.focus, ImGuiSliderFlags_Logarithmic);
+        effectSlider("lensRange", ui::tr("清晰范围（米）"), lens.range, ImGuiSliderFlags_Logarithmic);
     }
 
     void postControls(bool grade) {
         ui::ScopedDisabled lock(session.playing() || session.building());
         auto& service = session.workbenchPresets();
         const auto settings = service.controls(session.context());
-        ImGui::SeparatorText("Viewport Output");
+        ImGui::SeparatorText(ui::tr("视口输出"));
         const auto view = [&](const char* key, const char* label, bool first = false) {
             if (!first) ui::nextToolbarItem(ui::buttonWidth(label));
             const bool selected = service.postView() == key;
             if (ui::button(label, {ui::ButtonVariant::Toolbar, selected}) && !selected) post.view = key;
             observe(std::string("graph.post.view.") + key);
         };
-        view("output", "Final", true);
-        view("scene", "Scene");
-        view("bloom", "Bloom");
+        view("output", ui::tr("最终"), true);
+        view("scene", ui::tr("场景"));
+        view("bloom", ui::tr("泛光"));
         if (grade) {
-            view("tone", "Tone");
-            view("preLut", "Before LUT");
+            view("tone", ui::tr("色调处理"));
+            view("preLut", ui::tr("应用 LUT 前"));
         }
-        ImGui::SeparatorText("Effects");
-        effectToggle("bloomEnabled", "Enable Bloom", settings.bloom.enabled);
+        ImGui::SeparatorText(ui::tr("效果"));
+        effectToggle("bloomEnabled", ui::tr("开启泛光"), settings.bloom.enabled);
         {
             ui::ScopedDisabled disabled(!settings.bloom.enabled);
-            effectSlider("bloomSoftKnee", "Soft Knee", settings.bloom.softKnee);
-            effectSlider("bloomScatter", "Scatter", settings.bloom.scatter.value_or(.6F));
+            effectSlider("bloomSoftKnee", ui::tr("软膝"), settings.bloom.softKnee);
+            effectSlider("bloomScatter", ui::tr("扩散"), settings.bloom.scatter.value_or(.6F));
         }
         if (grade) {
-            effectToggle("toneMapping", "Tone Mapping", settings.grade.toneMappingEnabled);
-            effectSlider("lutContribution", "LUT Mix", settings.grade.lutContribution);
+            effectToggle("toneMapping", ui::tr("色调映射"), settings.grade.toneMappingEnabled);
+            effectSlider("lutContribution", ui::tr("LUT 混合"), settings.grade.lutContribution);
         }
     }
 
@@ -321,32 +335,32 @@ struct Inspector {
                 if (ui::button(name)) layeredView = view;
                 observe(key);
             };
-            channel("Composite", "graph.layered.composite", 0);
-            channel("Before Weather", "graph.layered.beforeWeather", 1);
-            channel("Albedo", "graph.layered.albedo", 2);
-            channel("Normals", "graph.layered.normals", 3);
-            channel("Mask", "graph.layered.mask", 4);
-            channel("Depth", "graph.layered.depth", 5);
+            channel(ui::tr("合成"), "graph.layered.composite", 0);
+            channel(ui::tr("天气前"), "graph.layered.beforeWeather", 1);
+            channel(ui::tr("反照率"), "graph.layered.albedo", 2);
+            channel(ui::tr("法线图"), "graph.layered.normals", 3);
+            channel(ui::tr("遮罩图"), "graph.layered.mask", 4);
+            channel(ui::tr("深度"), "graph.layered.depth", 5);
             const auto settings = session.workbenchPresets().controls(session.context());
             if (p.name == "layered-2d-lighting" || p.name == "layered-2d-previous") {
-                effectSlider("layeredLight", "2D Lighting", settings.layered.light);
-                effectSlider("layeredBlur", "Defocus", settings.layered.blur);
+                effectSlider("layeredLight", ui::tr("二维光照"), settings.layered.light);
+                effectSlider("layeredBlur", ui::tr("散焦"), settings.layered.blur);
             } else {
-                effectSlider("layeredWeather", "Weather", settings.layered.weather);
+                effectSlider("layeredWeather", ui::tr("天气"), settings.layered.weather);
             }
             for (const auto& provider : session.plugins().views().renderInspector.entries())
                 provider.second([&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
-        field("Type", graphview::passType(p));
+        field(ui::tr("类型"), ui::tr(graphview::passType(p)));
         const bool compute = p.requestedQueue == RenderGraphQueue::AsyncCompute;
-        field("Queue", !compute ? "Graphics" : graph.splitQueues ? "AsyncCompute" : "Graphics (fallback)");
-        field("Order", optionalNumber(p.position));
+        field(ui::tr("队列"), !compute ? ui::tr("图形") : graph.splitQueues ? ui::tr("异步计算") : ui::tr("图形（回退）"));
+        field(ui::tr("执行顺序"), optionalNumber(p.position));
         if (p.groupId) {
             for (const auto& group : graph.groups) {
                 if (group.id != *p.groupId) continue;
-                field("Group", std::string(graphview::groupMode(group.mode)) + "   /   " + group.name);
-                field(group.mode == PassGroupMode::SubpassGroup ? "Subpass" : "Member", optionalNumber(p.subpassIndex));
+                field(ui::tr("分组"), std::string(ui::tr(graphview::groupMode(group.mode))) + "   /   " + group.name);
+                field(group.mode == PassGroupMode::SubpassGroup ? ui::tr("子通道") : ui::tr("组成员"), optionalNumber(p.subpassIndex));
             }
         }
         const auto stats = session.renderTelemetry().statistics(id);
@@ -356,20 +370,20 @@ struct Inspector {
                 ImGui::TextDisabled("%s", label);
                 ImGui::TextUnformatted(graphview::duration(value).c_str());
             };
-            column("GPU now", stats.current);
-            column("Mean", stats.mean);
+            column(ui::tr("当前 GPU"), stats.current);
+            column(ui::tr("均值"), stats.mean);
             column("P95", stats.p95);
             ImGui::EndTable();
         }
         const auto list = [&](const char* title, const std::vector<Id>& ids) {
             ImGui::SeparatorText(title);
-            if (ids.empty()) ImGui::TextDisabled("None");
+            if (ids.empty()) ImGui::TextDisabled(ui::tr("无"));
             for (auto resource : ids) resourceLink(resource);
         };
-        list("Reads", p.reads);
-        list("Writes", p.writes);
+        list(ui::tr("读取"), p.reads);
+        list(ui::tr("写入"), p.writes);
         handoffs(id, {});
-        ImGui::SeparatorText("Connections");
+        ImGui::SeparatorText(ui::tr("连接"));
         for (Id i = 0; i < graph.edges.size(); ++i) {
             const auto& edge = graph.edges[i];
             if (edge.from == id || edge.to == id) edgeLink(i);
@@ -382,25 +396,25 @@ struct Inspector {
         ImGui::TextWrapped("%s", r.name.c_str());
         if (r.name == "layered-2d-radiance") {
             ImGui::BeginDisabled(session.playing() || session.building());
-            if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) layeredView = 1;
+            if (ui::button(ui::tr("在视口中预览"), {ui::ButtonVariant::Primary})) layeredView = 1;
             observe("graph.layered.preview");
             for (const auto& provider : session.plugins().views().renderInspector.entries())
                 provider.second([&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
         if (session.renderTelemetry().canPreview(id)) {
-            if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) preview = id;
+            if (ui::button(ui::tr("在视口中预览"), {ui::ButtonVariant::Primary})) preview = id;
             observe("graph.preview");
         }
-        field("Type", graphview::resourceType(r.kind));
-        field("Transient", r.transient ? "Yes" : "No");
-        field("Output", r.output ? "Yes" : "No");
-        field("Lifetime", optionalNumber(r.firstUse) + " -> " + optionalNumber(r.lastUse));
-        field("Alias slot", optionalNumber(r.slot));
-        field("Handoff", optionalNumber(r.handoff));
-        if (r.firstUse) passLink(graph.executionOrder.at(*r.firstUse), "First   ");
-        if (r.lastUse) passLink(graph.executionOrder.at(*r.lastUse), "Last   ");
-        if (r.handoff) passLink(*r.handoff, "Handoff   ");
+        field(ui::tr("类型"), ui::tr(graphview::resourceType(r.kind)));
+        field(ui::tr("瞬态"), r.transient ? ui::tr("是") : ui::tr("否"));
+        field(ui::tr("输出"), r.output ? ui::tr("是") : ui::tr("否"));
+        field(ui::tr("资源生存期"), optionalNumber(r.firstUse) + " -> " + optionalNumber(r.lastUse));
+        field(ui::tr("别名槽"), optionalNumber(r.slot));
+        field(ui::tr("交接"), optionalNumber(r.handoff));
+        if (r.firstUse) passLink(graph.executionOrder.at(*r.firstUse), ui::tr("首次"));
+        if (r.lastUse) passLink(graph.executionOrder.at(*r.lastUse), ui::tr("末次"));
+        if (r.handoff) passLink(*r.handoff, ui::tr("交接"));
         handoffs({}, id);
         barriers({}, id);
     }
@@ -412,21 +426,21 @@ struct Inspector {
         const bool item = selection.selectedResource < graph.resources.size();
         if (!selection.search.empty() || !(node || edge || item)) return overview(selection.search);
         const auto id = node ? selection.selectedNode : edge ? selection.selectedEdge : selection.selectedResource;
-        ImGui::TextColored(ui::graphColor(Tone::Accent), "%s   #%u", node ? "Pass" : edge ? "Edge" : "Resource", id);
+        ImGui::TextColored(ui::graphColor(Tone::Accent), "%s   #%u", node ? ui::tr("通道") : edge ? ui::tr("连线") : ui::tr("资源项"), id);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Overview")) clearSelection(canvas);
+        if (ImGui::SmallButton(ui::tr("概览"))) clearSelection(canvas);
         observe("graph.overview");
         if (node) return pass(id);
         if (!edge) return resource(id);
         const auto& e = graph.edges.at(id);
-        ImGui::TextWrapped("%s", graphview::dependency(e.kind));
-        field("Sync", graphview::synchronization(e.sync));
-        passLink(e.from, "From   ");
-        passLink(e.to, "To   ");
+        ImGui::TextWrapped("%s", ui::tr(graphview::dependency(e.kind)));
+        field(ui::tr("同步"), ui::tr(graphview::synchronization(e.sync)));
+        passLink(e.from, ui::tr("来自"));
+        passLink(e.to, ui::tr("前往"));
         if (e.resource) {
-            ImGui::SeparatorText("Resource");
+            ImGui::SeparatorText(ui::tr("资源项"));
             resource(*e.resource);
-        } else ImGui::TextDisabled("No associated resource");
+        } else ImGui::TextDisabled(ui::tr("无关联资源"));
     }
 };
 
@@ -445,7 +459,7 @@ void measurement(const TimingStats* values, bool delta = false, const TimingStat
         ImGui::TextColored(ui::graphColor(tone), "%+.3f / %+.3f", difference, values->p95 - baseline->p95);
     }
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Median  %.3f ms\nP95  %.3f ms", values->median, values->p95);
+        ImGui::SetTooltip(ui::tr("中位数  %.3f ms\nP95  %.3f ms"), values->median, values->p95);
 }
 
 std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const TelemetryPin& live,
@@ -456,13 +470,13 @@ std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const 
         std::optional<unsigned> pin;
     };
     std::vector<Column> columns;
-    if (!pins.empty()) columns.push_back({"Baseline", &pins.front(), 0});
-    columns.push_back({frozen ? "Frozen" : "Live", &live, {}});
+    if (!pins.empty()) columns.push_back({ui::tr("基准"), &pins.front(), 0});
+    columns.push_back({frozen ? ui::tr("已冻结") : ui::tr("实时"), &live, {}});
     for (unsigned i = 1; i < pins.size(); ++i)
-        columns.push_back({"Pin " + std::to_string(i + 1), &pins[i], i});
+        columns.push_back({std::string(ui::tr("快照")) + " " + std::to_string(i + 1), &pins[i], i});
 
     std::optional<unsigned> remove;
-    ImGui::SeparatorText("Snapshot Comparison");
+    ImGui::SeparatorText(ui::tr("快照对比"));
     const auto size = ImGui::GetContentRegionAvail();
     if (size.x < 1 || size.y < 1) return {};
     const auto flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings |
@@ -473,13 +487,13 @@ std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const 
     const float padding = 2 * style.CellPadding.x * static_cast<float>(columns.size() + 1);
     const float usable = size.x - first - padding - style.ScrollbarSize - 4 * dpi;
     const float width = std::max(118.F * dpi, usable / static_cast<float>(columns.size()));
-    ImGui::TableSetupColumn("Median / P95   ms", ImGuiTableColumnFlags_WidthFixed, first);
+    ImGui::TableSetupColumn(ui::tr("中位数 / P95   ms"), ImGuiTableColumnFlags_WidthFixed, first);
     for (const auto& col : columns) ImGui::TableSetupColumn(col.title.c_str(), ImGuiTableColumnFlags_WidthFixed, width);
     ImGui::TableSetupScrollFreeze(1, 1);
     ImGui::TableHeadersRow();
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextDisabled("Condition");
+    ImGui::TextDisabled(ui::tr("采样条件"));
     for (const auto& col : columns) {
         if (!ImGui::TableNextColumn()) continue;
         const auto& condition = col.sample->condition;
@@ -487,7 +501,7 @@ std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const 
         tooltip(condition);
         if (col.pin) {
             ui::ScopedId id(static_cast<int>(*col.pin));
-            if (ImGui::SmallButton("Remove")) remove = *col.pin;
+            if (ImGui::SmallButton(ui::tr("移除"))) remove = *col.pin;
             observe("graph.unpin." + std::to_string(*col.pin));
         }
     }
@@ -498,14 +512,14 @@ std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const 
         for (const auto& col : columns)
             if (ImGui::TableNextColumn()) measurement(&(col.sample->*member));
     };
-    summary("GPU Frame", &TelemetryPin::gpuFrame);
-    summary("GPU Local", &TelemetryPin::gpuLocal);
-    summary("CPU Record", &TelemetryPin::cpuRecord);
+    summary(ui::tr("GPU 整帧"), &TelemetryPin::gpuFrame);
+    summary(ui::tr("GPU 局部"), &TelemetryPin::gpuLocal);
+    summary(ui::tr("CPU 录制"), &TelemetryPin::cpuRecord);
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextDisabled("CPU scope");
+    ImGui::TextDisabled(ui::tr("CPU 范围"));
     for (const auto& col : columns)
-        if (ImGui::TableNextColumn()) ImGui::TextDisabled("%s", col.sample->localRecording ? "Local passes" : "Full frame");
+        if (ImGui::TableNextColumn()) ImGui::TextDisabled("%s", col.sample->localRecording ? ui::tr("局部通道") : ui::tr("整帧"));
 
     // Align names and occurrences across different topologies. Absent passes have no delta.
     using PassKey = std::pair<std::string, unsigned>;
@@ -520,9 +534,9 @@ std::optional<unsigned> comparison(const std::vector<TelemetryPin>& pins, const 
     }
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextColored(ui::graphColor(Tone::Violet), "Pass timings");
+    ImGui::TextColored(ui::graphColor(Tone::Violet), ui::tr("通道耗时"));
     for (std::size_t c = 0; c < columns.size(); ++c)
-        if (ImGui::TableNextColumn()) ImGui::TextDisabled("%s", c == 0 ? "Absolute" : "vs. baseline");
+        if (ImGui::TableNextColumn()) ImGui::TextDisabled("%s", c == 0 ? ui::tr("绝对值") : ui::tr("相对基准"));
     for (const auto& [key, row] : rows) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
@@ -545,9 +559,9 @@ void topPasses(const FrameRenderTelemetry& frame, const Observe& observe) {
         passes.push_back(id);
     }
     std::stable_sort(passes.begin(), passes.end(), [&](Id a, Id b) { return frame.passMs[a] > frame.passMs[b]; });
-    ImGui::SeparatorText("Top Passes");
-    tooltip("Share of timed pass work. Overlapping queues can exceed frame time.");
-    if (passes.empty()) ImGui::TextWrapped("Waiting for GPU timestamps");
+    ImGui::SeparatorText(ui::tr("耗时最高的通道"));
+    tooltip(ui::tr("各通道占已计时工作量的比例。队列并行时，总耗时可能超过帧耗时。"));
+    if (passes.empty()) ImGui::TextWrapped(ui::tr("正在等待 GPU 时间戳"));
     for (std::size_t i = 0; i < std::min<std::size_t>(passes.size(), 10); ++i) {
         const auto id = passes[i];
         const auto& pass = frame.graph.passes.at(id);
@@ -568,14 +582,14 @@ std::optional<unsigned> telemetry(EditorSession& session, const FrameRenderTelem
     {
         ui::ChildScope history("##history", {width, height}, ImGuiChildFlags_Borders);
         if (history) {
-            ImGui::SeparatorText("Last 180 Frames");
+            ImGui::SeparatorText(ui::tr("最近 180 帧"));
             const float row = ImGui::GetTextLineHeight() + 2 * ImGui::GetStyle().ItemSpacing.y;
             const float chart = std::clamp(ImGui::GetContentRegionAvail().y / 3 - row, 22 * dpi, 90 * dpi);
-            ui::telemetryPlot("GPU Frame", t.gpuFrame(), Tone::Accent, chart);
+            ui::telemetryPlot(ui::tr("GPU 整帧"), t.gpuFrame(), Tone::Accent, chart);
             observe("graph.gpu-frame");
-            ui::telemetryPlot("GPU Local", t.gpuLocal(), Tone::Violet, chart);
+            ui::telemetryPlot(ui::tr("GPU 局部"), t.gpuLocal(), Tone::Violet, chart);
             observe("graph.gpu-local");
-            ui::telemetryPlot(frame.localRecording ? "CPU Record (local)" : "CPU Record (frame)",
+            ui::telemetryPlot(frame.localRecording ? ui::tr("CPU 局部录制") : ui::tr("CPU 整帧录制"),
                               t.cpuRecord(), Tone::Amber, chart);
             observe("graph.cpu-record");
             if (!wide) topPasses(frame, observe);
@@ -629,7 +643,23 @@ void graphArea(const FrameRenderTelemetry& frame, Inspector& inspector, float dp
     ui::ChildScope region("##graph-region", {width, height}, ImGuiChildFlags_None,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (!region) return;
-    const auto data = graphview::project(frame.graph, frame.passMs, inspector.filters);
+    auto data = graphview::project(frame.graph, frame.passMs, inspector.filters);
+    for (auto& node : data.nodes)
+        node.type = ui::tr(graphview::passType(frame.graph.passes.at(node.id)));
+    // Projection keeps declaration order while omitting groups with no active members.
+    auto projected = data.groups.begin();
+    for (const auto& group : frame.graph.groups) {
+        if (projected == data.groups.end()) break;
+        if (projected->id != group.id) continue;
+        auto& label = projected->label;
+        ++projected;
+        label = ui::tr(graphview::groupMode(group.mode));
+        if (!group.handoffs.empty()) {
+            label += "   /   ";
+            label += ui::tr(graphview::synchronization(group.handoffs.front().sync));
+        }
+        label += "   /   " + group.name;
+    }
     const bool footer = height > 120 * dpi;
     const ImVec2 size{width, height - (footer ? ImGui::GetTextLineHeightWithSpacing() : 0)};
     if (autoFit && state == Canvas{}) state = graphview::initialCamera(data, {width / dpi, size.y / dpi});
@@ -644,10 +674,10 @@ void graphArea(const FrameRenderTelemetry& frame, Inspector& inspector, float dp
     else if (next != state && ImGui::GetIO().MouseWheel != 0) mergeKey = "graph.zoom";
     state = std::move(next);
     if (footer) {
-        ImGui::TextDisabled("#%llu    %u x %u    /    %s    /    %zu passes    /    %.0f%%    /    %s",
+        ImGui::TextDisabled(ui::tr("#%llu    %u x %u    /    %s    /    %zu 个通道    /    %.0f%%    /    %s"),
                             static_cast<unsigned long long>(frame.submission), frame.width, frame.height,
                             frame.path.c_str(), data.nodes.size(), state.zoom * 100, frame.pipeline.c_str());
-        tooltip(frame.condition + "\nMiddle or right drag to pan. Scroll to zoom. Double-click a card to focus.");
+        tooltip(frame.condition + "\n" + ui::tr("按住中键或右键拖动可平移，滚轮缩放，双击卡片聚焦。"));
         inspector.observe("graph.summary");
         if (inspector.filters.barriers && width - ImGui::GetItemRectSize().x > 310 * dpi) {
             const auto key = [](Tone tone, const char* label, const char* hint) {
@@ -655,12 +685,12 @@ void graphArea(const FrameRenderTelemetry& frame, Inspector& inspector, float dp
                 ImGui::TextColored(ui::graphColor(tone), "%s", label);
                 tooltip(hint);
             };
-            key(Tone::Accent, "RAW", "Read after write");
-            key(Tone::Amber, "WAR", "Write after read");
-            key(Tone::Rose, "WAW", "Write after write");
+            key(Tone::Accent, "RAW", ui::tr("写后读"));
+            key(Tone::Amber, "WAR", ui::tr("读后写"));
+            key(Tone::Rose, "WAW", ui::tr("写后写"));
             if (!data.groups.empty()) {
-                key(Tone::Violet, "Subpass", "Subpass dependency");
-                key(Tone::Amber, "DRLR", "Local read by region");
+                key(Tone::Violet, ui::tr("子通道"), ui::tr("子通道依赖"));
+                key(Tone::Amber, "DRLR", ui::tr("按区域局部读取"));
             }
         }
     }
@@ -702,7 +732,7 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
         char search[181]{};
         std::copy_n(canvas.search.data(), std::min(canvas.search.size(), sizeof(search) - 1), search);
         ImGui::SetNextItemWidth(std::clamp(width * .23F, 145 * dpi, 255 * dpi));
-        if (ImGui::InputTextWithHint("##search", "Find pass or resource", search, sizeof(search))) {
+        if (ImGui::InputTextWithHint("##search", ui::tr("搜索通道或资源"), search, sizeof(search))) {
             canvas.search = search;
             canvas.focus = canvas.search.empty() ? Focus::FitAll : Focus::Search;
             mergeKey = "graph.search";
@@ -717,7 +747,7 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     const auto mode = session_->workbenchPresets().layeredView().value_or(session_->context().renderSettings().layered.view);
     const bool inspectingLayer = mode > 0 && mode < 6;
     if (session_->workbenchPresets().postView() != "output" || inspectingLayer) {
-        if (action("graph.post.restore", "Final Output", "Show the final viewport composition", false,
+        if (action("graph.post.restore", ui::tr("最终输出"), ui::tr("显示视口的最终合成结果"), false,
                    session_->playing() || session_->building())) {
             post.view = "output";
             if (inspectingLayer) layeredView = 0;
@@ -725,31 +755,31 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     }
     if (frame && !current.telemetry && (mode == 6 || std::any_of(frame->graph.passes.begin(),
             frame->graph.passes.end(), [](const auto& pass) { return pass.name == "layered-2d-lighting"; }))) {
-        if (action("graph.layered.toggle", "2D Layers", "Toggle 2D lighting and composition", mode != 6,
+        if (action("graph.layered.toggle", ui::tr("二维分层"), ui::tr("切换二维光照与合成"), mode != 6,
                    session_->playing() || session_->building())) layeredView = mode == 6 ? 0u : 6u;
     }
     if (!current.telemetry) {
-        if (action("graph.fit", "Fit All", "Fit all active passes", false, !frame)) {
+        if (action("graph.fit", ui::tr("适应全部"), ui::tr("在画布中显示全部活动通道"), false, !frame)) {
             canvas.focus = Focus::FitAll;
             autoFit = false;
         }
         const bool selected = canvas.selectedNode != ui::noGraphId || canvas.selectedResource != ui::noGraphId ||
                               canvas.selectedEdge != ui::noGraphId;
-        if (action("graph.focus", "Focus", "Focus selected item or first search result", false,
+        if (action("graph.focus", ui::tr("聚焦"), ui::tr("聚焦选中项或首个搜索结果"), false,
                    !frame || (!selected && canvas.search.empty())))
             canvas.focus = canvas.search.empty() ? Focus::Selected : Focus::Search;
-        if (action("graph.filters", "Filters", "Choose visible resources, barriers and groups"))
+        if (action("graph.filters", ui::tr("筛选"), ui::tr("选择要显示的资源、屏障和通道组")))
             ImGui::OpenPopup("##filters");
         if (ImGui::BeginPopup("##filters")) {
             const auto toggle = [&](const char* key, const char* name, bool& enabled) {
                 if (ImGui::Checkbox(name, &enabled)) changes[key] = enabled;
                 observeWidget(std::string("graph.") + key);
             };
-            toggle("buffers", "Buffers", filters.buffers);
-            toggle("transients", "Transient Resources", filters.transients);
-            toggle("barriers", "Barriers", filters.barriers);
-            tooltip("Show hazard colors and barrier details. Dependencies remain connected.");
-            toggle("groups", "Pass Groups", filters.groups);
+            toggle("buffers", ui::tr("缓冲区"), filters.buffers);
+            toggle("transients", ui::tr("瞬态资源"), filters.transients);
+            toggle("barriers", ui::tr("屏障"), filters.barriers);
+            tooltip(ui::tr("显示访问冲突颜色和屏障详情，保留依赖连线。"));
+            toggle("groups", ui::tr("通道组"), filters.groups);
             ImGui::Separator();
             bool clean = session_->projectCleanViewport(current.clean);
             toggle("clean", ui::tr("Hide Viewport Toolbar"), clean);
@@ -771,15 +801,15 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     if (action("graph.telemetry", current.telemetry ? ui::tr("Render Graph") : ui::tr("Live Telemetry"),
                ui::tr("Switch between graph inspection and frame history"))) changes["telemetry"] = !current.telemetry;
     if (current.telemetry || width >= 800 * dpi)
-        pin = action("graph.pin", "Pin Snapshot", t.pins().size() >= 4 ? "Remove a pin before adding another" :
-                     "Pin this condition and compare median and P95 in Live Telemetry", false, !frame || t.pins().size() >= 4);
+        pin = action("graph.pin", ui::tr("固定快照"), t.pins().size() >= 4 ? ui::tr("请先移除一个快照") :
+                     ui::tr("固定当前条件，在实时遥测中对比中位数和 P95"), false, !frame || t.pins().size() >= 4);
     if ((current.telemetry && width >= 660 * dpi) || (!t.pins().empty() && width >= 930 * dpi)) {
         ImGui::SameLine();
-        ImGui::TextDisabled("%zu / 4 pinned", t.pins().size());
+        ImGui::TextDisabled(ui::tr("已固定 %zu / 4"), t.pins().size());
     }
 
     if (!frame) {
-        ui::emptyState("Waiting for a completed frame", "The first graph and GPU timestamps arrive after submission.");
+        ui::emptyState(ui::tr("正在等待首帧完成"), ui::tr("提交后将显示首帧渲染图与 GPU 时间戳。"));
     } else if (current.telemetry) {
         remove = telemetry(*session_, *frame, observe, dpi);
     } else {

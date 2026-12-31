@@ -41,12 +41,29 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         if(!session_->context().isProject()){ImGui::End();return;}
     }
     ui::sectionHeading(categories[static_cast<std::size_t>(page)],page == Page::Project?ui::tr("设置随项目保存。"):page == Page::Diagnostics?ui::tr("诊断只影响当前运行会话。"):ui::tr("偏好保存在当前用户配置目录。"));
+    if (page == Page::Content && !session_->modelAvailable()) {
+        ImGui::TextWrapped("%s", ui::tr("准备模型服务配置后，用以下参数启动编辑器。请替换路径。"));
+        ImGui::TextWrapped("%s", "--set ai.enabled=true --ai-python \"python.exe\" --ai-config \"providers.json\"");
+    }
     ui::searchField("##settings-search",ui::tr("搜索名称或说明"),settingsFilter_);observeWidget("settings.search");
     auto& registry=session_->settings();const auto descriptors=registry.descriptionSnapshot();
     const auto source=page == Page::Project?SettingSource::Project:page == Page::Diagnostics?SettingSource::Console:SettingSource::UserFile;
     const bool persistent=page != Page::Diagnostics;
     const auto footerHeight=persistent?ImGui::GetFrameHeightWithSpacing()*2:0.F;
     ImGui::BeginChild("settings-fields",{0,-footerHeight},ImGuiChildFlags_None);
+    const auto* developerLabel = ui::tr("开发者工具（重启后显示控件目录）");
+    if (page == Page::Preferences && (settingsFilter_.PassFilter(developerLabel) ||
+                                      settingsFilter_.PassFilter("editor.developerTools"))) {
+        bool enabled = developerTools_.enabled();
+        if (ImGui::Checkbox(developerLabel, &enabled)) {
+            try {
+                developerTools_.save(enabled);
+                settingDiagnostic_.clear();
+            } catch (const std::exception& error) { settingDiagnostic_ = error.what(); }
+        }
+        observeWidget("settings.developerTools");
+        ImGui::Separator();
+    }
     for(const auto& field:descriptors->items()) {
         if(!field.value().value("editorVisible",true))continue;
         const bool editor=field.key().rfind("editor.",0)==0;

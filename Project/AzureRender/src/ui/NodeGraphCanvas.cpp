@@ -1,5 +1,6 @@
 #include "NodeGraphCanvas.hpp"
 #include "NodeGraphWires.hpp"
+#include "localization/Localization.hpp"
 
 #include "ThemeTokens.hpp"
 #include "UiMetrics.hpp"
@@ -619,7 +620,7 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort) && !ImGui::IsItemActive()) {
         if (hit.node != missing) {
             const auto& node = data.nodes[hit.node];
-            if (hit.port) ImGui::SetTooltip("%s\n%s    %s", node.title.c_str(), hit.output ? "Output" : "Input",
+            if (hit.port) ImGui::SetTooltip("%s\n%s    %s", node.title.c_str(), tr(hit.output ? "输出端口" : "输入端口"),
                                             hit.port->label.c_str());
             else ImGui::SetTooltip("%s\n%s    %s", node.title.c_str(), node.type.c_str(), node.badge.c_str());
         } else if (hit.edge != missing) {
@@ -628,7 +629,7 @@ NodeGraphCanvasState NodeGraphCanvas::draw(const char* id, const NodeGraphViewDa
                 return std::find_if(data.nodes.begin(), data.nodes.end(),
                     [=](const auto& n) { return n.id == node; })->title.c_str();
             };
-            ImGui::SetTooltip("%s\n%s -> %s", wireStyle(edge.style).label, title(edge.from), title(edge.to));
+            ImGui::SetTooltip("%s\n%s -> %s", tr(wireStyle(edge.style).label), title(edge.from), title(edge.to));
         }
     }
     proposeEdit(hooks, data, graph, camera, hit);

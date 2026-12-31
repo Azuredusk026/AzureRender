@@ -22,9 +22,9 @@ void EditorWorkspace::reset() {
     panels_={{"viewport","场景###viewport"},{"outliner","场景层级###outliner"},
         {"inspector","属性###inspector"},{"assets","资源###assets"},
         {"capture","捕获###capture",false},{"console","日志###console"},
-        {"build","发布项目###build",false},{"animation","Animation Preview###animation",false},
-        {"render-graph","Render Graph###render-graph",false},
-        {"workbench-presets","Draft Presets###workbench-presets",false},
+        {"build","发布项目###build",false},{"animation","动画预览###animation",false},
+        {"render-graph","渲染图###render-graph",false},
+        {"workbench-presets","草稿预设###workbench-presets",false},
         {"gameplay-debug","运行诊断###gameplay-debug",false},{"settings","设置###settings",false},{"projects","项目中心###projects",false},{"environment","环境###environment",false}};
     panels_.insert(panels_.end(),extraPanels_.begin(),extraPanels_.end());
 }
@@ -102,6 +102,7 @@ bool EditorWorkspace::load(const std::filesystem::path& directory) noexcept {
             const bool extension=(panel.id=="settings"||panel.id=="projects"||panel.id=="environment")||std::any_of(extraPanels_.begin(),extraPanels_.end(),[&](const auto& extra){return extra.id==panel.id;});
             if(extension&&!state.at("panels").contains(panel.id))continue;
             panel.visible=state.at("panels").at(panel.id).get<bool>();
+            if (panel.id == "npr-study" && !projectDetail(panel.id)) panel.visible = false;
         }
         const auto preset=state.value("preset",std::string("custom"));
         if(preset!="custom"&&preset!="authoring"&&preset!="debugging"&&!(format==version&&preset=="workbench"))

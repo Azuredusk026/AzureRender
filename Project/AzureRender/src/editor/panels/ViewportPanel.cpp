@@ -17,10 +17,20 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string_view>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 namespace azurerender {
 namespace {
+struct ViewChoice {
+    const char* value;
+    const char* label;
+};
+constexpr ViewChoice projections[]{{"perspective", "透视"}, {"orthographic", "正交"}};
+constexpr ViewChoice overlayPolicies[]{{"hidden", "隐藏"}, {"selected", "仅选中对象"}, {"all", "全部"}};
+constexpr ViewChoice gizmoSpaces[]{{"world", "世界坐标"}, {"local", "局部坐标"}};
+constexpr ViewChoice gizmoPivots[]{{"active", "活动对象原点"}, {"bounds", "选区包围盒中心"}};
+
 std::array<float, 4> renderStatus(const FrameRenderTelemetry& frame, bool frozen,
                                   ImVec2 origin, ImVec2 size, float scale) {
     const auto timing = [](float value) {
@@ -122,28 +132,47 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             if(ImGui::BeginPopup(ui::tr("Viewport view options"))){
                 ImGui::BeginDisabled(!session_->editCameraActive()||session_->building()||session_->gizmo().active());
                 for(const auto* axis:{"+X","-X","+Y","-Y","+Z","-Z"}){if(ImGui::MenuItem(axis))session_->edit("viewport.orientation",{{"axis",axis}});observeWidget(std::string("viewport.orientation.")+axis);}
-                ImGui::Separator();for(const auto* kind:{"perspective","orthographic"}){if(ImGui::MenuItem(kind))session_->edit("viewport.projection",{{"value",kind}});observeWidget(std::string("viewport.projection.")+kind);}
                 ImGui::Separator();
-                for(const auto& provider:session_->viewportOverlays().describe()){
-                    const auto category=provider.at("category").get<std::string>();
-                    if(ImGui::BeginMenu(provider.at("label").get<std::string>().c_str())){for(const auto* policy:{"hidden","selected","all"}){
-                        if(ImGui::MenuItem(policy,nullptr,session_->viewportOverlayPolicies()[category]==policy))session_->edit("viewport.overlay-policy",{{"category",category},{"policy",policy}});
-                        observeWidget("viewport.overlay."+category+"."+policy);
-                    }ImGui::EndMenu();}observeWidget("viewport.overlay."+category);
+                const bool orthographic = session_->viewportView().projection == CameraProjectionKind::Orthographic;
+                for (const auto& [kind, label] : projections) {
+                    if (ImGui::MenuItem(ui::tr(label), nullptr, orthographic == (std::string_view(kind) == "orthographic")))
+                        session_->edit("viewport.projection", {{"value", kind}});
+                    observeWidget(std::string("viewport.projection.") + kind);
+                }
+                ImGui::Separator();
+                const auto& policies = session_->viewportOverlayPolicies();
+                for (const auto& provider : session_->viewportOverlays().describe()) {
+                    const auto& category = provider.at("category").get_ref<const std::string&>();
+                    const auto& title = provider.at("label").get_ref<const std::string&>();
+                    if (ImGui::BeginMenu(ui::tr(title.c_str()))) {
+                        const auto found = policies.find(category);
+                        const std::string current = found == policies.end() ? "hidden" : found->second;
+                        for (const auto& [policy, label] : overlayPolicies) {
+                            if (ImGui::MenuItem(ui::tr(label), nullptr, current == policy))
+                                session_->edit("viewport.overlay-policy", {{"category", category}, {"policy", policy}});
+                            observeWidget("viewport.overlay." + category + "." + policy);
+                        }
+                        ImGui::EndMenu();
+                    }
+                    observeWidget("viewport.overlay." + category);
                 }
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
             if(ui::button(ui::tr("变换选项"),{ui::ButtonVariant::Toolbar}))ImGui::OpenPopup(ui::tr("Transform options"));observeWidget("gizmo.options");
             if(ImGui::BeginPopup(ui::tr("Transform options"))) {
                 ImGui::BeginDisabled(session_->gizmo().active());
-                for(const auto* space:{"world","local"}) {
-                    if(ImGui::Selectable(space,(context_->gizmoSpace()==EditorContext::GizmoSpace::World)==(std::string(space)=="world")))session_->edit("viewport.gizmo-options",{{"space",space}});
-                    observeWidget(std::string("gizmo.space.")+space);
+                const bool world = context_->gizmoSpace() == EditorContext::GizmoSpace::World;
+                for (const auto& [space, label] : gizmoSpaces) {
+                    if (ImGui::Selectable(ui::tr(label), world == (std::string_view(space) == "world")))
+                        session_->edit("viewport.gizmo-options", {{"space", space}});
+                    observeWidget(std::string("gizmo.space.") + space);
                 }
                 ImGui::Separator();
-                for(const auto* pivot:{"active","bounds"}) {
-                    if(ImGui::Selectable(pivot,(context_->gizmoPivot()==EditorContext::GizmoPivot::Active)==(std::string(pivot)=="active")))session_->edit("viewport.gizmo-options",{{"pivot",pivot}});
-                    observeWidget(std::string("gizmo.pivot.")+pivot);
+                const bool active = context_->gizmoPivot() == EditorContext::GizmoPivot::Active;
+                for (const auto& [pivot, label] : gizmoPivots) {
+                    if (ImGui::Selectable(ui::tr(label), active == (std::string_view(pivot) == "active")))
+                        session_->edit("viewport.gizmo-options", {{"pivot", pivot}});
+                    observeWidget(std::string("gizmo.pivot.") + pivot);
                 }
                 bool snap=session_->settings().get("editor.gizmo.snap").get<bool>();
                 if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap}});observeWidget("gizmo.snap");
@@ -333,7 +362,9 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         }
         setNavigationCapture(navigationButton_==ImGuiMouseButton_Right);
         if(ImGui::BeginPopup(ui::tr("Viewport context"))){
-            if(ImGui::MenuItem(ui::tr("聚焦选择"),"F",false,!session_->selection().selected().empty()))session_->edit("viewport.frame-selection");
+            const auto frameKey = session_->settings().get("editor.shortcuts.frame").get<std::string>();
+            if (ImGui::MenuItem(ui::tr("聚焦选择"), frameKey.c_str(), false, !session_->selection().selected().empty()))
+                session_->edit("viewport.frame-selection");
             ImGui::BeginDisabled(session_->playing()||session_->building());
             if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,!session_->selection().selected().empty()))session_->edit("node.duplicate");
             observeWidget("viewport.duplicate");
@@ -394,7 +425,9 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         auto* draw=ImGui::GetWindowDrawList();const bool flying=navigationButton_==ImGuiMouseButton_Right;
         const float speed=session_->settings().get("editor.camera.flySpeed").get<float>()*(flying&&ImGui::GetIO().KeyShift?session_->settings().get("editor.camera.boost").get<float>():1.F);
         char status[160];if(flying)std::snprintf(status,sizeof(status),ui::tr("Fly | %.2f m/s\nWASD  E/Q  Shift  Wheel speed  Esc release"),static_cast<double>(speed));
-        else std::snprintf(status,sizeof(status),ui::tr("%s | RMB: fly / look\nWheel: zoom | F: frame"),session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("Orthographic"):ui::tr("Perspective"));
+        else std::snprintf(status, sizeof(status), ui::tr("%s | 右键：移动与观察\n滚轮：缩放 | %s：聚焦"),
+            session_->viewportView().projection == CameraProjectionKind::Orthographic ? ui::tr("正交") : ui::tr("透视"),
+            session_->settings().get("editor.shortcuts.frame").get<std::string>().c_str());
         const auto theme=ui::ThemeTokens::dark();auto background=theme.recessed;background.w=.84F;
         const ImVec2 lower{imageRect_[0]+imageRect_[2],imageRect_[1]+imageRect_[3]},hud{imageRect_[0]+metrics.padding,lower.y-46*dpi_};
         draw->PushClipRect({imageRect_[0],imageRect_[1]},lower,true);draw->AddRectFilled({hud.x-4*dpi_,hud.y-2*dpi_},{std::min(lower.x,hud.x+330*dpi_),hud.y+42*dpi_},ImGui::ColorConvertFloat4ToU32(background),4*dpi_);draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);draw->PopClipRect();

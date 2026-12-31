@@ -28,6 +28,9 @@ void setFallbackPanelRect(float x,float y,float width,float height) {
 #endif
 void InspectorPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
+    const auto componentLabel = [](const std::string& label) {
+        return ui::tr(label == "azure.scene-sampling" ? "场景采样" : label.c_str());
+    };
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.76F, 0.0F, 0.24F, 0.72F);
 #endif
@@ -75,8 +78,9 @@ void InspectorPanel::draw(PanelContext& panelContext) {
         if(panelContext.selection().selected().size()==1)services_.physics(*node);
         ImGui::BeginDisabled(panelContext.selection().selected().size()>1);
         if(view.isProject())for(const auto& link:objectReferences(services_.session.context(),*node)){
-            ImGui::PushID(link.at("label").get<std::string>().c_str());
-            ImGui::TextUnformatted(ui::tr(link.at("label").get<std::string>().c_str()));
+            const auto& label = link.at("label").get_ref<const std::string&>();
+            ImGui::PushID(label.c_str());
+            ImGui::TextUnformatted(ui::tr(label.c_str()));
             const auto& identity=link.at("id").get_ref<const std::string&>();
             const auto& path=link.at("path").get_ref<const std::string&>();
             const auto name=path.empty()?identity:std::filesystem::u8path(path).filename().u8string();
@@ -86,7 +90,8 @@ void InspectorPanel::draw(PanelContext& panelContext) {
             services_.observe("reference.object-asset."+identity);
             ui::nextToolbarItem(ui::buttonWidth(ui::tr("复制标识")));
             if(ui::button(ui::tr("复制标识")))ImGui::SetClipboardText(identity.c_str());
-            if(!link.at("message").get<std::string>().empty())ui::resultMessage(link.at("message").get<std::string>(),true);
+            const auto& message = link.at("message").get_ref<const std::string&>();
+            if (!message.empty()) ui::resultMessage(ui::tr(message.c_str()), true);
             ImGui::PopID();
         }
         if(!node->instanceOf.empty()){ImGui::TextUnformatted(ui::tr("预制体内对象标识（只读）"));ImGui::TextWrapped("%s",node->instanceOf.c_str());}
@@ -107,7 +112,7 @@ void InspectorPanel::draw(PanelContext& panelContext) {
             const auto fields=PropertyEditorRegistry::selection(view,owners,type);if(fields.empty())continue;
             const auto description=runtimeComponentRegistry().describe(type);
             const auto& label=description.at("label").get_ref<const std::string&>();
-            const auto* translated=ui::tr(label.c_str());
+            const auto* translated=componentLabel(label);
             std::vector<const reflection::Property*> visibleFields;
             const auto componentTerms=type+" "+label+" "+translated;
             for(const auto& field:runtimeComponentRegistry().metadata().type(type).properties){
@@ -152,7 +157,7 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                         if(item!=records.end())caption=item->second.virtualPath;
                         else if(reference.find(":/")!=std::string::npos)caption=reference;
                     }
-                    if(caption.empty())caption=ui::tr(reference.empty()?"Choose reference":"缺失引用");
+                    if(caption.empty())caption=ui::tr(reference.empty()?"选择引用":"缺失引用");
                     const bool mixed=state.at("mixed").get<bool>();
                     const auto fieldId=type+"."+field.name;
                     const bool dropdownOpen=ImGui::BeginCombo("##value",mixed?ui::tr("Mixed"):caption.c_str());
@@ -233,9 +238,9 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                 }
                 services_.observe("field."+type+"."+field.name);ImGui::EndDisabled();
                 if(!state.at("editable").get<bool>())ImGui::TextDisabled("%s",field.readOnly?ui::tr("只读属性"):ui::tr("此属性仅支持单个对象"));
-                if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)&&!field.tooltip.empty())ImGui::SetTooltip("%s",field.tooltip.c_str());
+                if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)&&!field.tooltip.empty())ImGui::SetTooltip("%s",ui::tr(field.tooltip.c_str()));
                 if(ImGui::BeginPopupContextItem(ui::tr("Field actions"))) {
-                    if(ImGui::MenuItem(ui::tr("Reset field"),nullptr,false,state.at("editable").get<bool>()))services_.session.edit("component.batch-field",{{"nodes",owners},{"type",type},{"field",field.name},{"reset",true}});
+                    if(ImGui::MenuItem(ui::tr("重置字段"),nullptr,false,state.at("editable").get<bool>()))services_.session.edit("component.batch-field",{{"nodes",owners},{"type",type},{"field",field.name},{"reset",true}});
                     services_.observe("field.reset."+type+"."+field.name);ImGui::EndPopup();
                 }
                 if(event.cancelled)services_.session.edit("history.cancel-edit");
@@ -288,7 +293,7 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                         if(!info.at("removable").get<bool>()||!view.componentData(owners.front(),type).is_null())continue;
                         const auto& label=info.at("label").get_ref<const std::string&>();
                         const auto& category=info.at("category").get_ref<const std::string&>();
-                        const auto terms=label+" "+ui::tr(label.c_str())+" "+type+" "+category+" "+ui::tr(category.c_str());
+                        const auto terms=label+" "+componentLabel(label)+" "+type+" "+category+" "+ui::tr(category.c_str());
                         if(componentFilter.PassFilter(terms.c_str()))groups[category].push_back(info);
                     }
                     if(groups.empty()){
@@ -304,7 +309,7 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                             const auto& type=info.at("type").get_ref<const std::string&>();
                             const auto& label=info.at("label").get_ref<const std::string&>();
                             ImGui::BeginDisabled(!compatible);
-                            if(ImGui::Selectable((std::string(ui::tr(label.c_str()))+"##"+type).c_str()))add=type;
+                            if(ImGui::Selectable((std::string(componentLabel(label))+"##"+type).c_str()))add=type;
                             services_.observe("component.add."+type);
                             ImGui::EndDisabled();
                             if(!compatible&&ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))

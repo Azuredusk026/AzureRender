@@ -112,7 +112,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
             const auto id=node.id;
             const auto select=[this,id]{services_.session.selection().set({id});};
             if(ImGui::MenuItem(ui::tr("重命名"),"Details"))pending=[this,select]{select();services_.workspace.setVisible("inspector",true);services_.rename();ImGui::SetWindowFocus(ui::tr("属性###inspector"));};
-            if(ImGui::MenuItem(ui::tr("聚焦对象"),"F"))pending=[this,select]{select();services_.session.edit("viewport.frame-selection");};
+            if(ImGui::MenuItem(ui::tr("聚焦对象"),services_.session.settings().get("editor.shortcuts.frame").get<std::string>().c_str()))pending=[this,select]{select();services_.session.edit("viewport.frame-selection");};
             const bool writable=!services_.session.playing()&&!services_.session.building();
             if(ImGui::MenuItem(ui::tr("复制"),"Ctrl+D",false,writable))pending=[this,select]{select();services_.session.edit("node.duplicate");};
             services_.observe("outliner.duplicate");
@@ -190,7 +190,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         for(std::size_t index=0;index<nodes.size();++index)if(std::find(visible.begin(),visible.end(),nodes[index].id)!=visible.end()) {
             ImGui::PushID(nodes[index].id.c_str());ImGui::Selectable(label(nodes[index]).c_str(),selected(index),0,{ImGui::GetContentRegionAvail().x,0});
             services_.observe("node."+nodes[index].id);selectionClick(nodes[index]);dragItem(nodes[index]);
-            ImGui::SameLine();ImGui::TextDisabled("%s",nodes[index].resourceId.empty()?"Node":"Mesh");ImGui::PopID();
+            ImGui::SameLine();ImGui::TextDisabled("%s",nodes[index].resourceId.empty()?ui::tr("Node"):ui::tr("mesh"));ImGui::PopID();
         }
     }else drawNode(drawNode,"");
     ImGui::TreePop();

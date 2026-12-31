@@ -28,16 +28,17 @@ void ImGuiEditorLayer::drawCapturePanel(PanelContext&) {
     const std::string& current = session_->captureLabel();
     std::memcpy(label.data(), current.data(),
         std::min(current.size(), label.size() - 1));
-    if (ImGui::InputText(ui::tr("Label"), label.data(), label.size())) {
+    if (ImGui::InputText(ui::tr("标签"), label.data(), label.size())) {
         session_->setCaptureLabel(label.data());
     }
-    if (ui::button(ui::tr("Capture Viewport"))) {
+    if (ui::button(ui::tr("捕获视口"))) {
         static_cast<void>(session_->execute(EditorCommand::Capture));
     }
-    ImGui::SameLine();
-    ImGui::TextUnformatted(ui::tr("PNG + semantic label"));
+    const auto* hint = ui::tr("PNG 与语义标签");
+    ui::nextToolbarItem(ImGui::CalcTextSize(hint).x);
+    ImGui::TextUnformatted(hint);
     if(session_->developerServices().image){
-        if (ImGui::Checkbox(ui::tr("Camera preview"), &cameraPreviewEnabled_) && !cameraPreviewEnabled_)
+        if (ImGui::Checkbox(ui::tr("相机预览"), &cameraPreviewEnabled_) && !cameraPreviewEnabled_)
             session_->edit("preview.camera", {{"enabled", false}});
         observeWidget("preview.camera");
         if(cameraPreviewEnabled_ && session_->developerServices().operation){
@@ -46,7 +47,7 @@ void ImGuiEditorLayer::drawCapturePanel(PanelContext&) {
                 const auto handle = result.at("handle").get<std::uint64_t>();
                 if(const auto texture=previewTexture(handle))
                     ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{240*dpi_,135*dpi_});
-                if(ui::button(ui::tr("Capture Camera")))session_->edit("preview.capture",{{"handle",handle},{"label",session_->captureLabel()}});
+                if(ui::button(ui::tr("捕获相机")))session_->edit("preview.capture",{{"handle",handle},{"label",session_->captureLabel()}});
                 observeWidget("preview.capture");
             }catch(const std::exception& error){session_->log(error.what());}
         }

@@ -3,11 +3,12 @@
 #include "ui/Widgets.hpp"
 #include "ui/UiScopes.hpp"
 #include "editor/ui/ObjectCreationMenu.hpp"
+#include "resources/ResourceLocator.hpp"
 #include "ui/AppChrome.hpp"
 #include "ui/BrandMark.hpp"
 #include <algorithm>
 #include <cstdio>
-#include <map>
+#include <filesystem>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 namespace azurerender {
@@ -15,6 +16,79 @@ namespace {
 constexpr ImGuiWindowFlags barFlags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize
     |ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoSavedSettings
     |ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse;
+
+bool openTutorial(EditorSession& session, const char* filename) {
+    const auto relative = std::filesystem::path("docs/tutorials") / filename;
+    try {
+        const ResourceLocator resources;
+        for (const auto& root : resources.searchRoots()) {
+            const auto path = root / relative;
+            std::error_code error;
+            if (!std::filesystem::is_regular_file(path, error)) continue;
+            const auto open = ImGui::GetPlatformIO().Platform_OpenInShellFn;
+            const bool opened = open && open(ImGui::GetCurrentContext(), path.u8string().c_str());
+            session.log(std::string(ui::tr(opened ? "已打开本地教程" : "无法打开本地教程")) + " " + path.u8string());
+            return opened;
+        }
+        session.log(std::string(ui::tr("找不到本地教程")) + " " + relative.u8string());
+    } catch (const std::filesystem::filesystem_error& error) {
+        session.log(error.what());
+    }
+    return false;
+}
+
+void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float dpi, const EditorChrome::Observer& observe) {
+    const auto* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Appearing, {.5F, .5F});
+    ImGui::SetNextWindowSize({std::min(460.F * dpi, vp->WorkSize.x * .92F), 0});
+    if (!ImGui::BeginPopupModal(ui::tr("快捷键总览"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+
+    const float height = std::min(17.F * ImGui::GetTextLineHeightWithSpacing(), vp->WorkSize.y * .6F);
+    if (ImGui::BeginChild("##shortcuts", {0, height})) {
+        const auto row = [](const char* binding, const char* action) {
+            ImGui::TextUnformatted(binding);
+            ImGui::SameLine(ImGui::GetWindowWidth() * .46F);
+            ImGui::TextWrapped("%s", ui::tr(action));
+        };
+        ImGui::SeparatorText(ui::tr("全局快捷键"));
+        row("Ctrl+S", "保存");
+        row("Ctrl+Z", "撤销");
+        row("Ctrl+Y", "重做");
+        row("Ctrl+P", "运行或停止");
+        ImGui::SeparatorText(ui::tr("层级与场景视口"));
+        const auto scene = [&](const char* key, const char* action) {
+            row(session.settings().get(key).get<std::string>().c_str(), action);
+        };
+        scene("editor.shortcuts.select", "选择");
+        scene("editor.shortcuts.move", "移动");
+        scene("editor.shortcuts.rotate", "旋转");
+        scene("editor.shortcuts.scale", "缩放");
+        scene("editor.shortcuts.frame", "聚焦选择");
+        row("Ctrl+D", "创建副本");
+        row("Delete", "删除选中项");
+        ImGui::SeparatorText(ui::tr("视口导航"));
+        row("0", "切换视口观察模式");
+        row(ui::tr("右键拖动"), "飞行视角");
+        row("WASD / E / Q", "飞行时移动、上升、下降");
+        row("Shift", "飞行加速");
+        row(ui::tr("右键加滚轮"), "调整飞行速度");
+        row(ui::tr("Alt 加左键"), "环绕");
+        row(ui::tr("中键"), "平移");
+        row(ui::tr("滚轮"), "缩放");
+    }
+    ImGui::EndChild();
+    const bool preferences = ui::button(ui::tr("个人偏好…"));
+    observe("shortcuts.preferences");
+    ImGui::SameLine();
+    if (ui::button(ui::tr("关闭"), {ui::ButtonVariant::Primary}) || preferences ||
+        ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+    observe("shortcuts.close");
+    ImGui::EndPopup();
+    if (preferences) {
+        workspace.showSettings(EditorSettingsPage::Preferences);
+        ImGui::SetWindowFocus(ui::tr("设置###settings"));
+    }
+}
 }
 bool EditorChrome::enabled(EditorSession& s,EditorCommand command) {
     switch(command) {
@@ -42,12 +116,12 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
     };
     ImGui::SetNextWindowPos(vp->Pos);ImGui::SetNextWindowSize({vp->Size.x,layout.menu});
     ImGui::Begin(ui::tr("Menu###editor-menu"),nullptr,barFlags|ImGuiWindowFlags_MenuBar);
+    const char* requestedPopup = nullptr;
     if(ImGui::BeginMenuBar()) {
         ui::brandMark(ImGui::GetFontSize());ImGui::SameLine();ImGui::TextUnformatted("AzureRender");
         auto item=[&](const char* label,const char* shortcut,EditorCommand command){
-            const std::map<std::string,const char*> names={{"Save",ui::tr("保存")},{"Reload",ui::tr("重新加载场景")},{"Undo",ui::tr("撤销")},{"Redo",ui::tr("重做")},{"Reload Assets",ui::tr("重新加载资源")},{"Reset Layout",ui::tr("重置布局")}};
-            const auto name=names.find(label);
-            if (ImGui::MenuItem(name == names.end() ? ui::tr(label) : name->second, shortcut, false, enabled(s, command))) {
+            const auto* name = command == EditorCommand::Reload ? ui::tr("重新加载场景") : ui::tr(label);
+            if (ImGui::MenuItem(name, shortcut, false, enabled(s, command))) {
                 if (command == EditorCommand::ResetLayout) resetLayout();
                 else static_cast<void>(s.execute(command));
             }
@@ -76,15 +150,18 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
         }
         if(ImGui::BeginMenu(ui::tr("窗口"))){
             for(auto& panel:workspace.panels()) {
-                std::string title=panel.title.substr(0,panel.title.find("###"));
+                if (panel.id == "npr-study" && !workspace.projectDetail(panel.id)) continue;
+                const auto title = panel.id == "assistance" && !s.modelAvailable()
+                    ? std::string("配置内容辅助…") : panel.title.substr(0, panel.title.find("###"));
                 if (ImGui::MenuItem(ui::tr(title.c_str()), nullptr, panel.visible))
                     s.edit("workspace.panel", {{"id", panel.id}, {"visible", !panel.visible}});
                 observe("panel."+panel.id);observe("tool."+panel.id);
             }
             ImGui::Separator();
-            for (const auto* preset : {"authoring", "debugging", "workbench"}) {
-                const auto label = ui::tr(std::string_view(preset) == "workbench" ? "Render Pipeline Workbench" : preset);
-                if (ImGui::MenuItem(label, nullptr, workspace.presetId() == preset))
+            constexpr struct { const char* id; const char* label; } layouts[] = {
+                {"authoring", "制作布局"}, {"debugging", "调试布局"}, {"workbench", "渲染管线工作台"}};
+            for (const auto& [preset, label] : layouts) {
+                if (ImGui::MenuItem(ui::tr(label), nullptr, workspace.presetId() == preset))
                     s.edit("workspace.preset", {{"id", preset}});
                 observe(std::string("layout.") + preset);
             }
@@ -96,9 +173,36 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             ui::objectCreationMenu(s.nodePresets().describe(),[&](const auto& preset){s.edit("node.create-preset",{{"preset",preset},{"parent",parent}});},observe);
             ImGui::EndDisabled();ImGui::EndMenu();
         }observe("menu.GameObject");
-        if(ImGui::BeginMenu(ui::tr("帮助"))){ImGui::TextUnformatted(ui::tr("Editor tutorial: docs/tutorials/editor-first-game.md"));ImGui::TextUnformatted(ui::tr("W/E/R: transform | F: frame selection | Ctrl+S: save"));ImGui::EndMenu();}observe("menu.Help");
+        if (ImGui::BeginMenu(ui::tr("帮助"))) {
+            const auto tutorial = [&](const char* label, const char* filename, const char* id) {
+                if (ImGui::MenuItem(ui::tr(label))) {
+                    if (openTutorial(s, filename)) observe("help.opened");
+                    else requestedPopup = ui::tr("无法打开本地教程");
+                }
+                observe(id);
+            };
+            tutorial("编辑器界面说明", "editor-interface.md", "menu.interface");
+            tutorial("首个游戏教程", "editor-first-game.md", "menu.tutorial");
+            ImGui::Separator();
+            if (ImGui::MenuItem(ui::tr("快捷键总览"))) requestedPopup = ui::tr("快捷键总览");
+            observe("menu.shortcuts");
+            ImGui::EndMenu();
+        }
+        observe("menu.Help");
         ImGui::EndMenuBar();
-    }ImGui::End();
+    }
+    // The menu closes on selection. Keep dialogs scoped to its persistent host window.
+    if (requestedPopup) ImGui::OpenPopup(requestedPopup);
+    shortcutOverview(s, workspace, dpi, observe);
+    if (ImGui::BeginPopupModal(ui::tr("无法打开本地教程"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::PushTextWrapPos(400.F * dpi);
+        ImGui::TextUnformatted(ui::tr("请在日志中查看教程路径，检查安装文件和 Markdown 默认应用。"));
+        ImGui::PopTextWrapPos();
+        if (ui::button(ui::tr("关闭")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        observe("help.error.close");
+        ImGui::EndPopup();
+    }
+    ImGui::End();
     ImGui::SetNextWindowPos({vp->Pos.x,vp->Pos.y+layout.menu});ImGui::SetNextWindowSize({vp->Size.x,layout.toolbar});
     ImGui::Begin(ui::tr("Toolbar###editor-toolbar"),nullptr,barFlags);
     auto button=[&](const char* title,const char* id,EditorCommand command,bool selected=false){
@@ -168,7 +272,7 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{8*dpi,2*dpi});
     ImGui::Begin(ui::tr("Status###editor-status"),nullptr,barFlags);
     const auto& c=s.context();
-    ImGui::Text("%s | %s%s",c.isProject()?c.project().name.c_str():"Scene",c.scene().sceneId.c_str(),c.dirty()?ui::tr(" * 未保存"):"");
+    ImGui::Text("%s | %s%s",c.isProject()?c.project().name.c_str():ui::tr("场景"),c.scene().sceneId.c_str(),c.dirty()?ui::tr(" * 未保存"):"");
     if (s.building()) {
         ImGui::SameLine();
         const auto action = s.buildResult().action;
@@ -197,10 +301,11 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
     const float contentRight=ImGui::GetItemRectMax().x-ImGui::GetWindowPos().x;
     if(contentRight+helpWidth+24*dpi<ImGui::GetWindowWidth()){
         ImGui::SameLine(ImGui::GetWindowWidth()-helpWidth-16*dpi);ImGui::TextDisabled("%s",help);
-        if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("右键拖动：飞行视角\nWASD：移动，E/Q：升降\nShift：加速，右键加滚轮：飞行速度\nAlt 加左键：环绕，中键：平移，滚轮：缩放\n%s / %s / %s：移动 / 旋转 / 缩放\nF：聚焦选择，Ctrl+S：保存，Ctrl+P：运行或停止"),
+        if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("右键拖动：飞行视角\nWASD：移动，E/Q：升降\nShift：加速，右键加滚轮：飞行速度\nAlt 加左键：环绕，中键：平移，滚轮：缩放\n%s / %s / %s：移动 / 旋转 / 缩放\n%s：聚焦选择，Ctrl+S：保存，Ctrl+P：运行或停止"),
             s.settings().get("editor.shortcuts.move").get<std::string>().c_str(),
             s.settings().get("editor.shortcuts.rotate").get<std::string>().c_str(),
-            s.settings().get("editor.shortcuts.scale").get<std::string>().c_str());
+            s.settings().get("editor.shortcuts.scale").get<std::string>().c_str(),
+            s.settings().get("editor.shortcuts.frame").get<std::string>().c_str());
     }
     ImGui::End();ImGui::PopStyleVar();
 }

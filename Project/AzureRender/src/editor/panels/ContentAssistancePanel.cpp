@@ -8,7 +8,14 @@ namespace azurerender {
 void ImGuiEditorLayer::drawContentAssistancePanel(PanelContext& panel){
     if(!ImGui::Begin(ui::tr("内容辅助###assistance"),workspace_.open("assistance"))){ImGui::End();return;}
     if(!session_->modelAvailable()){
-        ImGui::TextWrapped(ui::tr("Content assistance requires an enabled model service. Materials, textures and physics remain available through their authoring controls."));observeWidget("assistance.unavailable");ImGui::End();return;
+        ImGui::TextWrapped(ui::tr("Content assistance requires an enabled model service. Materials, textures and physics remain available through their authoring controls."));observeWidget("assistance.unavailable");
+        if (ui::button(ui::tr("配置内容辅助…"))) {
+            workspace_.showSettings(EditorSettingsPage::Content);
+            ImGui::SetWindowFocus(ui::tr("设置###settings"));
+        }
+        observeWidget("assistance.configure");
+        ImGui::End();
+        return;
     }
     const auto description=session_->edit("ai.describe");
     if(!description){ImGui::TextWrapped("%s",session_->lastError().c_str());ImGui::End();return;}
