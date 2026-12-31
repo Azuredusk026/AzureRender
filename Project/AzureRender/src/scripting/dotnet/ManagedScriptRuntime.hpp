@@ -2,6 +2,7 @@
 #include "runtime/IScriptRuntime.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/GameRuntime.hpp"
+#include "scripting/dotnet/ManagedBuildCoordinator.hpp"
 #include <memory>
 namespace azurerender {
 class ManagedScriptRuntime final:public IScriptRuntime {
@@ -14,6 +15,11 @@ public:
     void dispatch(const PhysicsEvent&) override;
     void dispatchInteraction(const InteractionTarget&) override;
     void reloadChanged() override;
+    // Tool hosts can poll while the simulation clock is stopped. Player and
+    // editor Play sessions keep the source tree read-only.
+    void configureAutoBuild(ManagedBuildOptions, ManagedBuildHost);
+    ManagedBuildCoordinator* autoBuild() noexcept;
+    bool pollBuild();
     void shutdown() noexcept override;
     void setLevelHandler(std::function<void(std::string)>) override;
     void setAudioHandler(std::function<void(ecs::Entity)>) override;

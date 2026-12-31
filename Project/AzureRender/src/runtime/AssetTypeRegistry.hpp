@@ -35,10 +35,14 @@ inline AssetTypeRegistry& assetTypeRegistry() {
     static auto registry=[] {AssetTypeRegistry value;
         std::vector<std::string> modelExtensions;
         for(const auto& format:assetFormatRegistry().list(AssetDomain::Model))if(format.canRead)modelExtensions.insert(modelExtensions.end(),format.extensions.begin(),format.extensions.end());
-        value.add({"model","Models",modelExtensions,true,AssetDomain::Model});value.add({"script","Scripts",{".lua"}});
+        value.add({"model","Models",modelExtensions,true,AssetDomain::Model});
+        // A published behaviour manifest is a runnable script reference.
+        // The compiler inputs and the backing assembly cannot be attached.
+        value.add({"script","Scripts",{".lua",".azscript"}});
+        value.add({"managed-script","Managed scripts",{".cs",".dll"}});
         value.add({"lua-library-set","Lua library sets",{".azlualibs"}});
         value.add({"lua-data","Lua data tables",{".azluadata"}});
-        value.add({"managed-script","Managed scripts",{".azscript",".cs",".dll"}});value.add({"prefab","Prefabs",{".azureprefab"},true});
+        value.add({"prefab","Prefabs",{".azureprefab"},true});
         value.add({"animation","Animation graphs / JSON",{".json"}});
         std::vector<std::string> audioExtensions;
         for(const auto& format:assetFormatRegistry().list(AssetDomain::Audio))if(format.canRead)audioExtensions.insert(audioExtensions.end(),format.extensions.begin(),format.extensions.end());

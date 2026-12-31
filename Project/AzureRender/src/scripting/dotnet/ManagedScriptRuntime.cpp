@@ -46,6 +46,9 @@ struct ManagedScriptRuntime::Impl {
     std::map<ecs::Entity,Entry> entries;
     std::vector<std::string> errors;
     std::vector<StructuredDiagnostic> diagnostics;
+    mutable std::vector<StructuredDiagnostic> visibleDiagnostics;
+    std::shared_ptr<ManagedBuildCoordinator> builder;
+    bool playback = false;
     std::uint64_t diagnosticSequence=0;
     bool closed=false;
     std::uint64_t revision=0;
@@ -157,6 +160,7 @@ struct ManagedScriptRuntime::Impl {
     }
     void shutdown() noexcept {
         if(closed)return;
+        builder.reset();
         for(auto& entry:entries)try{closeEntry(entry.second);}catch(...){}
         entries.clear();try{command({{"operation","closeSession"}});}catch(...){}
         session.close();host->close();closed=true;
@@ -164,6 +168,13 @@ struct ManagedScriptRuntime::Impl {
 };
 ManagedScriptRuntime::ManagedScriptRuntime(RuntimeLifecycle& runtime,GameRuntime& game,AssetDatabase& assets,const Json& config) {
     configuration(config);impl_=std::make_unique<Impl>(runtime,game,assets,config);initialize();
+    if (impl_->backend == "coreclr") {
+        auto options = ManagedBuildOptions::development();
+        if (options.enabled) {
+            try { configureAutoBuild(std::move(options), {}); }
+            catch (const std::exception& error) { impl_->error(error.what()); }
+        }
+    }
 }
 ManagedScriptRuntime::~ManagedScriptRuntime(){shutdown();}
 void ManagedScriptRuntime::initialize(){impl_->open();}
@@ -175,6 +186,7 @@ bool ManagedScriptRuntime::setPreviewDataset(ScriptDatasetSnapshot data) {
 }
 void ManagedScriptRuntime::fixedStep(double delta) {
     if(!std::isfinite(delta) || delta<0)throw std::invalid_argument("Script step requires finite nonnegative delta");
+    if (impl_->builder) pollBuild();
     impl_->synchronize();const auto now=std::chrono::steady_clock::now();
     if(impl_->backend=="coreclr" && now>=impl_->nextPoll){impl_->nextPoll=now+std::chrono::milliseconds(500);impl_->reload(true);}
     for(auto& entry:impl_->entries)impl_->callback(entry.second,"update",{{"delta",delta}});
@@ -191,9 +203,35 @@ void ManagedScriptRuntime::dispatchInteraction(const InteractionTarget& event) {
     const auto found=impl_->entries.find(event.target);if(found!=impl_->entries.end())impl_->callback(found->second,"interact",{{"actor",event.actorNode}});
 }
 void ManagedScriptRuntime::reloadChanged(){impl_->reload();}
+void ManagedScriptRuntime::configureAutoBuild(ManagedBuildOptions options, ManagedBuildHost host) {
+    impl_->open();
+    if (impl_->backend != "coreclr") throw std::logic_error("NativeAOT requires an offline rebuild");
+    host.access = [this, access = std::move(host.access)] {
+        auto result = access ? access() : ManagedBuildAccess{};
+        result.playing |= impl_->playback;
+        result.readOnly |= impl_->closed;
+        return result;
+    };
+    host.reload = [this, callback = std::move(host.reload)] {
+        reloadChanged();
+        if (callback) callback();
+    };
+    impl_->builder = std::make_shared<ManagedBuildCoordinator>(impl_->assets, std::move(options), std::move(host));
+}
+ManagedBuildCoordinator* ManagedScriptRuntime::autoBuild() noexcept { return impl_->builder.get(); }
+bool ManagedScriptRuntime::pollBuild() {
+    impl_->open();
+    // A host callback can close its preview. Keep the current transaction
+    // alive until the owner has returned from the callback.
+    const auto current = impl_->builder;
+    return current && current->poll();
+}
 void ManagedScriptRuntime::shutdown() noexcept{impl_->shutdown();}
 void ManagedScriptRuntime::setLevelHandler(std::function<void(std::string)> handler){impl_->host->setLevelHandler(std::move(handler));}
-void ManagedScriptRuntime::setLevelSession(LevelSession& levels){impl_->host->setLevelSession(levels);}
+void ManagedScriptRuntime::setLevelSession(LevelSession& levels){
+    impl_->playback = true;
+    impl_->host->setLevelSession(levels);
+}
 void ManagedScriptRuntime::setAudioHandler(std::function<void(ecs::Entity)> handler){impl_->host->setAudioHandler(std::move(handler));}
 void ManagedScriptRuntime::setAudioTransport(PresentationRuntime& presentation){impl_->host->setAudioTransport(presentation);}
 void ManagedScriptRuntime::setUiHandler(std::function<void(std::string,std::string)> handler){impl_->host->setUiHandler(std::move(handler));}
@@ -202,6 +240,12 @@ void ManagedScriptRuntime::setSaveStore(std::shared_ptr<ProjectSaveStore> store)
 void ManagedScriptRuntime::setMediaService(std::shared_ptr<IMediaLibraryService> service){impl_->host->setMediaService(std::move(service));}
 std::size_t ManagedScriptRuntime::activeCount() const {std::size_t count=0;for(const auto& entry:impl_->entries)if(entry.second.active)++count;return count;}
 const std::vector<std::string>& ManagedScriptRuntime::errors() const{return impl_->errors;}
-const std::vector<StructuredDiagnostic>& ManagedScriptRuntime::diagnostics() const{return impl_->diagnostics;}
+const std::vector<StructuredDiagnostic>& ManagedScriptRuntime::diagnostics() const {
+    if (!impl_->builder || impl_->builder->problems().empty()) return impl_->diagnostics;
+    const auto& issues = impl_->builder->problems();
+    impl_->visibleDiagnostics = impl_->diagnostics;
+    impl_->visibleDiagnostics.insert(impl_->visibleDiagnostics.end(), issues.begin(), issues.end());
+    return impl_->visibleDiagnostics;
+}
 ScriptRuntimeCapabilities ManagedScriptRuntime::capabilities() const{return {impl_->backend,impl_->backend=="coreclr",true};}
 }

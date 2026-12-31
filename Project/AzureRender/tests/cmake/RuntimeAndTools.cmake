@@ -137,6 +137,37 @@ add_executable(AzureScriptInteropTests tests/ScriptInteropTests.cpp)
 target_link_libraries(AzureScriptInteropTests PRIVATE AzureProjectRuntime)
 add_test(NAME AzureEngine.ScriptInterop COMMAND AzureScriptInteropTests)
 if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
+    # Development-only Roslyn component. It is never copied into a game package.
+    set(AZURE_SCRIPT_COMPILER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/scripting/dotnet/compiler")
+    set(AZURE_SCRIPT_COMPILER_DLL "${AZURE_MANAGED_OUTPUT}/compiler/Azure.ScriptCompiler.dll")
+    file(GLOB AZURE_SCRIPT_COMPILER_INPUTS CONFIGURE_DEPENDS "${AZURE_SCRIPT_COMPILER_SOURCE}/*.cs")
+    add_custom_command(OUTPUT "${AZURE_SCRIPT_COMPILER_DLL}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${AZURE_MANAGED_OUTPUT}/compiler"
+        BYPRODUCTS "${AZURE_MANAGED_OUTPUT}/compiler/Microsoft.CodeAnalysis.dll"
+                   "${AZURE_MANAGED_OUTPUT}/compiler/Microsoft.CodeAnalysis.CSharp.dll"
+                   "${AZURE_MANAGED_OUTPUT}/compiler/Azure.ScriptCompiler.deps.json"
+        COMMAND "${AZURE_DOTNET_EXECUTABLE}" build "${AZURE_SCRIPT_COMPILER_SOURCE}/Azure.ScriptCompiler.csproj"
+            -c "$<CONFIG>" -o "${AZURE_MANAGED_OUTPUT}/compiler"
+            --artifacts-path "${AZURE_MANAGED_OUTPUT}/artifacts/authoring" --nologo --disable-build-servers
+            "-flp:LogFile=${AZURE_MANAGED_OUTPUT}/compiler/Azure.ScriptCompiler.errors;ErrorsOnly;Encoding=UTF-8"
+        DEPENDS ${AZURE_SCRIPT_COMPILER_INPUTS} "${AZURE_SCRIPT_COMPILER_SOURCE}/Azure.ScriptCompiler.csproj"
+        VERBATIM)
+    add_custom_target(AzureManagedDevelopmentCompiler DEPENDS "${AZURE_SCRIPT_COMPILER_DLL}")
+    add_executable(AzureManagedBuildTests tests/scripting/ManagedBuildTests.cpp)
+    target_link_libraries(AzureManagedBuildTests PRIVATE AzureProjectRuntime AzureManagedScripting)
+    add_dependencies(AzureManagedBuildTests AzureManagedDevelopmentCompiler)
+    set(AZURE_MANAGED_BUILD_TEST "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_managed_build.py")
+    add_test(NAME AzureEngine.ManagedBuild.coreclr COMMAND "${Python3_EXECUTABLE}" -B "${AZURE_MANAGED_BUILD_TEST}"
+        --tester "$<TARGET_FILE:AzureManagedBuildTests>" --artifacts "${AZURE_MANAGED_OUTPUT}/coreclr"
+        --compiler "${AZURE_SCRIPT_COMPILER_DLL}")
+    set_tests_properties(AzureEngine.ManagedBuild.coreclr PROPERTIES LABELS script TIMEOUT 90)
+    add_executable(AzureManagedEditorBuildTests tests/scripting/ManagedEditorBuildTests.cpp)
+    target_link_libraries(AzureManagedEditorBuildTests PRIVATE AzureEditor AzureManagedScripting)
+    add_dependencies(AzureManagedEditorBuildTests AzureManagedDevelopmentCompiler)
+    add_test(NAME AzureEditor.ManagedBuild.coreclr COMMAND "${Python3_EXECUTABLE}" -B "${AZURE_MANAGED_BUILD_TEST}"
+        --tester "$<TARGET_FILE:AzureManagedEditorBuildTests>" --artifacts "${AZURE_MANAGED_OUTPUT}/coreclr"
+        --compiler "${AZURE_SCRIPT_COMPILER_DLL}" --sdk "${AZURE_DOTNET_EXECUTABLE}")
+    set_tests_properties(AzureEditor.ManagedBuild.coreclr PROPERTIES LABELS script TIMEOUT 90)
     add_executable(AzureManagedModuleTests tests/ManagedModuleTests.cpp)
     target_link_libraries(AzureManagedModuleTests PRIVATE AzureProjectRuntime AzureManagedScripting)
     foreach(AZURE_BACKEND coreclr nativeaot)

@@ -8,11 +8,12 @@
 #include <mutex>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
 namespace azurerender {
 namespace {
 using Entry=std::int32_t (__cdecl *)(const ScriptHostApi*,const std::uint8_t*,std::uint32_t,std::uint8_t*,std::uint32_t,std::uint32_t*);
 std::mutex modulesMutex;
-std::map<std::wstring,Entry> loaded;
+std::map<std::tuple<std::wstring, std::string, ManagedModule::EntryPoint>, Entry> loaded;
 HMODULE library(const std::filesystem::path& path) {
     const auto module=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if(!module)throw std::runtime_error("Cannot load managed module: "+path.u8string()+" (Win32 "+std::to_string(GetLastError())+")");
@@ -33,8 +34,11 @@ std::filesystem::path hostfxr() {
     if(best.empty())throw std::runtime_error("CoreCLR requires an installed .NET 9 runtime or DOTNET_ROOT");
     return best/"hostfxr.dll";
 }
-Entry load(const std::string& backend,const std::filesystem::path& module,const std::filesystem::path& config) {
-    const auto key=std::filesystem::canonical(module).wstring();
+Entry load(const std::string& backend, const std::filesystem::path& module, const std::filesystem::path& config,
+           ManagedModule::EntryPoint purpose) {
+    const bool compiler = purpose == ManagedModule::EntryPoint::DevelopmentCompiler;
+    if (compiler && backend != "coreclr") throw std::invalid_argument("The development compiler requires CoreCLR");
+    const auto key = std::make_tuple(std::filesystem::canonical(module).wstring(), backend, purpose);
     std::lock_guard<std::mutex> lock(modulesMutex);const auto found=loaded.find(key);if(found!=loaded.end())return found->second;
     Entry entry=nullptr;
     if(backend=="nativeaot")entry=symbol<Entry>(library(module),"AzureScriptEntry");
@@ -52,7 +56,8 @@ Entry load(const std::string& backend,const std::filesystem::path& module,const 
         if(status<0 || !delegate)throw std::runtime_error("CoreCLR entry loader unavailable");
         void* pointer=nullptr;
         const auto loader=reinterpret_cast<Load>(delegate);
-        if(loader(module.c_str(),L"Azure.Engine.Entry, Azure.Engine",L"Invoke",reinterpret_cast<void*>(static_cast<std::intptr_t>(-1)),nullptr,&pointer)<0 || !pointer)
+        const auto* type = compiler ? L"Azure.ScriptCompiler.Entry, Azure.ScriptCompiler" : L"Azure.Engine.Entry, Azure.Engine";
+        if(loader(module.c_str(),type,L"Invoke",reinterpret_cast<void*>(static_cast<std::intptr_t>(-1)),nullptr,&pointer)<0 || !pointer)
             throw std::runtime_error("CoreCLR managed entry rejected");
         entry=reinterpret_cast<Entry>(pointer);
     } else throw std::invalid_argument("Unknown managed backend");
@@ -65,8 +70,10 @@ struct ManagedModule::Impl {
     std::vector<std::uint8_t> response=std::vector<std::uint8_t>(kScriptInteropByteLimit);
     std::thread::id owner=std::this_thread::get_id();
 };
-ManagedModule::ManagedModule(std::string backend,std::filesystem::path module,std::filesystem::path config):impl_(std::make_unique<Impl>()) {
-    const auto start=std::chrono::steady_clock::now();impl_->entry=load(backend,std::filesystem::absolute(module),std::filesystem::absolute(config));
+ManagedModule::ManagedModule(std::string backend, std::filesystem::path module, std::filesystem::path config,
+                             EntryPoint purpose) : impl_(std::make_unique<Impl>()) {
+    const auto start=std::chrono::steady_clock::now();
+    impl_->entry = load(backend, std::filesystem::absolute(module), std::filesystem::absolute(config), purpose);
     impl_->startup=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
 }
 ManagedModule::~ManagedModule()=default;

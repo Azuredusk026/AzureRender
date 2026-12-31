@@ -8,7 +8,9 @@ namespace azurerender {
 // closeSession and collectible CoreCLR contexts own script object lifetimes.
 class ManagedModule final {
 public:
-    ManagedModule(std::string backend,std::filesystem::path module,std::filesystem::path runtimeConfig);
+    enum class EntryPoint { Script, DevelopmentCompiler };
+    ManagedModule(std::string backend, std::filesystem::path module, std::filesystem::path runtimeConfig,
+                  EntryPoint entry = EntryPoint::Script);
     ~ManagedModule();
     nlohmann::json call(const ScriptHostApi&,const nlohmann::json&);
     double startupMilliseconds() const noexcept;
