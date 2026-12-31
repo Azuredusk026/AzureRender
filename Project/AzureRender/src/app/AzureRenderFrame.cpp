@@ -40,10 +40,11 @@ void AzureRenderApp::drawFrame() {
     auto& sync = gpu_.sync();
     const auto frameSlot = sync.slot();
     sync.wait();
+    timer.end(Phase::SlotWait);
+    // Reclaiming completed resources is CPU work after the fence returns.
     frameExecution_.retire(frameSlot);
     cameraTargets_.complete(frameExecution_.completed());
     applicationFrontend_->retireFrameViews();
-    timer.end(Phase::SlotWait);
     // Retire before a document change or a viewport resize releases targets.
     collectGpuTiming(frameSlot);
     applicationFrontend_->synchronizeRuntime();
