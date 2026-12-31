@@ -284,6 +284,22 @@ view.profile = RendererProfile{"solid", {"skinning-culling", "opaque-transparent
 
 帧输入存活至队列接受提交或录制失败。成功时调用 `submitted` 发布定格历史，失败时调用 `abandoned` 放弃候选。所有使用该输出版本的提交完成后才能调用 `closeScreen`。
 
+## 视图控制与技术采集
+
+一个视口对应一个[导航状态](../../src/app/view/ViewNavigation.cpp)，保存镜头位置、注视点和模型转角。
+编辑视口更新位置与注视点时保留转角，运行时相机接管时将转角清零。
+主体构图取首个匹配的可见节点，用完整世界变换将资源包围盒中心变换到场景空间。
+
+[展示控制](../../src/app/view/InspectionControls.cpp)在加载项目设置后选择展示模式，
+挂接场景后应用采集机位与光照预设。[按键处理](../../src/app/view/InspectionKeys.cpp)返回重播、截图或面板请求。
+长按仅重复转角、明暗分界和遮罩强度调节。播放操作由[播放输入](../../src/app/ScenePlaybackInput.hpp)
+交给运行时播放桥。采集清单、运行报告和帧输入从同一导航状态取值。
+
+`--technical-sequence` 将总帧数等分为五章，依次显示最终画面、世界法线、内部描边、阴影图和带计时面板的最终画面。
+[章节计算](../../src/app/TechnicalSequence.hpp)使用已采集帧数，在组装当前帧前选择诊断画面和标题。
+末章的面板在淡入结束后出现。[面板文本](../../src/app/view/InspectionPanel.hpp)在组装时借用当前场景和已回收帧的 GPU 统计，
+各项耗时按有效样本的累计平均值保留两位小数。
+
 ## 运行验证
 
 [视图录制与网格快照验收](../acceptance/a2-view-execution-2026-12-31.md)列出帧槽回收、相机层筛选、

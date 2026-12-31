@@ -13,7 +13,7 @@ void AzureRenderApp::writeCaptureManifest(const std::uint64_t renderedFrames) co
         resolvedAssetPath_, gpu_.info().selectedGpuName, captureReplay_.captured(), renderedFrames};
     const CaptureView view{
         renderSettings_, effectiveRenderSettings_, qa_, renderPipeline_->screenStatus(), sampling_, mainLightShadow_,
-        sceneRenderer_.get(), cameraPosition_, cameraTarget_, rotationAngle_, hudEnabled_};
+        sceneRenderer_.get(), inspection_.camera.position, inspection_.camera.target, inspection_.camera.angle, inspection_.hud};
     const CaptureRaster raster{
         sceneRenderExtent_, kHdrSceneColorFormat, depthFormat_, normalFormat_,
         sceneTargets_ ? sceneTargets_->size() : 0, kMaxFramesInFlight,

@@ -280,8 +280,7 @@ void validate(const ParsedCommandLine& parsed) {
     if (options.qaShowcasePresentation
         && (options.qaIsolation.empty() || !hasCaptureFrames || options.qaExposureEv
             || options.editorMode || !options.projectFile.empty() || !parsed.editorScenePath.empty()
-            || options.renderSettings.sceneType != SceneType::Character
-            || options.renderSettings.antiAliasing > 2)) {
+            || !QaProfile::supportsShowcase(options.renderSettings))) {
         fail(CommandLineErrorCode::InvalidCombination, "--qa-presentation",
              "Showcase presentation requires standalone character isolation capture and spatial anti-aliasing");
     }

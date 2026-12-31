@@ -1,6 +1,7 @@
 #include "app/QaProfile.hpp"
 #include "app/CommandLine.hpp"
 
+#include <sstream>
 #include <string>
 
 namespace azurerender {
@@ -8,15 +9,13 @@ namespace {
 
 constexpr float pi = 3.14159265358979323846F;
 constexpr QaCameraPreset face(std::string_view name, float turn) {
-    return {name, QaFraming::Fixed, pi * turn, {0.915F, 1.507F, 1.046F}, {0.0F, 0.82F, 0.0F}};
+    return {name, QaFraming::Fixed, pi * turn, kFaceView.position, kFaceView.target};
 }
 
-constexpr std::array<float, 3> front{0.0F, 1.18F, 3.55F};
-constexpr std::array<float, 3> center{0.0F, 0.12F, 0.0F};
 constexpr QaCameraPreset cameras[] = {
     {"scene", QaFraming::Scene},
-    {"full-body-front", QaFraming::Subject, 0, front, center},
-    face("face-front", 0.25F),
+    kSubjectView,
+    kFaceView,
     face("face-three-quarter", 0.40F),
     face("face-three-quarter-left", 0.40F),
     face("face-three-quarter-right", 0.10F),
@@ -24,7 +23,7 @@ constexpr QaCameraPreset cameras[] = {
     face("face-side-right", -0.25F),
     {"back-detail", QaFraming::Fixed, pi * 1.25F,
      {1.45F, 1.58F, 1.72F}, {0.0F, 0.38F, 0.0F}},
-    {"lighting-sweep", QaFraming::Sweep, 0, front, center},
+    {"lighting-sweep", QaFraming::Sweep, 0, kSubjectView.position, kSubjectView.target},
 };
 
 constexpr QaLightPreset lights[] = {
@@ -107,6 +106,22 @@ QaProfile resolveQaProfile(const AzureRenderOptions& options) {
         result.view = *view;
     }
     return result;
+}
+
+bool QaProfile::supportsShowcase(const RenderSettings& settings) noexcept {
+    return settings.sceneType == SceneType::Character && settings.antiAliasing <= 2;
+}
+
+void QaProfile::validateOutput(const RenderSettings& settings, bool standalone) const {
+    if (showcase && (!standalone || !supportsShowcase(settings)))
+        throw std::invalid_argument("Showcase presentation requires standalone character capture with spatial anti-aliasing");
+}
+
+std::string QaProfile::describe() const {
+    std::ostringstream out;
+    out << "CQ-0 QA: camera=" << camera.name << ", light=" << light.name
+        << ", effect=" << effect.name << ", state=" << state << ", isolation=" << isolationName();
+    return out.str();
 }
 
 void QaProfile::applyLook(RenderSettings& settings, const RenderSettings& requested) const {

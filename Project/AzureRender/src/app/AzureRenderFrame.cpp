@@ -1,3 +1,4 @@
+#include "app/view/InspectionPanel.hpp"
 #include "render/features/layered2d/Layered2DPost.hpp"
 #include "app/SceneSamplingSettings.hpp"
 #include "app/CpuFrameTimer.hpp"
@@ -23,10 +24,8 @@
 #include <chrono>
 #include <cstring>
 #include <filesystem>
-#include <iomanip>
 #include <iostream>
 #include <limits>
-#include <sstream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -107,8 +106,9 @@ void AzureRenderApp::drawFrame() {
         ? captureReplay_.acquire(gpu_.allocator(), gpu_.output().extent, gpu_.output().format, preview)
         : VK_NULL_HANDLE;
 
-    if (runOptions_.technicalSequence) {
-        updateTechnicalSequenceState(captureReplay_.captured());
+    if (inspection_.technical()) {
+        const auto chapter = inspection_.advanceCapture(captureReplay_.captured(), renderSettings_);
+        if (!chapter.empty()) azurerender::RuntimeDiagnostics::instance().print("capture", chapter);
     }
     applicationFrontend_->drawPanels(imageIndex);
     applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
@@ -264,20 +264,12 @@ void AzureRenderApp::pickPrimitive(const azurerender::SceneFrameData& frame, flo
 
 void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
     hudVertexCounts_[frameIndex] = 0;
-    if (!hudEnabled_ && !runOptions_.technicalSequence) return;
-
-    azurerender::HudContent content;
-    if (runOptions_.technicalSequence) {
-        content.fade = technicalFrame_.fade;
-        if (technicalFrame_.showTitle) {
-            const auto& chapter = technicalFrame_.chapter();
-            content.title = chapter.title;
-            content.subtitle = chapter.subtitle;
-            content.titleOpacity = technicalFrame_.titleOpacity;
-        }
-    }
-    if (hudEnabled_ && (!runOptions_.technicalSequence || technicalFrame_.showPanel))
-        content.panel = hudText();
+    if (!inspection_.overlayEnabled()) return;
+    auto content = inspection_.overlay();
+    if (inspection_.panelEnabled())
+        content.panel = azurerender::inspectionPanel({
+            gpu_.info().selectedGpuName, gpu_.output().extent, effectiveRenderSettings_,
+            sceneRenderer_.get(), *applicationFrontend_, gpuHistory_.totals(), runOptions_.gpuTimingEnabled});
 
     const auto extent = gpu_.output().extent;
     const auto& vertices = hudGeometry_.build(extent.width, extent.height, std::move(content));
@@ -287,47 +279,6 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
     std::memcpy(slice.mapped, vertices.data(), bytes);
     hudVertexOffsets_[frameIndex] = slice.offset;
     hudVertexCounts_[frameIndex] = static_cast<std::uint32_t>(vertices.size());
-}
-
-std::string AzureRenderApp::hudText() const {
-    constexpr std::array<const char*, 5> kDiagnosticNames = {
-        "BEAUTY",
-        "WORLD NORMAL",
-        "INTERNAL OUTLINE",
-        "SHADOW MAP",
-        "DEPTH",
-    };
-
-    std::ostringstream text;
-    text << "AZURERENDER VULKAN RENDERER\n"
-         << "GPU  : " << printableHudText(gpu_.info().selectedGpuName, 46) << '\n'
-         << "FRAME: " << gpu_.output().extent.width << 'X'
-         << gpu_.output().extent.height
-         << "  VIEW: " << kDiagnosticNames.at(effectiveRenderSettings_.diagnosticView)
-         << "  STYLE: " << (effectiveRenderSettings_.stylizedLightingEnabled ? "ON" : "OFF")
-         << "  OUTLINE: " << (effectiveRenderSettings_.innerOutlineEnabled ? "ON" : "OFF")
-         << '\n';
-    if (sceneRenderer_ != nullptr) {
-        sceneRenderer_->appendHudText(text);
-    }
-    text << "TOON : RAMP V1 / 10 CLASSES  MASK "
-         << std::fixed << std::setprecision(2) << effectiveRenderSettings_.styleMaskStrength
-         << "  LEGACY THRESHOLD " << effectiveRenderSettings_.diffuseBandThreshold << '\n';
-    applicationFrontend_->appendHud(text);
-    const auto& timing = gpuHistory_.totals();
-    if (timing.samples > 0) {
-        const double count = static_cast<double>(timing.samples);
-        text << "GPU MS: SHADOW "
-             << timing.shadowTotalMs / count
-             << "  MAIN " << timing.sceneTotalMs / count
-             << "  OUTLINE " << timing.postProcessTotalMs / count
-             << "  TOTAL " << timing.frameTotalMs / count;
-    } else if (runOptions_.gpuTimingEnabled) {
-        text << "GPU MS: WARMING UP";
-    } else {
-        text << "GPU MS: ENABLE WITH --HUD OR --GPU-TIMING";
-    }
-    return text.str();
 }
 
 void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput,

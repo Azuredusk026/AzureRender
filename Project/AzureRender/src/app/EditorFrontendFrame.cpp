@@ -32,13 +32,14 @@ void EditorFrontend::applyAllocationPreview(RenderSettings& settings) const {
 void EditorFrontend::synchronizeViewportCamera() {
     state_.frameSamplingPreview.reset();
     if(app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
-        auto& session=*app_.runOptions_.editorSession;session.synchronizeViewportCamera(app_.cameraPosition_,app_.cameraTarget_);
+        auto& session=*app_.runOptions_.editorSession;session.synchronizeViewportCamera(app_.inspection_.camera.position,app_.inspection_.camera.target);
         if (!session.playing()) {
             auto& preview = session.workbenchPresets();
             preview.applyAllocation(app_.effectiveRenderSettings_);
             state_.frameSamplingPreview = preview.sampling();
         }
-        if(session.consumeViewportViewChange()){app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;app_.autoRotate_=false;}
+        if(session.consumeViewportViewChange())
+            app_.inspection_.camera.overrideViewport(session.viewportView().position, session.viewportView().target);
         if(state_.editorCameraFar>0){session.viewportView().nearPlane=state_.editorCameraNear;session.viewportView().farPlane=state_.editorCameraFar;}
         app_.effectiveRenderSettings_.cameraView=session.viewportView();app_.effectiveRenderSettings_.cameraNear=session.viewportView().nearPlane;app_.effectiveRenderSettings_.cameraFar=session.viewportView().farPlane;
     }
@@ -75,8 +76,8 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
     if (state_.editorLayer != nullptr) {
         state_.editorLayer->setViewportImageIndex(imageIndex);
         state_.editorLayer->setPreviewSubmission(app_.frameExecution_.nextSubmission());
-        state_.editorLayer->setCameraState(app_.cameraPosition_,app_.cameraTarget_);
-        const auto view=azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_);
+        state_.editorLayer->setCameraState(app_.inspection_.camera.position,app_.inspection_.camera.target);
+        const auto view=azurerender::characterView(app_.effectiveRenderSettings_,app_.inspection_.camera.position,app_.inspection_.camera.target);
         const auto projection=azurerender::characterProjection(app_.effectiveRenderSettings_,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height);
         app_.runOptions_.editorSession->context().setViewportCameraMatrices(view,projection);
         app_.runOptions_.editorSession->context().setDebugProjection(multiply(projection,view));
@@ -87,7 +88,8 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
         azurerender::EditorViewportInput viewportInput =
             state_.editorLayer->consumeViewportInput();
         auto& session=*app_.runOptions_.editorSession;
-        if(session.editCameraActive() && session.consumeViewportViewChange()){app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;app_.autoRotate_=false;}
+        if(session.editCameraActive() && session.consumeViewportViewChange())
+            app_.inspection_.camera.overrideViewport(session.viewportView().position, session.viewportView().target);
         if(session.consumeFrameSelection() && session.editCameraActive()) {
             const auto description=session.context().scene().renderDescription();
             const auto* rendererState=app_.sceneRenderer_?app_.sceneRenderer_->sceneState():nullptr;
@@ -106,15 +108,14 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
             }
             auto& editorView=session.viewportView();editorView.nearPlane=app_.effectiveRenderSettings_.cameraNear;editorView.farPlane=app_.effectiveRenderSettings_.cameraFar;
             const auto framed=azurerender::EditorCameraService::frameSelection(editorView,bounds,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height);
-            if(framed.passed){app_.cameraPosition_=framed.position;app_.cameraTarget_=framed.target;app_.autoRotate_=false;}
+            if (framed.passed) app_.inspection_.camera.overrideViewport(framed.position, framed.target);
             else session.log("ERROR: "+framed.diagnostic);
         }
         if (session.editCameraActive() && azurerender::EditorCameraController::apply(viewportInput,session.viewportView())) {
-            app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;
-            app_.autoRotate_ = false;
+            app_.inspection_.camera.overrideViewport(session.viewportView().position, session.viewportView().target);
         }
-        if(session.editCameraActive()){session.synchronizeViewportCamera(app_.cameraPosition_,app_.cameraTarget_);app_.effectiveRenderSettings_.cameraView=session.viewportView();}
-        state_.editorLayer->setCameraState(app_.cameraPosition_,app_.cameraTarget_);
+        if(session.editCameraActive()){session.synchronizeViewportCamera(app_.inspection_.camera.position,app_.inspection_.camera.target);app_.effectiveRenderSettings_.cameraView=session.viewportView();}
+        state_.editorLayer->setCameraState(app_.inspection_.camera.position,app_.inspection_.camera.target);
         if (viewportInput.pickRequested) {
             app_.pendingPickRequested_ = true;
             app_.pendingPickAdditive_ = viewportInput.pickAdditive;
@@ -215,7 +216,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         const float scatter = app_.renderPipeline_->screenStatus().scatter();
         ecs::applyActivePostProcessVolume(previewVolumes_, settings,
             app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,
-            settings.cameraView ? settings.cameraView->position : app_.cameraPosition_);
+            settings.cameraView ? settings.cameraView->position : app_.inspection_.camera.position);
         session->study().apply(settings, app_.localReadReport_, preview.renderPath(), preview.localLightStrength());
         if (app_.layeredPreviewSample_)
             applyLayered2DPost(*app_.layeredPreviewSample_, settings);
@@ -251,8 +252,8 @@ void EditorFrontend::updateGizmoScreenData() {
     }
     auto& editorContext = app_.runOptions_.editorSession->context();
     editorContext.setDebugProjection(multiply(azurerender::characterProjection(app_.effectiveRenderSettings_,
-        static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height),azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_)));
-    editorContext.setViewportCameraMatrices(azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_),
+        static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height),azurerender::characterView(app_.effectiveRenderSettings_,app_.inspection_.camera.position,app_.inspection_.camera.target)));
+    editorContext.setViewportCameraMatrices(azurerender::characterView(app_.effectiveRenderSettings_,app_.inspection_.camera.position,app_.inspection_.camera.target),
         azurerender::characterProjection(app_.effectiveRenderSettings_,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height));
     editorContext.syncComponents();
     if (!app_.ecsRenderableLogged_) {
@@ -292,7 +293,7 @@ void EditorFrontend::updateGizmoScreenData() {
     const float aspect =
         static_cast<float>(app_.renderExtent_.width)
         / static_cast<float>(app_.renderExtent_.height);
-    const Matrix4 view = azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_);
+    const Matrix4 view = azurerender::characterView(app_.effectiveRenderSettings_,app_.inspection_.camera.position,app_.inspection_.camera.target);
     const Matrix4 projection =
         azurerender::characterProjection(app_.effectiveRenderSettings_,aspect);
     const Matrix4 viewProj = multiply(projection, view);

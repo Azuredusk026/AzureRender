@@ -131,7 +131,7 @@ void EditorFrontend::prepareSceneSnapshot(
 void EditorFrontend::applyViewportCamera() {
     if (app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()) {
         auto &session = *app_.runOptions_.editorSession;
-        session.synchronizeViewportCamera(app_.cameraPosition_, app_.cameraTarget_);
+        session.synchronizeViewportCamera(app_.inspection_.camera.position, app_.inspection_.camera.target);
         const auto* provider = session.plugins().service<ISceneViewSource>();
         const auto sample = provider ? provider->sceneSample() : SceneViewSample{};
         const auto& camera = sample.camera ? *sample.camera : session.viewportView();

@@ -2,6 +2,7 @@
 
 #include "app/AzureRenderOptions.hpp"
 #include "app/QaProfile.hpp"
+#include "app/view/InspectionPresets.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "render/MainLightShadowSettings.hpp"
 #include "render/ViewSampling.hpp"
@@ -17,13 +18,6 @@
 namespace azurerender::capture {
 namespace {
 void appendMetadata(std::ostream& output, const CaptureSession& session, const CaptureView& view) {
-    constexpr std::array<const char*, 5> kDiagnosticNames = {
-        "beauty",
-        "world-normal",
-        "internal-outline",
-        "shadow-map",
-        "depth",
-    };
     output
         << "{\n"
         << "  \"format\": \"Afterglow PNG sequence v1\",\n"
@@ -41,7 +35,7 @@ void appendMetadata(std::ostream& output, const CaptureSession& session, const C
         << "  \"portfolioMode\": "
         << (session.options.portfolioMode ? "true" : "false") << ",\n"
         << "  \"diagnosticView\": "
-        << std::quoted(kDiagnosticNames.at(view.authored.diagnosticView)) << ",\n"
+        << std::quoted(kDisplayDiagnostics.at(view.authored.diagnosticView).key) << ",\n"
         << "  \"stylizedLighting\": "
         << (view.authored.stylizedLightingEnabled ? "true" : "false") << ",\n"
         << "  \"internalOutline\": "

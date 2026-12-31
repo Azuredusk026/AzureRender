@@ -186,8 +186,8 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         discardEditorSceneReload();
         editorState_->editorDisplayedScene.reset();
         editorState_->preservingEditorScene=false;
-        if(session.playing() && !editorState_->editorWasPlaying){editorState_->savedEditorCamera=cameraPosition_;editorState_->savedEditorTarget=cameraTarget_;}
-        if(!session.playing() && editorState_->editorWasPlaying){cameraPosition_=editorState_->savedEditorCamera;cameraTarget_=editorState_->savedEditorTarget;}
+        if(session.playing() && !editorState_->editorWasPlaying){editorState_->savedEditorCamera=inspection_.camera.position;editorState_->savedEditorTarget=inspection_.camera.target;}
+        if(!session.playing() && editorState_->editorWasPlaying){inspection_.camera.position=editorState_->savedEditorCamera;inspection_.camera.target=editorState_->savedEditorTarget;}
         editorState_->editorWasPlaying=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
         frontend_->setCursorCaptured(false);
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();

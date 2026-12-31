@@ -30,7 +30,6 @@
 #include "render/RendererCore.hpp"
 #include "render/RenderContext.hpp"
 #include "render/VisibilityPrototype.hpp"
-#include "scene/TransformMath.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #include "AzureRenderInternal.hpp"
 
@@ -162,11 +161,8 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     mainLightShadow_ = azurerender::mainLightShadowLayout(*engineSettings_);
     spatialUpscaling_ = engineSettings_->get("render.spatialUpscaling").get<bool>();
     if (qa_.showcase) {
-        const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
-        if (runOptions_.editorMode || kernel_.levels
-            || settings.sceneType != azurerender::SceneType::Character || settings.antiAliasing > 2) {
-            throw std::invalid_argument("Showcase presentation requires standalone character capture with spatial anti-aliasing");
-        }
+        qa_.validateOutput(azurerender::resolveRenderSettings(*engineSettings_, renderSettings_),
+                           !runOptions_.editorMode && !kernel_.levels);
     }
     initWindow();
     initVulkan(runOptions_.assetPath);
@@ -191,30 +187,19 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         });
         kernel_.levels->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
     }
-    if(!runOptions_.projectFile.empty())autoRotate_=false;
-    if (runOptions_.portfolioMode) {
-        activatePortfolioOrbit();
-    }
+    applyInspection(inspection_.start(runOptions_, renderSettings_));
     applicationFrontend_->attachSession();
-    hudEnabled_ = runOptions_.hudEnabled;
-    if(!applicationFrontend_->supportsEditorUi())hudEnabled_=hudEnabled_ || runOptions_.editorMode;
-    configureQaHarness();
-    constexpr std::array<const char*, 5> kDiagnosticNames = {
-        "Beauty",
-        "World Normal",
-        "Internal Outline",
-        "Shadow Map",
-        "Depth",
-    };
-    azurerender::RuntimeDiagnostics::instance().print(
-        "render",
-        std::string("Diagnostic view: ")
-            + kDiagnosticNames[renderSettings_.diagnosticView]
-            + ", stylized lighting: "
-            + (renderSettings_.stylizedLightingEnabled ? "on" : "off")
-            + ", internal outline: "
-            + (renderSettings_.innerOutlineEnabled ? "on" : "off")
-            + ", HUD: " + (hudEnabled_ ? "on" : "off"));
+    const auto framing = inspection_.attach(runOptions_, qa_, applicationFrontend_->supportsEditorUi(), renderSettings_);
+    if (framing.centerSubject && runOptions_.sceneDocument && sceneRenderer_) {
+        if (const auto* state = sceneRenderer_->sceneState(); state && state->asset)
+            inspection_.camera.centerSubject(resolveRenderDescription(*runOptions_.sceneDocument),
+                                             state->asset->boundsMin, state->asset->boundsMax);
+    }
+    if (framing.pause && sceneRenderer_) playback_.setPlaying(false);
+    auto& diagnostics = azurerender::RuntimeDiagnostics::instance();
+    if (qa_.renderPath) diagnostics.print("render", "Render path: " + runOptions_.renderPathName);
+    if (qa_.enabled) diagnostics.print("qa", qa_.describe());
+    diagnostics.print("render", inspection_.describe(renderSettings_));
     initializeValidation();
     mainLoop(runOptions_.smokeFrameLimit);
     finishValidation();
@@ -252,21 +237,7 @@ void AzureRenderApp::initWindow() {
             engineSettings_->get("runtime.alwaysOnTop").get<bool>());
     }
     lastRotationTime_ = frontend_->timeSeconds();
-    azurerender::RuntimeDiagnostics::instance().print(
-        "input",
-        "Controls: Space pause/resume, R auto rotate, "
-        "1/2/3/4 full-body angles, 5 face close-up, "
-        "6 portfolio orbit, "
-        "Left/Right fine rotate, "
-        "F1/F2/F3 showcase presets, "
-        "F4 animation pause/resume, F11 animation restart, "
-        "7/8 previous/next animation, 9 timeline status, "
-        "0 diagnostic view, "
-        "H HUD, "
-        "F10 inner outlines, "
-        "F9 style toggle, F7/F8 mask strength, "
-        "F5/F6 band threshold, "
-        "F12 screenshot");
+    azurerender::RuntimeDiagnostics::instance().print("input", inspection_.help());
 }
 
 void AzureRenderApp::openDevice() {
@@ -705,14 +676,10 @@ void AzureRenderApp::buildSceneFrameData(
             frame.targetOpacity=selected.targetOpacity;
         }
         const auto view = camera.game.value_or(azurerender::CameraViewDescriptor{});
-        cameraPosition_=view.position;cameraTarget_=view.target;autoRotate_=false;rotationAngle_=0;
+        inspection_.camera.follow(view.position, view.target);
     }
-    if (runOptions_.qaCameraPose) {
-        cameraPosition_ = runOptions_.qaCameraPose->position;
-        cameraTarget_ = runOptions_.qaCameraPose->target;
-        autoRotate_ = false;
-        rotationAngle_ = 0;
-    }
+    if (const auto& pose = runOptions_.qaCameraPose)
+        inspection_.camera.follow(pose->position, pose->target);
     if(auto* presentation=activePresentation()) {
         if (game && gameDescription) presentation->updateCharacterPose(
             *gameDescription,game->physics(),elapsed,!runOptions_.runtimeReportPath.empty());
@@ -743,9 +710,7 @@ void AzureRenderApp::buildSceneFrameData(
         frame.sceneSnapshot = gameDescription?gameDescription:playerRenderSceneCache_.prepare(*runOptions_.sceneDocument,
             playerSceneSnapshots_.sourceIdentity(*runOptions_.sceneDocument),[this](const auto& document){return resolveRenderDescription(document);});
     lastRotationTime_ = currentTime;
-    if (autoRotate_) {
-        rotationAngle_ += deltaSeconds * rotationSpeed_;
-    }
+    inspection_.camera.advance(deltaSeconds);
     frame.deltaSeconds = deltaSeconds;
     if (captureReplay_.fixedStep()) {
         frame.timeSeconds = captureReplay_.advance(deltaSeconds);
@@ -759,18 +724,15 @@ void AzureRenderApp::buildSceneFrameData(
     applicationFrontend_->applyViewportCamera();
     const auto* runtime = activeRuntime();
     frame.camera = camera.resolve(effectiveRenderSettings_, {
-        cameraPosition_, cameraTarget_, sceneViewActive, runOptions_.qaCameraPose,
+        inspection_.camera.position, inspection_.camera.target, sceneViewActive, runOptions_.qaCameraPose,
         runtime ? &runtime->world() : nullptr, postProcessSeconds_, renderPipeline_->screenStatus().scatter(),
         qa_, sceneRenderer_.get()});
     frame.renderSettings = &effectiveRenderSettings_;
     frame.skyDetailTier = engineSettings_ ? azurerender::skyDetailTier(*engineSettings_) : 2U;
-    frame.cameraPosition[0] = cameraPosition_[0];
-    frame.cameraPosition[1] = cameraPosition_[1];
-    frame.cameraPosition[2] = cameraPosition_[2];
-    frame.cameraTarget[0] = cameraTarget_[0];
-    frame.cameraTarget[1] = cameraTarget_[1];
-    frame.cameraTarget[2] = cameraTarget_[2];
-    frame.rotationAngle = rotationAngle_;
+    const auto& view = inspection_.camera;
+    std::copy(view.position.begin(), view.position.end(), frame.cameraPosition);
+    std::copy(view.target.begin(), view.target.end(), frame.cameraTarget);
+    frame.rotationAngle = view.angle;
     frame.qaIsolationMode = qa_.view.shaderMode;
     frame.qaEffectMode = qa_.effect.mode;
     frame.qaEffectEnabled = qa_.effectEnabled();
@@ -779,8 +741,8 @@ void AzureRenderApp::buildSceneFrameData(
     frame.capturedFrames = captureReplay_.captured();
     frame.captureFps = runOptions_.captureFps;
     frame.captureActive = captureReplay_.sequence();
-    frame.technicalSequence = runOptions_.technicalSequence;
-    frame.technicalSequenceChapter = technicalFrame_.index;
+    frame.technicalSequence = inspection_.technical();
+    frame.technicalSequenceChapter = inspection_.chapter();
     frame.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
     frame.selectedPrimitiveIndex = selectedPrimitiveIndex_;
     frame.gizmoActive =
@@ -792,97 +754,14 @@ void AzureRenderApp::buildSceneFrameData(
     frame.projectionExtent = renderExtent_;
 }
 
-void AzureRenderApp::activatePortfolioOrbit() {
-    constexpr float kTwoPi = 6.28318530717958647692F;
-    constexpr float kCharacterTurntablePeriodSeconds = 16.0F;
-    rotationAngle_ = renderSettings_.sceneType == azurerender::SceneType::Character
-        ? kTwoPi * 0.75F
-        : 0.0F;
-    // Every character showcase segment completes one deterministic turn in
-    // sixteen seconds. Keep the approved black-hole motion unchanged.
-    rotationSpeed_ = renderSettings_.sceneType == azurerender::SceneType::Character
-        ? kTwoPi / kCharacterTurntablePeriodSeconds
-        : 0.20F;
-    cameraPosition_ = {0.0F, 1.18F, 3.55F};
-    cameraTarget_ = {0.0F, 0.12F, 0.0F};
-    azurerender::applyShowcasePresetLook(renderSettings_, 1);
-    autoRotate_ = true;
-    if (sceneRenderer_ != nullptr) {
-        playback_.restart();
-    }
-    azurerender::RuntimeDiagnostics::instance().print(
-        "input", "View preset: 6 (portfolio orbit, Endfield Industrial)");
-}
-
-void AzureRenderApp::frameQaSubject() {
-    const auto* state = sceneRenderer_ ? sceneRenderer_->sceneState() : nullptr;
-    if (!runOptions_.sceneDocument || !state || !state->asset) return;
-    const auto scene = resolveRenderDescription(*runOptions_.sceneDocument);
-    if (scene.resources.empty()) return;
-
-    const auto& asset = *state->asset;
-    const std::array<float, 3> center{
-        (asset.boundsMin[0] + asset.boundsMax[0]) * 0.5F,
-        (asset.boundsMin[1] + asset.boundsMax[1]) * 0.5F,
-        (asset.boundsMin[2] + asset.boundsMax[2]) * 0.5F};
-    const auto transforms = azurerender::scene::resolveNodeWorldTransforms(scene);
-    for (std::size_t index = 0; index < scene.nodes.size(); ++index) {
-        const auto& node = scene.nodes[index];
-        if (!node.visible || node.resourceId != scene.resources.front().id) continue;
-        const auto& matrix = transforms[index];
-        for (unsigned axis = 0; axis < 3; ++axis)
-            cameraTarget_[axis] = static_cast<float>(matrix[axis] * center[0]
-                + matrix[4 + axis] * center[1] + matrix[8 + axis] * center[2] + matrix[12 + axis]);
-        cameraPosition_ = {cameraTarget_[0], cameraTarget_[1] + 1.06F, cameraTarget_[2] + 3.55F};
-        break;
-    }
-}
-
-void AzureRenderApp::configureQaHarness() {
-    using azurerender::QaFraming;
-    qa_.applyLook(renderSettings_, runOptions_.renderSettings);
-    if (qa_.renderPath)
-        azurerender::RuntimeDiagnostics::instance().print("render", "Render path: " + runOptions_.renderPathName);
-    if (!qa_.enabled) return;
-
-    const auto& camera = qa_.camera;
-    if (camera.framing != QaFraming::Scene) {
-        cameraPosition_ = camera.position;
-        cameraTarget_ = camera.target;
-        // A diagnostic capture may share the portfolio turntable.
-        const bool orbit = camera.framing == QaFraming::Subject && runOptions_.portfolioMode;
-        if (!orbit) rotationAngle_ = camera.angle;
-        autoRotate_ = orbit || camera.framing == QaFraming::Sweep;
-        if (camera.framing == QaFraming::Sweep) rotationSpeed_ = 0.60F;
-        if (camera.framing == QaFraming::Subject) frameQaSubject();
-    }
-    if (sceneRenderer_ && camera.framing != QaFraming::Sweep && !runOptions_.qaAnimation)
-        playback_.setPlaying(false);
-
-    std::ostringstream summary;
-    summary << "CQ-0 QA: camera=" << camera.name << ", light=" << qa_.light.name
-            << ", effect=" << qa_.effect.name << ", state=" << qa_.state
-            << ", isolation=" << qa_.isolationName();
-    azurerender::RuntimeDiagnostics::instance().print("qa", summary.str());
-}
-
-void AzureRenderApp::updateTechnicalSequenceState(const std::uint64_t frameIndex) {
-    const azurerender::TechnicalSequence sequence(runOptions_.captureFrameLimit, runOptions_.captureFps);
-    const auto previous = technicalFrame_.index;
-    technicalFrame_ = sequence.at(frameIndex);
-    const auto& chapter = technicalFrame_.chapter();
-    renderSettings_.diagnosticView = chapter.view;
-    hudEnabled_ = chapter.hud;
-    renderSettings_.stylizedLightingEnabled = true;
-    renderSettings_.innerOutlineEnabled = true;
-    if (previous != technicalFrame_.index) {
-        const double chapterTime = static_cast<double>(frameIndex) / runOptions_.captureFps;
-        azurerender::RuntimeDiagnostics::instance().print(
-            "capture",
-            "Technical chapter " + std::to_string(technicalFrame_.index + 1) + "/"
-                + std::to_string(azurerender::kTechnicalChapters.size()) + ": " + chapter.name
-                + " at frame " + std::to_string(frameIndex) + " (" + std::to_string(chapterTime) + " s)");
-    }
+void AzureRenderApp::applyInspection(const azurerender::InspectionControls::Change& change) {
+    using Request = azurerender::InspectionControls::Request;
+    if (change.request == Request::Restart && sceneRenderer_) playback_.restart();
+    if (change.request == Request::Screenshot) captureReplay_.request();
+    auto& diagnostics = azurerender::RuntimeDiagnostics::instance();
+    if (!change.message.empty()) diagnostics.print("input", change.message);
+    if (change.request == Request::HudEnabled && !runOptions_.gpuTimingEnabled)
+        diagnostics.print("input", "HUD GPU pass timing is disabled; restart with --hud or --gpu-timing to enable it");
 }
 
 void AzureRenderApp::cleanup() {
@@ -988,155 +867,15 @@ void AzureRenderApp::keyCallback(
         if(action==GLFW_PRESS&&key==GLFW_KEY_O){if(runtime->state()==azurerender::RuntimeLifecycle::State::Paused)runtime->step();return;}
 
     }
-    constexpr float kPi = 3.14159265358979323846F;
-    constexpr float kFineStep = kPi / 36.0F;
-    if(application->applicationFrontend_->handleEditorShortcut(key,action))return;
-
-    if (action == GLFW_PRESS) {
-        if (key == GLFW_KEY_SPACE) {
-            application->autoRotate_ = !application->autoRotate_;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Auto rotate: "
-                    + std::string(application->autoRotate_ ? "on" : "paused"));
-        } else if (key == GLFW_KEY_R) {
-            application->autoRotate_ = true;
-            application->rotationSpeed_ = 0.65F;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input", "Auto rotate: on (standard speed)");
-        } else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_4) {
-            application->rotationAngle_ =
-                kPi * 0.25F
-                + static_cast<float>(key - GLFW_KEY_1) * kPi * 0.5F;
-            application->cameraPosition_ = {2.8F, 2.1F, 3.2F};
-            application->cameraTarget_ = {0.0F, 0.0F, 0.0F};
-            application->autoRotate_ = false;
-            application->rotationSpeed_ = 0.65F;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Angle preset: " + std::to_string(key - GLFW_KEY_0));
-        } else if (key == GLFW_KEY_5) {
-            application->rotationAngle_ = kPi * 0.25F;
-            application->cameraPosition_ = {0.915F, 1.507F, 1.046F};
-            application->cameraTarget_ = {0.0F, 0.82F, 0.0F};
-            application->autoRotate_ = false;
-            application->rotationSpeed_ = 0.65F;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input", "View preset: 5 (face close-up)");
-        } else if (key == GLFW_KEY_6) {
-            application->activatePortfolioOrbit();
-        } else if (key == GLFW_KEY_7 || key == GLFW_KEY_8 || key == GLFW_KEY_9 ||
-                   key == GLFW_KEY_F4 || key == GLFW_KEY_F11) {
-            const auto* state = application->sceneRenderer_ ? application->sceneRenderer_->sceneState() : nullptr;
-            if (state && state->asset)
-                azurerender::dispatchPlaybackKey(application->playback_, key, action, state->asset->animations);
-        } else if (key == GLFW_KEY_0) {
-            application->renderSettings_.diagnosticView =
-                (application->renderSettings_.diagnosticView + 1) % 5;
-            constexpr std::array<const char*, 5> kDiagnosticNames = {
-                "Beauty",
-                "World Normal",
-                "Internal Outline",
-                "Shadow Map",
-                "Depth",
-            };
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                std::string("Diagnostic view: ")
-                    + kDiagnosticNames[application->renderSettings_.diagnosticView]);
-        } else if (key == GLFW_KEY_H) {
-            application->hudEnabled_ = !application->hudEnabled_;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "HUD: " + std::string(application->hudEnabled_ ? "on" : "off"));
-            if (application->hudEnabled_
-                && !application->runOptions_.gpuTimingEnabled) {
-                azurerender::RuntimeDiagnostics::instance().print(
-                    "input",
-                    "HUD GPU pass timing is disabled; restart with "
-                    "--hud or --gpu-timing to enable it");
-            }
-        } else if (key == GLFW_KEY_F12) {
-            application->captureReplay_.request();
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input", "Screenshot requested");
-        } else if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F3) {
-            azurerender::applyShowcasePresetLook(
-                application->renderSettings_,
-                static_cast<std::uint32_t>(key - GLFW_KEY_F1));
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Showcase preset: "
-                    + std::to_string(key - GLFW_KEY_F1 + 1) + " ("
-                    + std::string(azurerender::showcasePresetName(
-                        application->renderSettings_.showcasePreset))
-                    + ")");
-        } else if (key == GLFW_KEY_F10) {
-            application->renderSettings_.innerOutlineEnabled =
-                !application->renderSettings_.innerOutlineEnabled;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Inner outlines: "
-                    + std::string(
-                        application->renderSettings_.innerOutlineEnabled ? "on" : "off"));
-        } else if (key == GLFW_KEY_F9) {
-            application->renderSettings_.stylizedLightingEnabled =
-                !application->renderSettings_.stylizedLightingEnabled;
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Stylized lighting: "
-                    + std::string(
-                        application->renderSettings_.stylizedLightingEnabled ? "on" : "off"));
-        }
+    if (application->applicationFrontend_->handleEditorShortcut(key, action)) return;
+    if (const auto command = azurerender::playbackCommand(key, action)) {
+        const auto* state = application->sceneRenderer_ ? application->sceneRenderer_->sceneState() : nullptr;
+        if (state && state->asset) application->playback_.apply(*command, state->asset->animations);
+        return;
     }
-    if (action == GLFW_PRESS || action == GLFW_REPEAT) {
-        if (key == GLFW_KEY_LEFT) {
-            application->rotationAngle_ -= kFineStep;
-            application->autoRotate_ = false;
-        } else if (key == GLFW_KEY_RIGHT) {
-            application->rotationAngle_ += kFineStep;
-            application->autoRotate_ = false;
-        } else if (key == GLFW_KEY_F7) {
-            application->renderSettings_.styleMaskStrength = std::max(
-                application->renderSettings_.styleMaskStrength - 0.10F,
-                0.0F);
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Style mask strength: "
-                    + std::to_string(
-                        application->renderSettings_.styleMaskStrength));
-        } else if (key == GLFW_KEY_F8) {
-            application->renderSettings_.styleMaskStrength = std::min(
-                application->renderSettings_.styleMaskStrength + 0.10F,
-                2.0F);
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Style mask strength: "
-                    + std::to_string(
-                        application->renderSettings_.styleMaskStrength));
-        } else if (key == GLFW_KEY_F5) {
-            application->renderSettings_.diffuseBandThreshold = std::max(
-                application->renderSettings_.diffuseBandThreshold - 0.05F,
-                0.05F);
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Diffuse band threshold: "
-                    + std::to_string(
-                        application->renderSettings_.diffuseBandThreshold));
-        } else if (key == GLFW_KEY_F6) {
-            application->renderSettings_.diffuseBandThreshold = std::min(
-                application->renderSettings_.diffuseBandThreshold + 0.05F,
-                0.95F);
-            azurerender::RuntimeDiagnostics::instance().print(
-                "input",
-                "Diffuse band threshold: "
-                    + std::to_string(
-                        application->renderSettings_.diffuseBandThreshold));
-        }
-
-    }
+    application->applyInspection(application->inspection_.key(key, action, application->renderSettings_));
 }
 
 nlohmann::json AzureRenderApp::observeGameState() {
-    return azurerender::reporting::observeGame(activeServices(), gameplayFrame_, cameraPosition_, cameraTarget_);
+    return azurerender::reporting::observeGame(activeServices(), gameplayFrame_, inspection_.camera.position, inspection_.camera.target);
 }

@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 
 struct AzureRenderOptions;
@@ -21,6 +22,11 @@ struct QaCameraPreset {
     std::array<float, 3> position{};
     std::array<float, 3> target{};
 };
+
+inline constexpr QaCameraPreset kSubjectView{
+    "full-body-front", QaFraming::Subject, 0, {0.F, 1.18F, 3.55F}, {0.F, .12F, 0.F}};
+inline constexpr QaCameraPreset kFaceView{
+    "face-front", QaFraming::Fixed, 0.7853981633974483F, {.915F, 1.507F, 1.046F}, {0.F, .82F, 0.F}};
 
 struct QaLightPreset {
     std::string_view name = "current";
@@ -51,6 +57,9 @@ struct QaProfile {
     }
     void applyLook(RenderSettings& settings, const RenderSettings& requested) const;
     void applyFrame(RenderSettings& settings) const;
+    [[nodiscard]] std::string describe() const;
+    [[nodiscard]] static bool supportsShowcase(const RenderSettings& settings) noexcept;
+    void validateOutput(const RenderSettings& settings, bool standalone) const;
 };
 
 [[nodiscard]] bool hasQaOverrides(const AzureRenderOptions& options) noexcept;

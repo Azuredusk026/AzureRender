@@ -68,6 +68,12 @@
 
 ## 宿主构建与运行入口
 
+查找相机输入时，从[视口导航](../../src/app/view/ViewNavigation.cpp)区分编辑视口和运行时相机。
+[展示控制](../../src/app/view/InspectionControls.cpp)持有采集章节和机位策略。
+[按键映射](../../src/app/view/InspectionKeys.cpp)处理连续微调与单次请求。
+[面板文本](../../src/app/view/InspectionPanel.hpp)读取已回收帧的统计。
+[视图控制测试](../../src/app/tests/InspectionTests.cpp)覆盖构图、按键与章节边界。
+
 编辑器可执行文件由 `AzureRender` 目标生成。
 `AzureEditor` 是供宿主链接的静态库。
 叙事工具由应用组合入口按[项目插件清单](../architecture/editor-plugins.md)装配。

@@ -49,18 +49,13 @@ azurerender::ScreenFrameInput AzureRenderApp::screenInputs(const azurerender::Sc
         if (!gameUi_) input.effectTime = static_cast<float>(layeredPreviewSeconds_.value_or(time));
         if (input.layerState) input.effectTime = input.layerState->seconds.value_or(input.effectTime);
     }
-    using Bloom = azurerender::DisplayPipelines::Bloom;
-    if (previewBloomOnly_) input.bloom = Bloom::Isolated;
-    if (qa_.effect.name == "bloom") {
-        if (qa_.state == "isolation") input.bloom = Bloom::Isolated;
-        else if (!qa_.effectEnabled()) input.bloom = Bloom::Disabled;
-    }
+    input.bloom = inspection_.bloom(qa_, previewBloomOnly_);
     const auto image = context.imageIndex;
     input.spatial = qa_.showcase ? nullptr : spatialAntiAliasing_.at(image).get();
     if (!runOptions_.runtimeReportPath.empty()) input.upscaling = &sceneUpscaling_;
     input.submitted = frameExecution_.submitted();
     input.completed = frameExecution_.completed();
-    if (hudEnabled_ || runOptions_.technicalSequence) {
+    if (inspection_.overlayEnabled()) {
         input.hudBuffer = uploadRing_.buffer();
         input.hudOffset = hudVertexOffsets_[context.currentFrame];
         input.hudCount = hudVertexCounts_[context.currentFrame];

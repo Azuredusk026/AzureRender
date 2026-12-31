@@ -17,7 +17,7 @@
 #include "render/ViewTimestamps.hpp"
 #include "app/HudGeometry.hpp"
 #include "render/features/screen_effects/ScreenFeatures.hpp"
-#include "app/TechnicalSequence.hpp"
+#include "app/view/InspectionControls.hpp"
 #include "app/QaProfile.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/GameRuntime.hpp"
@@ -203,15 +203,11 @@ private:
     float pendingPickY_ = 0.0F;
     bool pendingPickRequested_ = false;
     bool pendingPickAdditive_ = false;
-    std::array<float, 3> cameraPosition_{2.8F, 2.1F, 3.2F};
+    azurerender::InspectionControls inspection_;
     bool gameViewportFocus_ = true, gameCursorPrimed_ = false;
     double gameCursorX_ = 0, gameCursorY_ = 0;
     static void scrollCallback(GLFWwindow* window, double x, double y);
-    std::array<float, 3> cameraTarget_{0.0F, 0.0F, 0.0F};
-    float rotationAngle_ = 0.0F;
-    float rotationSpeed_ = 0.65F;
     double lastRotationTime_ = 0.0;
-    bool autoRotate_ = true;
     azurerender::rhi::LocalReadReport localReadReport_;
     azurerender::RenderSettings renderSettings_;
     azurerender::ScenePlaybackBridge playback_, preparedPlayback_;
@@ -221,10 +217,8 @@ private:
     azurerender::RenderSettings preparedRenderSettings_;
     bool preparedRendererReady_=false;
     std::uint64_t preparedRendererLastSubmission_=0;
-    bool hudEnabled_ = false;
     bool editorUiEnabled_ = false;
     azurerender::QaProfile qa_;
-    azurerender::TechnicalFrame technicalFrame_;
 
     void createFrontend(const azurerender::HostFrontendConfig& config);
     void initWindow();
@@ -233,10 +227,7 @@ private:
     void mainLoop(std::uint64_t smokeFrameLimit);
     unsigned effectiveFrameRateLimit();
     bool effectiveVsync();
-    void activatePortfolioOrbit();
-    void configureQaHarness();
-    void frameQaSubject();
-    void updateTechnicalSequenceState(std::uint64_t frameIndex);
+    void applyInspection(const azurerender::InspectionControls::Change&);
     void writeCaptureManifest(std::uint64_t renderedFrames) const;
     void createTimestampQueryPools();
     void drainGpuTimings();
@@ -287,7 +278,6 @@ private:
     void drawFrame();
     void pickPrimitive(const azurerender::SceneFrameData&, float viewportX, float viewportY);
     void updateHudBuffer(std::size_t frameIndex);
-    std::string hudText() const;
     void recordView(const azurerender::ViewFrameInput&, azurerender::ViewRecording&,
                     const azurerender::ViewRecordingTimestamps&);
     bool recreateSwapchain();

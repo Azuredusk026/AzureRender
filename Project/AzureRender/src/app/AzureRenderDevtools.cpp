@@ -60,9 +60,9 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
     }
     if(parameters.contains("extent")){const auto size=parameters.at("extent").get<std::array<std::uint32_t,2>>();descriptor.extent={size[0],size[1]};}
     if(parameters.contains("position"))descriptor.cameraPosition=parameters.at("position").get<std::array<float,3>>();
-    else descriptor.cameraPosition=cameraPosition_;
+    else descriptor.cameraPosition=inspection_.camera.position;
     if(parameters.contains("target"))descriptor.cameraTarget=parameters.at("target").get<std::array<float,3>>();
-    else descriptor.cameraTarget=cameraTarget_;
+    else descriptor.cameraTarget=inspection_.camera.target;
     // UNORM presentation expects encoded samples; sRGB presentation encodes linear samples.
     descriptor.transfer=(gpu_.output().format==VK_FORMAT_B8G8R8A8_SRGB || gpu_.output().format==VK_FORMAT_R8G8B8A8_SRGB)
         ?ViewColorTransfer::Linear:ViewColorTransfer::SrgbEncoded;
@@ -177,7 +177,7 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
     if(operation=="preview.camera"){
         if(!parameters.at("enabled").get<bool>()){if(editorState_->cameraPreview)editorState_->renderViews->release(editorState_->cameraPreview);editorState_->cameraPreview=0;return nullptr;}
         if(!editorState_->cameraPreview){auto descriptor=previewDescriptor(parameters);descriptor.extent={320,180};editorState_->cameraPreview=editorState_->renderViews->create(descriptor);}
-        editorState_->renderViews->setCamera(editorState_->cameraPreview,parameters.value("position",cameraPosition_),parameters.value("target",cameraTarget_));
+        editorState_->renderViews->setCamera(editorState_->cameraPreview,parameters.value("position",inspection_.camera.position),parameters.value("target",inspection_.camera.target));
         editorState_->renderViews->request(editorState_->cameraPreview);return {{"handle",editorState_->cameraPreview}};
     }
     if(operation=="preview.asset"){

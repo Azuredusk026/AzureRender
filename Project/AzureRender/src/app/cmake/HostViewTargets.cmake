@@ -3,6 +3,9 @@ target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../SwapchainTiming.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../MainViewCamera.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../view/InspectionControls.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../view/InspectionKeys.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../view/ViewNavigation.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../reporting/GameObservation.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../reporting/RuntimeReport.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../GpuTimingHistory.cpp"
@@ -46,6 +49,11 @@ if(BUILD_TESTING)
     target_link_libraries(AzureCaptureManifestTests PRIVATE AzurePlayerHost)
     add_test(NAME AzureHost.CaptureManifest COMMAND AzureCaptureManifestTests
         "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/project.azureproject")
+
+    add_executable(AzureInspectionTests "${CMAKE_CURRENT_LIST_DIR}/../tests/InspectionTests.cpp")
+    target_link_libraries(AzureInspectionTests PRIVATE AzurePlayerHost)
+    add_test(NAME AzureHost.Inspection COMMAND AzureInspectionTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/showcase_looks.json")
 
     add_executable(AzureRuntimeReportTests "${CMAKE_CURRENT_LIST_DIR}/../tests/RuntimeReportTests.cpp")
     target_link_libraries(AzureRuntimeReportTests PRIVATE AzurePlayerHost)
