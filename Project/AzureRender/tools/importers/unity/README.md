@@ -1,5 +1,16 @@
 # Unity 导入器
 
+## 编辑器向导与运行库
+
+[Unity 导入向导](../../../src/plugins/unity_import/README.md)调用 [wizard.py](wizard.py)。
+扫描仅读取工程和资产，结果按场景、材质、动画及界面分组。
+编译入口与命令行共用 [compile.py](compile.py) 的选项和发布流程。
+
+[公共运行库](../../../assets_public/importers/unity/runtime/README.md)提供运行期脚本。
+[脚本定位](unity_runtime_files.py)按编译器所在目录解析资源。
+装配缓存记录全部脚本的摘要。工程内的挂载名和脚本组合次序保持稳定。
+独立检查可使用 [Lua 回归入口](../../../tests/importers/unity/check_runtime.py)。
+
 ## lilToon 材质
 
 导入器沿 `Material.m_Shader` 的 GUID 查找 ShaderLab 声明。普通版、隐藏裁剪版、透明版及其组合变体按声明选择渲染通道。变体先读取父材质，再依次应用子材质的覆盖与清空操作。声明、材质和贴图都参与依赖摘要计算。

@@ -1,6 +1,6 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_mixer.lua")
-dofile("tools/importers/unity/runtime_scenery.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_mixer.lua")
+dofile("assets_public/importers/unity/runtime/runtime_scenery.lua")
 local saved,blocked,nodes=nil,false,{}
 local store={}
 function store:read_save(slot) return saved end

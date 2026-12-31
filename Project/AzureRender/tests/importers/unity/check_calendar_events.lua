@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_episodes.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_episodes.lua")
 local store,permit={},true
 function store:read_save(id) return self[id] end
 function store:try_write_save(id,changes) if not permit then return false end self[id]=changes return true end
@@ -90,7 +90,7 @@ local menu={id="birthday",messages={body="caption",question="q",error="error",mo
 local function use(op)Account.birthday(menu,op and {op=op})end
 local function open()
     begin("20340225114200","dates")
-    dofile("tools/importers/unity/unity_account.lua")
+    dofile("assets_public/importers/unity/runtime/unity_account.lua")
     Account.profile=user
     use()
 end

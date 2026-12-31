@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_equipment.lua")
+dofile("assets_public/importers/unity/runtime/runtime_equipment.lua")
 local choices={
     {slot=1,model=10,key="ears"},{slot=1,model=11,key="plain"},{slot=1,model=12,key="wire"},
     {slot=2,model=20,key="vision"},{slot=2,model=21,key="empty"}}

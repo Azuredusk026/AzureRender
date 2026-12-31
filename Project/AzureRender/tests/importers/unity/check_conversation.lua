@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_conversation.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_conversation.lua")
 local saved,failed={},false
 local p={story=function(k)return saved[k] end, seen=function(k)return saved["seen/"..k] end}
 function p.saveStory(fields)

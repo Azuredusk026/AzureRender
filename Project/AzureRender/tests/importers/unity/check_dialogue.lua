@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
 local labels,shown,classes,saves,seen,sound,poses={}, {}, {}, {}, {}, {}, {}
 local shelf={chapters={1,2},title="cat"}
 local stage={id="unity-dialogue",items={}}
@@ -34,7 +34,7 @@ Account={profile=p,text=function(key)return data.text[key] and data.text[key].en
     gear={preview=function(k)shown.item=k end,restore=function()shown.item=nil end},
     actor={pose=function(b,f,l,v)poses[#poses+1]={b,f,l,v}end,
            release=function()poses.left=true end,express=function(f,l,v)poses.side=v end}}
-dofile("tools/importers/unity/unity_dialogue.lua")
+dofile("assets_public/importers/unity/runtime/unity_dialogue.lua")
 local menu={id="list",shelf="history"}
 local function tick(item,t)
     Dialogue.step(t or .1,function(key)return key==stage.id.."-"..(item or "") end)
@@ -92,8 +92,8 @@ tick(nil,2)
 assert(not Dialogue.active())
 
 -- Exercise actual menu/voice callbacks with a serialized visit record.
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_conversation.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_conversation.lua")
 local config={idle={lo=1,hi=1,reset=2,limit=2,chance=100},reactions={},interval=100,
     choice={ramp=1,seconds=5,maximum=1},welcome={first="first",same="return",milestone=100,
     pools={first={2},["return"]={2}}}}
@@ -132,7 +132,7 @@ assert(not Dialogue.interact("tapBreak"))
 
 -- Click gates must survive automatic playback. A skip can finish a timed hint
 -- but cannot accept the interaction or a branch for the reader.
-dofile("tools/importers/unity/runtime_direction.lua")
+dofile("assets_public/importers/unity/runtime/runtime_direction.lua")
 spec.directions={opacitySteps=32,prompt="guide",focus={Hint={id="spot",duration=2,frames=10}}}
 for _,op in ipairs({"skip","approach"}) do
     table.insert(stage.items,{id=stage.id.."-"..op,op=op})
@@ -184,7 +184,7 @@ local filtered,layer=nil,{}
 function Account.audio.filter(values) filtered=values and values.system end
 function self:set(component,field,value) layer[component.."."..field]=value end
 function Account.actor.greet() error("No greeting when disconnected") end
-dofile("tools/importers/unity/unity_dialogue.lua")
+dofile("assets_public/importers/unity/runtime/unity_dialogue.lua")
 Dialogue.init(function()return true end)
 assert(layer["azure.screen-noise.opacity"]==.16 and layer["azure.screen-move.unstable"]==.19)
 assert(filtered==2500 and not Dialogue.disconnected())
@@ -219,7 +219,7 @@ spec.directions.room.tutorial={chapter="a",track=2,fadeMs=1500}
 datasets.canvas.music={}
 local theme
 function playlistSuspend(on,cue)theme=on and cue or nil end
-dofile("tools/importers/unity/unity_dialogue.lua")
+dofile("assets_public/importers/unity/runtime/unity_dialogue.lua")
 Dialogue.init(function()return true end)
 Dialogue.arrive()
 assert(Dialogue.active() and theme==spec.directions.room.tutorial and not busy)

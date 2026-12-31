@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_novel.lua")
-dofile("tools/importers/unity/runtime_direction.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_direction.lua")
 local visible,classes,stored,said,poses={},{},{},{},{}
 local player={}
 function player:ui_visible(k,v) visible[k]=v end

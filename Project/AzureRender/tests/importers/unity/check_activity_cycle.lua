@@ -1,5 +1,5 @@
 -- Exercise policy with synthetic names, a non-initial desk and no source numeric IDs.
-dofile("tools/importers/unity/runtime_activities.lua")
+dofile("assets_public/importers/unity/runtime/runtime_activities.lua")
 local function loop(k) return {state=k,value=k,duration=1} end
 local plan={
     work={"a","b","c"},rest={"read","nap","sip","forward","music"},first={"read","sip","music"},
@@ -114,7 +114,7 @@ tick("nap",13)
 assert(tick("asleep",14)=="rotate")
 
 -- The graph can have a nameless cyclic idle that is not used as an immediate story cue.
-dofile("tools/importers/unity/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
 local body={state="initial"}
 function body:get() return self.state end
 function body:set_animation_parameters(fields)

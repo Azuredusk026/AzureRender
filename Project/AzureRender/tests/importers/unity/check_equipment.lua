@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_equipment.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_equipment.lua")
 local saves,fail={},false
 local store={}
 function store:read_save(k) return saves[k] end

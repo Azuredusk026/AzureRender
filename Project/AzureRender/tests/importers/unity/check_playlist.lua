@@ -22,7 +22,7 @@ self={find=function()return node end,ui_visible=function()end,ui_text=function()
       ui_image=function()end,ui_class=function()end}
 local saved={}
 Account={profile={get=function(k)return saved[k]end,preference=function(k,v)saved[k]=v return true end}}
-dofile("tools/importers/unity/unity_music.lua")
+dofile("assets_public/importers/unity/runtime/unity_music.lua")
 playlistInit()
 assert(not node.playing)
 playlistSuspend(true,{track=2,fadeMs=1650})

@@ -1,5 +1,5 @@
 -- The prop callback must update linked parts once and reset mutually exclusive triggers.
-dofile("tools/importers/unity/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
 local calls,events,actors={},{},{}
 local function node(id)
     if actors[id] then return actors[id] end

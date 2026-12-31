@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_journal.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_journal.lua")
 local saved, writable, store = {tasks={1,{{"legacy","yes"}}},notes={1,"未归档笔记"}}, true, {}
 function store:read_save(k) return saved[k] end
 function store:try_write_save(k,v)

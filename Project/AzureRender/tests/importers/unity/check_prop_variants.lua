@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_equipment.lua")
+dofile("assets_public/importers/unity/runtime/runtime_equipment.lua")
 local values={}
 local node={set_animation_parameter=function(_,key,kind,n)
     assert(key=="parts" and kind=="float")

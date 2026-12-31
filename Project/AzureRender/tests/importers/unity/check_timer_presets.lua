@@ -39,7 +39,7 @@ local function boot()
     function self:ui_class() end
     function self:local_datetime() return "20261228093000" end
     for _,file in ipairs({"runtime_progress","unity_account","unity_timers","unity_controls"}) do
-        dofile("tools/importers/unity/"..file..".lua")
+        dofile("assets_public/importers/unity/runtime/"..file..".lua")
     end
     local function fire(key,second)
         hit={}

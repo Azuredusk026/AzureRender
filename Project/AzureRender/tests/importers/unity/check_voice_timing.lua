@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_actor.lua")
-dofile("tools/importers/unity/runtime_conversation.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_conversation.lua")
 local plan={event="voiceAt",command="clip",timeout=12,skip=-1,after=-1,reset=.35,
     tracks={["7"]={value=7,state="intro",duration=1,
       markers={["2"]={state="mark",clip=9,ordinal=3,seconds=.25}}}}}

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).resolve().parent
-IMPORTER = HERE.parents[2] / "tools" / "importers" / "unity"
+RUNTIME = HERE.parents[2] / "assets_public/importers/unity/runtime"
 
 
 def literal(obj):
@@ -141,7 +141,7 @@ class Catalog:
             if self.view.get("actor", {}).get("cycle"):
                 companions += ("activities",)
         names = (name, *companions)
-        text = "\n".join((IMPORTER / f"runtime_{k}.lua").read_text("utf8") for k in names)
+        text = "\n".join((RUNTIME / f"runtime_{k}.lua").read_text("utf8") for k in names)
         ref = f"assets:/runtime-{name}.lua"
         if published and (ref not in self.libraries or self.asset(ref).read_text("utf8") != text):
             raise ValueError("Outdated or unmounted library " + ref)

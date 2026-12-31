@@ -1,5 +1,5 @@
 -- Deterministic boundary conditions and exclusion across interval and count-up.
-dofile("tools/importers/unity/runtime_conversation.lua")
+dofile("assets_public/importers/unity/runtime/runtime_conversation.lua")
 local function rule(index,key,limit,probability)
     return {when=key,seconds=limit,chance=probability,interval={index},elapsed={index+1}}
 end
@@ -58,7 +58,7 @@ self={ui_visible=function()end,ui_image=function()end,ui_text=function()end}
 Dialogue={offer=function()end,signal=function(kind,id)issued[#issued+1]={kind,assert(id)} end}
 local old=math.random
 math.random=function()return 0 end
-dofile("tools/importers/unity/unity_timers.lua")
+dofile("assets_public/importers/unity/runtime/unity_timers.lua")
 local function frame(dt,button)
     timerStep(dt,function(id)return button and button==id end,function()end)
 end

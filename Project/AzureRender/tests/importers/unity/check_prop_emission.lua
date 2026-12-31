@@ -1,6 +1,6 @@
-dofile("tools/importers/unity/runtime_actor.lua")
-dofile("tools/importers/unity/runtime_equipment.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_equipment.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
 local values={}
 local function resolve(key)
     return {set=function(_,kind,name,v)

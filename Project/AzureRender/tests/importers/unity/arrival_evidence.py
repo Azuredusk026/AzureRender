@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from catalog_evidence import HERE, IMPORTER, execute, literal, read
+from catalog_evidence import HERE, RUNTIME, execute, literal, read
 
 
 def read_snapshot(archive, manifest_hash):
@@ -236,7 +236,7 @@ def recording(prefix, manifest_hash, project_id, data, level, view, master, repl
 
 def local_source(order, raw, commit, allowed):
     if commit is None:
-        return mounted_sources(raw, order, IMPORTER, allowed)
+        return mounted_sources(raw, order, RUNTIME, allowed)
     # Allow historical evidence to be reviewed while the shared source tree advances.
     import io
     import subprocess
@@ -244,7 +244,11 @@ def local_source(order, raw, commit, allowed):
 
     if not re.fullmatch("[0-9a-f]{9,40}", commit):
         raise ValueError("Expected a trusted local commit id")
-    archive = subprocess.check_output(["git", "archive", "--format=zip", commit, "--", "*.lua"], cwd=IMPORTER)
+    # Old evidence predates the move to the shared runtime library.
+    folder = RUNTIME
+    if not subprocess.check_output(["git", "ls-tree", "--name-only", commit, "--", "."], cwd=folder):
+        folder = HERE.parents[2] / "tools/importers/unity"
+    archive = subprocess.check_output(["git", "archive", "--format=zip", commit, "--", "*.lua"], cwd=folder)
     with zipfile.ZipFile(io.BytesIO(archive)) as files:
         return mounted_sources(raw, order, zipfile.Path(files), allowed)
 

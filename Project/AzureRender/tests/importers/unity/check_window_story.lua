@@ -1,7 +1,7 @@
 -- Use an unrelated pair of views so catalog order is independent of shop order.
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
-dofile("tools/importers/unity/runtime_episodes.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_episodes.lua")
 local log,card={},{}
 self={}
 function self:read_save(slot) return log[slot] end
@@ -42,8 +42,8 @@ local function restart()
     local p=Progress.open(self,"test",data.economy)
     p.episodes=Episodes.open(data,p)
     Account.profile=p
-    dofile("tools/importers/unity/unity_inventory.lua")
-    dofile("tools/importers/unity/unity_dialogue.lua")
+    dofile("assets_public/importers/unity/runtime/unity_inventory.lua")
+    dofile("assets_public/importers/unity/runtime/unity_dialogue.lua")
     Dialogue.init(function() return true end)
     return p
 end

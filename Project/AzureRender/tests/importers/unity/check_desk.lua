@@ -14,11 +14,11 @@ local function open()
         tasks={slot="items",id="t",limit=6},habits={slot="daily",id="h",limit=6},
         notes={slot="memo",id="n",limit=25}},panels={messages={
             saved={en="saved"},invalid={en="invalid"},session={en="retry"},full={en="full"}}}}}
-    dofile("tools/importers/unity/runtime_progress.lua")
-    dofile("tools/importers/unity/runtime_journal.lua")
+    dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+    dofile("assets_public/importers/unity/runtime/runtime_journal.lua")
     Account={profile=Progress.open(self,"work",{thresholds={1},after=30}),setting=function() return 1 end,
              text=function(v) return type(v)=="table" and v.en or v end}
-    dofile("tools/importers/unity/unity_desk.lua")
+    dofile("assets_public/importers/unity/runtime/unity_desk.lua")
     Desk.start()
 end
 local function act(id,op,n)

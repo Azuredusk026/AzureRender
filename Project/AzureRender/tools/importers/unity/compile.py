@@ -495,9 +495,14 @@ def _publish_material_profile(assets, profile_path, profile_hash, profiles):
 
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *,
                     material_profiles=None, clip_workers=1, preserve_unity_properties=False,
-                    runtime_config=None):
+                    runtime_config=None, progress=None):
+    def notify(fraction, message):
+        if progress is not None:
+            progress(fraction, message)
+
     if not isinstance(clip_workers, int) or not 1 <= clip_workers <= 6:
         raise ValueError("Expected 1 to 6 clip workers")
+    notify(.05, "正在建立 Unity 资产索引")
     project = Project(source, max_asset_bytes)
     project.clip_workers = clip_workers
     project.strict = strict
@@ -537,8 +542,11 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         if material_profiles is not None:
             profile_descriptor = _publish_material_profile(
                 assets, profile_path, profile_hash, project.material_profiles)
+        notify(.18, "展开场景与预制体 · " + project.relative(path))
         compiler = Compiler(project, path, assets)
+        notify(.32, f"编译 {len(compiler.docs)} 个对象的模型、材质、动画与界面")
         level = compiler.level(path)
+        notify(.68, "装配灯光、动画轨道和运行期适配器")
         from unity_source_scenarios import compile_lighting
         source_lighting = compile_lighting(compiler)
         runtime_adapters = {
@@ -608,6 +616,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             runtime_adapters["sceneFlow"] = launch
         write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         settings = publish_settings(candidate, project.runtime_config)
+        notify(.86, "登记资产并计算输出摘要")
         outputs = register_outputs(candidate, scene_id, clip_workers)
         report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,
@@ -630,8 +639,12 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             report["projectSettings"] = settings
         if runtime_config is not None:
             report["runtimeConfig"] = {"sha256": runtime_hash}
+        if progress is not None:
+            for warning in project.warnings[:128]:
+                notify(.94, json.dumps(warning, ensure_ascii=False))
         if strict and project.warnings:
             raise ValueError("Strict import rejected diagnostics: " + json.dumps(project.warnings, ensure_ascii=False))
+        notify(.96, "写入工程清单")
         write_json(candidate / "unity-import.json", report)
         # Windows indexers may briefly hold the files just closed by this process.
         for delay in (0., .02, .08, .25, .5):
@@ -646,8 +659,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
     return report
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_compile_arguments(parser):
     parser.add_argument("project", type=Path)
     parser.add_argument("scene", help="Assets-relative project path, including Assets/")
     parser.add_argument("output", type=Path)
@@ -660,12 +672,21 @@ if __name__ == "__main__":
     parser.add_argument("--preserve-unity-properties", action="store_true",
                         help="Keep otherwise unmapped Unity material properties in a neutral extension")
     parser.add_argument("--max-asset-mib", type=int, default=DEFAULT_ASSET_BYTES // 1048576)
+
+
+def compile_options(args, progress=None):
+    return compile_project(args.project, args.scene, args.output, args.strict, args.max_asset_mib * 1048576,
+                           material_profiles=args.material_profiles, clip_workers=args.clip_workers,
+                           preserve_unity_properties=args.preserve_unity_properties,
+                           runtime_config=args.runtime_config, progress=progress)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_compile_arguments(parser)
     args = parser.parse_args()
     try:
-        result = compile_project(args.project, args.scene, args.output, args.strict, args.max_asset_mib * 1048576,
-                                 material_profiles=args.material_profiles, clip_workers=args.clip_workers,
-                                 preserve_unity_properties=args.preserve_unity_properties,
-                                 runtime_config=args.runtime_config)
+        result = compile_options(args)
     except (ValueError, KeyError, IndexError, TypeError, OSError) as error:
         parser.exit(1, f"Unity import failed: {error}\n")
     print(f"{len(result['bindings'])} mesh bindings, {len(result['diagnostics'])} diagnostics: {args.output}")

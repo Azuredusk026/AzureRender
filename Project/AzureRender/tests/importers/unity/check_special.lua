@@ -1,7 +1,7 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_episodes.lua")
-dofile("tools/importers/unity/runtime_special.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_episodes.lua")
+dofile("assets_public/importers/unity/runtime/runtime_special.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
 local now="20260101000000"
 local books={}
 for i=1,6 do books[i]={id="c"..i,type="Series",rows={{op="Text",text="a"}}} end
@@ -71,7 +71,7 @@ function self:ui_text(field,v) assert(type(v)=="string")state[field]=v end
 function self:ui_class(field,key,v) state[field.."/"..key]=v end
 Account={profile=p,text=function(key)return master.text[key] and master.text[key].en or key end,
     audio={cue=function(name)state.cue=name end},refresh=function()end}
-dofile("tools/importers/unity/unity_dialogue.lua")
+dofile("assets_public/importers/unity/runtime/unity_dialogue.lua")
 local function click()Account.novel(list,{op="episode",value=1})end
 click()
 assert(state["library-prompt"]:find("One") and not current().active())

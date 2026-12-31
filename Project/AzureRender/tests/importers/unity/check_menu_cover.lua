@@ -8,7 +8,7 @@ self={}
 function self:pressed(name) return name==pressed end
 function self:ui_class(id,name,state) assert(name=="modal-covered") covered[id]=state end
 function self:ui_visible(id,state) visibility[id]=state end
-dofile("tools/importers/unity/unity_controls.lua")
+dofile("assets_public/importers/unity/runtime/unity_controls.lua")
 local function click(id)
     pressed=id
     update(.1)

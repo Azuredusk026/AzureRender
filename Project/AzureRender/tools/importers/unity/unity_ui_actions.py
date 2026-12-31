@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import html
-from pathlib import Path
 import re
 import shutil
 
 from unity_source import component, write_json
+from unity_runtime_files import RUNTIME
 from unity_music import bind_music
 from unity_timers import bind_timers
 from unity_timer_presets import bind_switches
@@ -185,7 +185,7 @@ def compile_menus(canvas, output, stem):
     libraries = []
     for name in ("music", "timers", "panels"):
         if name in view:
-            shutil.copyfile(Path(__file__).with_name(f"unity_{name}.lua"), output / f"unity-{name}.lua")
+            shutil.copyfile(RUNTIME / f"unity_{name}.lua", output / f"unity-{name}.lua")
             libraries.append(f"assets:/unity-{name}.lua")
     if "account" in view:
         services = ["runtime_progress", "runtime_preferences", "unity_account"]
@@ -205,7 +205,7 @@ def compile_menus(canvas, output, stem):
             services.extend(["runtime_novel", "unity_dialogue"])
         for name in services:
             asset = name.replace("_", "-") + ".lua"
-            source = Path(__file__).with_name(name + ".lua")
+            source = RUNTIME / (name + ".lua")
             if name == "runtime_mixer" and view["mixer"].get("score"):
                 companion = source.with_name("runtime_score.lua")
                 (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
@@ -237,7 +237,7 @@ def compile_menus(canvas, output, stem):
     if "masterCatalog" in options:
         tables.append({"name": "master", "asset": options["masterCatalog"]["table"]})
     write_json(output / library, {"schemaVersion": 2, "libraries": libraries, "tables": tables})
-    shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")
+    shutil.copyfile(RUNTIME / "unity_controls.lua", output / "unity-controls.lua")
     actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})
     mount = {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,
              "table": "assets:/" + data, "actions": actions}

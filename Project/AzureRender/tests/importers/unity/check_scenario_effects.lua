@@ -1,5 +1,5 @@
 -- Screen and camera timing plus independent voice filtering.
-dofile("tools/importers/unity/runtime_scenario_effects.lua")
+dofile("assets_public/importers/unity/runtime/runtime_scenario_effects.lua")
 local function node()
     local n={data={}}
     function n:set(layer,key,value) self.data[layer.."."..key]=value end

@@ -1,7 +1,7 @@
 -- The same save can be opened by a full catalog and by a progression-based project.
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
-dofile("tools/importers/unity/runtime_special.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_special.lua")
 local store={writes=0}
 function store:read_save() return self.data end
 function store:try_write_save(_,value) self.writes=self.writes+1 self.data=value return true end

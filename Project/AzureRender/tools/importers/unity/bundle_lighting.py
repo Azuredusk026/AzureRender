@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from unity_scenarios import scenario_lighting
+from unity_runtime_files import RUNTIME
 from unity_source import write_json
 from unity_window_views import install_sky_views
 
@@ -164,11 +165,7 @@ def publish(package, config, names, key):
         raise ValueError("Lighting action or key already in use")
     bindings["lighting-cycle"] = [key]
     project["startupScene"] = "assets:/lighting-resident.azurelevel"
-    script = ('function update(dt)\n'
-              '    if self:pressed("lighting-cycle") then\n'
-              '        local index = self:get("azure.lighting-selector", "index")\n'
-              f'        self:set("azure.lighting-selector", "index", (index + 1) % {len(levels)})\n'
-              '    end\nend\n')
+    script = (RUNTIME / "lighting_cycle.lua").read_text(encoding="utf8").replace("LEVEL_COUNT", str(len(levels)))
     (package / "assets/lighting-cycle.lua").write_text(script, encoding="utf8")
     write_json(package / "assets/lighting-resident.azurelevel", combined)
     write_json(package / "lighting-resident.azureproject", project)

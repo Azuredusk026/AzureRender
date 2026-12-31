@@ -1,5 +1,5 @@
 -- Small arbitrary catalog. The scene may expose more rows than the visible page.
-dofile("tools/importers/unity/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
 local saved={}
 self={}
 function self:read_save(k) return saved[k] end
@@ -32,7 +32,7 @@ env[2].access={kind="story",chapter="opening"}
 datasets={master={environments=env,chapters={{id="opening",title="Chapter",subtitle="I"}}},canvas={
     inventory={periods={},environments=icons,messages={buy="buy",off="off",on="on",locked="locked",failure="failed",
         points="pts",unavailable="pending",insufficient="low",select="choose"}}}}
-dofile("tools/importers/unity/unity_inventory.lua")
+dofile("assets_public/importers/unity/runtime/unity_inventory.lua")
 local menu={id="zone"}
 local function click(op,n) Account.environment(menu,op and {op=op,value=n}) end
 click()
@@ -61,7 +61,7 @@ click("select",2)
 assert(not active.stream14 and active.stream1)
 
 -- Generated wardrobe uses the same access service, without granting a locked preview.
-dofile("tools/importers/unity/runtime_equipment.lua")
+dofile("assets_public/importers/unity/runtime/runtime_equipment.lua")
 local skins={
     {id=31,key="basic",model=30,slot=9,access={kind="free"}},
     {id=32,key="paid",model=30,slot=9,access={kind="purchase",price=30}},

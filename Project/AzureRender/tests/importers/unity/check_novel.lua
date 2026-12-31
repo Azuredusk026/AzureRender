@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
 local stored,seen,sounds,moves={}, {}, {}, {}
 local fail=false
 local p={level=function()return 2 end,seen=function(k)return seen[k] end,

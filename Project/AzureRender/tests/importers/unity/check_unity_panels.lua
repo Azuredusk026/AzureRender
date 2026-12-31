@@ -27,7 +27,7 @@ function self:ui_class(id, name, active) classes[id .. name] = active end
 function self:ui_visible() end
 function self:local_datetime() return today end
 function self:pressed() return false end
-dofile("tools/importers/unity/unity_panels.lua")
+dofile("assets_public/importers/unity/runtime/unity_panels.lua")
 
 local function menu(kind)
     local m = {id = kind, panel = {kind = kind, field = kind, slot = kind, limit = 2, daily = true}}

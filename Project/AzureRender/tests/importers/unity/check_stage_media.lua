@@ -1,5 +1,5 @@
-dofile("tools/importers/unity/runtime_direction.lua")
-dofile("tools/importers/unity/runtime_scenario_effects.lua")
+dofile("assets_public/importers/unity/runtime/runtime_direction.lua")
+dofile("assets_public/importers/unity/runtime/runtime_scenario_effects.lua")
 local writes,visible,classes,audio={},false,{},{}
 local camera={rotation={1,2,3},translation={4,5,6}}
 function camera:set(_,key,value) self[key]=value end

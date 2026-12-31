@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
 local patch,events,writes,prop,noise={},{},{},{},{}
 local actors={}
 local function find(id)

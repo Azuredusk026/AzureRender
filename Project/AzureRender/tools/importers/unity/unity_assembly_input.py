@@ -9,6 +9,8 @@ import re
 import sys
 import tempfile
 
+from unity_runtime_files import RUNTIME
+
 
 _MAGIC = b"AzureRender.UnityAssembly/1\n"
 _MAX = 64 * 1024 * 1024
@@ -25,7 +27,9 @@ def _digest(path):
 
 def _revision():
     folder = Path(__file__).parent
-    files = [p for p in folder.iterdir() if p.suffix in (".py", ".lua")]
+    files = [*folder.glob("*.py"), *RUNTIME.glob("*.lua")]
+    if not (RUNTIME / "unity_controls.lua").is_file():
+        raise FileNotFoundError(f"Missing Unity runtime library: {RUNTIME}")
     return {f.name: _digest(f) for f in sorted(files)}
 
 

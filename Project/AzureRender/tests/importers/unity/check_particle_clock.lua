@@ -1,5 +1,5 @@
 -- A visual-only selection keeps moving, and an active score owns the phase.
-dofile("tools/importers/unity/runtime_scenery.lua")
+dofile("assets_public/importers/unity/runtime/runtime_scenery.lua")
 local nodes,marks={},{}
 local function find(id)
     if not nodes[id] then

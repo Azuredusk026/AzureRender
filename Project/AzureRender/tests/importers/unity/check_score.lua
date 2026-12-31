@@ -1,6 +1,6 @@
-dofile("tools/importers/unity/runtime_mixer.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
-dofile("tools/importers/unity/runtime_score.lua")
+dofile("assets_public/importers/unity/runtime/runtime_mixer.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_score.lua")
 
 local nodes,track={},nil
 local function find(id)

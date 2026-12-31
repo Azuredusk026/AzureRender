@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 
 from unity_launch import read_plan, special_finish
+from unity_runtime_files import RUNTIME
 from unity_source import write_json
 from unity_splash import compile_splash
 from unity_ui_actions import bind_actions, mount_canvas
@@ -135,7 +135,7 @@ def emit(package, plan, splash, options, mount):
     content = _content(assets, main, mount, "assets:/flow-content.azlualibs")
     _overlay(assets, splash, mount)
     for lib in ("runtime_scene_flow", "unity_load"):
-        source = Path(__file__).with_name(lib + ".lua")
+        source = RUNTIME / (lib + ".lua")
         _write(assets / (lib.replace("_", "-") + ".lua"), source.read_text(encoding="utf8"))
     for i, row in enumerate(rows):
         stage = row["stage"]

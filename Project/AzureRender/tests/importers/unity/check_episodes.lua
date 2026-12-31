@@ -1,6 +1,6 @@
-dofile("tools/importers/unity/runtime_progress.lua")
-dofile("tools/importers/unity/runtime_novel.lua")
-dofile("tools/importers/unity/runtime_episodes.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_novel.lua")
+dofile("assets_public/importers/unity/runtime/runtime_episodes.lua")
 local store={}
 function store:read_save()return self.data end
 function store:try_write_save(k,v) if self.fail then return false end self.data=v return true end
@@ -73,7 +73,7 @@ local function timed(useSkip,restSkip,manual)
         settlements[#settlements+1]=reason
         return #settlements>1
     end}
-    dofile("tools/importers/unity/unity_timers.lua")
+    dofile("assets_public/importers/unity/runtime/unity_timers.lua")
     local function click(dt,button)
         timerStep(dt,function(id)return button and id==button end,function()end)
     end

@@ -1,7 +1,7 @@
 -- A serialized voice cue can share an event with an interaction sound.
-dofile("tools/importers/unity/runtime_actor.lua")
-dofile("tools/importers/unity/runtime_conversation.lua")
-dofile("tools/importers/unity/runtime_mixer.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_conversation.lua")
+dofile("assets_public/importers/unity/runtime/runtime_mixer.lua")
 local probe={cooldown=10,chance=45,choices={4,6,8}}
 local function draw(value) return function()return value end end
 assert(not Conversation.motion(probe,false,99,draw(0)))

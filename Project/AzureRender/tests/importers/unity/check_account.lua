@@ -34,7 +34,7 @@ local function launch()
     function self:pressed(k) return k=="ui.click:"..(click or "") end
     function self:set(component,prop,value) state[component..prop]=value end
     for _, name in ipairs({"runtime_progress","runtime_preferences","unity_timers","unity_account","unity_controls"}) do
-        dofile("tools/importers/unity/"..name..".lua")
+        dofile("assets_public/importers/unity/runtime/"..name..".lua")
     end
     function state.step(id,dt) click=id update(dt or 0.016) end
     state.step()

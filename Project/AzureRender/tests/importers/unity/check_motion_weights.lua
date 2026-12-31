@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_actor.lua")
+dofile("assets_public/importers/unity/runtime/runtime_actor.lua")
 local body={state="Read",changes={}}
 function body:get()return self.state end
 function body:take_animation_events()return {} end

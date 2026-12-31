@@ -1,5 +1,5 @@
 -- Time and story previews own a single selected palette entry.
-dofile("tools/importers/unity/runtime_scenery.lua")
+dofile("assets_public/importers/unity/runtime/runtime_scenery.lua")
 local nodes={}
 local function find(id)
     if not nodes[id] then

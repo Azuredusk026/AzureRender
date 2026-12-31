@@ -1,5 +1,5 @@
 -- Run from the engine root with Lua 5.4. Recreate the service after each committed operation.
-dofile("tools/importers/unity/runtime_progress.lua")
+dofile("assets_public/importers/unity/runtime/runtime_progress.lua")
 local store, writable = {}, true
 local driver = {}
 function driver:read_save(key) return store[key] end

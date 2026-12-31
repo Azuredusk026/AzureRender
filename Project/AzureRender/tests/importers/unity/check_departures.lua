@@ -1,4 +1,4 @@
-dofile("tools/importers/unity/runtime_departures.lua")
+dofile("assets_public/importers/unity/runtime/runtime_departures.lua")
 
 local plan={
     interval=60,first={1,1},work={2,2},rest={2,2},normal=100,cold=100,
