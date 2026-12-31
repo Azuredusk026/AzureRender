@@ -249,19 +249,7 @@ void AzureRenderApp::createSwapchain() {
 }
 
 void AzureRenderApp::createTimestampQueryPools() {
-    if ((!runOptions_.gpuTimingEnabled && !graphCapture_) || !timestampQueryPools_.empty() ||
-        !gpu_.info().timestampValidBits) {
-        return;
-    }
-    timestampQueryPools_.resize(kMaxFramesInFlight);
-    VkQueryPoolCreateInfo createInfo{
-        VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
-    createInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-    const bool passes = runOptions_.gpuPassTimingEnabled || applicationFrontend_->hasDocumentSession();
-    createInfo.queryCount = kTimestampQueryCount + (passes ? 2 * kMaximumTimedPasses : 0);
-    for (VkQueryPool& pool : timestampQueryPools_) {
-        vkCheck(
-            vkCreateQueryPool(gpu_.info().device, &createInfo, nullptr, &pool),
-            "vkCreateQueryPool(timestamp)");
-    }
+    if (runOptions_.gpuTimingEnabled || graphCapture_)
+        viewTimestamps_.open(gpu_.info().device, gpu_.info().timestampValidBits, gpu_.info().timestampPeriodNanoseconds,
+                             runOptions_.gpuPassTimingEnabled || applicationFrontend_->hasDocumentSession());
 }

@@ -3,6 +3,7 @@
 #include "render/RecordingPolicy.hpp"
 #include "render/RecordingMetrics.hpp"
 #include "render/RenderFrameContext.hpp"
+#include "render/ViewTimestamps.hpp"
 #include "rhi/VulkanRhi.hpp"
 
 #include <vulkan/vulkan.h>
@@ -23,13 +24,6 @@ namespace rhi {
 class WorkerCommandPools;
 class GraphQueueSubmission;
 }
-
-struct ViewRecordingTimestamps {
-    VkQueryPool pool = VK_NULL_HANDLE;
-    std::uint32_t frameQueryCount = 0;
-    std::uint32_t maximumTimedPasses = 0;
-    std::vector<std::string>* passNames = nullptr;
-};
 
 struct ViewRecordingRequest {
     std::size_t frameIndex = 0;

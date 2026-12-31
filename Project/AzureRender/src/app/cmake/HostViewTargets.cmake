@@ -2,6 +2,7 @@ target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../DeviceSwapchainHost.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../SwapchainTiming.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../GpuTimingHistory.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
 add_library(AzureHostOptions STATIC
@@ -28,6 +29,9 @@ if(BUILD_TESTING)
     add_test(NAME AzureHost.DeviceSwapchainGpu COMMAND AzureDeviceSwapchainTests --gpu)
     set_tests_properties(AzureHost.DeviceSwapchainGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 90)
 
+    add_executable(AzureViewTimestampTests "${CMAKE_CURRENT_LIST_DIR}/../tests/ViewTimestampTests.cpp")
+    target_link_libraries(AzureViewTimestampTests PRIVATE AzurePlayerHost)
+    add_test(NAME AzureHost.ViewTimestamps COMMAND AzureViewTimestampTests)
     add_executable(AzureFrameExecutionTests "${CMAKE_CURRENT_LIST_DIR}/../tests/FrameExecutionTests.cpp")
     target_link_libraries(AzureFrameExecutionTests PRIVATE AzureBuildOptions)
     target_include_directories(AzureFrameExecutionTests PRIVATE "${Vulkan_INCLUDE_DIRS}")

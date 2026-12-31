@@ -12,7 +12,8 @@
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
 #include "app/CaptureReplayService.hpp"
-#include "app/GpuTimingCsv.hpp"
+#include "app/GpuTimingHistory.hpp"
+#include "render/ViewTimestamps.hpp"
 #include "app/HudGeometry.hpp"
 #include "render/features/screen_effects/ScreenFeatures.hpp"
 #include "app/TechnicalSequence.hpp"
@@ -115,25 +116,10 @@ private:
     azurerender::MainLightShadowLayout mainLightShadow_;
     bool spatialUpscaling_ = true;
     static constexpr std::size_t kMaxFramesInFlight = 2;
-    static constexpr std::uint32_t kTimestampQueryCount = 4;
-    static constexpr std::uint32_t kMaximumTimedPasses = 64;
     static constexpr VkFormat kHdrSceneColorFormat = azurerender::DeviceSwapchainHost::kHdrSceneColorFormat;
 
     using GroundGridUniform=azurerender::GroundGridUniform;
 
-    struct GpuTimingAccumulator {
-        std::uint64_t samples = 0;
-        double shadowTotalMs = 0.0;
-        double sceneTotalMs = 0.0;
-        double postProcessTotalMs = 0.0;
-        double frameTotalMs = 0.0;
-        double frameMinMs = 0.0;
-        double frameMaxMs = 0.0;
-        // Retained per-frame totals so the report can publish percentiles
-        // instead of averages alone. Percentiles are the meaningful signal for
-        // frame-time regressions because a single stall moves max but not mean.
-        std::deque<double> frameSamplesMs;
-    };
 
     using SceneFrameTimes = azurerender::FrameStatistics::SceneTimes;
 
@@ -167,34 +153,13 @@ private:
     bool framebufferResized_ = false;
 
     azurerender::DeviceSwapchainHost gpu_;
-    std::vector<VkQueryPool> timestampQueryPools_;
-    std::array<std::vector<std::string>, kMaxFramesInFlight> timestampPassNames_;
-    struct GpuPassTimingSummary {std::string name;std::uint64_t samples=0;double totalMs=0,minMs=0,maxMs=0;};
-    std::vector<GpuPassTimingSummary> gpuPassTiming_;
-    void collectGpuPassTiming(std::size_t frameIndex, bool includeCli, std::vector<float>* inspection);
+    azurerender::ViewTimestamps viewTimestamps_{kMaxFramesInFlight};
+    azurerender::GpuTimingHistory gpuHistory_;
     bool graphCapture_ = false;
-    bool timestampActive() const noexcept {
-        return runOptions_.gpuTimingEnabled || (graphCapture_ && !timestampQueryPools_.empty());
-    }
-    std::array<bool, kMaxFramesInFlight> timestampQuerySubmitted_{};
-    struct TimedSubmission {
-        std::uint64_t frame=0;
-        azurerender::RenderSettings::RenderPath path{};
-        std::uint64_t localSerial=0;
-        bool inspected=false;
-        // An in-flight level may move from the active to the prepared slot.
-        // Only a matching live owner may read its local query pool.
-        const azurerender::ISceneRenderer* localOwner=nullptr;
-    };
-    std::array<TimedSubmission,kMaxFramesInFlight> timedSubmissions_{};
-    std::optional<azurerender::RenderSettings::RenderPath> measuredPath_;
-    bool mixedPaths_=false;
     std::chrono::steady_clock::time_point lastPresentReturn_{};
     std::deque<std::uint64_t> presentReturnFrames_;
     std::deque<double> presentReturnIntervalsMs_;
     std::deque<azurerender::rhi::LocalReadSample> localReadSamples_;
-    GpuTimingAccumulator gpuTiming_;
-    std::optional<azurerender::GpuTimingCsv> gpuTimingCsv_;
     azurerender::FrameStatistics submissionCounters_;
     // All per-frame CPU-to-GPU uploads are slices of this ring.
     azurerender::rhi::UploadRingBuffer uploadRing_;
@@ -282,14 +247,7 @@ private:
     void createTimestampQueryPools();
     void drainGpuTimings();
     void collectGpuTiming(std::size_t frameIndex);
-    void appendFrameTimingCsv(
-        std::size_t frameIndex,
-        double shadowMs,
-        double sceneMs,
-        double postProcessMs,
-        double frameMs);
     void printGpuTimingSummary() const;
-    [[nodiscard]] static std::string renderPathName(azurerender::RenderSettings::RenderPath);
     void cleanup();
 
     void openDevice();
@@ -336,7 +294,8 @@ private:
     void pickPrimitive(const azurerender::SceneFrameData&, float viewportX, float viewportY);
     void updateHudBuffer(std::size_t frameIndex);
     std::string hudText() const;
-    void recordView(const azurerender::ViewFrameInput&, azurerender::ViewRecording&);
+    void recordView(const azurerender::ViewFrameInput&, azurerender::ViewRecording&,
+                    const azurerender::ViewRecordingTimestamps&);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
     void rebuildViewportTargets(VkExtent2D view, bool scaleOnly);

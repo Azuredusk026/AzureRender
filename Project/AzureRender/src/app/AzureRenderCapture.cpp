@@ -561,23 +561,13 @@ void AzureRenderApp::writeCaptureManifest(
 
 
 void AzureRenderApp::drainGpuTimings() {
-    // Called after all frame fences or the device have completed. A resize
-    // can occur either before or after submission, before the slot advances.
-    std::array<std::size_t, kMaxFramesInFlight> pending{};
-    std::size_t count = 0;
-    for (std::size_t i = 0; i < kMaxFramesInFlight; ++i)
-        if (timestampQuerySubmitted_[i] || timedSubmissions_[i].inspected) pending[count++] = i;
-    std::sort(pending.begin(), pending.begin() + count, [&](auto a, auto b) {
-        return timedSubmissions_[a].frame < timedSubmissions_[b].frame;
-    });
-    for (std::size_t i = 0; i < count; ++i) collectGpuTiming(pending[i]);
+    while (const auto slot = viewTimestamps_.oldest()) collectGpuTiming(*slot);
 }
 
 void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
-    auto& submitted = timedSubmissions_[frameIndex];
-    const bool inspect = submitted.inspected;
-    if (!inspect && !timestampQuerySubmitted_[frameIndex]) return;
-    submitted.inspected = false;
+    const auto timing = viewTimestamps_.retire(frameIndex);
+    if (!timing) return;
+    const auto& submitted = timing->submission;
     if (submitted.localSerial) {
         auto* owner = submitted.localOwner == sceneRenderer_.get() ? sceneRenderer_.get() :
             submitted.localOwner == preparedRenderer_.get() ? preparedRenderer_.get() : nullptr;
@@ -589,152 +579,33 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
             localReadSamples_.push_back(local);
         }
     }
-    submitted.localOwner = nullptr;
-    if (!timestampQuerySubmitted_[frameIndex]) {
-        if (inspect) applicationFrontend_->retireTimings(frameIndex, -1., {});
-        return;
-    }
-    std::array<std::uint64_t, kTimestampQueryCount * 2> queryResults{};
-    const VkResult queryResult = vkGetQueryPoolResults(
-        gpu_.info().device,
-        timestampQueryPools_[frameIndex],
-        0,
-        kTimestampQueryCount,
-        sizeof(queryResults),
-        queryResults.data(),
-        sizeof(std::uint64_t) * 2,
-        VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-    timestampQuerySubmitted_[frameIndex] = false;
-    if (queryResult != VK_NOT_READY) vkCheck(queryResult, "vkGetQueryPoolResults(timestamp)");
-
-    std::array<std::uint64_t, kTimestampQueryCount> timestamps{};
-    bool allAvailable = queryResult == VK_SUCCESS;
-    for (std::size_t index = 0; index < kTimestampQueryCount; ++index) {
-        const std::size_t resultIndex = index * 2;
-        if (queryResults[resultIndex + 1] == 0) allAvailable = false;
-        timestamps[index] = queryResults[resultIndex];
-    }
-
-    const std::uint64_t mask = gpu_.info().timestampValidBits >= 64
-        ? std::numeric_limits<std::uint64_t>::max()
-        : (std::uint64_t{1} << gpu_.info().timestampValidBits) - 1;
-    const auto elapsedMilliseconds =
-        [&](const std::uint64_t begin, const std::uint64_t end) {
-        const std::uint64_t ticks = (end - begin) & mask;
-        return static_cast<double>(ticks)
-            * gpu_.info().timestampPeriodNanoseconds * 1.0e-6;
-    };
-    const double shadowMs =
-        elapsedMilliseconds(timestamps[0], timestamps[1]);
-    const double sceneMs =
-        elapsedMilliseconds(timestamps[1], timestamps[2]);
-    const double postProcessMs =
-        elapsedMilliseconds(timestamps[2], timestamps[3]);
-    const double frameMs =
-        elapsedMilliseconds(timestamps[0], timestamps[3]);
-
-    const auto readPasses = [&](bool includeCli) {
-        if (!inspect) {
-            if (includeCli) collectGpuPassTiming(frameIndex, true, nullptr);
-            return;
-        }
+    if (submitted.inspected) {
         std::vector<float> times;
-        collectGpuPassTiming(frameIndex, includeCli, &times);
-        const bool complete = queryResults[1] && queryResults[7];
-        applicationFrontend_->retireTimings(frameIndex, complete ? frameMs : -1., times);
-        if (submitted.localSerial && complete && !includeCli)
-            localReadReport_.frame = {submitted.localSerial,
-                static_cast<azurerender::rhi::LocalReadPath>(submitted.path), frameMs};
-    };
-    if (!runOptions_.gpuTimingEnabled || !allAvailable) {
-        readPasses(false);
-        return;
+        times.reserve(timing->passes.size());
+        for (const auto& pass : timing->passes) times.push_back(static_cast<float>(pass.milliseconds));
+        applicationFrontend_->retireTimings(frameIndex, timing->frameMs, times);
     }
-    ++gpuTiming_.samples;
-    gpuTiming_.shadowTotalMs += shadowMs;
-    gpuTiming_.sceneTotalMs += sceneMs;
-    gpuTiming_.postProcessTotalMs += postProcessMs;
-    gpuTiming_.frameTotalMs += frameMs;
-    if(gpuTiming_.frameSamplesMs.size()>=8192)gpuTiming_.frameSamplesMs.pop_front();
-    gpuTiming_.frameSamplesMs.push_back(frameMs);
-    if (gpuTiming_.samples == 1) {
-        gpuTiming_.frameMinMs = frameMs;
-        gpuTiming_.frameMaxMs = frameMs;
-    } else {
-        gpuTiming_.frameMinMs =
-            std::min(gpuTiming_.frameMinMs, frameMs);
-        gpuTiming_.frameMaxMs =
-            std::max(gpuTiming_.frameMaxMs, frameMs);
+    if (submitted.localSerial && timing->frameMs >= 0 &&
+        (submitted.inspected || (runOptions_.gpuTimingEnabled && timing->complete))) {
+        localReadReport_.frame = {submitted.localSerial,
+            static_cast<azurerender::rhi::LocalReadPath>(submitted.path), timing->frameMs};
     }
-    readPasses(true);
-    appendFrameTimingCsv(frameIndex,shadowMs, sceneMs, postProcessMs, frameMs);
-}
-
-void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex, bool includeCli, std::vector<float>* inspection) {
-    const bool aggregate = includeCli && runOptions_.gpuPassTimingEnabled;
-    if (!aggregate && !inspection) return;
-    const auto& names=timestampPassNames_[frameIndex];if(names.empty())return;
-    if (inspection) inspection->assign(names.size(), -1.F);
-    std::array<std::uint64_t,kMaximumTimedPasses*4> values{};
-    const auto count=static_cast<std::uint32_t>(names.size()*2);
-    const auto result=vkGetQueryPoolResults(gpu_.info().device,timestampQueryPools_[frameIndex],kTimestampQueryCount,count,
-        count*2*sizeof(std::uint64_t),values.data(),2*sizeof(std::uint64_t),VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-    if(result!=VK_SUCCESS&&result!=VK_NOT_READY)vkCheck(result,"vkGetQueryPoolResults(pass timestamps)");
-    const auto mask=gpu_.info().timestampValidBits>=64?std::numeric_limits<std::uint64_t>::max():(std::uint64_t{1}<<gpu_.info().timestampValidBits)-1;
-    const bool writeTrace = aggregate && !runOptions_.gpuTimingOutput.empty();
-    nlohmann::json entries;
-    if (writeTrace) entries = nlohmann::json::array();
-    for(std::size_t i=0;i<names.size();++i){
-        if(!values[4*i+1]||!values[4*i+3]){
-            if (writeTrace) entries.push_back({{"name",names[i]},{"available",false}});
-            continue;
-        }
-        const auto ticks=(values[4*i+2]-values[4*i])&mask;
-        const double ms=static_cast<double>(ticks)*gpu_.info().timestampPeriodNanoseconds*1.e-6;
-        if (inspection) (*inspection)[i] = static_cast<float>(ms);
-        if (!aggregate) continue;
-        if (writeTrace) entries.push_back({{"name",names[i]},{"available",true},{"milliseconds",ms}});
-        auto found=std::find_if(gpuPassTiming_.begin(),gpuPassTiming_.end(),[&](const auto& item){return item.name==names[i];});
-        if(found==gpuPassTiming_.end()){
-            if(gpuPassTiming_.size()==128)continue;
-            gpuPassTiming_.push_back({names[i],1,ms,ms,ms});
-        }else{++found->samples;found->totalMs+=ms;found->minMs=std::min(found->minMs,ms);found->maxMs=std::max(found->maxMs,ms);}
-    }
-    if(!writeTrace)return;
-    auto path=std::filesystem::u8path(runOptions_.gpuTimingOutput);path.replace_extension(".passes.jsonl");
-    std::ofstream output(path,std::ios::binary|(gpuTiming_.samples==1?std::ios::trunc:std::ios::app));
-    if(output)output<<nlohmann::json{{"frame",gpuTiming_.samples},{"passes",std::move(entries)}}.dump()<<'\n';
-}
-
-void AzureRenderApp::appendFrameTimingCsv(
-    const std::size_t frameIndex,
-    const double shadowMs,
-    const double sceneMs,
-    const double postProcessMs,
-    const double frameMs) {
-    const auto& submitted=timedSubmissions_.at(frameIndex);
-    if(submitted.localSerial)
-        localReadReport_.frame={submitted.localSerial,
-            static_cast<azurerender::rhi::LocalReadPath>(submitted.path),frameMs};
-    if(measuredPath_ && *measuredPath_!=submitted.path) mixedPaths_=true;
-    measuredPath_=submitted.path;
-    if (gpuTimingCsv_) {
-        gpuTimingCsv_->append(submitted.frame, renderPathName(submitted.path), shadowMs, sceneMs, postProcessMs, frameMs);
-    }
+    if (runOptions_.gpuTimingEnabled) gpuHistory_.add(*timing, runOptions_.gpuPassTimingEnabled);
 }
 
 void AzureRenderApp::printGpuTimingSummary() const {
-    if (!runOptions_.gpuTimingEnabled || gpuTiming_.samples == 0) {
+    const auto& totals = gpuHistory_.totals();
+    if (!runOptions_.gpuTimingEnabled || totals.samples == 0) {
         return;
     }
-    const double count = static_cast<double>(gpuTiming_.samples);
-    const double shadowAverage = gpuTiming_.shadowTotalMs / count;
-    const double sceneAverage = gpuTiming_.sceneTotalMs / count;
-    const double postAverage = gpuTiming_.postProcessTotalMs / count;
-    const double frameAverage = gpuTiming_.frameTotalMs / count;
+    const double count = static_cast<double>(totals.samples);
+    const double shadowAverage = totals.shadowTotalMs / count;
+    const double sceneAverage = totals.sceneTotalMs / count;
+    const double postAverage = totals.postProcessTotalMs / count;
+    const double frameAverage = totals.frameTotalMs / count;
     // Percentiles describe the frames a user actually notices; a single stall
     // moves max without moving the mean, so both are reported.
-    std::vector<double> sortedFrames(gpuTiming_.frameSamplesMs.begin(),gpuTiming_.frameSamplesMs.end());
+    std::vector<double> sortedFrames(totals.frameSamplesMs.begin(),totals.frameSamplesMs.end());
     std::sort(sortedFrames.begin(), sortedFrames.end());
     const auto framePercentile = [&sortedFrames](const double percent) {
         if (sortedFrames.empty()) {
@@ -756,7 +627,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
     std::stringstream summary;
     summary
         << std::fixed << std::setprecision(3)
-        << "GPU timing samples: " << gpuTiming_.samples << '\n'
+        << "GPU timing samples: " << totals.samples << '\n'
         << "  Shadow: " << shadowAverage << " ms ("
         << percentage(shadowAverage) << "%)\n"
         << "  Main scene: " << sceneAverage << " ms ("
@@ -764,8 +635,8 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  Internal outline: " << postAverage << " ms ("
         << percentage(postAverage) << "%)\n"
         << "  Total render: " << frameAverage << " ms avg, "
-        << gpuTiming_.frameMinMs << " ms min, "
-        << gpuTiming_.frameMaxMs << " ms max\n"
+        << totals.frameMinMs << " ms min, "
+        << totals.frameMaxMs << " ms max\n"
         << "  Percentiles: p50 " << framePercentile(50.0)
         << " ms, p95 " << framePercentile(95.0)
         << " ms, p99 " << framePercentile(99.0) << " ms\n"
@@ -802,7 +673,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
             + outputPath.u8string());
     }
     nlohmann::json passTimings=nlohmann::json::array();
-    for(const auto& pass:gpuPassTiming_)passTimings.push_back({{"name",pass.name},{"samples",pass.samples},{"averageMs",pass.totalMs/static_cast<double>(pass.samples)},{"minMs",pass.minMs},{"maxMs",pass.maxMs}});
+    for(const auto& pass:gpuHistory_.passes())passTimings.push_back({{"name",pass.name},{"samples",pass.samples},{"averageMs",pass.totalMs/static_cast<double>(pass.samples)},{"minMs",pass.minMs},{"maxMs",pass.maxMs}});
     output
         << std::fixed << std::setprecision(6)
         << "{\n"
@@ -811,7 +682,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  \"asset\": " << std::quoted(resolvedAssetPath_) << ",\n"
         << "  \"width\": " << gpu_.output().extent.width << ",\n"
         << "  \"height\": " << gpu_.output().extent.height << ",\n"
-        << "  \"samples\": " << gpuTiming_.samples << ",\n"
+        << "  \"samples\": " << totals.samples << ",\n"
         << "  \"presentTiming\": " << gpu_.timing().report().dump() << ",\n"
         << "  \"framePacing\": " << nlohmann::json{{"maximumRate", engineSettings_->get("runtime.maxFrameRate")},
             {"lastEffectiveRate", lastEffectiveFrameRate_}, {"rateChanges", frameRateChanges_},
@@ -833,8 +704,8 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  \"mainSceneAverageMs\": " << sceneAverage << ",\n"
         << "  \"internalOutlineAverageMs\": " << postAverage << ",\n"
         << "  \"totalAverageMs\": " << frameAverage << ",\n"
-        << "  \"totalMinMs\": " << gpuTiming_.frameMinMs << ",\n"
-        << "  \"totalMaxMs\": " << gpuTiming_.frameMaxMs << ",\n"
+        << "  \"totalMinMs\": " << totals.frameMinMs << ",\n"
+        << "  \"totalMaxMs\": " << totals.frameMaxMs << ",\n"
         << "  \"totalP50Ms\": " << framePercentile(50.0) << ",\n"
         << "  \"totalP95Ms\": " << framePercentile(95.0) << ",\n"
         << "  \"totalP99Ms\": " << framePercentile(99.0) << ",\n"
@@ -922,7 +793,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
     if(sceneRenderer_)sceneRenderer_->appendCaptureManifestFields(output);
     output
         << "  \"renderPath\": " << std::quoted(
-               mixedPaths_ ? std::string("mixed") : renderPathName(measuredPath_.value_or(renderSettings_.renderPath))) << "\n"
+               gpuHistory_.pathName(renderSettings_.renderPath)) << "\n"
         << "}\n";
     if (!output) {
         throw std::runtime_error(
@@ -931,15 +802,4 @@ void AzureRenderApp::printGpuTimingSummary() const {
     }
     azurerender::RuntimeDiagnostics::instance().print(
         "gpu", "GPU timing report: " + outputPath.u8string());
-}
-
-std::string AzureRenderApp::renderPathName(azurerender::RenderSettings::RenderPath path) {
-    switch (path) {
-    case azurerender::RenderSettings::RenderPath::Subpasses:
-        return "subpasses";
-    case azurerender::RenderSettings::RenderPath::DynamicRendering:
-        return "dynamic";
-    default:
-        return "traditional";
-    }
 }

@@ -160,8 +160,11 @@ void AzureRenderApp::drawFrame() {
         sceneContext.currentFrame = static_cast<std::uint32_t>(frameSlot);
         sceneContext.imageIndex = imageIndex;
         sceneContext.localReadReport = &localReadReport_;
-        sceneContext.gpuTimingEnabled = timestampActive();
-        if (sceneContext.gpuTimingEnabled) sceneContext.timestampQueryPool = timestampQueryPools_[frameSlot];
+        azurerender::ViewRecordingTimestamps timing{};
+        if (runOptions_.gpuTimingEnabled || graphCapture_)
+            timing = viewTimestamps_.prepare(frameSlot, runOptions_.gpuPassTimingEnabled || graphCapture_);
+        sceneContext.timestampQueryPool = timing.pool;
+        sceneContext.gpuTimingEnabled = timing.pool != VK_NULL_HANDLE;
         screen = screenInputs(frame, sceneContext, readback);
         screen.secondaryViews = [this, &frame, &sceneContext](azurerender::RenderGraph& graph) {
             applicationFrontend_->scheduleFrameViews(graph, frame, sceneContext);
@@ -176,7 +179,7 @@ void AzureRenderApp::drawFrame() {
             auto recording = frameExecution_.begin(frameSlot, sceneContext, rhi_->dynamicRenderingCommands(),
                                                     runOptions_.gpuTimingEnabled);
             recordStart = sampleTime();
-            recordView(frameInput, recording);
+            recordView(frameInput, recording, timing);
         }
         recordEnd = sampleTime();
         submission = frameExecution_.submit(sync, imageIndex);
@@ -197,13 +200,10 @@ void AzureRenderApp::drawFrame() {
     renderPipeline_->submitted(frameInput, submission);
     cameraTargets_.submitted(submission);
     applicationFrontend_->submitFrameViews();
-    if (timestampActive() || graphCapture_) {
-        timestampQuerySubmitted_[frameSlot] = timestampActive();
-        // The UI can change path before this query slot retires.
-        timedSubmissions_[frameSlot]={gameplayFrame_,effectiveRenderSettings_.renderPath,
-            localReadReport_.recorded>localBeforeRecording ? localReadReport_.recorded : 0, graphCapture_,
-            sceneRenderer_.get()};
-    }
+    if (sceneContext.gpuTimingEnabled || graphCapture_)
+        viewTimestamps_.submitted(frameSlot, {gameplayFrame_, effectiveRenderSettings_.renderPath,
+            localReadReport_.recorded > localBeforeRecording ? localReadReport_.recorded : 0,
+            graphCapture_, sceneRenderer_.get()});
 
     if (readback) {
         sync.wait("vkWaitForFences(screenshot)");
@@ -356,13 +356,14 @@ std::string AzureRenderApp::hudText() const {
          << std::fixed << std::setprecision(2) << effectiveRenderSettings_.styleMaskStrength
          << "  LEGACY THRESHOLD " << effectiveRenderSettings_.diffuseBandThreshold << '\n';
     applicationFrontend_->appendHud(text);
-    if (gpuTiming_.samples > 0) {
-        const double count = static_cast<double>(gpuTiming_.samples);
+    const auto& timing = gpuHistory_.totals();
+    if (timing.samples > 0) {
+        const double count = static_cast<double>(timing.samples);
         text << "GPU MS: SHADOW "
-             << gpuTiming_.shadowTotalMs / count
-             << "  MAIN " << gpuTiming_.sceneTotalMs / count
-             << "  OUTLINE " << gpuTiming_.postProcessTotalMs / count
-             << "  TOTAL " << gpuTiming_.frameTotalMs / count;
+             << timing.shadowTotalMs / count
+             << "  MAIN " << timing.sceneTotalMs / count
+             << "  OUTLINE " << timing.postProcessTotalMs / count
+             << "  TOTAL " << timing.frameTotalMs / count;
     } else if (runOptions_.gpuTimingEnabled) {
         text << "GPU MS: WARMING UP";
     } else {
@@ -371,7 +372,9 @@ std::string AzureRenderApp::hudText() const {
     return text.str();
 }
 
-void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput, azurerender::ViewRecording& recording) {
+void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput,
+                                azurerender::ViewRecording& recording,
+                                const azurerender::ViewRecordingTimestamps& timing) {
     auto& context = frameInput.context;
     azurerender::RenderGraph renderGraph;
     const auto result = renderPipeline_->renderFrame(frameInput, renderGraph);
@@ -384,14 +387,7 @@ void AzureRenderApp::recordView(const azurerender::ViewFrameInput& frameInput, a
         };
     }
     request.scenePassCount = result.scenePassCount;
-    if (context.gpuTimingEnabled) {
-        request.timestamps.pool = timestampQueryPools_[gpu_.sync().slot()];
-        request.timestamps.frameQueryCount = kTimestampQueryCount;
-    }
-    if (runOptions_.gpuPassTimingEnabled || (graphCapture_ && context.gpuTimingEnabled)) {
-        request.timestamps.maximumTimedPasses = kMaximumTimedPasses;
-        request.timestamps.passNames = &timestampPassNames_[gpu_.sync().slot()];
-    }
+    request.timestamps = timing;
     const auto previousLocal = graphCapture_ ? localReadReport_.recorded : 0;
     const auto metrics = frameExecution_.record(renderGraph, recording, std::move(request));
     if (graphCapture_ || !runOptions_.renderGraphOutput.empty()) {
