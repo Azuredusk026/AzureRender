@@ -1,0 +1,3 @@
+add_executable(AzureAnimatorGraphTests EXCLUDE_FROM_ALL tests/animator_graph/AnimatorGraphTests.cpp)
+target_link_libraries(AzureAnimatorGraphTests PRIVATE AzureAnimatorGraphEditor)
+add_test(NAME AzureEditor.AnimatorGraph COMMAND AzureAnimatorGraphTests)

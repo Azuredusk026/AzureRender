@@ -1,0 +1,89 @@
+#include "AnimatorGraphPlugin.hpp"
+#include "GraphDocument.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/commands/EditorOperationGroups.hpp"
+#include "editor/plugins/EditorPluginContext.hpp"
+#include <imgui.h>
+
+namespace azurerender::animator_graph {
+std::unique_ptr<IEditorPanel> makePanel(EditorSession&);
+
+namespace {
+GraphDocument& current(EditorSession& session) { return session.documentService<GraphDocument>(); }
+
+void registerEdits(EditRegistry& registry, EditorSession& session) {
+    using editor_commands::schema;
+    const editor_commands::ParameterTypes type;
+    const Json index{{"type","integer"},{"minimum",0},{"maximum",65535}};
+    const Json object{{"type","object"},{"additionalProperties",true}};
+    registry.add({"animator.describe",1,schema()},[&session](EditorContext&,const Json&) {
+        return current(session).describe(true);
+    });
+    registry.add({"animator.open",1,schema({{"node",type.text},{"asset",type.text},
+        {"create",type.boolean},{"discard",type.boolean}}),false,false,true},
+        [&session](EditorContext&,const Json& args) {
+            auto& doc = current(session);
+            doc.open(args);
+            session.edits().discardSessionHistory("animator-graph");
+            return doc.describe();
+        });
+    registry.add({"animator.save",1,schema({{"copy",type.text}}),false,false,true},[&session](EditorContext&,const Json& args) {
+        current(session).save(args.value("copy",""));
+        session.edits().endContinuousEdit();
+        return current(session).describe();
+    });
+    registry.add({"animator.preview",1,schema({{"action",type.text},{"seconds",type.number}},{"action"}),
+        false,false,true},[&session](EditorContext&,const Json& args) {
+            current(session).playback(args);
+            return current(session).describe();
+        });
+    registry.add({"animator.input",1,schema({{"values",object}},{"values"})},
+        [&session](EditorContext&,const Json& args) {
+            current(session).inputs(session,args.at("values"));
+            return current(session).describe();
+        });
+
+    for (const std::string action : {"layer.add","layer.patch","layer.move","layer.remove",
+         "state.add","state.patch","state.entry","state.remove","transition.add","transition.patch",
+         "transition.remove","timing.patch","parameter.add","parameter.patch","parameter.remove"}) {
+        const bool add = action.find(".add") != std::string::npos;
+        const bool patch = action.find(".patch") != std::string::npos;
+        Json fields{{"revision",type.integer},{"layer",index}}, required = Json::array();
+        if (!add && action != "layer.patch" && action != "layer.remove") {
+            fields["index"] = index;
+            required.push_back("index");
+        }
+        if (add || patch) { fields["fields"] = object; required.push_back("fields"); }
+        if (action == "transition.add") fields["any"] = type.boolean;
+        if (action == "timing.patch") fields["branch"] = type.boolean;
+        registry.addSession({"animator."+action,1,schema(fields,required),false,false,true},
+            [action,&session](EditorContext&,const Json& args) {
+                auto& doc = current(session);
+                try { doc.edit(action,args); }
+                catch (const std::exception& error) { throw EditRejection(error.what()); }
+                return doc.describe();
+            },[&session] { return current(session).checkpoint(); },{false,patch,{},false,"animator-graph"});
+    }
+}
+
+class Plugin final : public IEditorPlugin {
+public:
+    void shutdown() noexcept override {}
+    void install(EditorPluginContext& c) override {
+        c.documents.add<GraphDocument>([](EditorContext& context, EditService&) {
+            return std::make_shared<GraphDocument>(context);
+        });
+        registerEdits(c.commands,c.session);
+        c.views.observations.add("animatorGraph",[&s=c.session] { return current(s).describe(); });
+        c.views.endFrame.add("animator-graph",[&s=c.session] {
+            current(s).tick(s,ImGui::GetCurrentContext() ? ImGui::GetIO().DeltaTime : 0.);
+        });
+        c.panels.registerFactory({"panel.animator-graph",1,{"editor.panel"},{}},
+            [&s=c.session] { return makePanel(s); });
+    }
+};
+}
+void registerPlugin(EditorPluginRegistry& registry) {
+    registry.registerFactory({"animator_graph",1,{"editor.panel"},{}},[] {return std::make_unique<Plugin>();});
+}
+}
