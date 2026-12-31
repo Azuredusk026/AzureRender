@@ -3,6 +3,10 @@
   "description": "Public visual-regression cases for the character renderer. Every case must render a distinguishable image from assets_public only.",
   "defaults": {
     "asset": "assets_public/test_model.gltf",
+    "environment": {
+      "asset": "assets_public/showcase_environment.exr",
+      "sha256": "6cc2670a8a1d97469272f8d917c8e1656f3655ccb7119a5722efae6b9534f44e"
+    },
     "width": 1280,
     "height": 720,
     "captureFrames": 1,

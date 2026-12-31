@@ -106,6 +106,32 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def environment_arguments(defaults: dict, extra_args: list[str]) -> list[str]:
+    """Resolve an optional, immutable lighting input before replacing captures."""
+    if "environment" not in defaults:
+        return []
+    if any(arg == "--environment" or arg.startswith("--environment=") for arg in extra_args):
+        raise RuntimeError("cannot override the catalog environment")
+    pin = defaults["environment"]
+    asset = pin.get("asset") if isinstance(pin, dict) else None
+    if not isinstance(asset, str) or not asset.startswith("assets_public/"):
+        raise RuntimeError("expected a public environment asset")
+    relative = Path(asset)
+    if ".." in relative.parts or relative.as_posix() != asset:
+        raise RuntimeError("invalid environment asset path")
+    try:
+        mount = (PROJECT_ROOT / "assets_public").resolve(strict=True)
+        path = (PROJECT_ROOT / relative).resolve(strict=True)
+        if not path.is_relative_to(mount) or not path.is_file():
+            raise RuntimeError("environment must be a file in assets_public")
+        digest = sha256_of(path)
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f"cannot read environment {asset}: {error}") from error
+    if pin.get("sha256") != digest:
+        raise RuntimeError(f"environment digest mismatch for {asset}")
+    return ["--environment", str(path)]
+
+
 def render_case(
     executable: Path,
     case: dict,
@@ -114,6 +140,7 @@ def render_case(
     extra_args: list[str],
 ) -> Path:
     """Renders one case into output_dir and returns the captured frame path."""
+    lighting = environment_arguments(defaults, extra_args)
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -129,6 +156,7 @@ def render_case(
         "--capture-dir", str(output_dir),
         "--capture-frames", str(defaults["captureFrames"]),
         "--capture-fps", str(defaults["captureFps"]),
+        *lighting,
         *extra_args,
     ]
     completed = run_renderer(command)
@@ -275,6 +303,7 @@ def main() -> int:
         "schemaVersion": 1,
         "tolerance": args.tolerance,
         "caseCount": len(cases),
+        **({"environment": defaults["environment"]} if "environment" in defaults else {}),
         "failureCount": failures,
         "results": results,
     }

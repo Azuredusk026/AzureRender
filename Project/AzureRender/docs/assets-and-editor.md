@@ -260,6 +260,11 @@ Asset Browser 通过 `last_write_time` 检测变化，但不会启动后台文�
 
 ### 自动化像素基线
 
+公开展台使用 `assets_public/showcase_environment.exr`。
+`defaults.environment` 中的 `asset` 和 `sha256` 固定输入文件与摘要。
+运行器在重建捕获目录前核验文件，结果清单记录环境配置。
+自定义清单可省略该项，自行通过 `--renderer-arg` 传入环境。
+
 `assets_public/baselines/character/` 保存参与自动比较的公共基线图。用例定义在 `tools/visual_regression_cases.json`，由 `tools/run_visual_regression.py` 执行并接入 CTest。当前覆盖 `beauty`、`albedo`、`world-normal`、`material-id`、`outline`、`direct-diffuse` 六个全身视角和 `face-sdf` 面部近景。
 
 用例必须在公共资产上产出可区分的图像。`hair-kk`、`shadow-tint` 与 `style-mask` 在 `test_model.gltf` 上输出彼此相同的画面，因为该资产没有头发材质与阴影染色数据。它们不进入自动基线，仍由人工检查覆盖。
