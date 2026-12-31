@@ -3,6 +3,7 @@
 #include "render/CameraViewValidation.hpp"
 #include "render/OffscreenSurface.hpp"
 #include "render/RenderViewService.hpp"
+#include "render/ViewClipRange.hpp"
 #include "render/ViewRenderer.hpp"
 
 #include <algorithm>
@@ -60,15 +61,11 @@ public:
         const float distance2 = internal::dot(delta, delta);
         if (!std::isfinite(distance2) || distance2 < 1.e-8F)
             throw std::invalid_argument("Render view camera requires a direction");
-        // Match the minimum cascade interval of a live camera, even if the
-        // interval is so narrow that its fractional margin rounds to zero.
-        const float minimum = std::max(std::nextafter(next.nearPlane, next.farPlane),
-                                       next.nearPlane + (next.farPlane - next.nearPlane) * .001F);
-        const float coverage = explicitLens ? std::clamp(authored_.distance, minimum, next.farPlane)
-                                             : authored_.distance;
-        descriptor.settings.shadow.validate(next.nearPlane, coverage);
+        const auto range = explicitLens
+            ? ViewClipRange::fit(next, authored_.shadowDistance, descriptor.settings.shadow)
+            : authored_;
         camera_ = next;
-        coverage_ = coverage;
+        range_ = range;
         explicitLens_ = explicitLens;
         requested = true;
     }
@@ -78,9 +75,7 @@ public:
         next.extent = pendingExtent;
         // A new generation validates the original level ranges, then resolves
         // the requested lens. Do not make a temporary short far plane permanent.
-        next.settings.cameraNear = authored_.nearPlane;
-        next.settings.cameraFar = authored_.farPlane;
-        next.settings.shadowDistance = authored_.distance;
+        authored_.apply(next.settings);
         writeRequest(next);
         return next;
     }
@@ -123,9 +118,8 @@ public:
 private:
     CameraViewDescriptor camera_;
     bool explicitLens_ = false;
-    struct Coverage { float nearPlane, farPlane, distance; };
-    const Coverage authored_;
-    float coverage_ = 0;
+    const ViewClipRange authored_;
+    ViewClipRange range_{};
 
     void writeRequest(RenderViewDescriptor& target) const {
         target.cameraPosition = camera_.position;
@@ -135,9 +129,7 @@ private:
 
     void publishCamera() {
         writeRequest(descriptor);
-        descriptor.settings.cameraNear = camera_.nearPlane;
-        descriptor.settings.cameraFar = camera_.farPlane;
-        descriptor.settings.shadowDistance = coverage_;
+        range_.apply(descriptor.settings);
     }
 };
 } // namespace azurerender::detail

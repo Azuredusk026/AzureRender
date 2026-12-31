@@ -14,6 +14,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [主相机体积](docs/runtime/view-renderer.md#主相机体积)使用被选相机的层掩码。主视图与纹理视图共用镜头裁剪和级联校验。
 - [帧等待计时](docs/runtime/view-renderer.md#宿主阶段耗时)以帧槽栅栏返回为界，回收已完成的视图资源计入 CPU 工作时间。
 - [宿主计时](docs/runtime/view-renderer.md#宿主阶段耗时)关联 CPU 与 GPU 帧号，分列界面、视图准备、提交后处理与读回耗时。
 - [采集清单](docs/runtime/stylized-toon-material.md#采集清单)记录赛璐璐材质的光照输入、纹理槽与自发光轨道。清单、附件校验和性能报告由独立模块生成。

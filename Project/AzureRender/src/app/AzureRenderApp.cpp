@@ -16,7 +16,7 @@
 #include "platform/FramePacingTimer.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
-#include "ecs/PostProcessVolume.hpp"
+#include "app/MainViewCamera.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/GameplayKeys.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
@@ -736,18 +736,18 @@ void AzureRenderApp::buildSceneFrameData(
         else gameDescription=std::make_shared<const azurerender::scene::SceneDescription>(resolveRenderDescription(*gameScene));
     }
     finish(4); // Render description
-    std::optional<azurerender::CameraViewDescriptor> gameView;
+    azurerender::MainViewCamera camera;
     frame.fadingTarget.clear();
     frame.targetOpacity=1;
     const bool sceneViewActive = applicationFrontend_->editingCamera();
     if (game && qa_.camera.framing == azurerender::QaFraming::Scene && !sceneViewActive) {
         const auto selected=gameDescription?game->renderCamera(*gameDescription):game->renderCamera(*gameScene);
-        gameView=selected.view;
+        camera = azurerender::MainViewCamera::capture(selected, *activeRuntime());
         if (!runOptions_.qaCameraPose && !selected.fadingTarget.empty()) {
             frame.fadingTarget=selected.fadingTarget;
             frame.targetOpacity=selected.targetOpacity;
         }
-        const auto view=gameView.value_or(azurerender::CameraViewDescriptor{});
+        const auto view = camera.game.value_or(azurerender::CameraViewDescriptor{});
         cameraPosition_=view.position;cameraTarget_=view.target;autoRotate_=false;rotationAngle_=0;
     }
     if (runOptions_.qaCameraPose) {
@@ -767,8 +767,8 @@ void AzureRenderApp::buildSceneFrameData(
         auto state=observeGameState();
         if (lighting) state["lightingVariant"] = lighting->name;
         if (skyView) state["skyView"] = skyView->name;
-        if (gameView) {
-            state["viewFovRadians"]=gameView->fov;
+        if (camera.game) {
+            state["viewFovRadians"] = camera.game->fov;
             state["targetOpacity"]=frame.targetOpacity;
         }
         captureReplay_.appendRouteFrame(std::move(state));
@@ -800,33 +800,11 @@ void AzureRenderApp::buildSceneFrameData(
         engineSettings_, lighting ? lighting->settings : renderSettings_, effectiveRenderSettings_.scalePercent);
     postProcessSeconds_ = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
     applicationFrontend_->applyViewportCamera();
-    azurerender::CameraViewDescriptor fallback;
-    fallback.position=cameraPosition_;fallback.target=cameraTarget_;
-    fallback.nearPlane=effectiveRenderSettings_.cameraNear;fallback.farPlane=effectiveRenderSettings_.cameraFar;
-    if (runOptions_.qaCameraPose) {
-        auto view = *runOptions_.qaCameraPose;
-        view.nearPlane = gameView ? gameView->nearPlane : fallback.nearPlane;
-        view.farPlane = gameView ? gameView->farPlane : fallback.farPlane;
-        gameView = view;
-    }
-    const auto editingView=sceneViewActive?effectiveRenderSettings_.cameraView:std::optional<azurerender::CameraViewDescriptor>{};
-    frame.camera=azurerender::selectRenderCamera(editingView,gameView,fallback);
-    if (const auto* runtime = activeRuntime())
-        azurerender::ecs::applyActivePostProcessVolume(runtime->world(), effectiveRenderSettings_, postProcessSeconds_,
-            renderPipeline_->screenStatus().scatter(), frame.camera.view.position);
-    qa_.applyFrame(effectiveRenderSettings_);
-    if(sceneRenderer_&&(frame.camera.view.projectionOffsetX!=0||frame.camera.view.projectionOffsetY!=0||frame.camera.view.referenceCalibration))
-        azurerender::validateSceneRendererCamera(sceneRenderer_->capabilities(),frame.camera.view);
-    effectiveRenderSettings_.cameraView=frame.camera.view;
-    if (qa_.showcase
-        && frame.camera.source == azurerender::RenderCameraSource::Fallback) {
-        // The fixed showcase lens scales the two projection coefficients after construction.
-        effectiveRenderSettings_.cameraView.reset();
-    }
-    effectiveRenderSettings_.cameraNear=frame.camera.view.nearPlane;
-    effectiveRenderSettings_.cameraFar=frame.camera.view.farPlane;
-    effectiveRenderSettings_.shadowDistance=std::clamp(effectiveRenderSettings_.shadowDistance,
-        frame.camera.view.nearPlane+(frame.camera.view.farPlane-frame.camera.view.nearPlane)*.001F,frame.camera.view.farPlane);
+    const auto* runtime = activeRuntime();
+    frame.camera = camera.resolve(effectiveRenderSettings_, {
+        cameraPosition_, cameraTarget_, sceneViewActive, runOptions_.qaCameraPose,
+        runtime ? &runtime->world() : nullptr, postProcessSeconds_, renderPipeline_->screenStatus().scatter(),
+        qa_, sceneRenderer_.get()});
     frame.renderSettings = &effectiveRenderSettings_;
     frame.skyDetailTier = engineSettings_ ? azurerender::skyDetailTier(*engineSettings_) : 2U;
     frame.cameraPosition[0] = cameraPosition_[0];
