@@ -25,6 +25,7 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 | 颗粒地表 | 脚跟和前掌逐步承重，离地后自然回填。支持横坡滑沙、双足滑痕、沙浪和贴地风沙。20 米窗口保存形变，碰撞使用基础网格 | [风痕沙海](../projects/dune-sea/README.md)、[地表装配](runtime/granular-surface.md)、[足迹验收](acceptance/granular/2026-12-30-dune-footprints.md)、[滑沙验收](acceptance/granular/2026-12-30-dune-wind.md) |
 | 场景与风格化角色 | 帝江号中庭正式包主机位 SSIM 0.951079，三区亮度达标 | [中庭验收](acceptance/nr/atrium-motion-and-lighting.md)、[画质分级](runtime/render-quality.md) |
 | 渲染与运行时契约 | 通道按事件声明，图按资源读写排序。相机栈解析目标、主视图和叠加顺序。会话按需挂载服务 | [相机栈](architecture/camera-stack.md)、[服务](architecture/runtime-services.md)、[验收范围](acceptance/render-core/2026-12-29-engine-contracts.md) |
+| 视图与网格执行 | 主视图与纹理视图共用录制入口。网格按配置组合特性，主相机按层筛选体积，计时按帧号关联 | [视图渲染](runtime/view-renderer.md)、[逐帧验收](acceptance/a2-view-execution-2026-12-31.md) |
 | 运行时与界面脚本 | ECS、反射、Lua 数据表、RmlUi 界面回放、会话日历与存档 | [系统装配](runtime/system-composition.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
 | 物理与角色示例 | Manny 游乐场、装卸区与动画图回归，目前转为冻结维护 | [第三人称模块](runtime/reusable-3c-physics-module.md)、[角色管线](engineering-notes/character-pipeline.md) |
 | 论文独立基准 | 三条渲染路径双设备复测与 V4 核验完成 | [实验状态](../experiments/thesis/docs/status.md)、[复测核对](../experiments/thesis/delivery/2026-12-25-remeasurement/README.md) |

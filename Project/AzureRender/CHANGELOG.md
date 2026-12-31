@@ -18,6 +18,7 @@
 
 ## 2026-12-31 视图与体积
 
+- [视图录制验收](docs/acceptance/a2-view-execution-2026-12-31.md)列出帧槽回收、网格录制、采集与计时的独立回归和固定输入对照。
 - [运行报告](docs/runtime/view-renderer.md#运行报告)按会话、视图和逐帧观察收集数据。验证端点和运行报告在文件完整写入后发布。
 - [主相机体积](docs/runtime/view-renderer.md#主相机体积)使用被选相机的层掩码。主视图与纹理视图共用镜头裁剪和级联校验。
 - [帧等待计时](docs/runtime/view-renderer.md#宿主阶段耗时)以帧槽栅栏返回为界，回收已完成的视图资源计入 CPU 工作时间。

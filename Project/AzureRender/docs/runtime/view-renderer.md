@@ -283,3 +283,8 @@ view.profile = RendererProfile{"solid", {"skinning-culling", "opaque-transparent
 帧槽退休后，宿主传入 `ScreenFrameInput` 并调用 `prepareFrame`。此时可以装载贴图、分配资源、替换特效实例和更新描述符。`renderFrame` 通过黑板提供本视图的相机、光源、阴影、图资源与显示遮罩，按实际启用的特性组装渲染图。
 
 帧输入存活至队列接受提交或录制失败。成功时调用 `submitted` 发布定格历史，失败时调用 `abandoned` 放弃候选。所有使用该输出版本的提交完成后才能调用 `closeScreen`。
+
+## 运行验证
+
+[视图录制与网格快照验收](../acceptance/a2-view-execution-2026-12-31.md)列出帧槽回收、相机层筛选、
+特性裁剪、采集清单和计时的检查范围，同时给出固定输入画面对照和逐帧工作量。
