@@ -52,6 +52,59 @@ class CapturePrefixTests(unittest.TestCase):
         self.manifest = self.root / "prefix.json"
         self.use(self.manifest)
 
+    def test_cube_replay_regenerates_inputs_and_compares_both_descriptors(self):
+        from PIL import Image
+        import numpy as np
+        import subprocess
+        import test_cube_probe_gpu as cube
+
+        def launch(argv, **kwargs):
+            output = Path(argv[argv.index("--capture-dir") + 1])
+            backend = "fixed" if "--disable-bindless" in argv else "indexed"
+            output.mkdir()
+            (output / "capture_manifest.json").write_text("{}")
+            (output / "gpu_capabilities.json").write_text("{}")
+            (output.parent / "runtime.json").write_text('{"scriptErrors":[],"presentationErrors":[]}')
+            linear = np.array(json.loads((output.parent / "expected.json").read_text())["expectedLinearRgb"])
+            encoded = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - .055)
+            frame = np.zeros((128, 128, 3), dtype=np.uint8)
+            frame[62:66, 62:66] = np.rint(np.clip(encoded, 0, 1) * 255)
+            Image.fromarray(frame).save(output / "frame_000000.png")
+            log = f"Character texture access: {backend}\nAllocator after unload: buffers=0 images=0"
+            return subprocess.CompletedProcess(argv, 0, log.encode(), b"")
+
+        first, last = self.root / "first", self.root / "last"
+        with patch.object(cube, "case_definitions", return_value=cube.case_definitions()[:1]), \
+                patch("project_capture.subprocess.run", side_effect=launch) as player:
+            cube.run(self.program, first, stage=1)
+            self.assertEqual(json.loads((first / "summary.json").read_text())["status"], "staged")
+            player.assert_called_once()
+            self.use(first / "prefix.json")
+            player.reset_mock()
+            original = cube.author_flat_normal
+
+            def changed(folder):
+                original(folder)
+                asset = folder / "assets/surface.gltf"
+                asset.write_bytes(asset.read_bytes() + b" ")
+
+            with patch.object(cube, "author_flat_normal", side_effect=changed):
+                with self.assertRaisesRegex(ValueError, "Regenerated project inputs differ"):
+                    cube.run(self.program, self.root / "changed")
+            player.assert_not_called()
+            cube.run(self.program, last)
+            player.assert_called_once()
+            self.assertIn("--disable-bindless", player.call_args.args[0])
+            report = json.loads((last / "summary.json").read_text())
+            self.assertEqual((report["status"], len(report["cases"]), report["backendMaximumByteDelta"]),
+                             ("passed", 2, 0))
+
+    def test_cube_smoke_rejects_staged_evidence(self):
+        import test_cube_probe_gpu as cube
+
+        with self.assertRaisesRegex(ValueError, "full suite"):
+            cube.run(self.program, self.root / "smoke", smoke=True, stage=1)
+
     def test_layer_prefix_regenerates_the_scene_and_rejects_drift(self):
         from PIL import Image
         import subprocess

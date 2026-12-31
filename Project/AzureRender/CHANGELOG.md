@@ -8,6 +8,10 @@
 - Windows [编辑器](docs/runtime/editor-game-ui.md)支持含中文和空格的启动动作路径，文件缺失时报告路径。
 - [本机验收](docs/acceptance/strands/2026-12-31-indoor-world.md)覆盖图库逐项选择、异常恢复、光照分离、紧凑窗口、毛发与换装。
 
+## 2026-12-31 立方体采样复验
+
+- [立方体采样](docs/runtime/reflection-lod.md#立方体采样回放)支持校验分段采集的输入、预期像素和图像。完整登记项保留 56 帧和逐像素对照。
+
 ## 2026-12-31 无光照图层测试
 
 - [图层分段采集](docs/runtime/unlit-texture-layers.md#图层回归的分段采集)按场景隔离输入。完整回归逐项核对 92 次绘制和两个描述符路径。

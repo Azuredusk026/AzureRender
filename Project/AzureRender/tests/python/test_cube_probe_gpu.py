@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 import re
 import struct
-import subprocess
-import tempfile
+from gpu_capture_prefix import CapturePrefix
+from project_capture import capture_project, temporary_captures
 
 import numpy as np
 from PIL import Image
@@ -160,7 +160,7 @@ def case_expectation(root,case):
     return record
 
 
-def run(player,output,expected_validation='any',smoke=False):
+def run(player, output, expected_validation='any', smoke=False, stage=0):
     output.mkdir(parents=True,exist_ok=False)
     report={'schemaVersion':1,'status':'running','linearBudget':BUDGET,
         'measurementModel':'sRGB8-quantization-preimage-linear-distance/1',
@@ -171,12 +171,15 @@ def run(player,output,expected_validation='any',smoke=False):
         'cases':[],'failures':[],
         'scope':'Public cube storage and sampling; native roughness/DFG parity is separate.'}
     pixels={}
-    startup=None
-    if hasattr(subprocess,'STARTUPINFO'):
-        startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
     try:
         workers = int(os.environ.get('AZURE_CUBE_CAPTURE_WORKERS','1'))
-        for backend in ('indexed','fixed'):
+        backends = ('indexed', 'fixed')
+        cases = case_definitions()
+        plan = [f"{backend}-{case['name']}" for backend in backends for case in cases]
+        prefix = CapturePrefix(player, __file__, plan, dict(validation=expected_validation, workers=workers), stage)
+        if prefix.enabled and smoke:
+            raise ValueError('Staged cube captures require the full suite')
+        for backend in backends:
             def capture(case):
                 name=f"{backend}-{case['name']}"
                 root=output/name
@@ -192,16 +195,17 @@ def run(player,output,expected_validation='any',smoke=False):
                     '--qa-light','scene','--qa-isolation','reflection',
                     '--runtime-report',str(root/'runtime.json')]
                 if backend=='fixed':command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-                (root/'command.json').write_text(json.dumps(command,indent=2))
-                result=subprocess.run(command,capture_output=True,text=True,errors='replace',timeout=120,startupinfo=startup)
-                log=result.stdout+result.stderr;(root/'player.log').write_text(log,encoding='utf8')
-                return case, name, root, expected, result, log
+                root, command, code, log = capture_project(prefix, root, command, timeout=120)
+                if name not in prefix.rows:
+                    (root / 'command.json').write_text(json.dumps(command, indent=2))
+                return case, name, root, expected, code, log
 
-            jobs = case_definitions()
-            if smoke:
-                jobs = jobs[:1]
-            for case, name, root, expected, result, log in ordered_captures(jobs, capture, workers):
-                assert result.returncode==0,(name,'Player failure; see player.log')
+            jobs = cases[:1] if smoke else cases
+            if stage:
+                jobs = jobs[:max(0, stage - len(report['cases']))]
+            # Prefix entries must be collected in plan order.
+            for case, name, root, expected, code, log in ordered_captures(jobs, capture, 1 if stage else workers):
+                assert code == 0, (name, 'Player failure; see player.log')
                 assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
                 assert 'Allocator after unload: buffers=0 images=0' in log,name
                 assert f'Character texture access: {backend}' in log,name
@@ -231,15 +235,20 @@ def run(player,output,expected_validation='any',smoke=False):
                     report['status']='smoke-passed' if not report['failures'] else 'failed'
                     assert not report['failures'],report['failures']
                     return
-        report['backendMaximumByteDelta']=max(int(abs(pixels[k].astype(int)-pixels[k.replace('indexed-','fixed-')].astype(int)).max())
-            for k in pixels if k.startswith('indexed-'))
-        assert report['backendMaximumByteDelta']<=1,'descriptor output mismatch'
+        if not stage:
+            report['backendMaximumByteDelta'] = max(
+                int(abs(pixels[k].astype(int) - pixels[k.replace('indexed-', 'fixed-')].astype(int)).max())
+                for k in pixels if k.startswith('indexed-'))
+            assert report['backendMaximumByteDelta'] <= 1, 'descriptor output mismatch'
         assert report['playerSha256']==hashlib.sha256(player.read_bytes()).hexdigest(),'Player changed during capture'
         assert report['scriptSha256']==hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'Cube check changed during capture'
         assert report['shaders']=={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
             for p in (player.parent/'shaders').glob('*.spv')},'Shaders changed during capture'
         assert not report['failures'],report['failures']
-        report['status']='passed'
+        prefix.finish(output, [case['name'] for case in report['cases']])
+        if prefix.enabled:
+            report['preCaptured'] = len(prefix.rows)
+        report['status'] = 'staged' if stage else 'passed'
     except Exception as error:
         report.update(status='failed',error=str(error));raise
     finally:
@@ -254,9 +263,12 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path)
     parser.add_argument('--expected-validation',choices=('any','enabled','disabled'),default='any')
     parser.add_argument('--smoke',action='store_true')
-    args=parser.parse_args()
+    parser.add_argument('--stage-count', type=int, default=0)
+    args = parser.parse_args()
+    if args.stage_count and (not args.output or args.smoke):
+        parser.error('--stage-count needs an output directory and the full suite')
     if args.output:
-        run(args.executable,args.output,args.expected_validation,args.smoke)
+        run(args.executable, args.output.resolve(), args.expected_validation, args.smoke, args.stage_count)
     else:
-        with tempfile.TemporaryDirectory(prefix='cube-probe-',dir=engine_paths.ROOT/'build/runs') as folder:
-            run(args.executable,Path(folder)/'capture',args.expected_validation,args.smoke)
+        with temporary_captures('cube-probe-') as folder:
+            run(args.executable, Path(folder) / 'capture', args.expected_validation, args.smoke)
