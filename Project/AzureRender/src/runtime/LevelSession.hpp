@@ -6,6 +6,8 @@
 #include <future>
 #include <atomic>
 namespace azurerender {
+class RenderReloadService;
+struct RenderReloadSettings;
 std::shared_ptr<const LoadedAsset> resolveAnimationMesh(const Level* level, const std::filesystem::path& path);
 // A fully prepared, read-only startup shared by host configuration and sessions.
 // Source changes are observed by subsequent session refreshes, not construction.
@@ -43,6 +45,8 @@ public:
     void setReadinessHandler(std::function<bool(const Level&)> handler) { ready_=std::move(handler); }
     void setAutomaticRefresh(bool enabled) noexcept { automaticRefresh_ = enabled; }
     bool automaticRefresh() const noexcept { return automaticRefresh_; }
+    void setRenderReload(RenderReloadSettings);
+    const RenderReloadService* renderReload() const noexcept;
     AssetDatabase& assets() noexcept { return assets_; }
     const Project& project() const noexcept { return project_; }
     const Level& current() const noexcept { return level_; }
@@ -67,6 +71,9 @@ private:
     std::uint64_t revision_ = 0;
     double commitMilliseconds_=0;
     struct Candidate { AssetDatabase assets; Level level; std::string reference; std::uint64_t generation; bool refresh; };
+    struct SourceWatch;
+    std::unique_ptr<SourceWatch> sources_;
+    std::future<Candidate> prepareCandidate(const std::string& reference, bool refresh);
     std::future<Candidate> work_;
     std::map<std::string,Candidate> prepared_;
     std::optional<Candidate> preparing_;

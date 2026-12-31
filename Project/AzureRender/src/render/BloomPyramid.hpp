@@ -5,9 +5,11 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace azurerender {
+class ComputeProgram;
 
 // Level zero is a half-resolution bright pass. Padding belongs to the
 // right and bottom edges only, so odd-sized sources keep every pixel.
@@ -49,6 +51,7 @@ public:
     BloomPyramid& operator=(const BloomPyramid&) = delete;
 
     [[nodiscard]] const BloomLayout& layout() const { return layout_; }
+    ComputeProgram& program() noexcept { return *pipeline_; }
     [[nodiscard]] VkDeviceSize allocatedBytes() const { return allocated_; }
     [[nodiscard]] bool wide() const { return wide_; }
     [[nodiscard]] VkImageView view(unsigned slot) const { return slots_.at(slot).all; }
@@ -79,7 +82,7 @@ private:
     VkDescriptorSetLayout descriptors_{};
     VkDescriptorPool pool_{};
     VkPipelineLayout layoutHandle_{};
-    VkPipeline pipeline_{};
+    std::unique_ptr<ComputeProgram> pipeline_;
 };
 
 } // namespace azurerender

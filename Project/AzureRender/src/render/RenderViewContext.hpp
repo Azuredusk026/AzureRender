@@ -1,4 +1,5 @@
 #pragma once
+#include "render/reload/RenderReloadOptions.hpp"
 
 #include "render/EnvironmentAsset.hpp"
 #include "render/MainLightShadowLayout.hpp"
@@ -26,7 +27,7 @@ struct SceneSampleAttachments;
 struct RenderViewContext {
     const std::map<std::string, std::shared_ptr<const LoadedAsset>>* preparedMeshes = nullptr;
     SceneViewPreparation* sceneViewPreparation = nullptr;
-    bool backgroundPipelinePreparation = false;
+    bool backgroundPipelinePreparation = liveRenderReloadRequested();
     scene::SceneDescription scene;
     bool sceneWorldCoordinates = false;
     SceneEnvironmentSource environment;

@@ -1,5 +1,6 @@
 #include "render/features/bloom/ProgressiveBloom.hpp"
 #include "render/ComputePass.hpp"
+#include "render/reload/ComputeProgram.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -49,7 +50,7 @@ ProgressiveBloom::ProgressiveBloom(rhi::IRhi& backend, VkExtent2D extent, unsign
         const auto sets = rhi_.allocateDescriptorSets(pool_, setLayout_, count);
         const rhi::PushConstantRangeDesc range{stage, sizeof(Push)};
         layout_ = rhi_.createPipelineLayout(setLayout_, &range);
-        pipeline_ = createComputePipelineFromCode(rhi_, layout_, code);
+        pipeline_ = std::make_unique<ComputeProgram>(rhi_, layout_, code);
 
         auto& allocator = rhi_.allocator();
         const auto baseline = allocator.statistics().liveImageBytes;
@@ -94,7 +95,7 @@ void ProgressiveBloom::release() noexcept {
             if (image.storage.image) rhi_.allocator().destroyImage(image.storage);
         }
     }
-    if (pipeline_) rhi_.destroyPipeline(pipeline_);
+    pipeline_.reset();
     if (layout_) rhi_.destroyPipelineLayout(layout_);
     if (setLayout_) rhi_.destroyDescriptorSetLayout(setLayout_);
     if (linear_) rhi_.destroySampler(linear_);
@@ -126,7 +127,7 @@ BloomPyramid::Inputs ProgressiveBloom::schedule(RenderGraph& graph, unsigned ind
         const auto pass = graph.addCommandPass(name, [this, size, push, set = image.descriptor](
             rhi::ICommandRecorder& commands) {
             commands.pushConstants(layout_, stage, 0, &push, sizeof(push));
-            ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_, layout_, set);
+            ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_->handle(), layout_, set);
         });
         const auto input = step.source == ProgressiveBloomPlan::scene ? source : outputs.at(step.source);
         graph.use(pass, input, RenderGraphUsage::ComputeSampled, false);

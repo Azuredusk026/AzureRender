@@ -17,6 +17,7 @@ public:
     ProgressiveBloom& operator=(const ProgressiveBloom&) = delete;
 
     const ProgressiveBloomPlan& plan() const noexcept { return plan_; }
+    ComputeProgram& program() noexcept { return *pipeline_; }
     VkDeviceSize allocatedBytes() const noexcept { return allocated_; }
     VkImageView view(unsigned index) const { return slots_.at(index).images.back().view; }
     VkSampler sampler() const noexcept { return linear_; }
@@ -43,6 +44,6 @@ private:
     VkDescriptorSetLayout setLayout_{};
     VkDescriptorPool pool_{};
     VkPipelineLayout layout_{};
-    VkPipeline pipeline_{};
+    std::unique_ptr<ComputeProgram> pipeline_;
 };
 } // namespace azurerender

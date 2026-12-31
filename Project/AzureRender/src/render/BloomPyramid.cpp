@@ -1,5 +1,6 @@
 #include "render/BloomPyramid.hpp"
 #include "render/ComputePass.hpp"
+#include "render/reload/ComputeProgram.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -97,7 +98,7 @@ BloomPyramid::BloomPyramid(rhi::IRhi& backend, VkExtent2D source, unsigned reque
         const auto sets = backend.allocateDescriptorSets(pool_, descriptors_, count);
         const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_COMPUTE_BIT, sizeof(Parameters)};
         layoutHandle_ = backend.createPipelineLayout(descriptors_, &range);
-        pipeline_ = createComputePipelineFromCode(backend, layoutHandle_, code, {{0, 1}});
+        pipeline_ = std::make_unique<ComputeProgram>(backend, layoutHandle_, code, rhi::ShaderSpecialization{{0, 1}});
         slots_.resize(sources.size());
         auto& allocator = backend.allocator();
         const auto prior = allocator.statistics().liveImageBytes;
@@ -135,7 +136,7 @@ void BloomPyramid::release() noexcept {
         if (slot.all) backend_.destroyImageView(slot.all);
         if (slot.image.image) backend_.allocator().destroyImage(slot.image);
     }
-    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_.reset();
     if (layoutHandle_) backend_.destroyPipelineLayout(layoutHandle_);
     if (descriptors_) backend_.destroyDescriptorSetLayout(descriptors_);
     if (linear_) backend_.destroySampler(linear_);
@@ -165,7 +166,7 @@ BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index, 
         const auto pass = graph.addCommandPass(name, [this, size, values, set = target.set](
             rhi::ICommandRecorder& commands) {
             commands.pushConstants(layoutHandle_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &values, sizeof(values));
-            ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_, layoutHandle_, set);
+            ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_->handle(), layoutHandle_, set);
         });
         graph.use(pass, previous, RenderGraphUsage::ComputeSampled, false);
         graph.use(pass, output, RenderGraphUsage::Storage, true);

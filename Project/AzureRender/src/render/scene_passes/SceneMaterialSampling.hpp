@@ -6,6 +6,7 @@
 #include "rhi/Rhi.hpp"
 #include <array>
 #include <atomic>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -99,6 +100,7 @@ public:
     const auto& radiance() const noexcept { return ordinaryRadiancePipelines_; }
     const auto& radianceValidation() const noexcept { return ordinaryRadianceValidationPipelines_; }
     const auto& opaqueRadiance() const noexcept { return opaqueRadianceColor_; }
+    const std::string* liveProgramDirectory() const noexcept { return shaderLease_ ? &shaderDirectory_ : nullptr; }
     const auto& isolation() const noexcept { return defaultIsolationPipelines_; }
     const auto& isolationFallback() const noexcept { return defaultIsolationFallback_; }
     SceneComputedMaterialView::Diagnostics viewDiagnostics(std::size_t slot) const {
@@ -108,6 +110,7 @@ public:
 private:
     rhi::IRhi* rhi_ = nullptr;
     std::string shaderDirectory_;
+    std::shared_ptr<const void> shaderLease_;
     bool objectShadowPrepared_{}, bindlessTextures_{}, irradianceClipmapActive_{}, probeFieldActive_{};
     bool referenceCameraPrepared_{}, opaqueRadiance_{}, surfaceRadiance_{}, shadowHistory_{}, singlePassOpaquePrepared_{};
     VkRenderPass overlayDepthPass_{}, radianceValidationPass_{}, radianceDepthCopyPass_{};

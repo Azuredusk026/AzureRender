@@ -30,7 +30,7 @@ struct DecodeJob {
 
 std::optional<AssetMaterial> readProfile(const DecodeJob& job) {
     const auto& binding = *job.binding;
-    auto document = MaterialData::load(std::filesystem::u8path(binding.path));
+    auto document = binding.snapshot ? *binding.snapshot : MaterialData::load(std::filesystem::u8path(binding.path));
     if (!SceneMaterialCache::canDecodeIndependently(document)) return {};
     if (document.typeId == "azure.profile") attachProfileNodeTable(document, *job.mesh);
     auto result = document.interpret([&](const std::string& uuid) {

@@ -32,17 +32,23 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         for(unsigned i=0;i<2;++i)rhi.writeDescriptorImage({set_,3+i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             displayHistory[i]?displayHistory[i]:displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,128};layout_=rhi.createPipelineLayout(setLayout_,&push);
-        const FullscreenTriangle triangle(rhi, std::filesystem::u8path(context.shaderDirectory));
-        pipeline_ = triangle.create("view_resolve.frag.spv", triangle.target(layout_, spatial_->inputPass()));
+        pipeline_ = buildResolve(std::filesystem::u8path(context.shaderDirectory));
     } catch (...) {
         destroy();
         throw;
     }
 }
 RenderViewOutput::~RenderViewOutput(){destroy();}
+std::unique_ptr<RenderViewOutput::ResolveProgram> RenderViewOutput::buildResolve(
+        const std::filesystem::path& directory) const {
+    auto result = std::make_unique<ResolveProgram>(*context_.rhi);
+    const FullscreenTriangle triangle(result->backend, directory);
+    result->handle = triangle.create("view_resolve.frag.spv", triangle.target(layout_, spatial_->inputPass()));
+    return result;
+}
 void RenderViewOutput::destroy() noexcept{
     auto& rhi=*context_.rhi;
-    if(pipeline_)rhi.destroyPipeline(pipeline_);
+    pipeline_.reset();
     spatial_.reset();
     if(layout_)rhi.destroyPipelineLayout(layout_);
     if(pool_)rhi.destroyDescriptorPool(pool_);
@@ -84,7 +90,7 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
         grade.vibrance, grade.sceneTint[0], grade.sceneTint[1], grade.sceneTint[2]};
     const auto gradePass = graph.addCommandPass(name + "-grade", [this, transfer](rhi::ICommandRecorder& commands) {
         commands.beginFullExtentPass({spatial_->inputPass(), spatial_->inputFramebuffer(), context_.renderExtent, {}});
-        commands.bindPipeline(pipeline_);
+        commands.bindPipeline(pipeline_->handle);
         commands.bindDescriptorSet(layout_, set_);
         commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),sizeof(transfer));commands.draw(3);commands.endRenderPass();
     });

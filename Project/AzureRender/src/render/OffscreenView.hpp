@@ -51,6 +51,11 @@ public:
 
     const CameraViewDescriptor& camera() const noexcept { return camera_; }
 
+    bool prepare(decltype(RenderContext::preparedMeshes), double budgetMs,
+                 bool backgroundPipelines, SceneViewPreparation* shared);
+
+    void inheritCamera(const OffscreenView& source) { setCamera(source.camera_, source.explicitLens_); }
+
     void setPose(const std::array<float, 3>& position, const std::array<float, 3>& target) {
         auto next = camera_;
         next.position = position;
@@ -75,7 +80,7 @@ public:
 
     RenderViewDescriptor resized() const {
         auto next = descriptor;
-        next.extent = pendingExtent;
+        if (pendingExtent.width) next.extent = pendingExtent;
         // A new generation validates the original level ranges, then resolves
         // the requested lens. Do not make a temporary short far plane permanent.
         authored_.apply(next.settings);
@@ -105,6 +110,7 @@ public:
                 surface.sampling.temporal(), index, std::nullopt, nullptr, surface.output.get()};
     }
 
+    std::shared_ptr<const void> shaderLease;
     RenderViewDescriptor descriptor;
     ViewRenderer pipeline;
     RenderContext context;

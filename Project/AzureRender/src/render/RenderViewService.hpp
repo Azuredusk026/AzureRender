@@ -9,6 +9,8 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 namespace azurerender {
+struct RenderReloadSettings;
+class RenderReloadService;
 using RenderViewHandle=std::uint64_t;
 enum class ViewColorTransfer { Linear, SrgbEncoded };
 struct RenderViewDescriptor {
@@ -45,6 +47,10 @@ public:
     void setScheduledCommandBuffer(VkCommandBuffer command);
     RenderViewHandle create(const RenderViewDescriptor&);
     RenderViewHandle createDeferred(const RenderViewDescriptor&);
+    // Polling is automatic before offscreen graph declarations. Passing an
+    // empty configuration stops watching and preserves the accepted view.
+    void watch(RenderViewHandle, RenderReloadSettings);
+    const RenderReloadService* reload(RenderViewHandle) const;
     // The caller's prepared meshes are borrowed for this preparation step.
     bool prepare(RenderViewHandle, decltype(RenderContext::preparedMeshes), double budgetMs,
                  bool backgroundPipelines = false, SceneViewPreparation* preparation = nullptr);

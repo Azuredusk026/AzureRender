@@ -4,6 +4,7 @@
 #include "render/MaterialSampling.hpp"
 #include "render/RecordingWorkerPool.hpp"
 #include "render/RenderContext.hpp"
+#include "render/reload/SceneProgramSettings.hpp"
 #include "resources/BinaryFile.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
@@ -49,6 +50,10 @@ void SceneMaterialSampling::prepare(const RenderContext& context, const Setup& s
     if (std::find(sources.begin(), sources.end(), nullptr) != sources.end())
         throw std::invalid_argument("Material sampling requires valid source assets");
     shaderDirectory_ = context.shaderDirectory;
+    if (const auto* programs = SceneProgramSettings::get(context.renderSettings)) {
+        shaderDirectory_ = programs->directory;
+        shaderLease_ = programs->lease;
+    }
     rhi_ = context.rhi;
     defaultIsolationRenderPass_ = context.sceneRenderPass;
     rasterizationSamples_ = context.rasterizationSamples;
@@ -99,6 +104,7 @@ void SceneMaterialSampling::reset() noexcept {
     destroyMaterialClassPipelines();
     destroyHairIntegralPipelines();
     materialUv_.reset();
+    shaderLease_.reset();
     rhi_ = nullptr;
     lightingEnabled_ = opaqueRadianceActive_ = false;
     independentCoverageNeeded_ = ellipseCoverageNeeded_ = false;

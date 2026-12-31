@@ -18,6 +18,7 @@ struct Layered2DScene;
 struct Layered2DState;
 struct RenderContext;
 class RenderGraphBlackboard;
+class RenderReloadService;
 struct RenderedView;
 struct RendererProfile;
 class RenderTargetPool;
@@ -72,6 +73,8 @@ struct ScreenStatus {
     std::uint32_t lutDimension = 0;
     ColorGradingInputDomain lutDomain{};
     Layered2D* layers = nullptr;
+    const RenderReloadService* displayReload = nullptr;
+    const RenderReloadService* bloomReload = nullptr;
     float scatter() const noexcept { return bloom.scatter(); }
 };
 

@@ -49,7 +49,10 @@ std::string outlineFragment(const ScenePipelineRegistry::Programs& programs) {
 
 ScenePipelineRegistry::ScenePipelineRegistry(rhi::IRhi& backend, SceneMaterialSampling& sampling, Programs programs,
                                              Raster raster, RecordingWorkerPool* workers)
-    : backend_(backend), sampling_(sampling), programs_(std::move(programs)), raster_(checkedRaster(raster)),
+    : backend_(backend), sampling_(sampling), programs_([&] {
+          if (const auto* directory = sampling.liveProgramDirectory()) programs.directory = *directory;
+          return std::move(programs);
+      }()), raster_(checkedRaster(raster)),
       workers_(workers), materialPath_(fragmentPath(meshFragment(programs_), true)),
       shadowPath_(programs_.directory + (programs_.indexed ? "/shadow_bindless.frag.spv" : "/shadow.frag.spv")),
       vertex_(backend, sampling.readReferenceVertexProgram(meshVertexPath(programs_.objectShadows ? "mesh_object" : "mesh"))),

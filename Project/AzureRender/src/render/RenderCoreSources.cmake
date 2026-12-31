@@ -38,9 +38,15 @@ add_library(AzureRenderCore STATIC
     src/render/features/lens/ScreenLens.cpp
     src/render/RendererProfile.cpp
     src/render/ViewRenderer.cpp
+    src/render/reload/ComputeProgram.cpp
+    src/render/reload/ShaderCompiler.cpp
+    src/render/reload/ShaderInputs.cpp
+    src/render/reload/ShaderInterface.cpp
+    src/render/reload/RenderReloadService.cpp
     src/render/ViewTimestamps.cpp
     src/render/ViewSampling.cpp
     src/render/OffscreenSurface.cpp
+    src/render/OffscreenLoading.cpp
     src/render/features/shadows/DirectionalShadowTarget.cpp
     src/render/RenderTargetPool.cpp
     src/render/RenderViewService.cpp
@@ -94,6 +100,9 @@ target_link_libraries(AzureRenderCore
     PUBLIC AzureGraph AzureRhi AzureAssets AzureSceneSettings RmlUi::RmlUi
     PRIVATE OpenEXR::OpenEXR)
 target_include_directories(AzureRenderCore PRIVATE "${STB_INCLUDE_DIR}")
+get_filename_component(AZURE_RELOAD_SDK_BIN "${Vulkan_GLSLC_EXECUTABLE}" DIRECTORY)
+set_source_files_properties(src/render/reload/ShaderCompiler.cpp PROPERTIES
+    COMPILE_DEFINITIONS "AZURE_RELOAD_SDK_BIN=\"${AZURE_RELOAD_SDK_BIN}\"")
 if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
     target_compile_definitions(AzureRenderCore PRIVATE AZURE_DEFAULT_ISOLATION_VARIANTS=1)
 endif()

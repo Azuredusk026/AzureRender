@@ -1,4 +1,7 @@
 #include "runtime/LevelSession.hpp"
+#include "runtime/LevelSourceReload.hpp"
+#include "render/reload/RenderReloadOptions.hpp"
+#include "resources/ResourceLocator.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "assets/AssetDecodeBatch.hpp"
 #include "assets/GltfLoader.hpp"
@@ -144,9 +147,25 @@ LevelSession::LevelSession(Project project, RuntimeLifecycle& runtime)
 LevelSession::LevelSession(const ProjectStartup& startup, RuntimeLifecycle& runtime)
     : project_(startup.project()), runtime_(runtime), assets_(startup.assets()) {
     commit(startup.level(), project_.startupScene);
+    if (liveRenderReloadRequested()) {
+        auto options = RenderReloadSettings::development(ResourceLocator().shaderDirectory());
+        options.outputPrefixes = {"mesh", "outline", "background", "shadow.", "shadow_bindless.",
+                                  "shadow_compute.", "opaque_", "sky_material.", "character_snapshot", "surface_radiance"};
+        setRenderReload(std::move(options));
+    }
     nextPoll_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
 }
-LevelSession::~LevelSession(){if(cancelled_)*cancelled_=true;if(work_.valid())work_.wait();}
+LevelSession::~LevelSession(){
+    if(cancelled_)*cancelled_=true;
+    sources_.reset();
+    if(work_.valid())work_.wait();
+}
+void LevelSession::setRenderReload(RenderReloadSettings settings) {
+    sources_ = settings.enabled() ? std::make_unique<SourceWatch>(*this, std::move(settings)) : nullptr;
+}
+const RenderReloadService* LevelSession::renderReload() const noexcept {
+    return sources_ ? sources_->service.get() : nullptr;
+}
 void LevelSession::request(std::string reference){
     ++generation_;if(cancelled_)*cancelled_=true;pending_=std::move(reference);preload_.reset();preparing_.reset();error_.clear();
 }
@@ -157,10 +176,19 @@ void LevelSession::preload(const std::string& reference){
 }
 void LevelSession::cancelPending(){++generation_;if(cancelled_)*cancelled_=true;pending_.reset();preload_.reset();preparing_.reset();}
 void LevelSession::startWork(const std::string& reference,bool refresh){
+    work_ = prepareCandidate(reference, refresh);
+}
+std::future<LevelSession::Candidate> LevelSession::prepareCandidate(const std::string& reference, bool refresh) {
     auto database=assets_;const auto project=project_;const auto generation=generation_;
     auto retired=std::move(retiredRefresh_);retiredRefresh_.reset();
-    cancelled_=std::make_shared<std::atomic<bool>>(false);auto cancelled=cancelled_;const auto activeKey=level_.resourceKey;const auto meshes=level_.preparedMeshes;
-    work_=std::async(std::launch::async,[database=std::move(database),project,reference,generation,refresh,cancelled,activeKey,meshes,retired=std::move(retired)]()mutable{
+    cancelled_=std::make_shared<std::atomic<bool>>(false);auto cancelled=cancelled_;
+    const auto* live = SceneProgramSettings::get(&level_.scene.renderSettings);
+    const auto activeKey = live ? live->sourceKey : level_.resourceKey;
+    const auto meshes = level_.preparedMeshes;
+    const auto lease = live ? live->lease : nullptr;
+    const auto directory = live ? live->directory : std::string{};
+    return std::async(std::launch::async,[database=std::move(database),project,reference,generation,refresh,
+        cancelled,activeKey,meshes,lease,directory,retired=std::move(retired)]()mutable{
         // Explicit reset keeps large destruction on the worker even when the
         // async callable's shared state is later released by main-thread get().
         retired.reset();
@@ -175,6 +203,7 @@ void LevelSession::startWork(const std::string& reference,bool refresh){
         if(level.resourceKey==activeKey)level.preparedMeshes=meshes;
         const auto timing = (!refresh || level.resourceKey != activeKey)
             ? prepareLevelMeshes(level, check) : LevelMeshLoad{};
+        if (lease) SourceWatch::selectPrograms(level, directory, lease);
         check();
         if (!refresh || timing.meshesRead != 0) {
             const auto& index = database.refreshStatistics();
@@ -230,6 +259,12 @@ void LevelSession::reopen() {
 bool LevelSession::poll() {
     try {
         if(runtime_.state()==RuntimeLifecycle::State::Stopped){cancelPending();return false;}
+        if (sources_ && !loading()) {
+            const auto before = revision_;
+            sources_->poll();
+            if (before != revision_) return true;
+            if (sources_->service && sources_->service->status().busy) return false;
+        }
         if(work_.valid()){
             if(work_.wait_for(std::chrono::seconds(0))==std::future_status::ready){
                 nextPoll_=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);

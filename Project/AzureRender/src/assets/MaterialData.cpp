@@ -300,7 +300,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
                     return match->second;
                 }
             }
-            auto document = MaterialData::load(std::filesystem::u8path(binding.path));
+            auto document = binding.snapshot ? *binding.snapshot : MaterialData::load(std::filesystem::u8path(binding.path));
             parameterOverride = document.parameterOverride;
             if (document.typeId == "azure.profile") attachProfileNodeTable(document, mesh);
             const auto decode = [&] {

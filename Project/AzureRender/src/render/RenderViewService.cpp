@@ -1,6 +1,7 @@
 #include "render/RenderViewService.hpp"
 #include "render/OffscreenSubmission.hpp"
 #include "render/OffscreenView.hpp"
+#include "render/reload/RenderReloadService.hpp"
 #include "DepthBarrierAspects.hpp"
 #include <algorithm>
 #include <cmath>
@@ -46,7 +47,11 @@ struct RenderViewService::State {
             view->frame.animations.clear();
         }
     };
-    struct Slot{std::uint32_t generation=1;std::shared_ptr<View> view;};
+    struct Slot {
+        std::uint32_t generation = 1;
+        std::shared_ptr<View> view;
+        std::unique_ptr<RenderReloadService> reload;
+    };
     RenderContext base;
     Factory factory;
     PipelineFactory pipelineFactory;
@@ -55,6 +60,7 @@ struct RenderViewService::State {
     std::vector<std::shared_ptr<View>> retired;
     std::vector<Pending> pending;
     detail::OffscreenSubmission candidate;
+    SubmissionRetirement retiredPrograms;
     std::uint64_t completed = 0;
     std::thread::id owner = std::this_thread::get_id();
 
@@ -74,10 +80,13 @@ struct RenderViewService::State {
             throw std::invalid_argument("Expired render view handle");
         return slots[index];
     }
-    std::shared_ptr<View> make(const RenderViewDescriptor& descriptor,bool deferLoad=false){
+    std::shared_ptr<View> make(const RenderViewDescriptor& descriptor, bool deferLoad = false,
+                               const std::string& shaders = {}, std::shared_ptr<const void> lease = {}) {
         validateExtent(descriptor.extent);
         auto view = std::make_shared<View>(descriptor, base);
         auto& context = view->context;
+        if (!shaders.empty()) context.shaderDirectory = shaders;
+        view->shaderLease = std::move(lease);
         if (descriptor.featureIds) {
             if (!pipelineFactory) throw std::invalid_argument("Render view has no executable pipeline factory");
             view->renderer = pipelineFactory(descriptor.rendererId, *descriptor.featureIds);
@@ -95,12 +104,78 @@ struct RenderViewService::State {
     void applyResize(Slot& slot) {
         const auto& view = slot.view;
         if (!view || !view->loaded || !view->pendingExtent.width || view->lastUse > completed) return;
-        auto replacement = make(view->resized());
+        auto replacement = make(view->resized(), false, view->context.shaderDirectory, view->shaderLease);
         replacement->requested = true;
         replacement->renderCount = view->renderCount;
         replacement->submittedRenderCount = view->submittedRenderCount;
         slot.view = std::move(replacement);
     }
+
+    // Keep the caller's view handle stable. Framebuffers, descriptors and
+    // material bindings retire together with the previous attachment set.
+    struct Reload final : StagedRenderReload {
+        State& owner;
+        Slot& slot;
+        const RenderReloadBatch& batch;
+        std::shared_ptr<View> source, incoming;
+        using Program = std::unique_ptr<RenderViewOutput::ResolveProgram>;
+        std::future<Program> building;
+        Program resolve;
+
+        Reload(State& owner, Slot& slot, const RenderReloadBatch& batch)
+            : owner(owner), slot(slot), batch(batch) {}
+        bool prepare() override {
+            if (owner.retired.size() >= owner.slots.size() || slot.view->pendingExtent.width) return false;
+            if (batch.programs.size() == 1 && batch.programs.front() == "view_resolve.frag.spv" &&
+                batch.materials.empty() && slot.view->surface.output) {
+                if (!building.valid()) {
+                    source = slot.view;
+                    building = std::async(std::launch::async, [this] {
+                        return source->surface.output->buildResolve(batch.directory);
+                    });
+                }
+                if (building.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+                resolve = building.get();
+                return true;
+            }
+            if (!incoming || slot.view != source) {
+                source = slot.view;
+                auto descriptor = slot.view->resized();
+                for (auto& resource : descriptor.scene.resources) {
+                    for (auto& entry : resource.materials) {
+                        auto& binding = entry.second;
+                        const auto path = std::filesystem::absolute(std::filesystem::u8path(binding.path)).lexically_normal();
+                        if (const auto it = batch.materials.find(path); it != batch.materials.end()) {
+                            binding.snapshot = it->second;
+                            binding.fingerprint = "live-" + std::to_string(batch.generation);
+                        }
+                    }
+                }
+                incoming = owner.make(descriptor, true, batch.directory.u8string(), batch.directoryLease);
+            }
+            return incoming->prepare(nullptr, 2.0, true, nullptr);
+        }
+        bool stillApplicable() const override {
+            return slot.view == source && !slot.view->pendingExtent.width;
+        }
+        void publish() override {
+            auto& previous = slot.view;
+            if (resolve) {
+                auto directory = batch.directory.u8string();
+                previous->surface.output->publishResolve(std::move(resolve), owner.retiredPrograms,
+                                                         previous->lastRenderSubmission);
+                previous->shaderLease = batch.directoryLease;
+                previous->context.shaderDirectory = std::move(directory);
+                previous->requested = true;
+                return;
+            }
+            incoming->inheritCamera(*previous);
+            incoming->renderCount = previous->renderCount;
+            incoming->submittedRenderCount = previous->submittedRenderCount;
+            if (previous->lastUse > owner.completed) owner.retired.push_back(previous);
+            previous = std::move(incoming);
+        }
+    };
 
     bool inFlight() const noexcept {
         const auto busy = [this](const auto& view) { return view && view->lastUse > completed; };
@@ -145,53 +220,37 @@ RenderViewHandle RenderViewService::createView(const RenderViewDescriptor& descr
         const auto generation=viewGeneration.fetch_add(1);
         if(generation>std::numeric_limits<std::uint32_t>::max())throw std::overflow_error("Render view generation exhausted");
         slot.generation=static_cast<std::uint32_t>(generation);
-        slot.view=state_->make(descriptor,deferLoad);return (static_cast<std::uint64_t>(slot.generation)<<32)|i;
+        slot.view = state_->make(descriptor, deferLoad);
+        const auto handle = (static_cast<std::uint64_t>(slot.generation) << 32) | i;
+        auto settings = RenderReloadSettings::development(std::filesystem::u8path(state_->base.shaderDirectory));
+        try { if (settings.enabled()) watch(handle, std::move(settings)); }
+        catch (...) { slot.view.reset(); throw; }
+        return handle;
     }}throw std::runtime_error("Render view capacity exhausted");
 }
-bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::preparedMeshes) meshes,double budgetMs,
-                                bool backgroundPipelines,SceneViewPreparation* preparation){
-    auto& view=*state_->slot(handle).view;
-    if(view.loaded)return true;
-    auto context=view.context;
-    context.preparedMeshes=meshes;
-    context.sceneViewPreparation=preparation;
-    context.backgroundPipelinePreparation |= backgroundPipelines;
-    if (!view.preparationStarted) {
-        if (!preparation && budgetMs < std::numeric_limits<double>::max() &&
-            view.descriptor.textureUploadBytesPerFrame) {
-            auto local = std::make_unique<SceneViewPreparation>();
-            auto textures = local->textures(*context.allocator, *context.rhi);
-            if (textures->beginStreaming(view.descriptor.textureUploadBytesPerFrame))
-                view.preparation = std::move(local);
-            if (view.preparation && !meshes && view.descriptor.rendererId == "character" &&
-                !context.scene.resources.empty()) {
-                std::vector<std::string> paths;
-                for (const auto& resource : context.scene.resources) paths.push_back(resource.path);
-                view.meshPrewarm = std::make_unique<GltfPrewarm>(std::move(paths));
-            }
+void RenderViewService::watch(RenderViewHandle handle, RenderReloadSettings options) {
+    auto& slot = state_->slot(handle);
+    if (!options.enabled()) { slot.reload.reset(); return; }
+    if (options.binaryRoot.empty()) options.binaryRoot = std::filesystem::u8path(state_->base.shaderDirectory);
+    options.retainAllBinaries = true;
+    for (const auto& resource : slot.view->descriptor.scene.resources)
+        for (const auto& entry : resource.materials) {
+            const auto path = std::filesystem::u8path(entry.second.path);
+            if (path.extension() == ".azurematerial") options.materials.push_back(path);
         }
-        view.preparationStarted = true;
-    }
-    if (view.preparation) context.sceneViewPreparation = view.preparation.get();
-    if (view.meshPrewarm) {
-        context.preparedMeshes = view.meshPrewarm->poll();
-        if (!context.preparedMeshes) return false;
-    }
-    if (!view.rendererReady) view.rendererReady = view.renderer->prepareLoad(context, budgetMs);
-    if (view.preparation) {
-        const auto textures = view.preparation->textures(*context.allocator, *context.rhi);
-        std::size_t bytes = 0;
-        const bool ready = textures->pumpStreaming(view.rendererReady, bytes);
-        view.uploadFrames += bytes != 0;
-        view.peakUploadBytes = std::max(view.peakUploadBytes, bytes);
-        view.uploadedBytes += bytes;
-        if (!ready) return false;
-        view.meshPrewarm.reset();
-        view.preparation.reset();
-    }
-    if (!view.rendererReady) return false;
-    view.loaded = true;
-    state_->applyResize(state_->slot(handle));
+    slot.reload = std::make_unique<RenderReloadService>(std::move(options),
+        [owner = state_.get(), &slot](const RenderReloadBatch& batch) {
+            return std::make_unique<State::Reload>(*owner, slot, batch);
+        });
+}
+const RenderReloadService* RenderViewService::reload(RenderViewHandle handle) const {
+    return state_->slot(handle).reload.get();
+}
+bool RenderViewService::prepare(RenderViewHandle handle, decltype(RenderContext::preparedMeshes) meshes,
+                                double budgetMs, bool backgroundPipelines, SceneViewPreparation* preparation) {
+    auto& slot = state_->slot(handle);
+    if (!slot.view->prepare(meshes, budgetMs, backgroundPipelines, preparation)) return false;
+    state_->applyResize(slot);
     return true;
 }
 void RenderViewService::request(RenderViewHandle handle){state_->slot(handle).view->requested=true;}
@@ -219,7 +278,9 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
     state_->candidate.begin(submission, state_->completed);
     try {
         for (std::size_t index = 0; index < state_->slots.size(); ++index) {
-            auto view = state_->slots[index].view;
+            auto& slot = state_->slots[index];
+            if (slot.reload && slot.view->loaded && !slot.view->pendingExtent.width) slot.reload->poll();
+            auto view = slot.view;
             if (!view || !view->loaded || !view->requested || view->pendingExtent.width) continue;
 
             // Register ownership before the first callback that can prepare history.
@@ -286,6 +347,7 @@ void RenderViewService::complete(std::uint64_t submission){
     state_->check();
     state_->completed = std::max(state_->completed, submission);
     state_->candidate.complete(state_->completed);
+    state_->retiredPrograms.complete(state_->completed);
     for (auto& slot : state_->slots) state_->applyResize(slot);
     state_->collectRetired();
 }
@@ -325,6 +387,7 @@ std::optional<RenderViewSample> RenderViewService::sampleForGraph(
 void RenderViewService::release(RenderViewHandle handle){
     auto& slot=state_->slot(handle);if(slot.generation==std::numeric_limits<std::uint32_t>::max())throw std::overflow_error("Render view generation exhausted");
     if(slot.view->lastUse>state_->completed)state_->retired.push_back(slot.view);
+    slot.reload.reset();
     slot.view.reset();++slot.generation;
 }
 std::uint64_t RenderViewService::lastUseSubmission(RenderViewHandle handle) const {
@@ -335,6 +398,7 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
     const auto* msaa = view.surface.sampling.multisample();
     const auto* temporal = view.surface.sampling.temporal();
     return {{"schemaVersion",1},
+        {"retiredPrograms",state_->retiredPrograms.pending()},
         {"textureUploadFrames",view.uploadFrames},{"textureUploadBytes",view.uploadedBytes},
         {"peakTextureUploadBytes",view.peakUploadBytes},
         {"features",view.descriptor.featureIds ? nlohmann::json(*view.descriptor.featureIds) : nlohmann::json(nullptr)},{"extent",{view.descriptor.extent.width,view.descriptor.extent.height}},

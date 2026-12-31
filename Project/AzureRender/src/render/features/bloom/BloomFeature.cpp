@@ -1,5 +1,7 @@
 #include "render/features/bloom/ProgressiveBloom.hpp"
 #include "render/features/screen_effects/ScreenFeatureContext.hpp"
+#include "render/reload/ComputeProgram.hpp"
+#include "render/reload/RenderReloadService.hpp"
 #include "resources/BinaryFile.hpp"
 
 namespace azurerender::screen {
@@ -47,12 +49,20 @@ public:
                 status.wide = config.reconstruction == BloomReconstruction::ProgressiveWide;
             }
             status.spread = static_cast<unsigned>(config.spread * 255.F + .5F);
+            auto settings = RenderReloadSettings::development(std::filesystem::u8path(context.shaderDirectory));
+            if (settings.enabled()) {
+                auto& program = pyramid ? pyramid->program() : progressive->program();
+                scope.status.bloomReload = program.watch(std::move(settings),
+                    pyramid ? "bloom_downsample.comp.spv" : "bloom_progressive.comp.spv", scope.retired);
+            }
         } catch (const std::exception& error) {
             status.fallback = error.what();
         }
     }
 
     void prepare(const SceneFrameData& frame) override {
+        if (scope.status.bloomReload)
+            (pyramid ? pyramid->program() : progressive->program()).poll(scope.input().submitted);
         const auto& settings = frame.renderSettings->bloom;
         if (!settings.enabled || settings.strength <= 0 || scope.input().bloom == DisplayPipelines::Bloom::Disabled)
             return;
@@ -88,6 +98,7 @@ public:
     }
 
     void detach(const RenderContext&) noexcept override {
+        scope.status.bloomReload = nullptr;
         scope.bloomView = VK_NULL_HANDLE;
         scope.bloomSampler = VK_NULL_HANDLE;
         progressive.reset();
