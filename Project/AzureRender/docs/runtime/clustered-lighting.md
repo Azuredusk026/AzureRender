@@ -56,4 +56,5 @@ CPU 检查覆盖两轴镜像、正交、透视及屏幕坐标输入。
 python tools/run_clustered_light_performance.py --executable build/msvc-release/AzureRender.exe --output-dir build/perf/R2/light-scale
 ```
 
-源码入口：`src/render/ClusteredLightGrid.hpp`、`src/render/LightBuffer.hpp`、`src/scenes/CharacterSceneRenderer.cpp`。契约测试：`tests/ClusteredLightGridTests.cpp`、`tests/NullRhiPassTests.cpp`。
+[视图光照](../../src/scenes/CharacterLighting.cpp)按相机准备[分簇网格](../../src/render/ClusteredLightGrid.hpp)和[光源缓冲](../../src/render/LightBuffer.hpp)。
+[分簇测试](../../tests/ClusteredLightGridTests.cpp)检查索引，[空设备测试](../../tests/NullRhiPassTests.cpp)检查通道录制。

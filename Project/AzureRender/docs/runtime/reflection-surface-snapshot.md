@@ -1,7 +1,9 @@
 # 反射表面快照
 
 反射生产使用不透明场景的颜色和表面快照。
-`CharacterSceneRenderer` 持有逐帧附件及图像视图。
+[表面资源](../../src/scenes/mesh/SurfaceResources.hpp)按帧槽保存颜色、深度附件、图像视图和帧缓冲。
+[不透明与透明特性](../../src/scenes/CharacterAttachments.cpp)负责分配和回收这些附件，
+[反射特性](../../src/scenes/CharacterReflectionFeature.cpp)按配置登记反射通道。
 输入几何、材质和相机沿场景公共路径提交。
 
 ## 表面布局
@@ -54,7 +56,7 @@ NPR 屏幕法线接收器显式要求 `RGBA32F`。
 完整元数据来自红通道深度最小的同一个样本。
 相同深度保留样本编号较小者。
 
-宿主持有逐帧资源，复用前等待所属提交完成。
+宿主在[帧槽退休](view-renderer.md#提交与失败恢复)后复用对应资源。
 视图及帧缓冲在图像释放前销毁。
 共享深度输入继续供折射和其他深度消费者采样。
 

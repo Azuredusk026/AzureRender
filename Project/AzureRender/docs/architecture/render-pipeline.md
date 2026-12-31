@@ -34,8 +34,8 @@
 上传时按图集页序直接写入每页的 GPU 参数，保留前面的深度数据。
 页数减少时清零未使用的尾部，越界请求保持原内容。
 
-[参考视图](../../src/scenes/CharacterGraph.cpp)将材质标识资源和生成它的通道成对登记。
-有物体可见量时，主材质同时声明采样用途和通道依赖。
+[参考深度与可见性](../../src/scenes/mesh/SurfaceSnapshot.cpp)按帧槽声明深度、法线与物体标识附件。
+物体阴影就绪时，`ReferenceVisibility` 将物体标识资源和可见性通道成对传给主表面，声明采样用途与执行依赖。
 只输出深度的视图省去这组依赖。
 布局与失败处理见[阴影测试](../../tests/ObjectShadowAtlasTests.cpp)和[参考相机测试](../../tests/ReferenceCameraViewTests.cpp)。
 

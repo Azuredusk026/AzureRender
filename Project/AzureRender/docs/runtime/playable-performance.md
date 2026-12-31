@@ -2,9 +2,9 @@
 
 > 文档类型：概念与操作指南
 > 状态：生效
-> 更新日期：2026-10-07
+> 更新日期：2026-12-31
 > 适用范围：Windows Player 与编辑器
-> 源码入口：`LevelSession`、`AssetDatabase`、`CharacterSceneRenderer`
+> 源码入口：`LevelSession`、`AssetDatabase`、`CharacterLoad.cpp`、`PerformanceReport.cpp`
 > 关联测试：`AssetLevel`、`NullRhiPass`、正式负载与循环切关
 
 ## 所有权与提交
@@ -135,7 +135,7 @@ python tests/python/test_level_cycles.py `
 
 角色网格已预备时，渲染器从只读表复制相应资源，继续并行解码其余静态网格。预读失败的网格由调用线程按原顺序重读。全部资源已预备、分帧加载、后台管线准备或关闭并行时采用串行路径。
 
-[加载日志](../../src/scenes/CharacterSceneRenderer.cpp)中的 `decodeSumMs` 是附加网格各次解码工时之和，`prepareMs` 是调用线程绑定材质和准备资源的用时。两者可重叠。场景准备耗时以 `cpuPrepareMs` 为准。预读上限按网格数计算，峰值内存取决于每批资源大小。
+[网格加载日志](../../src/scenes/CharacterLoad.cpp)中的 `decodeSumMs` 是附加网格各次解码工时之和，`prepareMs` 是调用线程绑定材质和准备资源的用时。两者可重叠。场景准备耗时以 `cpuPrepareMs` 为准。预读上限按网格数计算，峰值内存取决于每批资源大小。
 
 [顺序与异常测试](../../tests/SceneMeshPreparationTests.cpp)覆盖单工作线程、并行解码、尾批、顺序重读与异常终止。调度 6456 通过，6464 连续运行 30 次通过。
 
@@ -153,7 +153,7 @@ python tests/python/test_level_cycles.py `
 ## CPU 工作时间分段
 
 启用 `--gpu-timing-output` 时，[主循环](../../src/app/AzureRenderFrame.cpp)在每个完成帧记录六段工作时间。
-[计时报告](../../src/app/AzureRenderCapture.cpp)中，`cpuFrame.workStageColumns` 给出列名。
+[计时报告](../../src/app/capture/PerformanceReport.cpp)中，`cpuFrame.workStageColumns` 给出列名，`frameNumbers` 给出实际帧号。
 `workStagesMs` 与 `workSamplesMs` 的行号一一对应，单位为毫秒。
 
 | 列名 | 范围 |
@@ -163,9 +163,9 @@ python tests/python/test_level_cycles.py `
 | `sceneFrame` | 构建场景帧数据 |
 | `rendererUpdate` | 应用视图诊断、同步调色表、创建帧快照和更新渲染器 |
 | `recordCommands` | 录制命令缓冲区，含内部等待 |
-| `other` | 总工作时间扣除上述五段后的余量，含界面与读回处理 |
+| `other` | [宿主阶段](view-renderer.md#宿主阶段耗时)的十个分项，含帧槽回收、界面更新、屏幕准备、相机请求和同步读回 |
 
-工作时间沿用总时长扣除帧槽、取图、提交和呈现计时的口径。
+工作时间为总时长扣除帧槽栅栏等待、取图、提交和呈现计时后的余量。截图读回计入工作时间，测试稳态帧预算时关闭截图。
 各段表示主线程经过的墙钟时间。线程调度、驱动等待和任务同步都可能计入。
 物理步长计时与场景帧存在包含关系，单独列示。
 

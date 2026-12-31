@@ -119,7 +119,7 @@
 | 站在移动平台上时，世界速度包含平台位移。 | 以支撑面为参照求步态，在写入胶囊时合成世界速度。 | `src/runtime/physics/CharacterMotor.hpp`、`src/runtime/PhysicsWorld.cpp` |
 | 碰墙时，期望速度会高于实际前进速度。 | 黑板用碰撞解算后的位移计算速度。动画图按实速混合。 | `src/gameplay/MovementBlackboard.hpp`、`src/runtime/MovementAnimationBinding.hpp` |
 | 贴柱绕看时，镜臂缩短会改变沿柱边扫掠的角度。 | 将肩偏投影到新朝向。镜臂长度仅参与碰撞恢复。 | `src/runtime/ThirdPersonCamera.hpp` |
-| 近身镜头可能只看到背部。 | 按镜头到胶囊的净距计算权重，在本视图中乘入透明度。 | `src/runtime/GameRuntime.cpp`、`src/scenes/CharacterSceneRenderer.cpp` |
+| 近身镜头可能只看到背部。 | 按镜头到胶囊的净距计算权重，在本视图中乘入透明度。 | 运行时相机服务、[实例透明度](../../src/scenes/CharacterInstances.cpp) |
 
 ## 验收方法
 

@@ -208,8 +208,8 @@
 
 ## 场景渲染器名称与注册
 
-`BuiltinRendererCatalog` 将标识符 `character` 注册为 `CharacterSceneRenderer` 的工厂，向几何、编辑器和抓帧调用方提供 `ISceneRenderer`。配置解析、功能选择和已有项目沿用该标识符。程序通过渲染器接口访问播放与诊断功能。
+`BuiltinRendererCatalog` 将标识符 `character` 注册为 `CharacterSceneRenderer` 的工厂，向几何、编辑器和抓帧调用方提供 `ISceneRenderer`。配置解析、功能选择和已有项目沿用该标识符。场景渲染器通过接口提供诊断，播放指令由运行时处理。
 
-`StandardSceneRenderer` 是通用实现的候选类名。启用该名称前需核对角色展示、骨骼蒙皮、表情与轮廓的可选条件。还需分离图功能对具体类的访问，验证纯静态场景、混合网格和动画场景。
+`StandardSceneRenderer` 是通用实现的候选类名。启用该名称前需核对角色展示、骨骼蒙皮、表情与轮廓的可选条件。[网格特性](view-renderer.md#网格视图配置)通过视图资源和黑板交换数据。切换工厂实现时需验证纯静态场景、混合网格和动画场景。
 
 类名调整时应保留原工厂标识和接口版本，显式验证配置往返、插件注册、编辑器选择和抓帧清单。新增公开标识符需要单独定义别名解析与序列化规则。

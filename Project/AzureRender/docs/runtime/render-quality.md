@@ -280,7 +280,7 @@ result = fine * min(1, 2 * (1 - s)) + coarse * min(1, 2 * s)
 [采样查询](../../src/app/AzureRenderValidation.cpp)的 `render.sampling.quality` 表示抗锯齿模式。
 模式值 4 对应 MSAA，实际样点数可为 2 或 4。
 `sceneExtent` 记录内部栅格，`outputExtent` 记录视口输出尺寸。
-[计时文件](../../src/app/AzureRenderCapture.cpp)的 `sceneWidth` 和 `sceneHeight` 对应视口输出。
+[计时文件](../../src/app/capture/PerformanceReport.cpp)的 `sceneWidth` 和 `sceneHeight` 对应视口输出。
 
 ## 注册与保存
 

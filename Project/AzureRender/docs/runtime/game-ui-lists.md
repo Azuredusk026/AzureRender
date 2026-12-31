@@ -36,7 +36,7 @@ self:ui_text("label-2", "傍晚")
 菜单可等待 `self:ui_preview()` 从空串变为有效内容再显示。
 等待期间由请求方冻结业务状态，设置超时并提供无图回退。
 
-读回与正式截图共用 [RenderGraph 捕获通道](../../src/app/AzureRenderFrame.cpp)。
+读回与正式截图共用[显示合成的捕获通道](../../src/render/features/screen_effects/ScreenComposition.cpp)。
 宿主等待提交完成，按实际输出格式还原 RGBA。
 独立预览不增加截图计数，也不写独立图片文件。
 录制期间两方共用同一次读回。

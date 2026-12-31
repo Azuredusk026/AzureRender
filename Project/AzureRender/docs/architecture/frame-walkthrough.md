@@ -37,7 +37,8 @@ flowchart TD
 
 星轨仪命令中的 `--qa-camera scene --qa-light scene` 使用关卡相机和灯光。
 [命令行](../../src/app/CommandLine.cpp)和[宿主](../../src/app/AzureRenderApp.cpp)共用[预设表](../../src/app/QaProfile.cpp)。
-宿主在加载场景前确定视图，在初始化后应用取景和灯光。
+[展示控制](../../src/app/view/InspectionControls.cpp)按项目设置选择展示模式，挂接场景后应用取景和灯光。
+[视口导航](../../src/app/view/ViewNavigation.cpp)处理运行时相机接管、编辑视口覆盖与主体构图。
 单独选用 `--render-path` 会保留原有取景。
 
 [隔离视图](../../src/app/QaIsolation.hpp)给出材质和后处理各自的模式编号。
@@ -54,7 +55,7 @@ flowchart TD
 | 材质需求 | [SceneSurfaceDemand.hpp](../../src/render/scene_passes/SceneSurfaceDemand.hpp) | 根据场景使用的表面选择管线，按需准备透明分支 |
 | 实例范围 | [RenderBatching.hpp](../../src/scene/RenderBatching.hpp) 与 [CharacterInstances.cpp](../../src/scenes/CharacterInstances.cpp) | 物体、实例和阴影命令能定位到相应的实例区间 |
 | 灯光分簇 | [CharacterLighting.cpp](../../src/scenes/CharacterLighting.cpp) 与 [ClusteredLightGrid.hpp](../../src/render/ClusteredLightGrid.hpp) | 接收范围有别时，索引共享仍要保持成员和顺序 |
-| 表面求值 | [mesh.frag](../../shaders/mesh.frag) | 查看粗糙度、阴影与颜色合成的输入，区分材质数据和编译条件 |
+| 表面求值 | [材质分派](../../shaders/mesh.frag)与[风格化着色](../../shaders/stylized_toon.glsl) | 依据材质模型核对阴影、受光限幅、边缘光与贴图输入 |
 | 着色器接口 | [相机](../../shaders/surface_camera_fields.glsl)、[材质](../../shaders/material_push.glsl)和[光源](../../shaders/cluster_light_ranges.glsl) | 用[编译产物与宿主记录](../../tests/SceneMaterialFrameTests.cpp)核对关键偏移、绑定和步长 |
 | 主视图录制 | [AzureRenderFrame.cpp](../../src/app/AzureRenderFrame.cpp) | 对照 `drawFrame` 和 `recordView`，检查帧槽退休、输入冻结、图录制与队列提交 |
 | 视图组装 | [ViewRenderer.cpp](../../src/render/ViewRenderer.cpp) 与[视图输入](../../src/render/ViewRenderer.hpp) | 跟踪相机输出、采样模式与时序历史，核对取消录制后保留的已提交内容 |
