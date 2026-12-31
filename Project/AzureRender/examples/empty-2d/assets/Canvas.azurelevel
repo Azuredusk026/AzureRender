@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "canvas",
+  "sceneType": "character",
+  "renderSettings": {
+    "platform": false,
+    "background": false,
+    "bloomEnabled": false
+  },
+  "resources": [],
+  "nodes": [
+    {
+      "id": "canvas",
+      "name": "Canvas",
+      "components": {
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {
+            "asset": "assets:/canvas.rml"
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              8
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "orthographic": true,
+            "orthographicHeight": 7.2,
+            "farPlane": 32
+          }
+        }
+      }
+    }
+  ]
+}

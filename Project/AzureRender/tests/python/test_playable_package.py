@@ -31,7 +31,8 @@ def publish(build_dir, editor, output, evidence, root, engine, project):
     (root/'publish.json').write_text(json.dumps(actions),encoding='utf-8')
     report=evidence/'editor.json'
     log=execute([editor.resolve(),'--editor-close-policy', 'save', '--editor-project',project/'project.azureproject','--editor-actions',root/'publish.json',
-        '--fixed-frame-step','--smoke-frames','8','--runtime-report',report],root)
+        '--fixed-frame-step','--smoke-frames','8','--runtime-report',report],root,
+        env=dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / 'editor-config')))
     (evidence/'editor.log').write_text(log,encoding='utf-8')
 
 

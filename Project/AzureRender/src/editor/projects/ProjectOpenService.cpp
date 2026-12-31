@@ -1,5 +1,6 @@
 #include "ProjectOpenService.hpp"
 #include "ProjectTemplateCatalog.hpp"
+#include "ProjectMessages.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "runtime/Level.hpp"
@@ -27,14 +28,14 @@ std::shared_ptr<EditorContext> ProjectOpenService::open(const std::filesystem::p
 }
 std::shared_ptr<EditorContext> ProjectOpenService::create(const std::string& templateId,
     const std::filesystem::path& destination,const std::string& name,const std::function<bool()>& cancelled) {
-    const auto& entry = ProjectTemplateCatalog::current().require(templateId);
     if(destination.empty()||name.empty()||name.size()>1024)throw std::invalid_argument("Project destination and name are required");
     const auto target=std::filesystem::absolute(destination).lexically_normal();
     if(std::filesystem::exists(target))throw std::invalid_argument("Project destination already exists");
     const auto temporary=target.parent_path()/(".azure-project-"+newDocumentIdentity());
     try {
         if(cancelled&&cancelled())throw std::runtime_error("Project creation cancelled");
-        if(entry.kind == ProjectTemplate::Kind::Scene){
+        // The legacy command-only generators stay separate from the creation catalog.
+        if (templateId == "scene") {
             Project::create(temporary,name);
             const auto context=open(temporary/"project.azureproject");
             auto document=context->levelDocument();document["schemaVersion"]=1;
@@ -47,9 +48,10 @@ std::shared_ptr<EditorContext> ProjectOpenService::create(const std::string& tem
                 if(!output)throw std::runtime_error("Cannot write scene template project");}
             std::filesystem::remove(temporary/"assets/startup.azscene");
             std::filesystem::remove(temporary/"assets/startup.azscene.azmeta");
-        } else if (entry.kind == ProjectTemplate::Kind::Game) {
+        } else if (templateId == "game") {
             application::createGameProject(temporary, name);
         } else {
+            const auto& entry = ProjectTemplateCatalog::current().require(templateId);
             Project::createFromTemplate(temporary, name, entry.directory);
             // Match the optional delivery files accepted by the game builder.
             // Never inherit a template's authoring notes, caches or test harness.
@@ -82,6 +84,17 @@ void ProjectOpenService::forget(const std::string& path){
     for(const auto& record:records_)if(record.at("path")!=path)candidate.push_back(record);
     persist(std::move(candidate));
 }
+std::size_t ProjectOpenService::clearUnavailable() {
+    // Recheck immediately before removing records. A user can restore a missing
+    // directory while the Project Center is open.
+    const auto checked = recent();
+    auto kept = nlohmann::json::array();
+    for (std::size_t i = 0; i < checked.size(); ++i)
+        if (checked[i].at("available").get<bool>()) kept.push_back(records_[i]);
+    const auto count = records_.size() - kept.size();
+    if (count) persist(std::move(kept));
+    return count;
+}
 void ProjectOpenService::persist(nlohmann::json candidate){
     std::filesystem::create_directories(history_.parent_path());
     const auto pending=history_.parent_path()/("recent-"+newDocumentIdentity()+".pending");
@@ -96,7 +109,7 @@ nlohmann::json ProjectOpenService::recent() const {
     auto result=records_;
     for(auto& record:result){
         try{static_cast<void>(Project::load(std::filesystem::u8path(record.at("path").get<std::string>())));record["available"]=true;}
-        catch(const std::exception& error){record["available"]=false;record["diagnostic"]=error.what();}
+        catch(const std::exception& error){record["available"]=false;record["diagnostic"]=projectMessage(error.what());}
     }
     return result;
 }

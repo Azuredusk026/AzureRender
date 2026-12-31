@@ -2,32 +2,18 @@
   "schemaVersion": 1,
   "templates": [
     {
-      "id": "visual-novel",
-      "label": "视觉小说",
-      "description": "从可编辑的车站短篇开始，编排对白、分层演出、调查热区和分支。",
-      "labelEn": "Visual novel",
-      "descriptionEn": "Start with a short station story. Edit dialogue, layered scenes, investigation areas and branches."
+      "id": "empty-3d",
+      "label": "Empty 3D",
+      "description": "空白 3D 场景，可从层级面板添加第一个物体。",
+      "labelEn": "Empty 3D",
+      "descriptionEn": "A blank 3D scene. Add your first object in the Hierarchy."
     },
     {
-      "id": "after-rain",
-      "label": "雨线以南",
-      "description": "从港口电台短篇开始，制作带标题、分页存读、鉴赏室和设置页的视觉小说。",
-      "labelEn": "South of Rain",
-      "descriptionEn": "Build a visual novel with a title screen, illustrated saves, gallery and settings in a coastal radio station."
-    },
-    {
-      "id": "narrative",
-      "label": "互动叙事",
-      "description": "从两句台词插入项目指令，在矩形和方块场景间共用剧情，接入同场景玩法。",
-      "labelEn": "Interactive narrative",
-      "descriptionEn": "Add project commands to two lines of dialogue, stage a graph in 2D and 3D, and call gameplay inside the scene."
-    },
-    {
-      "id": "studio-starter",
-      "label": "夜航信标 · 插件协作",
-      "description": "为两艘船校准信标。在同一场景中编辑分支对白、Lua 小玩法、界面、双层动画和四路混音。",
-      "labelEn": "Studio starter · Night Beacon",
-      "descriptionEn": "Guide two boats through fog. Edit branching dialogue, a Lua tuning game, the HUD, a two-layer animator and four audio buses in one scene."
+      "id": "empty-2d",
+      "label": "Empty 2D",
+      "description": "空白 2D 画布，包含正交相机和界面文档。",
+      "labelEn": "Empty 2D",
+      "descriptionEn": "A blank 2D canvas with an orthographic camera and a UI document."
     }
   ]
 }

@@ -1,6 +1,7 @@
 """Verify an independently registered component in the Vulkan editor host."""
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,6 +34,7 @@ def main():
             str(args.executable.resolve()), '--editor-close-policy', 'save', '--editor-project', str(root / 'project/project.azureproject'),
             '--editor-actions', str(task), '--runtime-report', str(report),
             '--fixed-frame-step', '--smoke-frames', '18'],
+            env=dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / 'editor-config')),
             cwd=root, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=90)
         assert result.returncode == 0, result.stdout + result.stderr
         data = json.loads(report.read_text(encoding='utf-8'))

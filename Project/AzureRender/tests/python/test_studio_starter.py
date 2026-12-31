@@ -1,4 +1,4 @@
-"""Walk the installed Night Beacon template from the project center to the shipped Player.
+"""Open a standalone Night Beacon copy and walk from the project center to the shipped Player.
 
 Run with --install INSTALL --output FRESH_DIRECTORY. The three phases can run
 in successive dispatch jobs against that same directory. An earlier receipt is
@@ -22,19 +22,20 @@ from editor_test_host import EditorHost
 from fixtures.player_session import playing
 from test_editor_publish_receipt import click_visible, digest, fill, open_panel, screenshot, wait_job
 from test_gui_delivery_flow import NativeUI
+from studio_examples import stage_example
 
 sys.path.insert(1, str(engine_paths.TESTS.parent))
 from ui_editor.test_window import drag, measure
 
 
-TEMPLATE = "studio-starter"
+EXAMPLE = "studio-starter"
 PROJECT = "夜航测试"
 PLUGINS = {"narrative", "ui-editor", "animator-graph", "audio-mixer"}
 BUSES = ("BGM", "Ambient", "Voice", "SFX")
 OPENING = "七号浮标收到两次呼叫。请为雾中的船只点亮信标。"
 CHOICE = "1   给渡船点亮岸灯"
 ENTRY = "project.azureproject"
-SOURCE = engine_paths.ROOT / "examples" / TEMPLATE
+SOURCE = engine_paths.ROOT / "examples" / EXAMPLE
 
 
 def read(path):
@@ -56,12 +57,13 @@ def announce(message):
 
 
 class StudioStarterSources(unittest.TestCase):
-    """Fast discovery checks for the unmodified template, independent of the installed UI run."""
+    """Fast discovery checks for the unmodified example, independent of the installed UI run."""
 
     def test_catalog_and_controls(self):
         self.assertLess(sum((SOURCE / name).stat().st_size for name in files(SOURCE)), 3 * 1024 * 1024)
-        entry, = [t for t in read(SOURCE.parent / "project-templates.json")["templates"] if t["id"] == TEMPLATE]
-        self.assertTrue(all(entry[k] for k in ("label", "labelEn", "description", "descriptionEn")))
+        catalog = read(SOURCE.parent / "project-templates.json")["templates"]
+        self.assertEqual([t["id"] for t in catalog], ["empty-3d", "empty-2d"])
+        self.assertTrue(all(t[k] for t in catalog for k in ("label", "labelEn", "description", "descriptionEn")))
         config = read(SOURCE / ENTRY)
         self.assertEqual({p if isinstance(p, str) else p["id"] for p in config["plugins"]}, PLUGINS)
         hud = ElementTree.parse(SOURCE / "assets/hud.rml")
@@ -315,12 +317,11 @@ def edit(install, output, source, original):
     executable = install / "bin/AzureRender.exe"
     ctypes.WinDLL("user32").SetProcessDPIAware()
     with NativeUI(executable, output / "config", output / "editor", replay=True) as ui:
-        ui.click("center.new.tab")
-        ui.fill("center.name", project.name)
-        ui.fill("center.parent", str(project.parent))
-        ui.click("center.template." + TEMPLATE)
-        ui.snapshot("template-selected")
-        ui.click("center.create")
+        path = stage_example(source, project)
+        ui.click("center.open.tab")
+        ui.fill("center.open.path", str(path))
+        ui.snapshot("example-selected")
+        ui.click("center.open")
         ui.until(lambda s: s.get("phase") == "Editor" and ui.endpoint_path.is_file(), timeout=100)
         host = CenterEditor(ui, executable)
         created, template = read(project / ENTRY), read(source / ENTRY)
@@ -629,32 +630,31 @@ def main():
     build = read(resources / "runtime-build.json")
     assert (build["configuration"], build["platform"], build["architecture"]) == ("Release", "Windows", "x64")
     catalog = read(resources / "examples/project-templates.json")
-    entry, = [t for t in catalog["templates"] if t["id"] == TEMPLATE]
-    assert entry in read(SOURCE.parent / "project-templates.json")["templates"]
-    source = resources / "examples" / TEMPLATE
-    original = files(source)
-    assert original == {p: sha for p, sha in files(SOURCE).items()
-                        if p not in ("make_assets.py", "README.md")}
+    assert catalog == read(SOURCE.parent / "project-templates.json")
+    assert [t["id"] for t in catalog["templates"]] == ["empty-3d", "empty-2d"]
+    source = SOURCE
+    original = {p: sha for p, sha in files(source).items() if p not in ("make_assets.py", "README.md")}
+    snapshot = files(source)
     binaries = {name: digest(install / "bin" / name) for name in ("AzureRender.exe", "AzurePlayer.exe")}
     if args.phase in ("all", "edit"):
         output.mkdir(parents=True, exist_ok=True)
         assert not any(output.iterdir()), "Use an empty directory for a new project"
         report = edit(install, output, source, original)
-        assert files(source) == original
+        assert files(source) == snapshot
         write(output / "edit.json", dict(**report, passed=True, binaries=binaries, template=original))
     edited = read(output / "edit.json")
     assert edited["passed"] and edited["binaries"] == binaries and edited["template"] == original
     assert files(output / PROJECT) == edited["inputs"], "The edited copy changed between phases"
     if args.phase in ("all", "publish"):
         report = publish(install, output, edited)
-        assert files(source) == original and files(output / PROJECT) == edited["inputs"]
+        assert files(source) == snapshot and files(output / PROJECT) == edited["inputs"]
         write(output / "publish.json", report)
     if args.phase in ("all", "player"):
         published = read(output / "publish.json")
         assert published["passed"] and published["verified"]
         verify_delivery(output / "Windows", edited, published["receipt"])
         report = play(output, edited)
-        assert files(source) == original and files(output / PROJECT) == edited["inputs"]
+        assert files(source) == snapshot and files(output / PROJECT) == edited["inputs"]
         write(output / "player.json", report)
     announce(f"PASS {args.phase} {output}")
 

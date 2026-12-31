@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "7ef07e5d-0e2e-4636-a2b9-3cb70c8b65ec",
+  "name": "Empty 2D",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/Canvas.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [],
+    "input": {}
+  }
+}

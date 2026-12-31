@@ -8,8 +8,6 @@
 namespace azurerender {
 
 struct ProjectTemplate {
-    enum class Kind { Scene, Game, Directory };
-    Kind kind;
     std::string id, label, description, labelEn, descriptionEn;
     std::filesystem::path directory;
 };

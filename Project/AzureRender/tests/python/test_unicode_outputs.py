@@ -1,6 +1,7 @@
 """Verify native output filenames and UTF-8 metadata in both runtime hosts."""
 import argparse
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -9,6 +10,7 @@ import tempfile
 
 def run(executable, source, root, resource_root=None):
     root.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / 'editor-config'))
     model = root / '图 🎨 模型.GLB'
     shutil.copy2(source, model)
     project = root / 'game'
@@ -23,7 +25,7 @@ def run(executable, source, root, resource_root=None):
     (project / 'assets/unicode.azurelevel').write_text(json.dumps(level, ensure_ascii=False), encoding='utf-8')
     if executable.stem == 'AzureRender':
         scene = root / '创建 🎨.azscene'
-        generated = subprocess.run([str(executable), '--asset', str(model), '--create-scene', str(scene)], capture_output=True, encoding='utf-8', errors='replace', timeout=30)
+        generated = subprocess.run([str(executable), '--asset', str(model), '--create-scene', str(scene)], env=env, capture_output=True, encoding='utf-8', errors='replace', timeout=30)
         assert generated.returncode == 0 and scene.is_file(), generated.stdout + generated.stderr
     capture = root / '截图 🎨'
     report = root / '运行 🎨.json'
@@ -33,7 +35,7 @@ def run(executable, source, root, resource_root=None):
         resource_args = ["--resource-root", str(resource_root)]
     result = subprocess.run([str(executable), '--editor-project' if executable.stem == 'AzureRender' else '--project', str(project / 'project.azureproject'), '--asset', str(model), '--capture-dir',
                              str(capture), '--capture-frames', '2', '--capture-fps', '4',
-                             '--runtime-report', str(report), *resource_args], cwd=root, capture_output=True,
+                             '--runtime-report', str(report), *resource_args], cwd=root, env=env, capture_output=True,
                             encoding='utf-8', errors='replace', timeout=90)
     (root / 'stdout.log').write_text(result.stdout, encoding='utf-8')
     (root / 'stderr.log').write_text(result.stderr, encoding='utf-8')

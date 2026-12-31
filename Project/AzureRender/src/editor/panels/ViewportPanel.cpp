@@ -165,7 +165,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
             const auto& modes=session_->viewportDiagnosticModes();
-            if(modes.size()>1 && (!session_->study().active() || graph || session_->viewportDiagnosticMode())){
+            if(modes.size()>1 && (!session_->projectView().compactToolbar() || graph || session_->viewportDiagnosticMode())){
                 const auto mode=session_->viewportDiagnosticMode();
                 const auto* current=mode?ui::tr(modes.at(*mode).c_str()):ui::tr("场景显示");
                 const std::string label=std::string(current)+"###viewport-diagnostics";
@@ -205,10 +205,11 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         }
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 framebufferScale = ImGui::GetIO().DisplayFramebufferScale;
-        const bool fixedStudy=session_->study().active() && !session_->playing();
-        const std::uint32_t desiredWidth = fixedStudy ? session_->study().renderWidth() : static_cast<std::uint32_t>(
+        const auto& project = session_->projectView();
+        const bool fixedExtent = project.active() && !session_->playing() && project.renderWidth() && project.renderHeight();
+        const std::uint32_t desiredWidth = fixedExtent ? project.renderWidth() : static_cast<std::uint32_t>(
             std::max(std::floor(available.x * framebufferScale.x), 64.0F));
-        const std::uint32_t desiredHeight = fixedStudy ? session_->study().renderHeight() : static_cast<std::uint32_t>(
+        const std::uint32_t desiredHeight = fixedExtent ? project.renderHeight() : static_cast<std::uint32_t>(
             std::max(std::floor(available.y * framebufferScale.y), 64.0F));
         if (desiredWidth == resizeCandidateWidth_
             && desiredHeight == resizeCandidateHeight_) {

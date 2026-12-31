@@ -115,6 +115,8 @@ private:
     std::filesystem::path layoutDirectory_;
     std::string projectOpenPath_,projectDestination_,projectName_="New Project";
     int projectTemplate_=0;
+    nlohmann::json projectRecents_;
+    std::filesystem::path recentProject_;
 
 #ifdef AZURERENDER_HAS_IMGUI
     void cancelViewportGizmo();

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "scene",
+  "sceneType": "character",
+  "renderSettings": {
+    "platform": false
+  },
+  "resources": [],
+  "nodes": []
+}

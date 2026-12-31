@@ -1,13 +1,15 @@
 """Exercise the scene inspection workflow through production editor and Player hosts."""
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
 def execute(command, cwd):
-    result=subprocess.run(list(map(str,command)),cwd=cwd,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120)
+    env = dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(cwd.resolve() / 'editor-config'))
+    result=subprocess.run(list(map(str,command)),cwd=cwd,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120)
     assert result.returncode==0,f'Exit {result.returncode}\n'+result.stdout+result.stderr
     assert 'Validation Error' not in result.stdout+result.stderr,result.stdout+result.stderr
     return result.stdout+result.stderr

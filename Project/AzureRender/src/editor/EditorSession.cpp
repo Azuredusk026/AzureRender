@@ -10,6 +10,8 @@
 #include "AssetImportJob.hpp"
 #include "assets/AssetExportJob.hpp"
 #include "projects/ProjectCreateJob.hpp"
+#include "projects/ProjectMessages.hpp"
+#include "ui/localization/Localization.hpp"
 #include "runtime/ModuleAssembly.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "runtime/ProjectSettings.hpp"
@@ -24,6 +26,31 @@
 namespace azurerender {
 
 namespace {
+// Start a canvas-only scene looking straight at its plane. Project-specific
+// view providers and scenes with geometry keep their normal camera setup.
+EditorViewDescriptor initialSceneView(const EditorContext& context) {
+    EditorViewDescriptor view;
+    if (!context.isProject() || !context.scene().resources.empty()) return view;
+    bool canvas = false;
+    const SceneNode* camera = nullptr;
+    for (const auto& node : context.scene().nodes) {
+        if (context.componentData(node.id, "azure.game-ui").is_object()) canvas = true;
+        if (context.componentData(node.id, "azure.camera").is_object()) {
+            if (camera || !node.parentId.empty() || node.rotation != std::array<float, 3>{}) return view;
+            camera = &node;
+        }
+    }
+    if (!canvas || !camera) return view;
+    const auto data = context.componentData(camera->id, "azure.camera");
+    if (!data.value("orthographic", false)) return view;
+    view.projection = CameraProjectionKind::Orthographic;
+    view.orthoHeight = data.value("orthographicHeight", view.orthoHeight);
+    view.position = camera->translation;
+    view.target = view.position;
+    view.target[2] -= std::max(1.F, view.position[2]);
+    return view;
+}
+
 // Only unresolved publishing notices belong to the previous attempt. The
 // console log and diagnostics still retain its full failure history.
 void dismissBuildFeedback(EditorFeedback& feedback) {
@@ -337,6 +364,10 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context, EditorPlugi
     settings_.add({"editor.gizmo.moveStep","Gizmo translation snap step",.5,.001,10000.,false,true,false});
     settings_.add({"editor.gizmo.rotateStep","Gizmo rotation snap degrees",15.,.1,90.,false,true,false});
     settings_.add({"editor.gizmo.scaleStep","Gizmo scale snap step",.1,.001,10.,false,true,false});
+    if (!projectView().active()) {
+        viewportView_ = initialSceneView(*context_);
+        viewportViewChanged_ = viewportView_.projection == CameraProjectionKind::Orthographic;
+    }
     retainDocument();
     if(context_->isProject()){const auto result=loadProjectSettings(settings_,context_->project());if(!result.passed)throw std::invalid_argument(result.diagnostic);settings_.applyPending();}
 }
@@ -383,6 +414,7 @@ void EditorSession::activatePendingProject() {
     if(documentGuard_->state()!=DocumentActionState::Ready||documentGuard_->action()!=DocumentAction::Open)return;
     try {
         auto referenceViews=loadProjectReferenceViews(pendingProject_->project());
+        const auto view = initialSceneView(*pendingProject_);
         auto plugins = EditorPlugins::prepare(catalog_, *this, *pendingProject_);
         auto workspace = plugins->workspace(workspace_, plugins_.get());
         auto edits=plugins->edits(*this, pendingProject_, [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
@@ -406,6 +438,8 @@ void EditorSession::activatePendingProject() {
         workspaceChanged_ = workspaceChanged_ || !plugins_->panels().empty() || !plugins->panels().empty();
         workspace_ = std::move(workspace);
         plugins_ = std::move(plugins);
+        viewportView_ = projectView().active() ? EditorViewDescriptor{} : view;
+        viewportViewChanged_ = !projectView().active();
         retainDocument();documentGuard_->reset();runtimeReset_=true;assetReloadRequested_=true;
     }catch(const std::exception& error){pendingProject_.reset();documentGuard_->reset();recordError("project.open",error.what());}
 }
@@ -441,10 +475,15 @@ EditResult EditorSession::edit(const std::string& command,nlohmann::json paramet
     return result;
 }
 void EditorSession::recordError(const std::string& source,const std::string& message,const nlohmann::json& parameters){
-    lastError_=message;
-    feedback_.record(source,message);
-    RuntimeDiagnostics::instance().error("editor." + source, DiagnosticCode::Runtime, message);
-    StructuredDiagnostic diagnostic;diagnostic.source=source;diagnostic.code="OperationFailed";diagnostic.message=message;diagnostic.document=context_->documentId();
+    const bool projectFailure = source == "project.open" || source == "project.create";
+    StructuredDiagnostic diagnostic;
+    diagnostic.source = source;
+    diagnostic.code = "OperationFailed";
+    diagnostic.message = message;
+    diagnostic.document = context_->documentId();
+    lastError_ = projectFailure ? ui::tr(projectMessage(message)) : message;
+    feedback_.record(source, lastError_);
+    RuntimeDiagnostics::instance().error("editor." + source, DiagnosticCode::Runtime, lastError_);
     if(source.rfind("component.",0)==0&&context_->selectedNode())diagnostic.node=context_->selectedNode()->id;
     if(parameters.contains("path")&&parameters.at("path").is_string())diagnostic.path=parameters.at("path").get<std::string>();
     if(parameters.contains("asset")&&parameters.at("asset").is_string()&&context_->isProject()){

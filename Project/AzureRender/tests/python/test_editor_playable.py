@@ -99,6 +99,7 @@ def run(executable, root, install=None):
     process = subprocess.run([str(executable.resolve()), '--editor-close-policy', 'save', '--editor-project', str((game / 'project.azureproject').resolve()),
         '--editor-actions', str(task.resolve()), '--runtime-report', str(report.resolve()), '--fixed-frame-step',
         '--smoke-frames', str(frame + 8)], cwd=root,
+        env=dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / 'editor-config')),
         capture_output=True, encoding='utf-8', errors='replace', timeout=240, startupinfo=startup)
     (root / 'stdout.log').write_text(process.stdout, encoding='utf-8')
     (root / 'stderr.log').write_text(process.stderr, encoding='utf-8')

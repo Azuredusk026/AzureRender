@@ -154,8 +154,6 @@ public:
 
     const std::map<std::string,std::vector<std::string>>& toolGroups() const noexcept;
     ProjectView& projectView() const noexcept;
-    // Compatibility for independently maintained chrome and viewport panels.
-    ProjectView& study() const noexcept { return projectView(); }
     bool projectCleanViewport(bool fallback = false) const noexcept { return !playing() && projectView().active() ? projectView().cleanView() : fallback; }
     bool consumeDocumentActivation() noexcept {
         const bool changed=activatedDocument_;

@@ -93,7 +93,8 @@ def verify(build,backend,evidence,configuration):
             task=root/'preview.json';task.write_text(json.dumps([{'frame':2,'command':'play'},{'frame':11,'command':'pause'},{'frame':12,'command':'stop'}]))
             report=evidence/'preview.json'
             run('annotation-preview',[editor,'--editor-close-policy', 'save', '--editor-project',project/'project.azureproject','--editor-actions',task,
-                '--runtime-report',report,'--fixed-frame-step','--smoke-frames','13'])
+                '--runtime-report',report,'--fixed-frame-step','--smoke-frames','13'],
+                env=dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / 'editor-config')))
             preview=json.loads(report.read_text(encoding="utf-8"));assert preview['editorPlaySteps']==9 and preview['editStateRestored'] and preview['observedScriptErrors']==0,preview
             assert all(row['passed'] for row in preview['editorActions']),preview
         results.append({'workflow':workflow,'translation':hero['translation'],'activeScripts':data['activeScripts']})

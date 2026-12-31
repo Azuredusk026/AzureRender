@@ -20,60 +20,104 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
         if (!condition) throw std::runtime_error(message);
     };
     const auto& catalog = ProjectTemplateCatalog::current();
-    const auto& entry = catalog.require("visual-novel");
-    require(catalog.diagnostic().empty() && entry.kind == ProjectTemplate::Kind::Directory,
-            "Missing resource-backed project template");
     const auto load = [](const fs::path& path) { std::ifstream file(path); return Json::parse(file); };
+    require(catalog.diagnostic().empty() && catalog.entries().size() == 2 &&
+            catalog.entries()[0].id == "empty-3d" && catalog.entries()[1].id == "empty-2d",
+            "Only the two blank starter projects belong in the creation catalog");
+    const auto examples = catalog.require("empty-3d").directory.parent_path();
+    for (const auto* id : {"visual-novel", "narrative", "after-rain", "studio-starter"}) {
+        require(fs::is_regular_file(examples / id / "project.azureproject"), "Missing independent example");
+        bool rejected = false;
+        try { catalog.require(id); } catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "Examples must be opened as projects");
+    }
+    const auto blank = projects.create("empty-3d", root / "blank", "空白三维");
+    const auto canvas = projects.create("empty-2d", root / "canvas", "空白二维");
+    for (const auto& context : {blank, canvas}) {
+        const auto project = load(context->project().file);
+        require(project.value("plugins", Json::array()).empty() && project.at("runtime").at("systems").empty(),
+                "Blank projects must open without optional packages");
+        require(context->scene().resources.empty() && !context->dirty(), "No sample resources or pending edits");
+    }
+    require(blank->scene().nodes.empty() && !blank->selectedNode() && blank->selectedNodes().empty(),
+            "Empty 3D must start without a selection");
+    require(canvas->scene().nodes.size() == 2 &&
+            canvas->componentData("camera", "azure.camera").at("orthographic") &&
+            canvas->componentData("canvas", "azure.game-ui").at("asset") == "assets:/canvas.rml" &&
+            fs::is_regular_file(root / "canvas/assets/canvas.rml"), "Expected a blank 2D canvas and camera");
+    {
+        EditorSession studio(blank);
+        studio.setRecentProjectsPath(root / "empty-recents.json");
+        const auto change = [&](const auto& context, CameraProjectionKind expected) {
+            require(bool(studio.edit("project.open", {{"path", context->project().file.u8string()}})), "Cannot switch blank projects");
+            studio.pollTasks();
+            require(studio.context().project().id == context->project().id &&
+                    studio.viewportView().projection == expected, "Editing projection belongs to each project");
+        };
+        change(canvas, CameraProjectionKind::Orthographic);
+        change(blank, CameraProjectionKind::Perspective);
+    }
+    // Old samples remain real, independently editable projects outside the picker.
+    const auto copyExample = [&](const fs::path& from, const fs::path& to, const std::string& name) {
+        Project::createFromTemplate(to, name, from);
+        for (const auto* path : {"GAME-GUIDE.md", "config/engine-settings.json"}) {
+            if (!fs::is_regular_file(from / path)) continue;
+            fs::create_directories((to / path).parent_path());
+            fs::copy_file(from / path, to / path);
+        }
+        return projects.open(to / "project.azureproject");
+    };
+    const auto storyFolder = examples / "visual-novel";
     const auto guide = [](const fs::path& path) {
         std::ifstream input(path / "GAME-GUIDE.md", std::ios::binary);
         if (!input) throw std::runtime_error("Project template did not retain its player guide");
         return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
     };
-    const auto origin = load(entry.directory / "project.azureproject");
+    const auto origin = load(storyFolder / "project.azureproject");
     const auto story = fs::path("assets/story.azluadata");
-    const auto initial = load(entry.directory / story);
+    const auto initial = load(storyFolder / story);
     {
-        const auto& reader = catalog.require("after-rain");
-        const auto copy = projects.create(reader.id, root / "radio", "雨线");
-        require(guide(root / "radio") == guide(reader.directory), "Reader player guide differs from its template");
+        const auto reader = examples / "after-rain";
+        const auto copy = copyExample(reader, root / "radio", "雨线");
+        require(guide(root / "radio") == guide(reader), "Reader player guide differs from its template");
         EditorSession radio(copy, narrative::catalog());
         auto bound = radio.edit("story.describe");
         require(bound && bound.value.at("bound").get<bool>() &&
                 bound.value.at("document").at("player").at("pageSize") == 6 &&
                 fs::is_regular_file(root / "radio/assets/lin.png") &&
                 fs::is_regular_file(root / "radio/assets/bearing.wav") &&
-                copy->project().id != load(reader.directory / "project.azureproject").at("id"),
+                copy->project().id != load(reader / "project.azureproject").at("id"),
                 "A reader template must include its presentation assets and open for editing");
     }
     {
-        const auto& sample = catalog.require("narrative");
+        const auto sample = examples / "narrative";
         const auto folder = root / "narrative";
-        const auto original = load(sample.directory / "project.azureproject");
-        const auto project = projects.create(sample.id, folder, "互动叙事");
+        const auto original = load(sample / "project.azureproject");
+        const auto project = copyExample(sample, folder, "互动叙事");
         const auto copy = load(project->project().file);
         require(copy.at("id") != original.at("id") && copy.at("plugins") == original.at("plugins") &&
-                copy.at("runtime") == original.at("runtime") && guide(folder) == guide(sample.directory) &&
+                copy.at("runtime") == original.at("runtime") && guide(folder) == guide(sample) &&
                 !fs::exists(folder / "shop.azureproject"), "Template lost its plugin or copied a second project");
         EditorSession session(project, narrative::catalog());
         const auto commands = session.edit("story.command.list");
         const auto report = session.edit("story.check");
-        require(commands && commands.value == load(sample.directory / "assets/commands.azluadata").at("value") &&
+        require(commands && commands.value == load(sample / "assets/commands.azluadata").at("value") &&
                 report && report.value.at("errors") == 0 && report.value.at("reachable") == 2,
                 "Created story cannot resolve its stage, script callbacks or commands");
     }
-    const auto created = projects.create(entry.id, root / "first-story", "新故事");
-    const auto second = projects.create(entry.id, root / "second-story", "Another story");
+    const auto created = copyExample(storyFolder, root / "first-story", "新故事");
+    const auto second = copyExample(storyFolder, root / "second-story", "Another story");
     require(created->project().id != second->project().id && created->project().id != origin.at("id") &&
             created->project().name == "新故事" && created->project().startupScene == origin.at("startupScene"),
             "Copies must have independent save identities and preserve their template's startup level");
-    require(load(root / "first-story/config/engine-settings.json") == load(entry.directory / "config/engine-settings.json"),
+    require(load(root / "first-story/config/engine-settings.json") == load(storyFolder / "config/engine-settings.json"),
             "Project settings must survive creation");
     require(!fs::exists(root / "first-story/tests") && !fs::exists(root / "first-story/README.md"),
             "Sample tests and documentation do not belong to an authored project");
-    const auto sourceGuide = guide(entry.directory);
+    const auto sourceGuide = guide(storyFolder);
     require(!sourceGuide.empty() && guide(root / "first-story") == sourceGuide, "Missing project player guide");
     { std::ofstream output(root / "first-story/GAME-GUIDE.md"); output << "Revised guide"; }
-    require(guide(root / "second-story") == sourceGuide && guide(entry.directory) == sourceGuide,
+    require(guide(root / "second-story") == sourceGuide && guide(storyFolder) == sourceGuide,
             "Editing a guide must not change another project or its template");
     EditorSession session(created, narrative::catalog());
     session.setRecentProjectsPath(root / "recent-templates.json");
@@ -88,7 +132,7 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
     require(bool(session.edit("story.node.patch", {{"node",name},{"field","text"},{"value","第一次改写"}})),
             "Cannot edit a newly created project");
     const auto changed = load(root / "first-story" / story);
-    require(changed != initial && load(root / "second-story" / story) == initial && load(entry.directory / story) == initial,
+    require(changed != initial && load(root / "second-story" / story) == initial && load(storyFolder / story) == initial,
             "An edit escaped the new project");
     require(bool(session.edit("document.save")) && !created->dirty() && created->canUndo(),
             "Refreshing the level index must preserve story history");
@@ -117,22 +161,23 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
 
     int polls = 0;
     bool cancelled = false;
-    try { projects.create(entry.id, root / "cancel-story", "Cancel", [&] { return ++polls == 2; }); }
+    try { projects.create("empty-3d", root / "cancel-story", "Cancel", [&] { return ++polls == 2; }); }
     catch (const std::runtime_error&) { cancelled = true; }
     require(cancelled && polls == 2 && !fs::exists(root / "cancel-story"), "Cancelled template was committed");
 
     const auto badInstallation = root / "invalid-installation";
     const auto registry = badInstallation / "examples/project-templates.json";
     fs::create_directories(registry.parent_path());
-    const auto good = load(entry.directory.parent_path() / "project-templates.json");
+    const auto good = load(examples / "project-templates.json");
+    const ProjectTemplateCatalog missing({badInstallation});
+    require(missing.entries().empty() && !missing.diagnostic().empty(), "Missing catalog must explain how to recover");
     for (const auto* id : {"../outside", "game", "", "unavailable", "C:/input"}) {
         auto invalid = good;
         invalid["templates"][0]["id"] = id;
         { std::ofstream file(registry); file << invalid.dump(); }
-        const ProjectTemplateCatalog damaged({badInstallation, entry.directory.parent_path().parent_path()});
-        require(damaged.entries().size() == 2 && !damaged.diagnostic().empty() &&
-                damaged.require("scene").kind == ProjectTemplate::Kind::Scene,
-                "Invalid catalog must preserve built-ins and avoid fallback to development assets");
+        const ProjectTemplateCatalog damaged({badInstallation, examples.parent_path()});
+        require(damaged.entries().empty() && !damaged.diagnostic().empty() && damaged.describe().empty(),
+                "Invalid catalog must not expose broken templates or fall back to development assets");
     }
 }
 } // namespace
@@ -181,7 +226,13 @@ int main() {
             require(center.recent()==cached,"Drawing recent projects reads a stable snapshot without disk probes");
             center.refreshRecent();
             require(!center.recent().at(0).at("available").get<bool>(),"Explicit refresh diagnoses moved projects");
+            const auto diagnostic = center.recent().at(0).at("diagnostic").get<std::string>();
+            require(diagnostic.find("Cannot open project:") == std::string::npos &&
+                    diagnostic.find(source.u8string()) == std::string::npos, "Recent list must use concise diagnostics");
             std::filesystem::rename(moved,source);
+            center.clearUnavailable();
+            require(center.recent().size() == 2 && center.recent().at(0).at("available"),
+                    "Clearing invalid history must keep projects repaired since the last refresh");
             center.forget(source.u8string());
             require(center.recent().size()==1&&std::filesystem::exists(source),"Forgetting history preserves project content");
             projects.remember(second->project());
@@ -190,6 +241,9 @@ int main() {
         require(restored.recent().size()==2,"Recent projects must survive restart");
         std::filesystem::remove(second->project().file);
         require(!restored.recent()[0].at("available").get<bool>(),"Missing recent project must remain recoverable");
+        require(restored.clearUnavailable() == 1 && restored.clearUnavailable() == 0 &&
+                ProjectOpenService(root/"recent.json").recent().size() == 1 &&
+                std::filesystem::exists(first->project().file), "Clean only unavailable records, once, across restarts");
         std::filesystem::remove_all(root/"second");Project::create(root/"second","Second");
         const auto profileProject=Project::load(root/"second/project.azureproject");
         ReferenceCameraView profileView;

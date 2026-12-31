@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "aa7f7cc7-cb30-46db-afc2-660d95e74976",
+  "name": "Empty 3D",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/Scene.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [],
+    "input": {}
+  }
+}

@@ -1,115 +1,194 @@
-#include "ui/localization/Localization.hpp"
 #include "ProjectCenterView.hpp"
+#include "RecentProjectWidgets.hpp"
 #include "ProjectTemplatePicker.hpp"
-#include "ui/Widgets.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "editor/EditorWorkspace.hpp"
+#include "platform/PathSelection.hpp"
+#include "ui/BrandMark.hpp"
 #include "ui/FileName.hpp"
 #include "ui/PathField.hpp"
-#include "ui/Icons.hpp"
-#include "ui/BrandMark.hpp"
-#include "platform/PathSelection.hpp"
-#include "editor/EditorWorkspace.hpp"
+#include "ui/Widgets.hpp"
+#include "ui/localization/Localization.hpp"
 #include <imgui.h>
 #include <GLFW/glfw3.h>
 #include <algorithm>
+
 namespace azurerender {
-void ProjectCenterView::draw(ProjectCenterController& controller,const std::function<void(const std::string&)>& observe) {
-    const auto watch=[&](const std::string& id){if(observe)observe(id);};
-    const auto* viewport=ImGui::GetMainViewport();
+void ProjectCenterView::draw(ProjectCenterController& controller, const std::function<void(const std::string&)>& observe) {
+    namespace fs = std::filesystem;
+    const auto watch = [&](const std::string& id) { if (observe) observe(id); };
+    const auto* viewport = ImGui::GetMainViewport();
     if (!titleSet_ && viewport->PlatformHandle) {
         glfwSetWindowTitle(static_cast<GLFWwindow*>(viewport->PlatformHandle), "Azure Studio");
         titleSet_ = true;
     }
-    const auto scale=ImGui::GetStyle().FontScaleDpi;
-    const auto tokens=ui::ThemeTokens::dark();
-    ImGui::SetNextWindowPos(viewport->WorkPos);ImGui::SetNextWindowSize(viewport->WorkSize);
-    ImGui::Begin(ui::tr("Azure Studio###project-center"),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings);
-    const auto width=std::min(920*scale,ImGui::GetContentRegionAvail().x);
-    ImGui::SetCursorPosX(std::max(ImGui::GetStyle().WindowPadding.x,(viewport->WorkSize.x-width)/2));
-    ImGui::BeginChild("Center content",{width,0},ImGuiChildFlags_AlwaysUseWindowPadding);
-    ImGui::Spacing();ImGui::PushFont(nullptr,24);ui::brandMark(40*scale);ImGui::SameLine();ImGui::TextColored(tokens.accent,"Azure Studio");ImGui::PopFont();
-    ui::sectionHeading(ui::tr("项目中心"),ui::tr("创建独立项目，或打开已有项目继续制作。"));
-    ImGui::Separator();
-    if(controller.busy())ui::taskFeedback(ui::tr(controller.operation().c_str()),ui::tr("任务完成后进入编辑器。关闭窗口会等待当前项目事务结束。"));
-    if(!controller.diagnostic().empty()||!diagnostic_.empty())ui::card("Diagnostics",[&]{ui::resultMessage(controller.diagnostic(),true);ui::resultMessage(diagnostic_,true);});
-    ImGui::BeginDisabled(controller.busy());
-    {
-        const char* routes[]={ui::tr("最近项目"),ui::tr("打开项目"),ui::tr("新建项目")};
-        const char* ids[]={"center.recent.tab","center.open.tab","center.new.tab"};
-        for(int i=0;i<3;++i){if(i)ImGui::SameLine();ui::ButtonOptions option;option.selected=route_==i;
-            option.variant=i==2?ui::ButtonVariant::Primary:ui::ButtonVariant::Default;
-            if(ui::button(routes[i],option))route_=i;watch(ids[i]);}
-        ImGui::Spacing();ImGui::Separator();ImGui::Spacing();
-        const bool recent=route_==0;
-        if(recent) {
-            ui::inputText(ui::tr("搜索项目"),search_);ImGui::SameLine();
-            if(ui::button(ui::tr("刷新")))controller.refreshRecent();
-            const auto& projects=controller.recent();
-            std::string forgetPath;
-            if(projects.empty())ui::card("Welcome",[]{ui::sectionHeading(ui::tr("开始制作第一个项目"),ui::tr("选择“新建项目”创建可编辑工程，或选择“打开项目”浏览项目文档。"));});
-            for(const auto& project:projects) {
-                const auto path=project.at("path").get<std::string>();
-                if(!search_.empty()&&path.find(search_)==std::string::npos&&project.at("name").get<std::string>().find(search_)==std::string::npos)continue;
-                ImGui::PushID(path.c_str());
-                ui::card("Project",[&]{
-                    ui::sectionHeading(project.at("name").get_ref<const std::string&>().c_str());
-                    ImGui::TextWrapped("%s",path.c_str());
-                    const bool available=project.at("available");
-                    ImGui::TextDisabled("%s",available?ui::tr("兼容 · 可打开"):ui::tr("需要重新定位或检查兼容版本"));
-                    ui::ButtonOptions open;open.disabled=!available;open.variant=ui::ButtonVariant::Primary;
-                    if(ui::button(ui::tr("打开"),open))controller.open(std::filesystem::u8path(path));watch("center.recent."+project.at("id").get<std::string>());
-                    ImGui::SameLine();if(ui::button(ui::tr("重新定位"))) {
-                        const auto r=choosePath({ui::tr("定位项目文档"),false,{}, {".azureproject"}});
-                        if(!r.path.empty())controller.open(r.path);diagnostic_=r.diagnostic;
-                    }watch("center.locate."+project.at("id").get<std::string>());
-                    ImGui::SameLine();if(ui::button(ui::tr("移除记录")))forgetPath=path;
-                    if(!available)ui::resultMessage(project.value("diagnostic",std::string(ui::tr("项目不可用"))),true);
-                });ImGui::PopID();
-            }
-            if(!forgetPath.empty())controller.forget(forgetPath);
+    const auto clear = [&] { controller.dismissFeedback(); diagnostic_.clear(); };
+    const auto choose = [&](const char* title, bool directory = false) {
+        PathSelectionRequest request;
+        request.title = title;
+        request.directory = directory;
+        if (!directory) request.extensions = {".azureproject"};
+        request.owner = viewport->PlatformHandleRaw;
+        const auto result = choosePath(request);
+        if (!result.cancelled) clear();
+        if (!result.diagnostic.empty()) {
+            RuntimeDiagnostics::instance().warning("editor.project.dialog", result.diagnostic);
+            diagnostic_ = "无法选择路径，请检查该位置后重试。";
         }
-        const bool openTab=route_==1;
-        if(openTab) {
-            ui::card("Open",[&]{
-                ui::sectionHeading(ui::tr("打开项目"),ui::tr("选择 .azureproject 文档。项目目录可以位于任意盘符。"));
-                if (ui::pathField(ui::tr("项目文档"), projectPath_, "center.open", watch)) {
-                    const auto result = choosePath({ui::tr("打开项目"), false, {}, {".azureproject"}});
-                    if (!result.path.empty()) projectPath_ = result.path.u8string();
-                    diagnostic_ = result.diagnostic;
-                }
-                ui::ButtonOptions open;open.disabled=projectPath_.empty();open.variant=ui::ButtonVariant::Primary;
-                if(ui::button(ui::tr("打开项目"),open))controller.open(std::filesystem::u8path(projectPath_));watch("center.open");
-                if(!projectPath_.empty()&&ui::button(ui::tr("打开所在文件夹"))) {try{revealPath(std::filesystem::u8path(projectPath_));}catch(const std::exception& e){diagnostic_=e.what();}}
-            });
+        return result.path;
+    };
+    const auto reveal = [&](const fs::path& path) {
+        clear();
+        try { revealPath(path); }
+        catch (const std::exception& error) {
+            RuntimeDiagnostics::instance().warning("editor.project.reveal", error.what());
+            diagnostic_ = "无法打开目录。请检查位置和访问权限。";
         }
-        const bool newTab=route_==2;
-        if(newTab) {
-            ui::card("New",[&]{
-                ui::sectionHeading(ui::tr("新建项目"),ui::tr("项目资产、配置与可重建缓存保存在独立工程目录。"));
-                ImGui::TextUnformatted(ui::tr("项目名称"));ImGui::SetNextItemWidth(-1);ui::inputText("##name",name_);watch("center.name");
-                if (ui::pathField(ui::tr("父目录"), parent_, "center.parent", watch, "center.parent")) {
-                    const auto result = choosePath({ui::tr("选择项目父目录"), true});
-                    if (!result.path.empty()) parent_ = result.path.u8string();
-                    diagnostic_ = result.diagnostic;
-                }
-                const auto& selected = drawProjectTemplatePicker(template_, "center.template", watch);
-                const bool valid = ui::safeFileName(name_);
-                if (!valid) ui::statusText(ui::tr("项目名称应为合法目录名"), ui::StatusKind::Warning);
-                else if (!parent_.empty()) ImGui::TextWrapped(ui::tr("工程目录：%s"),
-                    (std::filesystem::u8path(parent_)/std::filesystem::u8path(name_)).u8string().c_str());
-                ui::ButtonOptions create;
-                create.variant = ui::ButtonVariant::Primary;
-                create.disabled = !valid || parent_.empty();
-                if (ui::button(ui::tr("创建项目"), create))
-                    controller.create(selected.id, std::filesystem::u8path(parent_)/std::filesystem::u8path(name_), name_);
-                ui::disabledHint(create.disabled, ui::tr("请填写有效的项目名称并选择父目录。"));
-                watch("center.create");
-            });
-        }
+    };
 
+    const auto scale = ImGui::GetStyle().FontScaleDpi;
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+    ImGui::Begin(ui::tr("Azure Studio###project-center"), nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+    const auto width = std::min(880 * scale, ImGui::GetContentRegionAvail().x);
+    ImGui::SetCursorPosX(std::max(ImGui::GetStyle().WindowPadding.x, (viewport->WorkSize.x - width) / 2));
+    ImGui::BeginChild("Center content", {width, 0}, ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::Dummy({0, 12 * scale});
+    ImGui::PushFont(nullptr, 24);
+    ui::brandMark(36 * scale);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("Azure Studio");
+    ImGui::PopFont();
+    ImGui::Spacing();
+    ImGui::BeginDisabled(controller.busy());
+    const char* routes[] = {ui::tr("最近项目"), ui::tr("打开项目"), ui::tr("新建项目")};
+    const char* ids[] = {"center.recent.tab", "center.open.tab", "center.new.tab"};
+    for (int i = 0; i < 3; ++i) {
+        if (i) ui::nextToolbarItem(ui::buttonWidth(routes[i]));
+        if (ui::button(routes[i], {ui::ButtonVariant::Default, route_ == i})) {
+            clear();
+            route_ = i;
+            if (i == 0) controller.refreshRecent();
+        }
+        watch(ids[i]);
     }
-    ImGui::EndDisabled();ImGui::Spacing();
-    ImGui::TextDisabled("Azure Studio · Windows");ImGui::SameLine();
-    if(ui::button(ui::tr("查看启动日志"))){try{revealPath(EditorWorkspace::configDirectory()/"logs");}catch(const std::exception& e){diagnostic_=e.what();}}
-    ImGui::EndChild();ImGui::End();
+    ImGui::EndDisabled();
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    if (controller.busy())
+        ui::taskFeedback(ui::tr(controller.operation().c_str()), ui::tr("任务完成后进入编辑器。关闭窗口会等待当前项目事务结束。"));
+    const auto& issue = diagnostic_.empty() ? controller.diagnostic() : diagnostic_;
+    if (!issue.empty()) {
+        ui::resultMessage(ui::tr(issue.c_str()), true);
+        watch("center.error");
+    } else if (!controller.notice().empty()) {
+        ui::statusText(ui::tr(controller.notice().c_str()), ui::StatusKind::Success);
+        watch("center.notice");
+    }
+
+    ImGui::BeginDisabled(controller.busy());
+    if (route_ == 0) {
+        const auto* clean = ui::tr("清除所有失效记录");
+        const auto* refresh = ui::tr("刷新");
+        const float tools = ui::buttonWidth(clean) + ui::buttonWidth(refresh) + 2 * ImGui::GetStyle().ItemSpacing.x;
+        const float available = ImGui::GetContentRegionAvail().x;
+        ui::searchField("##search", ui::tr("搜索项目"), search_,
+                        available > tools + 150 * scale ? available - tools - 2 : -1.F);
+        watch("center.search");
+        ui::nextToolbarItem(ui::buttonWidth(refresh));
+        if (ui::button(refresh)) { clear(); controller.refreshRecent(); }
+        watch("center.refresh");
+        if (clearUnavailableButton(controller.recent())) {
+            diagnostic_.clear();
+            controller.clearUnavailable();
+        }
+        watch("center.clear-unavailable");
+        std::string forgetPath;
+        bool matched = false;
+        for (const auto& project : controller.recent()) {
+            const auto& path = project.at("path").get_ref<const std::string&>();
+            const auto& name = project.at("name").get_ref<const std::string&>();
+            const auto& id = project.at("id").get_ref<const std::string&>();
+            if (search_.IsActive() && !search_.PassFilter((name + " " + path).c_str())) continue;
+            matched = true;
+            ImGui::PushID(path.c_str());
+            ui::card("Project", [&] {
+                ui::sectionHeading(name.c_str());
+                recentProjectPath(path);
+                const bool valid = project.at("available");
+                if (!valid) ui::resultMessage(ui::tr(project.at("diagnostic").get_ref<const std::string&>().c_str()), true);
+                if (ui::button(ui::tr("打开"), {ui::ButtonVariant::Primary, false, !valid})) {
+                    diagnostic_.clear();
+                    controller.open(fs::u8path(path));
+                }
+                watch("center.recent." + id);
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("重新定位")));
+                if (ui::button(ui::tr("重新定位"))) {
+                    const auto selected = choose(ui::tr("定位项目文档"));
+                    if (!selected.empty()) controller.open(selected);
+                }
+                watch("center.locate." + id);
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("移除记录")));
+                if (ui::button(ui::tr("移除记录"))) forgetPath = path;
+                watch("center.forget." + id);
+            });
+            ImGui::PopID();
+        }
+        if (!forgetPath.empty()) { diagnostic_.clear(); controller.forget(forgetPath); }
+        if (!matched) {
+            if (controller.recent().empty())
+                ui::emptyState(ui::tr("开始制作第一个项目"), ui::tr("选择“新建项目”创建可编辑工程，或选择“打开项目”浏览项目文档。"));
+            else ui::emptyState(ui::tr("没有匹配的项目"), ui::tr("请尝试其他项目名称或路径。"));
+        }
+    } else if (route_ == 1) {
+        ui::card("Open", [&] {
+            if (ui::pathField(ui::tr("项目文档"), projectPath_, "center.open", watch)) {
+                const auto selected = choose(ui::tr("打开项目"));
+                if (!selected.empty()) projectPath_ = selected.u8string();
+            }
+            if (ui::button(ui::tr("打开项目"), {ui::ButtonVariant::Primary, false, projectPath_.empty()})) {
+                diagnostic_.clear();
+                controller.open(fs::u8path(projectPath_));
+            }
+            watch("center.open");
+            if (!projectPath_.empty()) {
+                ui::nextToolbarItem(ui::buttonWidth(ui::tr("打开所在文件夹")));
+                if (ui::button(ui::tr("打开所在文件夹"))) reveal(fs::u8path(projectPath_));
+                watch("center.reveal");
+            }
+        });
+    } else {
+        ui::card("New", [&] {
+            const auto* selected = drawProjectTemplatePicker(template_, "center.template", watch);
+            ImGui::Spacing();
+            ImGui::TextUnformatted(ui::tr("项目名称"));
+            ImGui::SetNextItemWidth(-1);
+            if (ui::inputText("##name", name_)) clear();
+            watch("center.name");
+            if (ui::pathField(ui::tr("父目录"), parent_, "center.parent", watch, "center.parent")) {
+                const auto parent = choose(ui::tr("选择项目父目录"), true);
+                if (!parent.empty()) parent_ = parent.u8string();
+            }
+            const bool valid = ui::safeFileName(name_);
+            if (!valid) ui::statusText(ui::tr("项目名称应为合法目录名"), ui::StatusKind::Warning);
+            else if (!parent_.empty())
+                ImGui::TextWrapped(ui::tr("工程目录：%s"), (fs::u8path(parent_) / fs::u8path(name_)).u8string().c_str());
+            const bool disabled = !selected || !valid || parent_.empty();
+            if (ui::button(ui::tr("创建项目"), {ui::ButtonVariant::Primary, false, disabled}) && selected) {
+                diagnostic_.clear();
+                controller.create(selected->id, fs::u8path(parent_) / fs::u8path(name_), name_);
+            }
+            ui::disabledHint(selected && disabled, ui::tr("请填写有效的项目名称并选择父目录。"));
+            watch("center.create");
+        });
+    }
+    ImGui::EndDisabled();
+    ImGui::Separator();
+    if (ui::button(ui::tr("查看启动日志"))) reveal(EditorWorkspace::configDirectory() / "logs");
+    watch("center.logs");
+    ImGui::EndChild();
+    ImGui::End();
 }
-}
+} // namespace azurerender

@@ -262,7 +262,11 @@ class NativeUI:
 
 def edit_name(ui, name):
     widgets = ui.until(lambda s: s.get('phase') == 'Editor')['widgets']
-    target = next((k for k in ('node.hero:body', 'node.hero') if k in widgets), next(k for k in widgets if k.startswith('node.')))
+    if not any(k.startswith('node.') for k in widgets):
+        ui.click('menu.GameObject')
+        ui.click('preset.empty')
+        widgets = ui.until(lambda s: s.get('nodeCount') == 1)['widgets']
+    target = next(k for k in widgets if k.startswith('node.'))
     ui.click(target)
     ui.fill('name', name)
     ui.click('save')
@@ -365,6 +369,8 @@ def create_from_panel(executable, output, source, project):
         host.click('menu.Projects')
         if 'project.name' not in host.workspace()['widgets']:
             host.click('tab.projects')
+        assert {key for key in host.workspace()['widgets'] if key.startswith('project.template.')} == {
+            'project.template.empty-3d', 'project.template.empty-2d'}
         host.click('project.template.' + source.name)
         fill(host, 'project.name', project.name)
         fill(host, 'project.create.path', project.parent)
@@ -385,6 +391,8 @@ def create_from_startup(executable, output, source, project):
         ui.click('center.new.tab')
         ui.fill('center.name', project.name)
         ui.fill('center.parent', str(project.parent))
+        assert {key for key in ui.state()['widgets'] if key.startswith('center.template.')} == {
+            'center.template.empty-3d', 'center.template.empty-2d'}
         ui.click('center.template.' + source.name)
         ui.snapshot('template-selected')
         ui.click('center.create')
@@ -398,13 +406,14 @@ def create_from_startup(executable, output, source, project):
         ui.close()
 
 
-def create_template(install, output, template_id, opening_text=None, from_editor=False):
+def create_template(install, output, template_id, from_editor=False):
     """Create a project using either UI entry to the installed template catalog."""
     ctypes.WinDLL('user32').SetProcessDPIAware()
     install, output = install.resolve(), output.resolve()
     examples = install / 'share/AzureRender/examples'
     catalog = json.loads((examples / 'project-templates.json').read_bytes())
-    assert any(entry['id'] == template_id for entry in catalog['templates']), template_id
+    assert [entry['id'] for entry in catalog['templates']] == ['empty-3d', 'empty-2d']
+    assert template_id in ('empty-3d', 'empty-2d'), template_id
     source = examples / template_id
     template = json.loads((source / 'project.azureproject').read_bytes())
     assert not output.is_relative_to(install)
@@ -436,9 +445,36 @@ def create_template(install, output, template_id, opening_text=None, from_editor
                   project=str(project), startupScene=selected['startupScene'], inputs=original,
                   entry='panel' if from_editor else 'startup', executableSha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
                   physicalInput=False, input='production Dear ImGui replay')
+    (output / 'summary.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(json.dumps(report, ensure_ascii=False))
+
+
+EXAMPLES = ('visual-novel', 'after-rain', 'narrative', 'studio-starter')
+
+
+def open_example(install, output, example, opening_text=None):
+    """Open a disposable copy of a standalone example through the installed file picker."""
+    from studio_examples import stage_example
+    output = output.resolve()
+    source = engine_paths.ROOT / 'examples' / example
+    executable = install.resolve() / 'bin/AzureRender.exe'
+    original = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in source.rglob('*')
+                if p.is_file() and '.azure' not in p.parts}
+    project = stage_example(source, output / example)
+    with NativeUI(executable, output / 'config', output / 'open', replay=True) as ui:
+        ui.click('center.open.tab')
+        ui.fill('center.open.path', str(project))
+        ui.click('center.open')
+        state = ui.until(lambda s: s.get('phase') == 'Editor' and ui.endpoint_path.is_file(), timeout=75)
+        assert Path(state['project']['path']) == project and ui.window.find()
+        assert ui.window.title() == state['windowTitle'] and state['windowTitle'].endswith(' — Azure Studio')
+        ui.snapshot('example-opened')
+        ui.close()
+    report = dict(passed=True, example=example, project=str(project), title=state['windowTitle'])
     if opening_text:
-        report['story'] = edit_story_opening(executable, project, output / 'writer', opening_text)
-        assert original == inventory(source), 'Editing the new project modified its template'
+        report['story'] = edit_story_opening(executable, project.parent, output / 'writer', opening_text)
+    for path, digest in original.items():
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, path
     (output / 'summary.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False))
 
@@ -447,7 +483,7 @@ def run(install, output, replay=False):
     ctypes.WinDLL('user32').SetProcessDPIAware()
     install = install.resolve(); output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix='Azure GUI 中文 '))
+    root = Path(tempfile.mkdtemp(prefix='GUI 中文 ', dir=output))
     config = root / '用户配置'
     executable = install / 'bin/AzureRender.exe'
     project = root / 'Monica/project.azureproject'
@@ -512,13 +548,19 @@ if __name__ == '__main__':
     parser.add_argument('--install', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--replay', action='store_true')
-    parser.add_argument('--create-template', help='Create an installed catalog template through project center replay')
+    project = parser.add_mutually_exclusive_group()
+    project.add_argument('--create-template', choices=('empty-3d', 'empty-2d'), help='Create an installed blank template')
+    project.add_argument('--open-example', choices=EXAMPLES, help='Open a copy of a standalone example')
     parser.add_argument('--opening-text', help='Also test dialogue editing, undo and redo on this new Story project')
     parser.add_argument('--from-editor', action='store_true', help='Use the project browser inside a running editor')
     args = parser.parse_args()
-    if (args.opening_text or args.from_editor) and not args.create_template:
-        parser.error('Project browser and story editing checks require --create-template')
-    if args.create_template:
-        create_template(args.install, args.output, args.create_template, args.opening_text, args.from_editor)
+    if args.from_editor and not args.create_template:
+        parser.error('Project browser checks require --create-template')
+    if args.opening_text and args.open_example != 'visual-novel':
+        parser.error('Story editing checks require --open-example visual-novel')
+    if args.open_example:
+        open_example(args.install, args.output, args.open_example, args.opening_text)
+    elif args.create_template:
+        create_template(args.install, args.output, args.create_template, args.from_editor)
     else:
         run(args.install, args.output, args.replay)

@@ -68,7 +68,8 @@ def publish(args, root, output, evidence):
     task, report = root / "actions.json", evidence / "editor-report.json"
     task.write_text(json.dumps(actions), encoding="utf-8")
     log = run([args.editor.resolve(), "--editor-close-policy", "save", "--editor-project", project / "project.azureproject", "--editor-actions", task,
-               "--smoke-frames", "8", "--fixed-frame-step", "--runtime-report", report], root)
+               "--smoke-frames", "8", "--fixed-frame-step", "--runtime-report", report], root,
+              env=dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(root.resolve() / "editor-config")))
     (evidence / "editor.log").write_text(log, encoding="utf-8")
     manifest = verify_publication(output, evidence)
     original_manifest = (output / "game_manifest.json").read_bytes()

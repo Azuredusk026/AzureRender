@@ -190,7 +190,7 @@ void ImGuiEditorLayer::drawWorkspace() {
             const float width = std::max(484.F, std::min(484.F*dpi_, hostSize.x*.60F));
             fitViewportDock(node, ImGuiAxis_X, width - node->Size.x, 110.F*dpi_);
             // Use the measured content height before aspect fitting. A letterboxed
-            // image or a fixed-resolution study must not move the splitters.
+            // image or a project-defined render extent must not move the splitters.
             const float scale = ImGui::GetIO().DisplayFramebufferScale.y;
             if (!workbench && !projectLayout && !session_->projectView().active() && scale > 0.F &&
                 node->VisibleWindow == viewport && resizeStableFrames_ > 0 && resizeCandidateHeight_ > 0) {

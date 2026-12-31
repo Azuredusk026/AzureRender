@@ -12,9 +12,14 @@ namespace azurerender {
 // One picker for the startup window and for an open editor. The visible
 // position is local UI state. Only the stable id crosses the command boundary.
 template<class Observe>
-const ProjectTemplate& drawProjectTemplatePicker(int& selected, const std::string& widget, Observe observe) {
+const ProjectTemplate* drawProjectTemplatePicker(int& selected, const std::string& widget, Observe observe) {
     const auto& catalog = ProjectTemplateCatalog::current();
     const auto& rows = catalog.entries();
+    if (rows.empty()) {
+        ui::resultMessage(ui::tr("无法加载项目模板。请检查安装目录中的模板文件，仍可打开已有项目。"), true);
+        observe(widget + ".unavailable");
+        return nullptr;
+    }
     const bool english = ui::language() == ui::Language::English;
     selected = std::clamp(selected, 0, static_cast<int>(rows.size()) - 1);
     ImGui::TextUnformatted(ui::tr("模板"));
@@ -34,8 +39,7 @@ const ProjectTemplate& drawProjectTemplatePicker(int& selected, const std::strin
     observe(widget);
     const auto& row = rows[selected];
     ImGui::TextWrapped("%s", (english ? row.descriptionEn : row.description).c_str());
-    if (!catalog.diagnostic().empty()) ui::resultMessage(catalog.diagnostic(), true);
-    return row;
+    return &row;
 }
 
 } // namespace azurerender

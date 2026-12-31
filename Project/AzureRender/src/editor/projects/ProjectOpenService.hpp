@@ -13,6 +13,7 @@ public:
     std::shared_ptr<EditorContext> open(const std::filesystem::path& path) const;
     void remember(const Project& project);
     void forget(const std::string& path);
+    std::size_t clearUnavailable();
     nlohmann::json recent() const;
     static nlohmann::json templates();
 private:

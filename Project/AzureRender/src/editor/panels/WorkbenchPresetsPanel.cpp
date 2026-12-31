@@ -116,21 +116,20 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
     choice("renderPath", ui::tr("渲染路径"), static_cast<unsigned>(settings.renderPath), paths, true);
     choice("antiAliasing", ui::tr("抗锯齿"), settings.antiAliasing, sampling);
     ImGui::SeparatorText(ui::tr("外观"));
-    const auto& study = session_->study();
-    const bool studyView = study.active() && settings.pipeline && settings.pipeline->pipelineId == "character.npr";
+    const auto& projectView = session_->projectView();
     const bool external = session_->viewportDiagnosticMode().has_value() || service.postView() != "output";
-    const auto studySlider = [&](const char* key, const char* label, float value, bool available, const char* reason) {
-        const bool disabled = studyView && (external || !available);
+    const auto viewSlider = [&](const char* key, const char* label, float value, bool available, const char* reason) {
+        const bool disabled = projectView.active() && (external || !available);
         ImGui::BeginDisabled(disabled);
         slider(key, label, value, "%.2f");
         ImGui::EndDisabled();
         if (disabled && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", external ? ui::tr("请先重置外部诊断或选择渲染阶段。") : reason);
     };
-    studySlider("localLightStrength", ui::tr("局部补光"), settings.localLightStrength, study.showsLocalLighting(),
-                ui::tr("局部补光仅影响着色输出和第 2 遍局部补光视图。"));
-    studySlider("outline", ui::tr("描边"), settings.outline.strength, study.usesCreaseStrength(),
-                ui::tr("开启着色视图的内部折痕后可调节强度。折痕遮罩固定使用完整强度。"));
+    viewSlider("localLightStrength", ui::tr("局部补光"), settings.localLightStrength, projectView.showsLocalLighting(),
+                ui::tr("当前视图没有启用局部补光。"));
+    viewSlider("outline", ui::tr("描边"), settings.outline.strength, projectView.usesCreaseStrength(),
+                ui::tr("当前视图没有启用可调整的描边。"));
     slider("shadowRadius", ui::tr("阴影柔和度"), settings.shadow.maximumFilterRadiusTexels, ui::tr("%.1f 纹素"));
     slider("exposure", ui::tr("曝光"), settings.grade.exposureEv, "%+.2f EV");
     choice("skyMode", ui::tr("天空模式"), static_cast<unsigned>(settings.sky.mode), skies);

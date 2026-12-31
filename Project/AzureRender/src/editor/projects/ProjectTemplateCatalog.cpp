@@ -11,7 +11,6 @@ namespace azurerender {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using Kind = ProjectTemplate::Kind;
 
 std::string text(const Json& entry, const char* key, std::size_t budget) {
     auto value = entry.at(key).get<std::string>();
@@ -44,7 +43,7 @@ std::vector<ProjectTemplate> load(const fs::path& file) {
         if (!fs::is_directory(folder) || fs::is_symlink(folder) || fs::canonical(folder) != folder ||
             !fs::is_regular_file(folder / "project.azureproject") || !fs::is_directory(folder / "assets"))
             throw std::invalid_argument("Missing or linked project template: " + id);
-        templates.push_back({Kind::Directory, id, text(item, "label", 96), text(item, "description", 512),
+        templates.push_back({id, text(item, "label", 96), text(item, "description", 512),
                              text(item, "labelEn", 96), text(item, "descriptionEn", 512), folder});
     }
     return templates;
@@ -52,21 +51,18 @@ std::vector<ProjectTemplate> load(const fs::path& file) {
 } // namespace
 
 ProjectTemplateCatalog::ProjectTemplateCatalog(const std::vector<fs::path>& resourceRoots)
-    : entries_{{Kind::Scene, "scene", "场景项目", "包含可编辑场景与基础资源", "Scene inspection",
-                "An editable scene with basic resources.", {}},
-               {Kind::Game, "game", "可玩项目", "包含运行入口与游戏配置", "Playable game",
-                "A playable project with its own startup level and game configuration.", {}}} {
+{
     try {
         for (const auto& root : resourceRoots) {
             const auto file = root / "examples/project-templates.json";
             if (!fs::exists(file)) continue;
-            const auto extra = load(file);
-            entries_.insert(entries_.end(), extra.begin(), extra.end());
+            entries_ = load(file);
+            if (entries_.empty()) diagnostic_ = "Project template catalog is empty";
             return;
         }
+        diagnostic_ = "Project template catalog is missing";
     } catch (const std::exception& error) {
-        // Leave the application-provided templates accessible. A damaged
-        // installation must never silently substitute another resource root.
+        // An invalid installation cannot silently use another resource root.
         diagnostic_ = error.what();
     }
 }

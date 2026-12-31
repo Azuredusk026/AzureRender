@@ -10,6 +10,7 @@ from PIL import Image
 from graph_input import GraphHost, open_panel, story_wire
 from narrative_playback import EditorPlayback
 from test_editor_plugins import copy_project
+from studio_examples import stage_example
 from test_editor_publish_receipt import digest, fill, screenshot
 from test_story_source_reload import changed_pixels, wait_source
 
@@ -298,21 +299,19 @@ def legacy(host, file, receipt):
     assert graph.read_bytes() == before
 
 
-def create_from_template(host, output, source, receipt):
-    """Go from a project with no editor plugins to a fresh copy via Project Center."""
+def open_example(host, output, source, receipt):
+    """Switch from a plugin-free project to a disposable independent example."""
     assert not host.workspace()["plugins"]
-    assert "narrative" in {row["id"] for row in host.edit("project.templates")}
+    assert [row["id"] for row in host.edit("project.templates")] == ["empty-3d", "empty-2d"]
+    target = stage_example(source, output / "交互工程")
     host.click("menu.File")
     host.click("menu.Projects")
-    if "project.name" not in host.workspace()["widgets"]:
+    if "project.open.path" not in host.workspace()["widgets"]:
         host.click("tab.projects")
-    host.click("project.template.narrative")
-    fill(host, "project.name", "交互工程")
-    fill(host, "project.create.path", output)
-    shot = screenshot(host, "commands-" + uuid.uuid4().hex[:8] + "-template", keep_pointer=True)
-    receipt["captures"]["template"] = {"image": shot.name, "sha256": digest(shot)}
-    host.click("project.create")
-    target = output / "交互工程/project.azureproject"
+    fill(host, "project.open.path", target)
+    shot = screenshot(host, "commands-" + uuid.uuid4().hex[:8] + "-example", keep_pointer=True)
+    receipt["captures"]["example"] = {"image": shot.name, "sha256": digest(shot)}
+    host.click("project.open")
     until = time.monotonic() + 30
     while Path(host.workspace()["project"]["path"]) != target:
         assert time.monotonic() < until, host.workspace()["feedback"]
@@ -328,7 +327,7 @@ def create_from_template(host, output, source, receipt):
     assert digest(target.parent / "GAME-GUIDE.md") == digest(source / "GAME-GUIDE.md")
     for path in ("assets/commands.azluadata", "assets/board.lua", "assets/graph.azluadata"):
         assert digest(target.parent / path) == digest(source / path)
-    receipt["template"] = {"source": original["id"], "created": created["id"], "plugins": created["plugins"]}
+    receipt["example"] = {"source": original["id"], "created": created["id"], "plugins": created["plugins"]}
     return target
 
 
@@ -338,11 +337,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--project", type=Path, default=engine_paths.ROOT / "examples/narrative")
     parser.add_argument("--pipeline-cache", type=Path)
-    parser.add_argument("--from-template", action="store_true", help="Create a new project in Project Center")
+    parser.add_argument("--from-example", "--from-template", dest="from_example", action="store_true",
+                        help="Open an isolated standalone example in the project browser")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    selected = [] if args.from_template else ["narrative"]
+    selected = [] if args.from_example else ["narrative"]
     file = copy_project(args.project.resolve(), out / "指令", selected, args.pipeline_cache)
     other = copy_project(args.project.resolve(), out / "分层", ["narrative"], args.pipeline_cache)
     manifest = json.loads(other.read_bytes())
@@ -351,8 +351,8 @@ def main():
     program = args.executable.resolve()
     receipt = {"clicks": [], "captures": {}, "binary": digest(program)}
     with GraphHost(program, file, out / "edit", startup_timeout=75) as host:
-        if args.from_template:
-            file = create_from_template(host, out, args.project.resolve(), receipt)
+        if args.from_example:
+            file = open_example(host, out, args.project.resolve(), receipt)
         book = replay(host, file.parent, receipt)
     with GraphHost(program, file, out / "reopen", startup_timeout=50) as host:
         assert host.edit("story.describe")["document"] == book
