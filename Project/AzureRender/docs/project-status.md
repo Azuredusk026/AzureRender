@@ -8,6 +8,10 @@
 AzureRender 在 `main` 维护一套运行时和渲染器。
 编辑器按工程装配制作工具，独立 Player 不链接编辑器和 ImGui。
 源码发行范围见[发行审计](acceptance/release/2026-12-31-engine-audit.md)。
+[源码与 Studio 验收](acceptance/release/2026-12-31-clean-source-release.md)以提交 `18506e32f` 为基线。
+独立源码默认配置通过 90 项 CTest。含托管脚本与 Slang 模块的配置通过 97 项。
+两次模块边界检查均为 0 违规。Studio 启动器为当前进程提供 CoreCLR 9.0.22。
+安装版实测七个插件的 128 种启用组合。面板和命令按项目清单装卸，未发现名称冲突或卸载残留。
 
 ## 渲染管线和资源
 
@@ -56,6 +60,8 @@ AzureRender 在 `main` 维护一套运行时和渲染器。
 
 [插件窗口回放](../tests/plugins/README.md)和[视觉小说验收](acceptance/visual-novel/README.md)说明具体测试工程。
 应用缓存、驱动缓存和视图工作量都会影响启动时间。
+在 RTX 4060 Laptop GPU 上用「夜航信标」启用七个插件，五组[启动对照](acceptance/release/2026-12-31-clean-source-release.md#pso-缓存对照)从创建进程计至六帧后工作区响应。
+空应用缓存中位数为 1,949.971 毫秒，读缓存为 1,777.404 毫秒。
 单机结果只适用于记录中的设备、版本与输入。
 
 [开发总计划](plans/azure-engine-plan.md)维护后续顺序。

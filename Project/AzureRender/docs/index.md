@@ -14,6 +14,7 @@
 | 任务 | 入口 |
 | --- | --- |
 | 导出独立引擎源码 | [纯净源码命令](../README.md#导出纯净源码)、[发行审计](acceptance/release/2026-12-31-engine-audit.md) |
+| 运行 Studio 与核对版本 | [启动入口](../README.md#启动-studio)、[源码和整机验收](acceptance/release/2026-12-31-clean-source-release.md) |
 | 单独研究渲染器 | [构建范围](development/build-scopes.md)、[无设备帧图](../examples/render-graph/README.md)、[可视化查看器](../examples/render-graph/inspect.html) |
 | 从源码定位实现 | [源码导航](development/source-navigation.md)、[构建目标](architecture/build-targets.md)、[开发命令](reference/developer-cli.md) |
 | 创建并发布项目 | [项目中心](tutorials/project-center.md)、[首个游戏](tutorials/editor-first-game.md)、[构建与试玩](runtime/game-publishing.md) |

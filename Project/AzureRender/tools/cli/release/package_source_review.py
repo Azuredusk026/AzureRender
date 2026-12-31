@@ -679,7 +679,7 @@ def committed_files(root, revision, profile=REVIEW):
         return label + b" ('" + target + b"')"
 
     notice = "THIRD_PARTY_NOTICES.md"
-    files[notice] = re.sub(rb"\[([^]]+)\]\(((?:docs|third_party)/[^)]+)\)", notice_link, files[notice])
+    files[notice] = re.sub(rb"\[([^]]+)\]\(((?:docs|third_party|assets_public)/[^)]+)\)", notice_link, files[notice])
     return commit, files
 
 

@@ -33,6 +33,18 @@ python -B tools/package_source_review.py --profile clean-engine --revision $rev 
 清单记录提交、逐文件 SHA-256 和各级目录统计。
 首次解压后先核对清单，再在独立目录构建。
 [导出与审计说明](docs/acceptance/release/2026-12-31-engine-audit.md)列出模板、许可和检查范围。
+[发行验收](docs/acceptance/release/2026-12-31-clean-source-release.md)记录具体提交、文件摘要、独立构建、窗口操作和启动计时。
+
+## 启动 Studio
+
+在 `dist/AzureRender-Studio/` 双击 `Start-Studio.cmd`，从项目中心新建「夜航信标」。
+安装版随附 Unity 导入所需的 Python 环境与 CoreCLR 9.0.22。应用退出后保留系统环境。
+常规材质编辑使用烘焙贴图。使用动态材质图时，安装含 `glslc` 的 Vulkan SDK，
+将启用 `material-graph` 的工程文件拖到 `Start-Material-Preview.cmd`。
+
+纯净源码默认构建使用 Lua。另行启用托管脚本时，按
+[绑定工程](managed/EngineBindings/AzureEngineBindings.csproj)指定的版本准备 .NET 9.0.22 运行时。
+`DOTNET_ROOT` 指向含 `host/fxr` 和 `shared/Microsoft.NETCore.App/9.0.22` 的目录。
 
 ## 构建编辑器
 

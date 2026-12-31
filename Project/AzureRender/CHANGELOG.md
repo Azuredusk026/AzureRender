@@ -3,6 +3,8 @@
 ## 2026-12-31 纯净源码与编辑器整合
 
 - [源码打包器](tools/cli/release/package_source_review.py)增加 `clean-engine`。目录和 ZIP 共用清单，可按指定提交复核。
+- [统一发行](docs/acceptance/release/2026-12-31-clean-source-release.md)包含七个编辑器工厂、四个项目模板、Unity 导入工具与 CoreCLR 9.0.22。默认源码与扩展构建分别通过 90 项和 97 项 CTest。
+- 修复渲染审阅包中第三方说明指向未随包提供的工作室环境清单的问题。
 - [发行审计](docs/acceptance/release/2026-12-31-engine-audit.md)列出插件与宿主的面板、按键和菜单边界。
 - [渲染管线](docs/architecture/render-pipeline.md)按事件组织功能，帧图按资源依赖调度通道。相机栈和体积配置按视图解析。
 - [编辑器](tests/python/editor-experience.md)支持层级原地改名、子树复制粘贴、资源新建和双语命令搜索。操作结果与禁用原因在界面显示。
@@ -384,7 +386,7 @@
 
 ## 2026-12-20 宿主显示管线
 
-- [显示管线](docs/architecture/render-pipeline.md#宿主显示管线)统一创建调色、HUD 与噪点管线，复用全屏顶点模块与设备管线缓存。
+- [显示管线](docs/architecture/render-pipeline.md#视图显示管线)统一创建调色、HUD 与噪点管线，复用全屏顶点模块与设备管线缓存。
 - 宿主删除四个无调用方的上传实现，离屏附件与阴影视图交由 RHI 创建。无描述符的管线使用零个描述符集布局。
 - [创建失败检查](tests/DisplayPipelinesTests.cpp)逐步注入设备错误，核对部分初始化后的释放和正常销毁。
 

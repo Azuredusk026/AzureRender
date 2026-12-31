@@ -1,0 +1,3053 @@
+{
+  "schemaVersion": 1,
+  "platform": {
+    "os": "Microsoft Windows 11 专业版",
+    "version": "10.0.26200",
+    "memoryGiB": 31.7,
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": "32.0.15.9579",
+    "vulkanSdk": "1.4.350.0",
+    "vcpkg": "d186940b2f0c4e8e5b4ff804af57d2a26fbfa091",
+    "baseline": "2bc124dac8436f5d8e108273aacf3f68d9824185",
+    "dotnet": "9.0.319",
+    "python": "Python 3.11.9",
+    "nvDriver": "595.79"
+  },
+  "source": {
+    "commit": "18506e32fd6752fa65eedfcdfdc349602a3e6ce4",
+    "profile": "clean-engine",
+    "payload": {
+      "files": 2590,
+      "bytes": 46466701
+    },
+    "selectedDirectories": {
+      "src": {
+        "files": 1630,
+        "bytes": 8548852
+      },
+      "src/plugins": {
+        "files": 231,
+        "bytes": 1036491
+      },
+      "tests": {
+        "files": 194,
+        "bytes": 1094399
+      },
+      "cmake": {
+        "files": 18,
+        "bytes": 113463
+      },
+      "shaders": {
+        "files": 311,
+        "bytes": 1196440
+      },
+      "managed": {
+        "files": 12,
+        "bytes": 29409
+      },
+      "schemas": {
+        "files": 8,
+        "bytes": 106131
+      },
+      "tools": {
+        "files": 179,
+        "bytes": 1432011
+      },
+      "assets_public": {
+        "files": 84,
+        "bytes": 29217331
+      },
+      "examples": {
+        "files": 87,
+        "bytes": 287366
+      },
+      "docs": {
+        "files": 31,
+        "bytes": 268510
+      }
+    },
+    "manifest": {
+      "bytes": 427007,
+      "sha256": "e7c46aef87fd592f592e2164a36c761ce1c72e27ea491ee00b5a6c013bee238f"
+    },
+    "directory": {
+      "files": 2591,
+      "bytes": 46893708
+    },
+    "zip": {
+      "bytes": 31026150,
+      "sha256": "1bd01ad4b566bef7b0e2a9df7bd80c9840dacab1fffca3d709bb7e3b298b1970"
+    }
+  },
+  "archiveChecks": {
+    "negativeCases": 66,
+    "archiveRejections": [
+      {
+        "scenario": "modified source",
+        "manifestRebuilt": false,
+        "checkAgainstGit": false,
+        "reason": "differs from manifest"
+      },
+      {
+        "scenario": "external absolute path",
+        "manifestRebuilt": true,
+        "checkAgainstGit": false,
+        "reason": "private content"
+      },
+      {
+        "scenario": "audio under a public template",
+        "manifestRebuilt": true,
+        "checkAgainstGit": false,
+        "reason": "Unexpected source entry"
+      },
+      {
+        "scenario": "changed embedded geometry",
+        "manifestRebuilt": true,
+        "checkAgainstGit": false,
+        "reason": "Unreviewed media inventory"
+      },
+      {
+        "scenario": "dangling build instructions",
+        "manifestRebuilt": true,
+        "checkAgainstGit": false,
+        "reason": "Unresolved documentation link"
+      },
+      {
+        "scenario": "valid-looking source plus self-generated manifest",
+        "manifestRebuilt": true,
+        "checkAgainstGit": true,
+        "reason": "differs from requested Git revision"
+      }
+    ],
+    "defaultReviewPayload": 2059,
+    "reviewTests": [
+      "Ran 9 tests in 6.524s",
+      "OK"
+    ],
+    "matchingSecondZip": true,
+    "windowsExpandArchiveReverified": true,
+    "matchingDirectoryAfterTests": true,
+    "postBuildDirectoryCheck": {
+      "commit": "18506e32fd6752fa65eedfcdfdc349602a3e6ce4",
+      "files": 2590,
+      "bytes": 46466701,
+      "manifestSha256": "e7c46aef87fd592f592e2164a36c761ce1c72e27ea491ee00b5a6c013bee238f"
+    }
+  },
+  "cleanBuild": {
+    "newDirectory": true,
+    "configure": {
+      "job": 17926,
+      "task": "final-config",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 35.282,
+      "startUtc": "2026-12-31T10:29:44+00:00",
+      "endUtc": "2026-12-31T10:30:20+00:00"
+    },
+    "configureLog": [
+      "Restored 56 package(s) from external vcpkg package store in 1.6 s.",
+      "-- The C compiler identification is MSVC 19.44.35229.0",
+      "-- The CXX compiler identification is MSVC 19.44.35229.0",
+      "-- Runtime shader programs: 959/1024",
+      "-- Configuring done (24.6s)",
+      "-- Generating done (1.3s)"
+    ],
+    "unitOrder": [
+      "spv",
+      "obj",
+      "lib",
+      "exe"
+    ],
+    "batches": [
+      {
+        "job": 17928,
+        "task": "final-build-01",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 91.625,
+        "startUtc": "2026-12-31T10:30:29+00:00",
+        "endUtc": "2026-12-31T10:32:01+00:00",
+        "pendingAtStart": [
+          1000,
+          740,
+          49,
+          89
+        ],
+        "remaining": [
+          0,
+          740,
+          49,
+          89
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17929,
+        "task": "final-build-02",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 94.0,
+        "startUtc": "2026-12-31T10:32:02+00:00",
+        "endUtc": "2026-12-31T10:33:36+00:00",
+        "pendingAtStart": [
+          0,
+          740,
+          49,
+          89
+        ],
+        "remaining": [
+          0,
+          572,
+          49,
+          89
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17930,
+        "task": "final-build-03",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 99.813,
+        "startUtc": "2026-12-31T10:33:37+00:00",
+        "endUtc": "2026-12-31T10:35:17+00:00",
+        "pendingAtStart": [
+          0,
+          572,
+          49,
+          89
+        ],
+        "remaining": [
+          0,
+          440,
+          48,
+          88
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17931,
+        "task": "final-build-04",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 94.047,
+        "startUtc": "2026-12-31T10:35:18+00:00",
+        "endUtc": "2026-12-31T10:36:52+00:00",
+        "pendingAtStart": [
+          0,
+          440,
+          48,
+          88
+        ],
+        "remaining": [
+          0,
+          344,
+          37,
+          88
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17932,
+        "task": "final-build-05",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 93.156,
+        "startUtc": "2026-12-31T10:36:53+00:00",
+        "endUtc": "2026-12-31T10:38:27+00:00",
+        "pendingAtStart": [
+          0,
+          344,
+          37,
+          88
+        ],
+        "remaining": [
+          0,
+          260,
+          37,
+          88
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17934,
+        "task": "final-build-06",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 103.922,
+        "startUtc": "2026-12-31T10:38:36+00:00",
+        "endUtc": "2026-12-31T10:40:20+00:00",
+        "pendingAtStart": [
+          0,
+          260,
+          37,
+          88
+        ],
+        "remaining": [
+          0,
+          164,
+          37,
+          88
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17935,
+        "task": "final-build-07",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 97.031,
+        "startUtc": "2026-12-31T10:40:21+00:00",
+        "endUtc": "2026-12-31T10:41:59+00:00",
+        "pendingAtStart": [
+          0,
+          164,
+          37,
+          88
+        ],
+        "remaining": [
+          0,
+          56,
+          36,
+          87
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17936,
+        "task": "final-build-08",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 93.14,
+        "startUtc": "2026-12-31T10:42:00+00:00",
+        "endUtc": "2026-12-31T10:43:33+00:00",
+        "pendingAtStart": [
+          0,
+          56,
+          36,
+          87
+        ],
+        "remaining": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultBuildComplete": false
+      },
+      {
+        "job": 17937,
+        "task": "final-build-09",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 5.781,
+        "startUtc": "2026-12-31T10:43:34+00:00",
+        "endUtc": "2026-12-31T10:43:40+00:00",
+        "pendingAtStart": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "defaultBuildComplete": true
+      }
+    ],
+    "activeBuildSeconds": 772.515,
+    "boundaries": {
+      "status": "passed",
+      "targets": 47,
+      "includes": 89905,
+      "editorIsolation": {
+        "pluginIncludes": 0,
+        "pluginLinks": 0
+      },
+      "editorApi": {
+        "headers": 5,
+        "implementationIncludes": 0
+      },
+      "compiledHosts": {
+        "AzureEditor": {
+          "objects": 108,
+          "localFiles": 310
+        },
+        "AzureEditorBare": {
+          "objects": 1,
+          "localFiles": 272
+        },
+        "AzureGameplayContracts": {
+          "objects": 3,
+          "localFiles": 3
+        },
+        "AzureNarrative": {
+          "objects": 11,
+          "localFiles": 13
+        },
+        "AzureNarrativeDocuments": {
+          "objects": 3,
+          "localFiles": 12
+        },
+        "AzurePlayerHost": {
+          "objects": 1,
+          "localFiles": 207
+        },
+        "AzureRenderHost": {
+          "objects": 8,
+          "localFiles": 318
+        }
+      },
+      "narrativeIsolation": {
+        "documentStageIncludes": 0
+      },
+      "violations": []
+    },
+    "origins": {
+      "configuration": "Release",
+      "generator": "Ninja",
+      "ninjaVersion": "1.12.1",
+      "cleanManifest": "e7c46aef87fd592f592e2164a36c761ce1c72e27ea491ee00b5a6c013bee238f",
+      "editorPlugins": [
+        "AzureNarrativeEditor",
+        "AzureUiEditor",
+        "AzureUnityImportEditor",
+        "AzureAnimatorGraphEditor",
+        "AzureAudioMixerEditor",
+        "AzureVfxEditor",
+        "AzureMaterialGraphEditor"
+      ],
+      "runtimePlugins": [
+        "AzureNarrativeRuntime"
+      ],
+      "vcpkgManifestInstall": true,
+      "vcpkgInstalledInsideBuild": true,
+      "objects": 740,
+      "compilerInputs": {
+        "source": 1227,
+        "vcpkg": 598,
+        "toolchain": 186,
+        "generated": 9
+      },
+      "uniqueInputs": 2020,
+      "unexpectedMainInputs": 0,
+      "scriptAndGraphChecks": [
+        "cache",
+        "rules",
+        "graph",
+        "commands"
+      ],
+      "violations": {}
+    }
+  },
+  "ctest": {
+    "final-core": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "secondsByTest": {
+        "AzureEditor.UiEditor": 0.7562,
+        "AzureEditor.UnityImport": 3.6843,
+        "AzureEditor.UnityWizard": 1.2037,
+        "AzureEditor.UnityRuntime": 0.1498,
+        "AzureEditor.AnimatorGraph": 0.2245,
+        "AzureEditor.AudioMixer": 6.0387,
+        "AzureEditor.VfxEditor": 0.4845,
+        "AzureEditor.MaterialGraph": 0.9172,
+        "AzureRender.NullRhi": 0.0732,
+        "AzureRender.NullRhiPass": 1.8242,
+        "AzureEditor.Plugins": 0.5336,
+        "AzureNarrative.Commands": 0.0812,
+        "AzureNarrative.Authoring": 0.8661,
+        "AzureNarrative.Documents": 0.1375,
+        "AzureNarrative.Core": 0.0378,
+        "AzureNarrative.Stages": 0.0451,
+        "AzureNarrative.LayeredProgram": 0.0534,
+        "AzureNarrative.Runtime": 0.0768,
+        "AzureNarrative.Gameplay": 0.0948
+      },
+      "resultLog": [
+        "100% tests passed, 0 tests failed out of 19",
+        "Total Test time (real) =  17.31 sec"
+      ]
+    },
+    "final-all": {
+      "passed": 90,
+      "failed": 0,
+      "skipped": 0,
+      "secondsByTest": {
+        "AzureRender.SceneGradeGpu": 1.3,
+        "AzureRender.ScreenFeatures": 0.1209,
+        "AzureUi.NodeGraphCanvas": 0.1079,
+        "AzureUi.PreviewImage": 0.1719,
+        "AzureEditor.UiEditor": 0.5692,
+        "AzureEditor.UnityImport": 1.5839,
+        "AzureEditor.UnityWizard": 0.9416,
+        "AzureEditor.UnityRuntime": 0.1516,
+        "AzureEditor.AnimatorGraph": 0.1262,
+        "AzureEditor.AudioMixer": 5.9339,
+        "AzureEditor.VfxEditor": 0.3984,
+        "AzureEditor.MaterialGraph": 0.8719,
+        "AzureHost.FrameSynchronization": 0.1082,
+        "AzureHost.DeviceSwapchainGpu": 0.8748,
+        "AzureHost.ViewTimestamps": 0.07,
+        "AzureHost.CaptureManifest": 0.0315,
+        "AzureHost.Inspection": 0.0709,
+        "AzureHost.RuntimeReport": 0.043,
+        "AzureHost.MainViewCamera": 0.0687,
+        "AzureHost.FrameExecution": 0.0511,
+        "AzureHost.CaptureReplay": 0.1089,
+        "AzureHost.GraphResources": 0.2842,
+        "AzurePlayer.HeadlessReplay": 12.7913,
+        "AzureEngine.StaticSnapshot": 0.0695,
+        "AzureEngine.StaticShadowGraph": 0.0782,
+        "AzureEngine.OneShotSubmission": 0.0611,
+        "AzureEngine.EnvironmentComponents": 0.0531,
+        "AzureRender.CloudTransportGpu": 5.5199,
+        "AzureRender.GerstnerGpu": 0.3382,
+        "AzureRender.WaterTransportGpu": 0.532,
+        "AzureRender.FftOceanGpu": 3.1983,
+        "AzureRender.AtmosphereGpu": 0.3588,
+        "AzureEngine.FeatureTextureBatch": 0.7609,
+        "AzureRender.PassEvents": 0.0834,
+        "AzureRender.Pipeline": 0.3448,
+        "AzureRender.CommandLine": 0.1748,
+        "AzureRender.VulkanDeviceOptions": 0.0761,
+        "AzureHost.DisplayPipelines": 0.0788,
+        "AzureRender.RenderGraphBlackboard": 0.0687,
+        "AzureRender.UniversalFrameData": 0.074,
+        "AzureRender.RenderGraph": 0.1072,
+        "AzureRender.RenderGraphGroups": 0.0697,
+        "AzureRender.GraphResources": 0.1097,
+        "AzureRender.ClusteredLightGrid": 0.1034,
+        "AzureRender.ClusteredLightReceiver": 0.1663,
+        "AzureRender.BloomPyramid": 0.0876,
+        "AzureRender.ComputePass": 0.0817,
+        "AzureRender.NullRhi": 0.017,
+        "AzureRender.NullRhiPass": 1.8456,
+        "AzureRender.ViewBatching": 0.0775,
+        "AzureRender.SceneShaderLayout": 0.1435,
+        "AzureRender.SceneMaterialFrame": 0.0143,
+        "AzureEngine.RenderOnlyProject": 0.0789,
+        "AzureEngine.ScreenEffects": 0.1513,
+        "AzureHost.HudGeometry": 0.0765,
+        "AzureEngine.RenderReviewDemo": 0.7465,
+        "AzureRender.HotReload": 1.192,
+        "AzurePlatform.ProcessRunner": 0.6313,
+        "AzureEditor.Plugins": 0.3815,
+        "AzureNarrative.Commands": 0.0258,
+        "AzureNarrative.Authoring": 0.6213,
+        "AzureNarrative.Documents": 0.0351,
+        "AzureNarrative.Core": 0.0174,
+        "AzureNarrative.Stages": 0.0542,
+        "AzureNarrative.LayeredProgram": 0.0198,
+        "AzureEngine.SceneServices": 0.0864,
+        "AzureNarrative.Runtime": 0.0344,
+        "AzureNarrative.Gameplay": 0.0329,
+        "AzureAssets.StreamQueue": 0.0757,
+        "AzureRender.PipelineCacheStore": 0.959,
+        "AzureRender.VulkanPipelineCache": 3.2224,
+        "AzureRender.PipelineStartupGpu": 5.6792,
+        "AzureRender.SourceReload": 2.0526,
+        "AzureEngine.LevelSourceReload": 1.3711,
+        "AzureRender.SourceReloadGpu": 4.6345,
+        "AzureEngine.ResourceFrameTrace": 0.2007,
+        "AzureEngine.ScriptBackendContract": 0.099,
+        "AzureEngine.ScriptInterop": 0.1889,
+        "AzureEngine.DistributionNotices": 0.8758,
+        "AzureGraph.SingleQueueExample": 0.0807,
+        "AzureGraph.SplitQueueExample": 0.0071,
+        "AzureRender.AtmosphereTransmittance": 0.2486,
+        "AzureEngine.OceanSpectrum": 0.1946,
+        "AzureRender.CloudMedium": 0.0654,
+        "AzureRender.SurfaceMesh": 0.0737,
+        "AzureRender.SurfaceFieldGpu": 0.9575,
+        "AzureRender.StrandGroom": 0.1035,
+        "AzureRender.StrandFrame": 0.0817,
+        "AzureRender.StrandPhysics": 0.3313,
+        "AzureRender.ViewReflectionHistory": 0.4365
+      },
+      "resultLog": [
+        "100% tests passed, 0 tests failed out of 90",
+        "gpu    =  40.02 sec*proc (14 tests)",
+        "Total Test time (real) =  67.67 sec"
+      ]
+    },
+    "studio-verified-tests": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0,
+      "secondsByTest": {
+        "AzureRender.SceneGradeGpu": 1.2497,
+        "AzureRender.ScreenFeatures": 0.1084,
+        "AzureUi.NodeGraphCanvas": 0.029,
+        "AzureUi.PreviewImage": 0.0828,
+        "AzureEditor.UiEditor": 0.5608,
+        "AzureEditor.UnityImport": 1.3665,
+        "AzureEditor.UnityWizard": 1.058,
+        "AzureEditor.UnityRuntime": 0.1941,
+        "AzureEditor.AnimatorGraph": 0.2625,
+        "AzureEditor.AudioMixer": 5.9917,
+        "AzureEditor.VfxEditor": 0.5034,
+        "AzureEditor.MaterialGraph": 0.7174,
+        "AzureHost.FrameSynchronization": 0.0257,
+        "AzureHost.DeviceSwapchainGpu": 0.8425,
+        "AzureHost.ViewTimestamps": 0.0176,
+        "AzureHost.CaptureManifest": 0.0241,
+        "AzureHost.Inspection": 0.0234,
+        "AzureHost.RuntimeReport": 0.0238,
+        "AzureHost.MainViewCamera": 0.0158,
+        "AzureHost.FrameExecution": 0.023,
+        "AzureHost.CaptureReplay": 0.0466,
+        "AzureHost.GraphResources": 0.2632,
+        "AzurePlayer.HeadlessReplay": 13.0499,
+        "AzureEngine.StaticSnapshot": 0.0172,
+        "AzureEngine.StaticShadowGraph": 0.0245,
+        "AzureEngine.OneShotSubmission": 0.0312,
+        "AzureEngine.EnvironmentComponents": 0.0259,
+        "AzureRender.CloudTransportGpu": 9.8079,
+        "AzureRender.GerstnerGpu": 0.3545,
+        "AzureRender.WaterTransportGpu": 0.4888,
+        "AzureRender.FftOceanGpu": 4.7291,
+        "AzureRender.AtmosphereGpu": 0.36,
+        "AzureEngine.FeatureTextureBatch": 0.7287,
+        "AzureRender.PassEvents": 0.0262,
+        "AzureRender.Pipeline": 0.3242,
+        "AzureRender.CommandLine": 0.0393,
+        "AzureRender.VulkanDeviceOptions": 0.0321,
+        "AzureHost.DisplayPipelines": 0.0429,
+        "AzureRender.RenderGraphBlackboard": 0.0314,
+        "AzureRender.UniversalFrameData": 0.0431,
+        "AzureRender.RenderGraph": 0.0367,
+        "AzureRender.RenderGraphGroups": 0.057,
+        "AzureRender.GraphResources": 0.0189,
+        "AzureRender.ClusteredLightGrid": 0.0708,
+        "AzureRender.ClusteredLightReceiver": 0.1228,
+        "AzureRender.BloomPyramid": 0.0328,
+        "AzureRender.ComputePass": 0.0369,
+        "AzureRender.NullRhi": 0.0152,
+        "AzureRender.NullRhiPass": 1.8256,
+        "AzureRender.ViewBatching": 0.0229,
+        "AzureRender.SceneShaderLayout": 0.0759,
+        "AzureRender.SceneMaterialFrame": 0.0145,
+        "AzureEngine.RenderOnlyProject": 0.0354,
+        "AzureEngine.ScreenEffects": 0.094,
+        "AzureHost.HudGeometry": 0.0196,
+        "AzureEngine.RenderReviewDemo": 0.7116,
+        "AzureRender.HotReload": 1.2299,
+        "AzurePlatform.ProcessRunner": 0.6325,
+        "AzureEditor.Plugins": 0.3782,
+        "AzureNarrative.Commands": 0.035,
+        "AzureNarrative.Authoring": 0.8562,
+        "AzureNarrative.Documents": 0.043,
+        "AzureNarrative.Core": 0.0186,
+        "AzureNarrative.Stages": 0.03,
+        "AzureNarrative.LayeredProgram": 0.0201,
+        "AzureEngine.SceneServices": 0.029,
+        "AzureNarrative.Runtime": 0.0415,
+        "AzureNarrative.Gameplay": 0.0445,
+        "AzureAssets.StreamQueue": 0.049,
+        "AzureRender.PipelineCacheStore": 0.3423,
+        "AzureRender.VulkanPipelineCache": 3.4203,
+        "AzureRender.PipelineStartupGpu": 6.3102,
+        "AzureRender.SourceReload": 1.9845,
+        "AzureEngine.LevelSourceReload": 1.3302,
+        "AzureRender.SourceReloadGpu": 11.8843,
+        "AzureEngine.ResourceFrameTrace": 0.194,
+        "AzureEngine.ScriptBackendContract": 0.1435,
+        "AzureEngine.ScriptInterop": 0.0814,
+        "AzureEngine.ManagedBuild.coreclr": 6.587,
+        "AzureEditor.ManagedBuild.coreclr": 3.6815,
+        "AzureEngine.ManagedModule.coreclr": 0.2389,
+        "AzureEngine.ManagedModule.nativeaot": 0.033,
+        "AzureEngine.ManagedRuntime.coreclr": 0.2834,
+        "AzureEngine.ManagedRuntime.nativeaot": 0.1632,
+        "AzureEngine.ScriptBackendParity.lua": 0.1089,
+        "AzureEngine.DistributionNotices": 0.6389,
+        "AzureGraph.SingleQueueExample": 0.0254,
+        "AzureGraph.SplitQueueExample": 0.014,
+        "AzureRender.AtmosphereTransmittance": 0.249,
+        "AzureEngine.OceanSpectrum": 0.1358,
+        "AzureRender.CloudMedium": 0.0209,
+        "AzureRender.SurfaceMesh": 0.0326,
+        "AzureRender.SurfaceFieldGpu": 0.948,
+        "AzureRender.StrandGroom": 0.0452,
+        "AzureRender.StrandFrame": 0.0194,
+        "AzureRender.StrandPhysics": 0.3482,
+        "AzureRender.ViewReflectionHistory": 0.3827
+      },
+      "resultLog": [
+        "100% tests passed, 0 tests failed out of 97",
+        "gpu       =  54.06 sec*proc (14 tests)",
+        "script    =  10.27 sec*proc (2 tests)",
+        "Total Test time (real) =  90.14 sec"
+      ]
+    }
+  },
+  "managedRuntime": {
+    "firstRun": {
+      "job": 17953,
+      "task": "studio-tests",
+      "status": "failed",
+      "exit": 8,
+      "seconds": 82.094,
+      "startUtc": "2026-12-31T10:48:51+00:00",
+      "endUtc": "2026-12-31T10:50:13+00:00"
+    },
+    "failed": [
+      "AzureEngine.ManagedBuild.coreclr",
+      "AzureEditor.ManagedBuild.coreclr",
+      "AzureEngine.ManagedModule.coreclr",
+      "AzureEngine.ManagedRuntime.coreclr"
+    ],
+    "expected": "9.0.22",
+    "observed": "9.0.21",
+    "package": {
+      "package": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "9.0.22",
+      "sha256": "dd4340a1d06214082b2ba31d6d9baab1c16b81d3c72fc527f2482227358c10ef",
+      "signedBy": [
+        "Microsoft Corporation",
+        "NuGet.org Repository by Microsoft"
+      ],
+      "files": 189,
+      "payloadSha256": "03f4cd4f1ffb4a29cc7d620f0d66dc71c9fb3ea900d2016f6307255864acf4d6"
+    },
+    "signatureCheck": {
+      "job": 17955,
+      "task": "studio-runtime-signature",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 2.297,
+      "startUtc": "2026-12-31T10:51:13+00:00",
+      "endUtc": "2026-12-31T10:51:16+00:00"
+    },
+    "processOnlyRoot": true,
+    "module": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "secondsByTest": {
+        "AzureEngine.ManagedModule.coreclr": 0.1676
+      },
+      "resultLog": [
+        "100% tests passed, 0 tests failed out of 1",
+        "Total Test time (real) =   0.18 sec"
+      ]
+    },
+    "recheck": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "secondsByTest": {
+        "AzureEngine.ManagedBuild.coreclr": 7.5103,
+        "AzureEditor.ManagedBuild.coreclr": 3.6965,
+        "AzureEngine.ManagedModule.coreclr": 0.1292,
+        "AzureEngine.ManagedRuntime.coreclr": 0.4472
+      },
+      "resultLog": [
+        "100% tests passed, 0 tests failed out of 4",
+        "script    =  11.21 sec*proc (2 tests)",
+        "Total Test time (real) =  11.82 sec"
+      ]
+    },
+    "fullRerun": "studio-verified-tests"
+  },
+  "studio": {
+    "commit": "18506e32fd6752fa65eedfcdfdc349602a3e6ce4",
+    "manifest": {
+      "bytes": 599342,
+      "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+    },
+    "entries": 3240,
+    "directory": {
+      "files": 3241,
+      "bytes": 868005816
+    },
+    "licenseChecks": 21,
+    "editor": {
+      "bytes": 18880512,
+      "sha256": "ad29fd8edcd5dd7ff973f38e5464ff0d8cb6d789551834c6933721ca3c80d747"
+    },
+    "player": {
+      "bytes": 11760128,
+      "sha256": "fb5dfa5dd971c22aacac55e6e2f4f9769361b06b04753684665894147c169f58"
+    },
+    "shaderCount": 961,
+    "templates": [
+      "visual-novel",
+      "after-rain",
+      "narrative",
+      "studio-starter"
+    ],
+    "studioLights": 18,
+    "scriptBackends": [
+      "lua",
+      "coreclr",
+      "nativeaot"
+    ],
+    "importToolVersions": {
+      "PyYAML": "6.0.3",
+      "numpy": "2.4.6",
+      "Pillow": "13.0.0"
+    },
+    "installVerification": {
+      "files": 3241,
+      "bytes": 868005816,
+      "payload": 3240,
+      "licenses": 21,
+      "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+    },
+    "boundaries": {
+      "status": "passed",
+      "targets": 48,
+      "includes": 89907,
+      "editorIsolation": {
+        "pluginIncludes": 0,
+        "pluginLinks": 0
+      },
+      "editorApi": {
+        "headers": 5,
+        "implementationIncludes": 0
+      },
+      "compiledHosts": {
+        "AzureEditor": {
+          "objects": 108,
+          "localFiles": 310
+        },
+        "AzureEditorBare": {
+          "objects": 1,
+          "localFiles": 272
+        },
+        "AzureGameplayContracts": {
+          "objects": 3,
+          "localFiles": 3
+        },
+        "AzureNarrative": {
+          "objects": 11,
+          "localFiles": 13
+        },
+        "AzureNarrativeDocuments": {
+          "objects": 3,
+          "localFiles": 12
+        },
+        "AzurePlayerHost": {
+          "objects": 1,
+          "localFiles": 207
+        },
+        "AzureRenderHost": {
+          "objects": 8,
+          "localFiles": 318
+        }
+      },
+      "narrativeIsolation": {
+        "documentStageIncludes": 0
+      },
+      "violations": []
+    },
+    "origins": {
+      "configuration": "Release",
+      "generator": "Ninja",
+      "ninjaVersion": "1.12.1",
+      "cleanManifest": "e7c46aef87fd592f592e2164a36c761ce1c72e27ea491ee00b5a6c013bee238f",
+      "editorPlugins": [
+        "AzureNarrativeEditor",
+        "AzureUiEditor",
+        "AzureUnityImportEditor",
+        "AzureAnimatorGraphEditor",
+        "AzureAudioMixerEditor",
+        "AzureVfxEditor",
+        "AzureMaterialGraphEditor"
+      ],
+      "runtimePlugins": [
+        "AzureNarrativeRuntime"
+      ],
+      "vcpkgManifestInstall": true,
+      "vcpkgInstalledInsideBuild": true,
+      "objects": 747,
+      "compilerInputs": {
+        "source": 1233,
+        "vcpkg": 598,
+        "toolchain": 186,
+        "generated": 9
+      },
+      "uniqueInputs": 2026,
+      "unexpectedMainInputs": 0,
+      "scriptAndGraphChecks": [
+        "cache",
+        "rules",
+        "graph",
+        "commands"
+      ],
+      "violations": {}
+    },
+    "materialPreviewPrograms": 128,
+    "installedScriptRuns": {
+      "coreclr": {
+        "activeScripts": 1,
+        "hero": [
+          4.0,
+          5.0,
+          6.0
+        ],
+        "errors": [],
+        "exit": 0,
+        "smokeFramesRequested": 12,
+        "fixedSteps": 11,
+        "presentationErrors": []
+      },
+      "nativeaot": {
+        "activeScripts": 1,
+        "hero": [
+          4.0,
+          5.0,
+          6.0
+        ],
+        "errors": [],
+        "exit": 0,
+        "smokeFramesRequested": 12,
+        "fixedSteps": 11,
+        "presentationErrors": []
+      }
+    },
+    "slangReports": {
+      "bloom-cached.spv.json": {
+        "originalReportSha256": "62ee80a5b2a32ca45f30ddeef616434b66ddf0cb10d8420b81751b81779c9dfe",
+        "relativeReportSha256": "1b886672711ec74a467d0188bd6598efd27619723d6f1e67c3b74b63d9ca21df",
+        "originalInputHash": "b0e9f3c20e80bce36a25ebfa898a25bf8c46cadb3400047c2f1842c5c3d40139",
+        "relativeInputHash": "460b1164d1f51ff8dcecb21d2a6c6f218fda8880c8a461bb42783556f0d1288d",
+        "spvSha256": "23301eac711d0c2857d010ec727de046930a46f2c47a2422c3cd42e0ddd09bf4",
+        "sourceFiles": 6,
+        "compilerFiles": 6
+      },
+      "bloom-direct.spv.json": {
+        "originalReportSha256": "534efa83ecb9303c2db8b450beac342b99c19c8d420df60b8cc7cbb4f9760e8e",
+        "relativeReportSha256": "b02297341dfdeaf2de410781873249d7c5f7111da7e9601fc180ff8556d2a92c",
+        "originalInputHash": "2d6aefcd57d9a6b68305cea94a46cfdac2cbf4dce897d5ef0dd4f9abbeaaa108",
+        "relativeInputHash": "4cf4f7a4a3e41aaea90b82f845e211dcb1f1f04c51f236853a42039df169e7a1",
+        "spvSha256": "afcc627569044edf16dc0d263cac02405963cc8c8d30fe7e4196acc9cd08ed43",
+        "sourceFiles": 6,
+        "compilerFiles": 6
+      }
+    },
+    "checks": [
+      {
+        "files": 3241,
+        "bytes": 868005816,
+        "payload": 3240,
+        "licenses": 21,
+        "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+      },
+      {
+        "files": 3241,
+        "bytes": 868005816,
+        "payload": 3240,
+        "licenses": 21,
+        "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+      },
+      {
+        "files": 3241,
+        "bytes": 868005816,
+        "payload": 3240,
+        "licenses": 21,
+        "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+      },
+      {
+        "files": 3241,
+        "bytes": 868005816,
+        "payload": 3240,
+        "licenses": 21,
+        "sha256": "b58923113f5e27932cbc03c41d7600ef4c3534f3eb676763aea7538b5162269a"
+      }
+    ]
+  },
+  "editor": {
+    "startStudio": {
+      "editorPlaySteps": 9,
+      "editStateRestored": true,
+      "observedScriptErrors": 0,
+      "actions": [
+        true,
+        true,
+        true
+      ],
+      "commands": [
+        "play",
+        "pause",
+        "stop"
+      ]
+    },
+    "materialPreviewLauncher": {
+      "firstCheck": {
+        "job": 18003,
+        "task": "studio-preview-launch",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 38.188,
+        "startUtc": "2026-12-31T11:21:46+00:00",
+        "endUtc": "2026-12-31T11:22:24+00:00"
+      },
+      "failedCheck": "GUI child wrote to the editor log, not the captured console",
+      "recoveredEditorLog": [
+        "Rendered frames: 63",
+        "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=33, feedback=76",
+        "Allocator after unload: buffers=0 images=0"
+      ],
+      "verifiedCheck": {
+        "job": 18004,
+        "task": "studio-preview-recheck",
+        "status": "succeeded",
+        "exit": 0,
+        "seconds": 8.796,
+        "startUtc": "2026-12-31T11:22:37+00:00",
+        "endUtc": "2026-12-31T11:22:46+00:00"
+      },
+      "result": {
+        "rejected": [
+          "missing-sdk",
+          "disabled-plugin",
+          "install-root"
+        ],
+        "programs": 128,
+        "unicodeAndSpacePath": true,
+        "installedExecutable": true,
+        "verifiedProjectAndShaderArguments": true,
+        "renderedFrames": 173,
+        "log": [
+          "Environment fallback: generated procedural sky for missing or zero HDR source",
+          "Rendered frames: 173",
+          "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=35, feedback=76",
+          "Allocator after unload: buffers=0 images=0"
+        ],
+        "nativeWindow": true,
+        "closedByWindowMessage": true,
+        "exit": 0,
+        "allocatorEmpty": true
+      }
+    },
+    "sourceEditor": {
+      "bareHost": "55a4c2a0633b6d2b80c20423acc85f72b241f4bb97055dccb35b336783ade555",
+      "noFactoryMessage": "Unavailable editor plugin: narrative",
+      "retainedDocument": {
+        "contentHash": "fnv1a64:e3be734cacc667a8",
+        "documentId": "17987139373183779-1",
+        "revision": 1
+      },
+      "states": {
+        "off": {
+          "plugins": [],
+          "panelCount": 19,
+          "commandCount": 221
+        },
+        "on": {
+          "plugins": [
+            "narrative"
+          ],
+          "panelCount": 20,
+          "commandCount": 258
+        },
+        "unloaded": {
+          "plugins": [],
+          "panelCount": 19,
+          "commandCount": 221
+        },
+        "remounted": {
+          "plugins": [
+            "narrative"
+          ],
+          "panelCount": 20,
+          "commandCount": 258
+        }
+      },
+      "matchedOffStateCapture": "fdb1b61c2f9f305c2f63db84c27cc8cf8533d90b7b1f39d6f73e835755042827",
+      "repeatedRegistrationsMatch": true
+    },
+    "windowCapture": {
+      "sha256": "6c6e6c77a4f689d4a808a5cf48547a33b863bb3a6351a7a092a22e6b51428bd2",
+      "bytes": 282892,
+      "plugins": [
+        "narrative",
+        "ui-editor",
+        "unity_import",
+        "animator_graph",
+        "audio_mixer",
+        "vfx-editor",
+        "material-graph"
+      ],
+      "menuItems": [
+        "panel.animation",
+        "panel.animator-graph",
+        "panel.assets",
+        "panel.assistance",
+        "panel.audio-mixer",
+        "panel.build",
+        "panel.capture",
+        "panel.console",
+        "panel.environment",
+        "panel.gameplay-debug",
+        "panel.inspector",
+        "panel.material-graph",
+        "panel.outliner",
+        "panel.prefabs",
+        "panel.problems",
+        "panel.projects",
+        "panel.render-graph",
+        "panel.scripts",
+        "panel.settings",
+        "panel.story-writing",
+        "panel.ui-hierarchy",
+        "panel.ui-inspector",
+        "panel.ui-palette",
+        "panel.unity-import",
+        "panel.vfx-editor",
+        "panel.viewport",
+        "panel.workbench-presets"
+      ]
+    },
+    "resources": {
+      "AzureRender.exe --version": 0,
+      "AzureRender.exe --check-resources": 0,
+      "AzurePlayer.exe --version": 0,
+      "AzurePlayer.exe --check-resources": 0
+    },
+    "registration": {
+      "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+      "mode": "audit",
+      "active": [
+        "narrative",
+        "ui-editor",
+        "unity_import",
+        "animator_graph",
+        "audio_mixer",
+        "vfx-editor",
+        "material-graph"
+      ],
+      "edge": {
+        "original": {
+          "frame": "F",
+          "move": "W",
+          "rotate": "E",
+          "scale": "R",
+          "select": "Q"
+        },
+        "remapped": {
+          "frame": "F",
+          "move": "T",
+          "rotate": "W",
+          "scale": "R",
+          "select": "Q"
+        },
+        "afterResetMove": {
+          "frame": "F",
+          "move": "W",
+          "rotate": "W",
+          "scale": "R",
+          "select": "Q"
+        },
+        "restored": {
+          "frame": "F",
+          "move": "W",
+          "rotate": "E",
+          "scale": "R",
+          "select": "Q"
+        },
+        "studyOpen": false
+      },
+      "menu": [
+        "panel.animation",
+        "panel.animator-graph",
+        "panel.assets",
+        "panel.assistance",
+        "panel.audio-mixer",
+        "panel.build",
+        "panel.capture",
+        "panel.console",
+        "panel.environment",
+        "panel.gameplay-debug",
+        "panel.inspector",
+        "panel.material-graph",
+        "panel.outliner",
+        "panel.prefabs",
+        "panel.problems",
+        "panel.projects",
+        "panel.render-graph",
+        "panel.scripts",
+        "panel.settings",
+        "panel.story-writing",
+        "panel.ui-hierarchy",
+        "panel.ui-inspector",
+        "panel.ui-palette",
+        "panel.unity-import",
+        "panel.vfx-editor",
+        "panel.viewport",
+        "panel.workbench-presets"
+      ],
+      "initial": {
+        "active": [
+          "narrative",
+          "ui-editor",
+          "unity_import",
+          "animator_graph",
+          "audio_mixer",
+          "vfx-editor",
+          "material-graph"
+        ],
+        "panels": [
+          "animation",
+          "animator-graph",
+          "assets",
+          "assistance",
+          "audio-mixer",
+          "build",
+          "capture",
+          "console",
+          "environment",
+          "gameplay-debug",
+          "inspector",
+          "material-graph",
+          "npr-study",
+          "outliner",
+          "prefabs",
+          "problems",
+          "projects",
+          "render-graph",
+          "scripts",
+          "settings",
+          "story-writing",
+          "ui-hierarchy",
+          "ui-inspector",
+          "ui-palette",
+          "unity-import",
+          "vfx-editor",
+          "viewport",
+          "workbench-presets"
+        ],
+        "commandCount": 323,
+        "probes": [
+          "animator.describe",
+          "mg.describe",
+          "mixer.describe",
+          "story.describe",
+          "ui.describe",
+          "unity.status",
+          "vfx.describe"
+        ],
+        "opened": [
+          "story-writing",
+          "ui-hierarchy",
+          "ui-palette",
+          "ui-inspector",
+          "unity-import",
+          "animator-graph",
+          "audio-mixer",
+          "vfx-editor",
+          "material-graph"
+        ],
+        "uiErrors": [],
+        "storyErrors": 0,
+        "vfxPreviewAvailable": false
+      },
+      "off": {
+        "active": [],
+        "panels": [
+          "animation",
+          "assets",
+          "assistance",
+          "build",
+          "capture",
+          "console",
+          "environment",
+          "gameplay-debug",
+          "inspector",
+          "npr-study",
+          "outliner",
+          "prefabs",
+          "problems",
+          "projects",
+          "render-graph",
+          "scripts",
+          "settings",
+          "viewport",
+          "workbench-presets"
+        ],
+        "commandCount": 221,
+        "probes": {},
+        "opened": [],
+        "uiErrors": []
+      },
+      "reloaded": {
+        "active": [
+          "narrative",
+          "ui-editor",
+          "unity_import",
+          "animator_graph",
+          "audio_mixer",
+          "vfx-editor",
+          "material-graph"
+        ],
+        "commandCount": 323,
+        "uiErrors": [],
+        "storyErrors": 0,
+        "samePanelAndCommandIds": true
+      },
+      "pluginCommandsRemoved": 102,
+      "cleanExit": true
+    },
+    "shortcutKeys": {
+      "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+      "mode": "shortcuts",
+      "active": [
+        "narrative",
+        "ui-editor",
+        "unity_import",
+        "animator_graph",
+        "audio_mixer",
+        "vfx-editor",
+        "material-graph"
+      ],
+      "keys": {
+        "E": 1,
+        "R": 2,
+        "Q": 3,
+        "W": 0,
+        "F": 0
+      },
+      "search": [
+        {
+          "term": "svscn",
+          "result": "command.document.save"
+        },
+        {
+          "term": "保场",
+          "result": "command.document.save"
+        },
+        {
+          "term": "Audio Mixer",
+          "result": "panel.audio-mixer"
+        }
+      ],
+      "cleanExit": true
+    },
+    "importWizard": {
+      "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+      "mode": "unity",
+      "active": [
+        "narrative",
+        "ui-editor",
+        "unity_import",
+        "animator_graph",
+        "audio_mixer",
+        "vfx-editor",
+        "material-graph"
+      ],
+      "scanned": {
+        "animations": 3,
+        "materials": 1,
+        "scenes": 3,
+        "ui": 0
+      },
+      "compiled": "completed",
+      "fileCount": 14,
+      "cleanExit": true
+    },
+    "vfxOnly": {
+      "project": "465fed81fa15237f2be3bcc78205231dc758f593934549c8cffea5c28b42c06b",
+      "mode": "vfx",
+      "active": [
+        "vfx-editor"
+      ],
+      "preview": {
+        "target": "ProbePool",
+        "playing": false,
+        "seconds": 0.65,
+        "available": true,
+        "shape": "box",
+        "stepSeconds": 0.016666666666666666
+      },
+      "cleanExit": true
+    },
+    "template": [
+      "narrative",
+      "ui-editor",
+      "animator_graph",
+      "audio_mixer"
+    ]
+  },
+  "subsets": {
+    "combinations": 128,
+    "registrationOrder": [
+      "narrative",
+      "ui-editor",
+      "unity_import",
+      "animator_graph",
+      "audio_mixer",
+      "vfx-editor",
+      "material-graph"
+    ],
+    "coreCommands": 221,
+    "corePanels": 19,
+    "increments": {
+      "narrative": {
+        "panels": [
+          "story-writing"
+        ],
+        "commands": 37
+      },
+      "ui-editor": {
+        "panels": [
+          "ui-hierarchy",
+          "ui-inspector",
+          "ui-palette"
+        ],
+        "commands": 13
+      },
+      "unity_import": {
+        "panels": [
+          "unity-import"
+        ],
+        "commands": 4
+      },
+      "animator_graph": {
+        "panels": [
+          "animator-graph"
+        ],
+        "commands": 20
+      },
+      "audio_mixer": {
+        "panels": [
+          "audio-mixer"
+        ],
+        "commands": 10
+      },
+      "vfx-editor": {
+        "panels": [
+          "vfx-editor"
+        ],
+        "commands": 6
+      },
+      "material-graph": {
+        "panels": [
+          "material-graph"
+        ],
+        "commands": 12
+      }
+    },
+    "noExtraOrMissingRegistration": true,
+    "uiErrors": 0,
+    "vfxStandalone": 32,
+    "vfxWithStory": 32,
+    "observedCommandsAndPanelsSha256": "22d88e6b8663e84a5b7d8185919c4c216f6759d5301bbe6368e6401d04793627"
+  },
+  "windows": {
+    "studio-material-graph": {
+      "viewport": 44100,
+      "sphere": 4358,
+      "reloadSeconds": 1.1089999999967404,
+      "rejectedPixelDrift": 0,
+      "diagnostics": [
+        "Cycle",
+        "TypeMismatch"
+      ],
+      "restored": true,
+      "remount": true,
+      "resultSha256": "11de8c3d719af133ee36a00be170d9cb8ee3bae68aa8845e809de6ad4d83a21a"
+    },
+    "studio-material-views": {
+      "visibleBounds": 23214,
+      "dragPixels": 44.0,
+      "halfExtents": [
+        1.3419138193130493,
+        0.6800000071525574,
+        0.5
+      ],
+      "blend": 0.6369333267211914,
+      "order": [
+        "target",
+        "base",
+        "layer"
+      ],
+      "differences": [
+        13703,
+        18187,
+        9896,
+        10160
+      ],
+      "stackBlendError": 0.41968130921619295,
+      "opacityEndpoints": true,
+      "zeroFalloff": true,
+      "liveUnmount": true,
+      "resultSha256": "2c776eb1a276ca1184f6f6b05a6291f87529d19071a10b439b068c82bfd29150"
+    },
+    "studio-material-installed-shader": {
+      "PBR": {
+        "viewportMotion": 29777,
+        "sphereMotion": 2534,
+        "reloadSeconds": 9.093999999997322,
+        "materialSeconds": 0.8910000000032596,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2968
+      },
+      "Hold": {
+        "viewportMotion": 0,
+        "sphereMotion": 0,
+        "reloadSeconds": 1.360000000000582,
+        "materialSeconds": 0.9069999999919673,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2928
+      },
+      "StylizedToon": {
+        "viewportMotion": 34123,
+        "sphereMotion": 2838,
+        "reloadSeconds": 1.187000000005355,
+        "materialSeconds": 0.7340000000112923,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2968
+      },
+      "restart": {
+        "restoredMotion": 32609,
+        "clearedOnExit": true
+      },
+      "resultSha256": "0cb8a0a230f6587adca29b42694ed043d17b9965f6e60fbfc59b5a0029a6dba2"
+    },
+    "studio-vfx-exercise": {
+      "node": "node-93155427446900-1",
+      "rate": 20.0,
+      "key": {
+        "color": [
+          0.574999988079071,
+          0.5249999761581421,
+          0.5750000476837158,
+          1.0
+        ],
+        "size": 1.2857142686843872,
+        "time": 0.5451807379722595
+      },
+      "gizmo": 24244,
+      "resizedPixels": 2102,
+      "pausedPixels": 0,
+      "steppedPixels": 18132,
+      "roundTrip": true,
+      "remount": true,
+      "resultSha256": "44b79c51a37f434b32ff748b19a215e1a13aafd3ce1684b1de362d3644ef4a81"
+    },
+    "final-material-bare": {
+      "empty": true,
+      "unavailable": true,
+      "resultSha256": "bd27660e0aee68ad3b863b70d8402890dc1b0252c741d8aaf1b832ac9a5ac07d"
+    },
+    "final-vfx-bare": {
+      "empty": true,
+      "unavailable": true,
+      "resultSha256": "bd27660e0aee68ad3b863b70d8402890dc1b0252c741d8aaf1b832ac9a5ac07d"
+    },
+    "final-material-shader": {
+      "PBR": {
+        "viewportMotion": 29808,
+        "sphereMotion": 2886,
+        "reloadSeconds": 7.485000000000582,
+        "materialSeconds": 0.8129999999946449,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2968
+      },
+      "Hold": {
+        "viewportMotion": 0,
+        "sphereMotion": 0,
+        "reloadSeconds": 1.3279999999940628,
+        "materialSeconds": 0.8439999999973224,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2928
+      },
+      "StylizedToon": {
+        "viewportMotion": 28510,
+        "sphereMotion": 2493,
+        "reloadSeconds": 1.2810000000026776,
+        "materialSeconds": 0.7970000000059372,
+        "pausedDrift": 0,
+        "generation": 1,
+        "programs": 128,
+        "fragmentBytes": 2968
+      },
+      "restart": {
+        "restoredMotion": 29815,
+        "clearedOnExit": true
+      },
+      "resultSha256": "d48dda884d79bde1b2a998900754edfe72810dd7560f85959f3e1d4edbb11f4d"
+    },
+    "studio-hierarchy": {
+      "capture": {
+        "image": "ui-hierarchy-25f91e42.png",
+        "sha256": "e5e0433b78495718d1f0d99cdd212127d08aff945e5b40717c62555e6a4d1b75"
+      },
+      "originalNodes": 7,
+      "inserted": "button-1",
+      "undoToClean": true,
+      "resultSha256": "b8838785bc9bc12d3a186a38a2ba533de1f9d1568fcb255379984ff7f26b0ad3"
+    },
+    "studio-layout": {
+      "cancelled": {
+        "start": [
+          96.0,
+          80.0,
+          224.0,
+          28.0
+        ],
+        "held": [
+          172.0,
+          118.0,
+          224.0,
+          28.0
+        ],
+        "end": [
+          96.0,
+          80.0,
+          224.0,
+          28.0
+        ],
+        "capture": {
+          "image": "ui-snap-6a1e0c9b.png",
+          "sha256": "b9ef45849ad87d28a9029efb1292c8b1cbb7b4ca3ed2ba4ee46d7e0f487c32f3",
+          "health": [
+            [
+              254,
+              65,
+              99
+            ],
+            [
+              84,
+              29,
+              56
+            ]
+          ]
+        }
+      },
+      "moved": {
+        "start": [
+          96.0,
+          80.0,
+          224.0,
+          28.0
+        ],
+        "held": [
+          172.0,
+          118.0,
+          224.0,
+          28.0
+        ],
+        "end": [
+          172.0,
+          118.0,
+          224.0,
+          28.0
+        ],
+        "capture": {
+          "image": "ui-snap-bef0adb8.png",
+          "sha256": "b9ef45849ad87d28a9029efb1292c8b1cbb7b4ca3ed2ba4ee46d7e0f487c32f3",
+          "health": [
+            [
+              254,
+              65,
+              99
+            ],
+            [
+              84,
+              29,
+              56
+            ]
+          ]
+        }
+      },
+      "resized": {
+        "start": [
+          172.0,
+          118.0,
+          224.0,
+          28.0
+        ],
+        "held": [
+          172.0,
+          118.0,
+          277.0,
+          45.0
+        ],
+        "end": [
+          172.0,
+          118.0,
+          277.0,
+          45.0
+        ],
+        "capture": {
+          "image": "ui-resize-025a7f36.png",
+          "sha256": "7946dfe46d391a0df9897ad9a65d5192958c9aba99fb9c64941a668cf87009ed"
+        }
+      },
+      "portrait": {
+        "image": "ui-portrait-12f86e86.png",
+        "sha256": "2e52a5232c217ef8f6ce1cec2f9dd7b2d71b6665ea3d11c56c8a8bfe14f96d92"
+      },
+      "binding": "progress",
+      "opacity": 0.5,
+      "resultSha256": "ceee31eda1768e2286a852a73a21b9254657e739495932fe45dfbc70d1dac0aa"
+    },
+    "studio-animator": {
+      "layers": 5,
+      "joints": 1,
+      "clips": 2,
+      "weight": 0.5799999833106995,
+      "undoRedo": true,
+      "roundTrip": true,
+      "sampled": 2,
+      "highlight": 3,
+      "play": [
+        0.02083333395421505,
+        0.05000000074505806
+      ],
+      "states": [
+        "lift",
+        "lift",
+        "lift",
+        "lift",
+        "lift"
+      ],
+      "resultSha256": "64a90dd1b52b6618719809a9df20ba0c2af766a7c1dff655b184a820aae84d23"
+    },
+    "studio-audio": {
+      "voices": 6,
+      "exclusiveSolo": true,
+      "preset": true,
+      "paused": 199200,
+      "scene": [
+        {
+          "asset": "assets:/a-sine.wav",
+          "cursor": 0.07,
+          "envelope": 0.09373462200164795,
+          "gain": 0.0,
+          "meter": true,
+          "node": "silent-probe",
+          "playing": true
+        }
+      ],
+      "deviceConfirmationCancelled": true,
+      "resultSha256": "fd915b96406b312c7a0fa984c1c1cd3b9ce3a2d08b4681c59947926cae93b9e1"
+    }
+  },
+  "flagship": {
+    "templateFileCount": 26,
+    "story": {
+      "nodes": 7,
+      "reachable": 7,
+      "errors": 0,
+      "warnings": 0
+    },
+    "changes": [
+      "assets/Mix.azuremix",
+      "assets/beacon.azurelevel",
+      "assets/hud.rml",
+      "assets/pip.azureanim",
+      "assets/story.azluadata"
+    ],
+    "undoRedo": [
+      "opening",
+      "coast choice",
+      "HUD drag",
+      "Visor threshold",
+      "load preset",
+      "BGM fader",
+      "apply BGM to scene"
+    ],
+    "editedBuildFiles": 1225,
+    "gameBytes": 457190187,
+    "publishedAndVerified": true,
+    "processCount": 2,
+    "checkpoints": 4,
+    "sequences": [
+      [
+        "opening",
+        "route",
+        "suspended",
+        "missed",
+        "resumed"
+      ],
+      [
+        "restarted",
+        "restored",
+        "tuned-ferry",
+        "ferry",
+        "log-ferry",
+        "choice-static",
+        "tuned-static",
+        "static",
+        "log-static",
+        "choice-comet",
+        "tuned-comet",
+        "comet",
+        "log-comet",
+        "new-shift"
+      ]
+    ]
+  },
+  "templatePlayer": {
+    "source": {
+      "assets_public/gameplay": {
+        "frames": 4,
+        "grayStdDev": 37.766,
+        "frameSha256": "b684f0184334a452a6acc3c007ea7e41732df129fc2606735a95af8be1bd1a70",
+        "uiDrawCalls": 20,
+        "animationFrames": 4,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/visual-novel": {
+        "frames": 4,
+        "grayStdDev": 57.735,
+        "frameSha256": "6b967533052646fec2e0d2e756b434d3e1904f91b92ad6b8e22527523707453a",
+        "uiDrawCalls": 52,
+        "animationFrames": 0,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/narrative": {
+        "frames": 4,
+        "grayStdDev": 38.617,
+        "frameSha256": "760f839d113c58cd65f97b2c45da72ad57ddac86c6b0e7e15ec4192cac3d63ad",
+        "uiDrawCalls": 37,
+        "animationFrames": 0,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/studio-starter": {
+        "frames": 4,
+        "grayStdDev": 80.084,
+        "frameSha256": "c5b50414b58cfccd78b04570e289ef40788ab47becbd7b7be27d86af8c2309f7",
+        "uiDrawCalls": 64,
+        "animationFrames": 4,
+        "presentationErrors": [],
+        "scriptErrors": []
+      }
+    },
+    "installed": {
+      "assets_public/gameplay": {
+        "frames": 4,
+        "grayStdDev": 37.766,
+        "frameSha256": "b684f0184334a452a6acc3c007ea7e41732df129fc2606735a95af8be1bd1a70",
+        "uiDrawCalls": 20,
+        "animationFrames": 4,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/visual-novel": {
+        "frames": 4,
+        "grayStdDev": 57.735,
+        "frameSha256": "6b967533052646fec2e0d2e756b434d3e1904f91b92ad6b8e22527523707453a",
+        "uiDrawCalls": 52,
+        "animationFrames": 0,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/after-rain": {
+        "frames": 4,
+        "grayStdDev": 56.177,
+        "frameSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e",
+        "uiDrawCalls": 78,
+        "animationFrames": 0,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/narrative": {
+        "frames": 4,
+        "grayStdDev": 38.617,
+        "frameSha256": "760f839d113c58cd65f97b2c45da72ad57ddac86c6b0e7e15ec4192cac3d63ad",
+        "uiDrawCalls": 37,
+        "animationFrames": 0,
+        "presentationErrors": [],
+        "scriptErrors": []
+      },
+      "examples/studio-starter": {
+        "frames": 4,
+        "grayStdDev": 80.084,
+        "frameSha256": "c5b50414b58cfccd78b04570e289ef40788ab47becbd7b7be27d86af8c2309f7",
+        "uiDrawCalls": 64,
+        "animationFrames": 4,
+        "presentationErrors": [],
+        "scriptErrors": []
+      }
+    },
+    "sameFourthFrame": {
+      "assets_public/gameplay": true,
+      "examples/narrative": true,
+      "examples/studio-starter": true,
+      "examples/visual-novel": true
+    }
+  },
+  "startup": {
+    "scope": "installed editor, hidden native window, 1920x1080, fixed step, process creation to six frames and a workspace response",
+    "control": "fresh project and preferences on both launches, only the application Vulkan cache copied, OS and driver caches retained",
+    "pairs": [
+      {
+        "cold": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "cold",
+          "ms": 1869.396,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "empty",
+            "profile": "18241637166652489094",
+            "loadedBytes": 0,
+            "writeState": "stored",
+            "writtenBytes": 7931672,
+            "requests": 76,
+            "hits": 32,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=0, state=empty, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=32, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "warm": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "warm",
+          "ms": 1887.51,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "loaded",
+            "profile": "18241637166652489094",
+            "loadedBytes": 7931672,
+            "writeState": "retained",
+            "writtenBytes": 0,
+            "requests": 76,
+            "hits": 76,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=7931672, state=loaded, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=0, state=retained, requests=76, hits=76, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "deltaMs": -18.114
+      },
+      {
+        "cold": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "cold",
+          "ms": 1856.306,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "empty",
+            "profile": "18241637166652489094",
+            "loadedBytes": 0,
+            "writeState": "stored",
+            "writtenBytes": 7931672,
+            "requests": 76,
+            "hits": 33,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=0, state=empty, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=33, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "warm": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "warm",
+          "ms": 1741.456,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "loaded",
+            "profile": "18241637166652489094",
+            "loadedBytes": 7931672,
+            "writeState": "retained",
+            "writtenBytes": 0,
+            "requests": 76,
+            "hits": 76,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=7931672, state=loaded, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=0, state=retained, requests=76, hits=76, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "deltaMs": 114.85
+      },
+      {
+        "cold": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "cold",
+          "ms": 1995.23,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "empty",
+            "profile": "18241637166652489094",
+            "loadedBytes": 0,
+            "writeState": "stored",
+            "writtenBytes": 7931672,
+            "requests": 76,
+            "hits": 33,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=0, state=empty, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=33, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "warm": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "warm",
+          "ms": 1796.556,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "loaded",
+            "profile": "18241637166652489094",
+            "loadedBytes": 7931672,
+            "writeState": "retained",
+            "writtenBytes": 0,
+            "requests": 76,
+            "hits": 76,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=7931672, state=loaded, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=0, state=retained, requests=76, hits=76, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "deltaMs": 198.674
+      },
+      {
+        "cold": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "cold",
+          "ms": 1949.971,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "empty",
+            "profile": "18241637166652489094",
+            "loadedBytes": 0,
+            "writeState": "stored",
+            "writtenBytes": 7931672,
+            "requests": 76,
+            "hits": 34,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=0, state=empty, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=34, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "warm": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "warm",
+          "ms": 1777.404,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "loaded",
+            "profile": "18241637166652489094",
+            "loadedBytes": 7931672,
+            "writeState": "retained",
+            "writtenBytes": 0,
+            "requests": 76,
+            "hits": 76,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=7931672, state=loaded, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=0, state=retained, requests=76, hits=76, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "deltaMs": 172.567
+      },
+      {
+        "cold": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "cold",
+          "ms": 2051.043,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "empty",
+            "profile": "18241637166652489094",
+            "loadedBytes": 0,
+            "writeState": "stored",
+            "writtenBytes": 7931672,
+            "requests": 76,
+            "hits": 32,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=0, state=empty, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=7931672, state=stored, requests=76, hits=32, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "warm": {
+          "project": "6ee57315460bec6e4a7230b06459b499b6d3484131cfaac95d375026584cc32c",
+          "mode": "warm",
+          "ms": 1686.904,
+          "active": [
+            "narrative",
+            "ui-editor",
+            "unity_import",
+            "animator_graph",
+            "audio_mixer",
+            "vfx-editor",
+            "material-graph"
+          ],
+          "cleanExit": true,
+          "cache": {
+            "readState": "loaded",
+            "profile": "18241637166652489094",
+            "loadedBytes": 7931672,
+            "writeState": "retained",
+            "writtenBytes": 0,
+            "requests": 76,
+            "hits": 76,
+            "feedback": 76,
+            "log": [
+              "Pipeline cache loaded: bytes=7931672, state=loaded, profile=18241637166652489094, indexed=1, multisampled=0, sharedLighting=0",
+              "Pipeline cache saved: bytes=0, state=retained, requests=76, hits=76, feedback=76",
+              "Allocator after unload: buffers=0 images=0"
+            ],
+            "fileBytes": 7931732
+          }
+        },
+        "deltaMs": 364.139
+      }
+    ],
+    "medianMs": {
+      "cold": 1949.971,
+      "warm": 1777.404
+    },
+    "relativeChangePercent": -8.85,
+    "pairedDifferenceMedianMs": 172.567
+  },
+  "jobs": [
+    {
+      "job": 17924,
+      "task": "final-negative",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 7.125,
+      "startUtc": "2026-12-31T10:28:48+00:00",
+      "endUtc": "2026-12-31T10:28:56+00:00"
+    },
+    {
+      "job": 17925,
+      "task": "final-package-tests",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.937,
+      "startUtc": "2026-12-31T10:28:57+00:00",
+      "endUtc": "2026-12-31T10:29:04+00:00"
+    },
+    {
+      "job": 17926,
+      "task": "final-config",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 35.282,
+      "startUtc": "2026-12-31T10:29:44+00:00",
+      "endUtc": "2026-12-31T10:30:20+00:00"
+    },
+    {
+      "job": 17927,
+      "task": "review-compat",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 5.891,
+      "startUtc": "2026-12-31T10:30:22+00:00",
+      "endUtc": "2026-12-31T10:30:27+00:00"
+    },
+    {
+      "job": 17928,
+      "task": "final-build-01",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 91.625,
+      "startUtc": "2026-12-31T10:30:29+00:00",
+      "endUtc": "2026-12-31T10:32:01+00:00"
+    },
+    {
+      "job": 17929,
+      "task": "final-build-02",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 94.0,
+      "startUtc": "2026-12-31T10:32:02+00:00",
+      "endUtc": "2026-12-31T10:33:36+00:00"
+    },
+    {
+      "job": 17930,
+      "task": "final-build-03",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 99.813,
+      "startUtc": "2026-12-31T10:33:37+00:00",
+      "endUtc": "2026-12-31T10:35:17+00:00"
+    },
+    {
+      "job": 17931,
+      "task": "final-build-04",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 94.047,
+      "startUtc": "2026-12-31T10:35:18+00:00",
+      "endUtc": "2026-12-31T10:36:52+00:00"
+    },
+    {
+      "job": 17932,
+      "task": "final-build-05",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 93.156,
+      "startUtc": "2026-12-31T10:36:53+00:00",
+      "endUtc": "2026-12-31T10:38:27+00:00"
+    },
+    {
+      "job": 17933,
+      "task": "compat-retested",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 8.047,
+      "startUtc": "2026-12-31T10:38:28+00:00",
+      "endUtc": "2026-12-31T10:38:36+00:00"
+    },
+    {
+      "job": 17934,
+      "task": "final-build-06",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 103.922,
+      "startUtc": "2026-12-31T10:38:36+00:00",
+      "endUtc": "2026-12-31T10:40:20+00:00"
+    },
+    {
+      "job": 17935,
+      "task": "final-build-07",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 97.031,
+      "startUtc": "2026-12-31T10:40:21+00:00",
+      "endUtc": "2026-12-31T10:41:59+00:00"
+    },
+    {
+      "job": 17936,
+      "task": "final-build-08",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 93.14,
+      "startUtc": "2026-12-31T10:42:00+00:00",
+      "endUtc": "2026-12-31T10:43:33+00:00"
+    },
+    {
+      "job": 17937,
+      "task": "final-build-09",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 5.781,
+      "startUtc": "2026-12-31T10:43:34+00:00",
+      "endUtc": "2026-12-31T10:43:40+00:00"
+    },
+    {
+      "job": 17938,
+      "task": "final-bound",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 7.203,
+      "startUtc": "2026-12-31T10:43:45+00:00",
+      "endUtc": "2026-12-31T10:43:52+00:00"
+    },
+    {
+      "job": 17939,
+      "task": "final-trace",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 3.11,
+      "startUtc": "2026-12-31T10:43:53+00:00",
+      "endUtc": "2026-12-31T10:43:56+00:00"
+    },
+    {
+      "job": 17940,
+      "task": "final-core",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 18.829,
+      "startUtc": "2026-12-31T10:43:58+00:00",
+      "endUtc": "2026-12-31T10:44:17+00:00"
+    },
+    {
+      "job": 17941,
+      "task": "final-all",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 68.579,
+      "startUtc": "2026-12-31T10:44:18+00:00",
+      "endUtc": "2026-12-31T10:45:26+00:00"
+    },
+    {
+      "job": 17942,
+      "task": "final-bare",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 4.594,
+      "startUtc": "2026-12-31T10:45:36+00:00",
+      "endUtc": "2026-12-31T10:45:41+00:00"
+    },
+    {
+      "job": 17943,
+      "task": "final-remount",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 8.797,
+      "startUtc": "2026-12-31T10:45:42+00:00",
+      "endUtc": "2026-12-31T10:45:51+00:00"
+    },
+    {
+      "job": 17944,
+      "task": "final-silent",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 24.078,
+      "startUtc": "2026-12-31T10:45:52+00:00",
+      "endUtc": "2026-12-31T10:46:16+00:00"
+    },
+    {
+      "job": 17945,
+      "task": "final-material-bare",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 4.75,
+      "startUtc": "2026-12-31T10:46:17+00:00",
+      "endUtc": "2026-12-31T10:46:22+00:00"
+    },
+    {
+      "job": 17946,
+      "task": "final-vfx-bare",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 4.797,
+      "startUtc": "2026-12-31T10:46:23+00:00",
+      "endUtc": "2026-12-31T10:46:28+00:00"
+    },
+    {
+      "job": 17947,
+      "task": "final-material-shader",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 38.157,
+      "startUtc": "2026-12-31T10:46:29+00:00",
+      "endUtc": "2026-12-31T10:47:08+00:00"
+    },
+    {
+      "job": 17948,
+      "task": "studio-config",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 19.156,
+      "startUtc": "2026-12-31T10:47:15+00:00",
+      "endUtc": "2026-12-31T10:47:34+00:00"
+    },
+    {
+      "job": 17949,
+      "task": "studio-sdk",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 25.219,
+      "startUtc": "2026-12-31T10:47:35+00:00",
+      "endUtc": "2026-12-31T10:48:00+00:00"
+    },
+    {
+      "job": 17950,
+      "task": "studio-build",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 24.359,
+      "startUtc": "2026-12-31T10:48:02+00:00",
+      "endUtc": "2026-12-31T10:48:26+00:00"
+    },
+    {
+      "job": 17951,
+      "task": "studio-bound",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 8.281,
+      "startUtc": "2026-12-31T10:48:36+00:00",
+      "endUtc": "2026-12-31T10:48:44+00:00"
+    },
+    {
+      "job": 17952,
+      "task": "studio-trace",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 3.625,
+      "startUtc": "2026-12-31T10:48:46+00:00",
+      "endUtc": "2026-12-31T10:48:49+00:00"
+    },
+    {
+      "job": 17953,
+      "task": "studio-tests",
+      "status": "failed",
+      "exit": 8,
+      "seconds": 82.094,
+      "startUtc": "2026-12-31T10:48:51+00:00",
+      "endUtc": "2026-12-31T10:50:13+00:00"
+    },
+    {
+      "job": 17954,
+      "task": "studio-install",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 11.657,
+      "startUtc": "2026-12-31T10:50:14+00:00",
+      "endUtc": "2026-12-31T10:50:26+00:00"
+    },
+    {
+      "job": 17955,
+      "task": "studio-runtime-signature",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 2.297,
+      "startUtc": "2026-12-31T10:51:13+00:00",
+      "endUtc": "2026-12-31T10:51:16+00:00"
+    },
+    {
+      "job": 17956,
+      "task": "studio-coreclr-probe",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 2.468,
+      "startUtc": "2026-12-31T10:52:23+00:00",
+      "endUtc": "2026-12-31T10:52:26+00:00"
+    },
+    {
+      "job": 17957,
+      "task": "studio-coreclr-group",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 25.094,
+      "startUtc": "2026-12-31T10:52:34+00:00",
+      "endUtc": "2026-12-31T10:52:59+00:00"
+    },
+    {
+      "job": 17958,
+      "task": "studio-verified-tests",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 99.156,
+      "startUtc": "2026-12-31T10:53:01+00:00",
+      "endUtc": "2026-12-31T10:54:40+00:00"
+    },
+    {
+      "job": 17959,
+      "task": "studio-stage",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 50.359,
+      "startUtc": "2026-12-31T10:54:41+00:00",
+      "endUtc": "2026-12-31T10:55:31+00:00"
+    },
+    {
+      "job": 17960,
+      "task": "studio-manifest",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 81.344,
+      "startUtc": "2026-12-31T10:55:46+00:00",
+      "endUtc": "2026-12-31T10:57:08+00:00"
+    },
+    {
+      "job": 17961,
+      "task": "studio-sample-edit",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 43.735,
+      "startUtc": "2026-12-31T10:57:09+00:00",
+      "endUtc": "2026-12-31T10:57:53+00:00"
+    },
+    {
+      "job": 17962,
+      "task": "studio-sample-publish",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 43.891,
+      "startUtc": "2026-12-31T10:57:54+00:00",
+      "endUtc": "2026-12-31T10:58:38+00:00"
+    },
+    {
+      "job": 17963,
+      "task": "studio-sample-player",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 33.125,
+      "startUtc": "2026-12-31T10:58:39+00:00",
+      "endUtc": "2026-12-31T10:59:13+00:00"
+    },
+    {
+      "job": 17964,
+      "task": "studio-portable-manifest",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 41.703,
+      "startUtc": "2026-12-31T10:59:37+00:00",
+      "endUtc": "2026-12-31T11:00:18+00:00"
+    },
+    {
+      "job": 17965,
+      "task": "studio-final-sample-edit",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 36.938,
+      "startUtc": "2026-12-31T11:00:20+00:00",
+      "endUtc": "2026-12-31T11:00:57+00:00"
+    },
+    {
+      "job": 17966,
+      "task": "studio-final-sample-publish",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 41.234,
+      "startUtc": "2026-12-31T11:00:58+00:00",
+      "endUtc": "2026-12-31T11:01:40+00:00"
+    },
+    {
+      "job": 17967,
+      "task": "final-archive-changes",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 50.297,
+      "startUtc": "2026-12-31T11:01:40+00:00",
+      "endUtc": "2026-12-31T11:02:30+00:00"
+    },
+    {
+      "job": 17968,
+      "task": "studio-final-sample-player",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 36.265,
+      "startUtc": "2026-12-31T11:02:32+00:00",
+      "endUtc": "2026-12-31T11:03:09+00:00"
+    },
+    {
+      "job": 17969,
+      "task": "studio-stage-verify",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 23.266,
+      "startUtc": "2026-12-31T11:03:18+00:00",
+      "endUtc": "2026-12-31T11:03:41+00:00"
+    },
+    {
+      "job": 17970,
+      "task": "studio-resources",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 7.437,
+      "startUtc": "2026-12-31T11:03:53+00:00",
+      "endUtc": "2026-12-31T11:04:01+00:00"
+    },
+    {
+      "job": 17971,
+      "task": "studio-interaction",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 18.266,
+      "startUtc": "2026-12-31T11:04:02+00:00",
+      "endUtc": "2026-12-31T11:04:20+00:00"
+    },
+    {
+      "job": 17972,
+      "task": "studio-keys",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 12.781,
+      "startUtc": "2026-12-31T11:04:22+00:00",
+      "endUtc": "2026-12-31T11:04:35+00:00"
+    },
+    {
+      "job": 17973,
+      "task": "studio-unity",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 12.281,
+      "startUtc": "2026-12-31T11:04:36+00:00",
+      "endUtc": "2026-12-31T11:04:48+00:00"
+    },
+    {
+      "job": 17974,
+      "task": "studio-visual",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 9.14,
+      "startUtc": "2026-12-31T11:04:50+00:00",
+      "endUtc": "2026-12-31T11:05:00+00:00"
+    },
+    {
+      "job": 17975,
+      "task": "studio-vfx",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 38.86,
+      "startUtc": "2026-12-31T11:05:01+00:00",
+      "endUtc": "2026-12-31T11:05:40+00:00"
+    },
+    {
+      "job": 17976,
+      "task": "studio-material-graph",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 17.297,
+      "startUtc": "2026-12-31T11:05:41+00:00",
+      "endUtc": "2026-12-31T11:05:58+00:00"
+    },
+    {
+      "job": 17977,
+      "task": "studio-flagship",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 11.547,
+      "startUtc": "2026-12-31T11:05:59+00:00",
+      "endUtc": "2026-12-31T11:06:11+00:00"
+    },
+    {
+      "job": 17978,
+      "task": "studio-material-views",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 17.063,
+      "startUtc": "2026-12-31T11:06:12+00:00",
+      "endUtc": "2026-12-31T11:06:29+00:00"
+    },
+    {
+      "job": 17979,
+      "task": "studio-play",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 42.656,
+      "startUtc": "2026-12-31T11:06:30+00:00",
+      "endUtc": "2026-12-31T11:07:13+00:00"
+    },
+    {
+      "job": 17980,
+      "task": "studio-material-installed-shader",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 45.25,
+      "startUtc": "2026-12-31T11:07:14+00:00",
+      "endUtc": "2026-12-31T11:07:59+00:00"
+    },
+    {
+      "job": 17981,
+      "task": "studio-scripts",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 39.078,
+      "startUtc": "2026-12-31T11:08:00+00:00",
+      "endUtc": "2026-12-31T11:08:39+00:00"
+    },
+    {
+      "job": 17982,
+      "task": "studio-vfx-exercise",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 15.156,
+      "startUtc": "2026-12-31T11:08:41+00:00",
+      "endUtc": "2026-12-31T11:08:56+00:00"
+    },
+    {
+      "job": 17983,
+      "task": "studio-matrix-000-007",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 22.063,
+      "startUtc": "2026-12-31T11:08:57+00:00",
+      "endUtc": "2026-12-31T11:09:19+00:00"
+    },
+    {
+      "job": 17984,
+      "task": "studio-hierarchy",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.578,
+      "startUtc": "2026-12-31T11:09:20+00:00",
+      "endUtc": "2026-12-31T11:09:27+00:00"
+    },
+    {
+      "job": 17985,
+      "task": "studio-layout",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 12.453,
+      "startUtc": "2026-12-31T11:09:28+00:00",
+      "endUtc": "2026-12-31T11:09:40+00:00"
+    },
+    {
+      "job": 17986,
+      "task": "studio-animator",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 14.125,
+      "startUtc": "2026-12-31T11:09:42+00:00",
+      "endUtc": "2026-12-31T11:09:56+00:00"
+    },
+    {
+      "job": 17987,
+      "task": "studio-audio",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 15.828,
+      "startUtc": "2026-12-31T11:09:58+00:00",
+      "endUtc": "2026-12-31T11:10:13+00:00"
+    },
+    {
+      "job": 17988,
+      "task": "studio-cache-1",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.578,
+      "startUtc": "2026-12-31T11:11:17+00:00",
+      "endUtc": "2026-12-31T11:11:23+00:00"
+    },
+    {
+      "job": 17989,
+      "task": "studio-cache-2",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.813,
+      "startUtc": "2026-12-31T11:11:25+00:00",
+      "endUtc": "2026-12-31T11:11:32+00:00"
+    },
+    {
+      "job": 17990,
+      "task": "studio-cache-3",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.765,
+      "startUtc": "2026-12-31T11:11:33+00:00",
+      "endUtc": "2026-12-31T11:11:40+00:00"
+    },
+    {
+      "job": 17991,
+      "task": "studio-cache-4",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.781,
+      "startUtc": "2026-12-31T11:11:41+00:00",
+      "endUtc": "2026-12-31T11:11:48+00:00"
+    },
+    {
+      "job": 17992,
+      "task": "studio-cache-5",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 6.938,
+      "startUtc": "2026-12-31T11:11:49+00:00",
+      "endUtc": "2026-12-31T11:11:56+00:00"
+    },
+    {
+      "job": 17993,
+      "task": "studio-launcher",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 28.812,
+      "startUtc": "2026-12-31T11:12:01+00:00",
+      "endUtc": "2026-12-31T11:12:30+00:00"
+    },
+    {
+      "job": 17994,
+      "task": "studio-matrix-008-023",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 24.656,
+      "startUtc": "2026-12-31T11:12:32+00:00",
+      "endUtc": "2026-12-31T11:12:56+00:00"
+    },
+    {
+      "job": 17995,
+      "task": "studio-matrix-024-039",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 26.25,
+      "startUtc": "2026-12-31T11:12:58+00:00",
+      "endUtc": "2026-12-31T11:13:24+00:00"
+    },
+    {
+      "job": 17996,
+      "task": "studio-matrix-040-055",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 26.469,
+      "startUtc": "2026-12-31T11:13:25+00:00",
+      "endUtc": "2026-12-31T11:13:52+00:00"
+    },
+    {
+      "job": 17997,
+      "task": "studio-matrix-056-071",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 25.672,
+      "startUtc": "2026-12-31T11:13:53+00:00",
+      "endUtc": "2026-12-31T11:14:19+00:00"
+    },
+    {
+      "job": 17998,
+      "task": "studio-matrix-072-087",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 25.734,
+      "startUtc": "2026-12-31T11:14:20+00:00",
+      "endUtc": "2026-12-31T11:14:46+00:00"
+    },
+    {
+      "job": 17999,
+      "task": "studio-matrix-088-103",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 26.781,
+      "startUtc": "2026-12-31T11:14:48+00:00",
+      "endUtc": "2026-12-31T11:15:14+00:00"
+    },
+    {
+      "job": 18000,
+      "task": "studio-matrix-104-119",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 37.89,
+      "startUtc": "2026-12-31T11:15:16+00:00",
+      "endUtc": "2026-12-31T11:15:54+00:00"
+    },
+    {
+      "job": 18001,
+      "task": "studio-matrix-120-127",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 33.125,
+      "startUtc": "2026-12-31T11:15:55+00:00",
+      "endUtc": "2026-12-31T11:16:28+00:00"
+    },
+    {
+      "job": 18002,
+      "task": "studio-verify",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 30.422,
+      "startUtc": "2026-12-31T11:16:33+00:00",
+      "endUtc": "2026-12-31T11:17:03+00:00"
+    },
+    {
+      "job": 18003,
+      "task": "studio-preview-launch",
+      "status": "failed",
+      "exit": 1,
+      "seconds": 38.188,
+      "startUtc": "2026-12-31T11:21:46+00:00",
+      "endUtc": "2026-12-31T11:22:24+00:00"
+    },
+    {
+      "job": 18004,
+      "task": "studio-preview-recheck",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 8.796,
+      "startUtc": "2026-12-31T11:22:37+00:00",
+      "endUtc": "2026-12-31T11:22:46+00:00"
+    },
+    {
+      "job": 18005,
+      "task": "studio-postchecks",
+      "status": "succeeded",
+      "exit": 0,
+      "seconds": 19.875,
+      "startUtc": "2026-12-31T11:22:48+00:00",
+      "endUtc": "2026-12-31T11:23:07+00:00"
+    }
+  ],
+  "executableLinks": {
+    "final": {
+      "AzureRender.exe": {
+        "plugins": [
+          "AzureNarrativeEditor.lib",
+          "AzureUiEditor.lib",
+          "AzureUnityImportEditor.lib",
+          "AzureAnimatorGraphEditor.lib",
+          "AzureAudioMixerEditor.lib",
+          "AzureVfxEditor.lib",
+          "AzureMaterialGraphEditor.lib"
+        ],
+        "editor": true,
+        "imgui": true,
+        "narrativeRuntime": true,
+        "bytes": 18752512,
+        "sha256": "aaf9e9dfa730f6aad17f9649aa4404f02c7c88b168bac4e6a68c1813faf958bb"
+      },
+      "AzureEditorBare.exe": {
+        "plugins": [],
+        "editor": true,
+        "imgui": true,
+        "narrativeRuntime": false,
+        "bytes": 15757824,
+        "sha256": "55a4c2a0633b6d2b80c20423acc85f72b241f4bb97055dccb35b336783ade555"
+      },
+      "AzurePlayer.exe": {
+        "plugins": [],
+        "editor": false,
+        "imgui": false,
+        "narrativeRuntime": true,
+        "bytes": 11627008,
+        "sha256": "2ce0b262c60cac6fe6f56f8356392eb52891b1d5d40451ac7f67ce5146ca62a0"
+      },
+      "AzureGameLauncher.exe": {
+        "plugins": [],
+        "editor": false,
+        "imgui": false,
+        "narrativeRuntime": false,
+        "bytes": 381440,
+        "sha256": "8b231108ac428061fac2ef98ac4040bd262543fa8a6cf6dd5c760b1d871c57ec"
+      }
+    },
+    "studio": {
+      "AzureRender.exe": {
+        "plugins": [
+          "AzureNarrativeEditor.lib",
+          "AzureUiEditor.lib",
+          "AzureUnityImportEditor.lib",
+          "AzureAnimatorGraphEditor.lib",
+          "AzureAudioMixerEditor.lib",
+          "AzureVfxEditor.lib",
+          "AzureMaterialGraphEditor.lib"
+        ],
+        "editor": true,
+        "imgui": true,
+        "narrativeRuntime": true,
+        "bytes": 18880512,
+        "sha256": "ad29fd8edcd5dd7ff973f38e5464ff0d8cb6d789551834c6933721ca3c80d747"
+      },
+      "AzureEditorBare.exe": {
+        "plugins": [],
+        "editor": true,
+        "imgui": true,
+        "narrativeRuntime": false,
+        "bytes": 15886336,
+        "sha256": "b50f3ab593baa3b45150e399f7a5588ab4cc8ce8a074a561b3f24b6cd8d28463"
+      },
+      "AzurePlayer.exe": {
+        "plugins": [],
+        "editor": false,
+        "imgui": false,
+        "narrativeRuntime": true,
+        "bytes": 11760128,
+        "sha256": "fb5dfa5dd971c22aacac55e6e2f4f9769361b06b04753684665894147c169f58"
+      },
+      "AzureGameLauncher.exe": {
+        "plugins": [],
+        "editor": false,
+        "imgui": false,
+        "narrativeRuntime": false,
+        "bytes": 381440,
+        "sha256": "8b231108ac428061fac2ef98ac4040bd262543fa8a6cf6dd5c760b1d871c57ec"
+      }
+    }
+  }
+}
