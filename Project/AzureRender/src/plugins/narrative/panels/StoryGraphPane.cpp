@@ -1,6 +1,7 @@
 #include "StoryGraphPane.hpp"
 #include "StoryGraphView.hpp"
 #include "StoryNodeEdit.hpp"
+#include "plugins/narrative/authoring/StoryCommandEdits.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "ui/Containers.hpp"
 #include "ui/Widgets.hpp"
@@ -49,7 +50,7 @@ void drawOutline(const NodeEdit& edit, const Json& document, const Json& line,
 }
 
 void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
-                   ui::NodeGraphCanvasState& state, std::string& search, const SelectLine& select) {
+                   ui::NodeGraphCanvasState& state, std::string& search, std::string& pinned, const SelectLine& select) {
     const auto& nodes = document.at("nodes");
     ImGui::SetNextItemWidth(std::min(220*edit.ui.dpi,ImGui::GetContentRegionAvail().x*.5F));
     if (ui::inputText("Search nodes", search)) {
@@ -60,7 +61,7 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
             if (id==ui::noGraphId) id=found.front();
             if (nodes.at(id-1).at("id")!=edit.id) select(nodes.at(id-1).at("id"));
             state.selectedNode=id;
-            state.focus=ui::GraphFocus::Selected;
+            state.focus=pinned.empty() ? ui::GraphFocus::Selected : ui::GraphFocus::FitAll;
         }
     }
     edit.ui.observe("story.graph.search");
@@ -73,24 +74,83 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
         state.focus=ui::GraphFocus::Selected;
     }
     edit.ui.observe("story.graph.focus");
-    const auto& graph=view.page(document,view.find(edit.id));
+    if (nodes.size()>GraphView::pageSize) {
+        if (view.find(pinned)==ui::noGraphId) pinned.clear();
+        const auto label=pinned.empty() ? std::string("固定当前节点") : "取消固定  "+pinned;
+        ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
+        if (ui::button(label.c_str())) {
+            pinned=pinned.empty() ? edit.id : "";
+            state.focus=ui::GraphFocus::FitAll;
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("切换章节时保留源节点，拖线即可跨页连接");
+        edit.ui.observe("story.graph.pin");
+    }
+    const auto& graph=view.page(document,view.find(edit.id),view.find(pinned));
     const auto& report=view.report();
     if (!report.is_null()) {
         ui::nextToolbarItem(148*edit.ui.dpi);
         ImGui::TextDisabled("%zu errors   %zu warnings",report.at("errors").get<std::size_t>(),report.at("warnings").get<std::size_t>());
     }
-    const auto beforeGraph = state.selectedNode;
     ui::NodeGraphEditHooks graphHooks;
+    graphHooks.revision=edit.revision;
+    std::string operation;
+    Json request;
+    graphHooks.validate=[&](auto from,auto output,auto to,auto input) {
+        const auto args=view.connect(nodes,from,output,to,input);
+        return args.empty() ? std::string("端口已变化") : routeProblem(document,args,*view.catalog());
+    };
     graphHooks.connect = [&](auto from,auto output,auto to,auto input) {
-        auto request=view.connect(nodes,from,output,to,input);
-        if (!request.empty()) edit.apply("story.graph.route",std::move(request));
+        request=view.connect(nodes,from,output,to,input);
+        operation="story.graph.route";
+    };
+    graphHooks.disconnectMany=[&](const auto& ids) {
+        auto edges=Json::array();
+        for (auto id : ids) {
+            const auto& edge=graph.edges.at(id-1);
+            auto args=view.connect(nodes,edge.from,edge.resource,edge.to,edge.input);
+            if (args.empty()) return;
+            args.erase("next");
+            args.erase("input");
+            args.erase("link");
+            edges.push_back(std::move(args));
+        }
+        operation="story.graph.disconnect";
+        request={{"edges",std::move(edges)}};
+    };
+    graphHooks.disconnectPort=[&](auto node,auto pin,bool output) {
+        auto edges=view.incident(document,node,pin,output);
+        if (edges.empty()) return;
+        operation="story.graph.disconnect";
+        request={{"edges",std::move(edges)}};
+    };
+    graphHooks.arrange=[&](const ui::NodeGraphPlacements& placements) {
+        operation="story.graph.arrange";
+        for (const auto& [id,point] : placements)
+            request["positions"].push_back({{"node",nodes.at(id-1).at("id")},{"x",point.x},{"y",point.y}});
+    };
+    // Keep projected anchors within the host observation budget at overview
+    // zoom. Gesture feedback is always available, even in a 512-choice book.
+    std::size_t visibleWires=0,visiblePorts=0;
+    if (edit.ui.observeRect) graphHooks.observe=[&](ui::GraphPart part,auto id,auto port,ImVec2 p) {
+        if (part==ui::GraphPart::Wire && visibleWires++>=128) return;
+        if ((part==ui::GraphPart::Input || part==ui::GraphPart::Output) && visiblePorts++>=256) return;
+        auto key=std::string("story.graph.")+ui::graphPartName(part);
+        if (part<=ui::GraphPart::Wire) key+="."+std::to_string(id);
+        if (part==ui::GraphPart::Input || part==ui::GraphPart::Output) key+="."+std::to_string(port);
+        edit.ui.observeRect(key,{p.x-3,p.y-3,6,6});
     };
     const auto graphArea=ImGui::GetContentRegionAvail();
     story::frameTallNode(graph,state,graphArea.y/edit.ui.dpi);
     state = ui::NodeGraphCanvas::draw("story.graph.canvas", graph, state, graphArea, graphHooks);
-    if (state.selectedNode != ui::noGraphId && state.selectedNode != beforeGraph &&
-        state.selectedNode <= nodes.size()) {
+    if (!operation.empty() && !request.empty()) {
+        request["generation"]=graphHooks.revision;
+        if (edit.apply(operation,std::move(request)) && operation!="story.graph.arrange")
+            state.selectedEdge=ui::noGraphId;
+    } else if (state.drag.mode==ui::NodeGraphDrag::Mode::Idle && state.selectedNode!=ui::noGraphId &&
+               state.selectedNode!=view.find(edit.id) && state.selectedNode<=nodes.size()) {
+        const auto focus=state.focus;
         select(nodes.at(state.selectedNode - 1).at("id"));
+        state.focus=focus;
     }
     edit.ui.observe("story.graph");
 }

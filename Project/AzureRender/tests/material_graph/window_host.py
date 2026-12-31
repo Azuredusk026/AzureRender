@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tests/python"))
 sys.path.insert(0, str(ROOT / "src/plugins/material_graph"))
 import engine_paths
 from editor_test_host import EditorHost as NativeHost
+from graph_input import open_panel
 from test_editor_publish_receipt import screenshot
 from prepare_reload import prepare
 
@@ -110,12 +111,13 @@ def inspect(host, active, paired=False):
 
 
 def activate(host, paired=False):
-    if "mg.new" not in inspect(host, True, paired)["widgets"]:
-        host.click("tab.material-graph")
+    inspect(host, True, paired)
+    open_panel(host, "material-graph", "mg.new")
     host.click("mode.Hand")
     host.edit("viewport.camera-preview", node="base")
     host.edit("node.select", id="sample")
     host.frames(10)
+    open_panel(host, "material-graph", "mg.new")
 
 
 def wait(host, check, seconds=20):

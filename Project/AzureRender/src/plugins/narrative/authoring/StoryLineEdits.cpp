@@ -1,5 +1,6 @@
 #include "StoryAuthoring.hpp"
 #include "StoryChoices.hpp"
+#include "StoryCommandEdits.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -32,6 +33,7 @@ struct LineEdit {
         row[set]=value;
         row.erase(clear);
         row.erase("input");
+        checkNewRoute(document,node.at("id"),row);
     }
 };
 
@@ -105,7 +107,10 @@ const auto& lineFields() {
         {"next",        {&Json::is_string,[](const LineEdit& e) {
             e.node.erase("input");
             if (e.value=="") e.node.erase("next");
-            else e.node["next"]=e.value;
+            else {
+                e.node["next"]=e.value;
+                checkNewRoute(e.document,e.node.at("id"),e.node);
+            }
         }}},
         {"choiceText",  {&Json::is_string,[](const LineEdit& e) { e.choice()["text"]=e.value; }}},
         {"choiceNext",  {&Json::is_string,[](const LineEdit& e) { e.target("next","link"); }}},

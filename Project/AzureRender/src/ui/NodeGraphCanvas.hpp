@@ -20,6 +20,7 @@ enum class GraphEdgeStyle { Explicit, RAW, WAR, WAW, Subpass, LocalRead };
 enum class GraphFocus { None, FitAll, Selected, Search };
 enum class GraphPortKind { Generic, Flow, Number, Color, UV };
 enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect };
+const char* graphPartName(GraphPart part);
 ImVec4 graphColor(GraphTone tone);
 
 struct NodeGraphPort {
@@ -67,7 +68,7 @@ struct NodeGraphDrag {
     NodeGraphId target = noGraphId, input = noGraphId;
     ImVec2 start{};
     std::uint64_t revision = 0;
-    bool moved = false;
+    bool moved = false, checkedInput = false;
     std::string rejection;
 };
 
@@ -122,6 +123,8 @@ struct NodeGraphEditHooks {
     std::uint64_t revision = 0;
     // Projected anchors for overlays and input replay. Pin IDs are local to a node.
     std::function<void(GraphPart, NodeGraphId, NodeGraphId, ImVec2)> observe;
+    // Paged owners can resolve connections whose other endpoint is off-screen.
+    std::function<void(NodeGraphId node, NodeGraphId pin, bool output)> disconnectPort;
 };
 
 class NodeGraphCanvas final {

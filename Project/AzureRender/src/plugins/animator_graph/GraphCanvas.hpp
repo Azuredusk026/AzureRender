@@ -10,7 +10,7 @@ struct GraphCanvas {
     ui::NodeGraphViewData data;
     std::vector<EdgeRef> edges;
     ui::NodeGraphId active = ui::noGraphId;
-    GraphCanvas(const Json& graph, const LayerClock* clock);
+    GraphCanvas(const Json& graph, const LayerClock* clock, const Json& positions = Json::object());
     void draw(const EditorPanelUi&, ui::NodeGraphCanvasState&, const ui::NodeGraphEditHooks&,
               const LayerClock* clock) const;
 };

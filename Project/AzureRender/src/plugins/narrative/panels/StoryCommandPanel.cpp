@@ -76,12 +76,16 @@ void CommandPanel::inspect(const NodeEdit& edit,const GraphView& graph,const Jso
         if (ui::button("Reset")) params_=schema.parameters.defaults();
         edit.ui.observe("story.command.reset");
     }
-    ImGui::SeparatorText("Branches");
+    ImGui::SeparatorText("输入 · 只读");
+    for (const auto& input : schema.inputs) ImGui::TextDisabled("%s  /  %s",input.label.c_str(),input.id.c_str());
+    ImGui::SeparatorText("Branches · 只读");
+    ImGui::TextDisabled("点击目标定位，拖动端口改向");
     for (const auto& output : schema.outputs) {
         const auto& route=call.at("routes").at(output.id);
         ImGui::PushID(output.id.c_str());
         ImGui::TextUnformatted(output.label.c_str());
-        ImGui::SetNextItemWidth(-1);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s",output.id.c_str());
         drawRoute(edit,graph,nodes,route,output.id);
         ImGui::PopID();
     }

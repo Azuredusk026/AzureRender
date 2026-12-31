@@ -562,13 +562,19 @@ int main(int argc, char** argv) try {
         require(bool(session.edit("history.undo")) && readStory(storyPath) == original, "Hotspot undo leaked");
         Json extra = firstRegion;
         extra["id"] = "exit";
+        require(!session.edit("story.hotspot.edit", {{"action","add"}, {"id","exit"}, {"value",extra}}) &&
+                readStory(storyPath) == original, "A new hotspot closed a loop through quiet");
+        require(bool(session.edit("story.node.insert", {{"id","safe-exit"}, {"after","quiet"},
+                    {"text","End"}, {"preset","dusk"}, {"duration",1.0}})), "Cannot add hotspot target");
+        extra["node"] = "safe-exit";
         require(bool(session.edit("story.hotspot.edit", {{"action","add"}, {"id","exit"}, {"value",extra}})),
                 "Hotspot creation failed");
         require(!session.edit("story.hotspot.edit", {{"action","add"}, {"id","exit"}, {"value",extra}}),
                 "Duplicate hotspot identifier");
         require(bool(session.edit("story.hotspot.edit", {{"action","remove"}, {"id","exit"}, {"expected",extra}})) &&
                 readStory(storyPath)["hotspots"] == original["hotspots"], "Removing wrong hotspot");
-        require(bool(session.edit("history.undo")) && bool(session.edit("history.undo")) && readStory(storyPath) == original,
+        require(bool(session.edit("history.undo")) && bool(session.edit("history.undo")) &&
+                bool(session.edit("history.undo")) && readStory(storyPath) == original,
                 "Undo after deletion lost previous revision");
         {
             const auto* entry=session.edits().registry().find("story.node.patch");

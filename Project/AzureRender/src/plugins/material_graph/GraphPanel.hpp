@@ -19,9 +19,10 @@ private:
     PreviewTextures& textures_;
     ui::NodeGraphCanvasState canvas_;
     std::string document_, reference_, error_, slot_, owner_;
-    bool camerasTab_=false;
+    bool camerasTab_=false, expanded_=false;
     GraphDocument& doc() { return session_.documentService<GraphDocument>(); }
     bool run(const std::string&,Json args=Json::object(),const std::string& merge={});
+    void contents(const EditorPanelUi&);
     void toolbar(const EditorPanelUi&);
     void bindSlot(const EditorPanelUi&);
     void preview(const EditorPanelUi&);

@@ -26,12 +26,12 @@ private:
     bool expanded_ = false;
     nlohmann::json storySnapshot_;
     std::uint64_t storySnapshotRevision_=0;
-    std::string storyDraftNode_;
+    std::string storyDraftNode_, locateNode_, pinnedNode_;
     story::LineInspector inspector_;
     story::PoseDrag pose_;
     story::CommandPanel commands_;
     story::NodeEdit nodeEdit(const EditorPanelUi& ui) {
-        return {*session_,ui,storyDraftNode_,storyError_,storySnapshotRevision_};
+        return {*session_,ui,storyDraftNode_,storyError_,storySnapshotRevision_,&locateNode_};
     }
     std::shared_ptr<story::ChoiceDraft> storyChoices_;
     std::shared_ptr<story::VariableDraft> storyVariables_;

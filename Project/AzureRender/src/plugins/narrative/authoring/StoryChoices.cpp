@@ -1,4 +1,5 @@
 #include "plugins/narrative/authoring/StoryChoices.hpp"
+#include "StoryCommandEdits.hpp"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -50,6 +51,7 @@ void editChoice(const Json& document,Json& node,const Json& request) {
         if (count>=document.value("choiceSlots",512u)) throw std::invalid_argument("Story choice slots are full");
         auto value=request.at("value");
         if (!value.is_object()) throw std::invalid_argument("Expected a choice object");
+        checkNewRoute(document,node.at("id"),value);
         if (named && !value.contains("id")) value["id"]=newChoiceId();
         choices.push_back(std::move(value));
         return;
@@ -59,6 +61,8 @@ void editChoice(const Json& document,Json& node,const Json& request) {
         auto value=request.at("value");
         const auto& original=choices[index];
         if (!value.is_object()) throw std::invalid_argument("Expected a choice object");
+        if (original.value("next","")!=value.value("next","") || original.value("link","")!=value.value("link",""))
+            checkNewRoute(document,node.at("id"),value);
         if (value.contains("id") && value.at("id")!=original.value("id",std::to_string(index+1)))
             throw std::invalid_argument("A choice edit cannot replace its translation key");
         if (original.contains("id")) value["id"]=original.at("id");

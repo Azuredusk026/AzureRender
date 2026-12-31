@@ -38,7 +38,40 @@ void LineInspector::draw(const NodeEdit& edit,const Json& document,const Json& l
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Mark an intentional conclusion after clearing the next node, activity and choices.");
-    if (!line.contains("link") && !ending) drawRoute(edit,graph,document.at("nodes"),line);
+    ImGui::SeparatorText("Branches · 只读");
+    ImGui::TextDisabled("输入  in");
+    if (!ending) {
+        ImGui::TextDisabled("%s · 点击定位，拖动端口改向",line.contains("link") ? "活动  activity" : "下一节点  next");
+        drawRoute(edit,graph,document.at("nodes"),line);
+        const auto count=choices ? line.at("choices").size() : 0;
+        if (ui::button("+ 添加选项",{ui::ButtonVariant::Default,false,count>=document.value("choiceSlots",512u)}))
+            edit.apply("story.graph.add-choice",{{"node",edit.id},{"generation",edit.revision},{"index",count},
+                       {"value",{{"text","选项 "+std::to_string(count+1)}}}});
+        edit.ui.observe("story.branch.add");
+        ImGuiListClipper clip;
+        clip.Begin(static_cast<int>(count));
+        while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
+            const auto& choice=line.at("choices").at(i);
+            const auto number=std::to_string(i+1);
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::Separator();
+            if (ImGui::SmallButton("删除选项"))
+                edit.apply("story.choice.edit",{{"node",edit.id},{"action","remove"},{"index",i},{"expected",choice}});
+            edit.ui.observe("story.branch.remove."+number);
+            ImGui::SameLine();
+            const auto& label=choice.at("text").get_ref<const std::string&>();
+            ImGui::Text("%s  %s",number.c_str(),label.substr(0,label.find_first_of("\r\n")).c_str());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s",choice.value("id",number).c_str(),label.c_str());
+            drawRoute(edit,graph,document.at("nodes"),choice,"choice."+number);
+            ImGui::PopID();
+        }
+    } else ImGui::TextDisabled("结局节点没有对话出口");
+    if (document.contains("hotspots")) for (const auto& area : document.at("hotspots")) {
+        if (area.contains("source") && area.at("source")!=edit.id) continue;
+        const auto& id=area.at("id").get_ref<const std::string&>();
+        ImGui::TextDisabled("热点  %s  %s",id.c_str(),area.value("label","").c_str());
+        drawRoute(edit,graph,document.at("nodes"),{{"next",area.value("node","")}},"hotspot."+id);
+    }
     if (layered) layers.draw(edit,document,line);
     else {
         float duration = line.at("duration").get<float>();

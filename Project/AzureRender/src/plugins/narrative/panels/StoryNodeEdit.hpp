@@ -19,6 +19,7 @@ struct NodeEdit {
     const std::string& id;
     std::string& error;
     std::uint64_t& revision;
+    std::string* locate=nullptr;
     bool apply(const std::string& operation, nlohmann::json request, const std::string& merge = {}) const;
     void patch(const std::string& field, const nlohmann::json& value, const std::string& merge = {}) const;
 };

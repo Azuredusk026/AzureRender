@@ -126,6 +126,7 @@ void GraphDocument::open(const Json& args) {
     preview_ = std::move(preview);
     ++revision_;
     view = Json::object();
+    positions_=Json::object();
     error.clear();
 }
 
@@ -186,20 +187,65 @@ void GraphDocument::assign(std::shared_ptr<const Json> graph) {
     error.clear();
 }
 
+namespace {
+std::string layoutKey(const Json& root,std::size_t layer) {
+    return layer ? "layer/"+layerName(root,layer) : "base";
+}
+}
+
+const Json& GraphDocument::positions(std::size_t layer) const {
+    static const auto empty=Json::object();
+    const auto it=positions_.find(layoutKey(*data_,layer));
+    return it==positions_.end() ? empty : *it;
+}
+
 void GraphDocument::edit(const std::string& action, const Json& args) {
     if (!data_) throw EditRejection("尚未打开动画图");
     if (args.contains("revision") && args.at("revision") != revision_) throw EditRejection("动画图已变化");
+    const auto layer=args.value("layer",std::size_t{0});
+    if (action=="arrange") {
+        const auto& states=graphAt(*data_,layer).at("states");
+        auto next=positions(layer);
+        std::set<std::size_t> seen;
+        for (const auto& point:args.at("positions")) {
+            const auto id=point.at("node").get<std::size_t>();
+            if (id>=states.size()+2 || !seen.insert(id).second) throw EditRejection("节点已变化或位置重复");
+            next[std::to_string(id)]={point.at("x"),point.at("y")};
+        }
+        if (next==positions(layer)) throw EditRejection("布局未变化");
+        positions_[layoutKey(*data_,layer)]=std::move(next);
+        ++revision_;
+        return;
+    }
     auto candidate = std::make_shared<Json>(*data_);
     applyGraphEdit(*candidate,action,args);
     if (*candidate == *data_) throw EditRejection("动画图没有变化");
+    auto positions=positions_;
+    if (action=="layer.remove" || action=="layer.patch" || action=="state.remove") {
+        const auto key=layoutKey(*data_,layer);
+        if (positions.contains(key)) {
+            auto old=std::move(positions.at(key));
+            positions.erase(key);
+            if (action=="layer.patch") positions[layoutKey(*candidate,layer)]=std::move(old);
+            if (action=="state.remove") {
+                const auto removed=args.at("index").get<std::size_t>()+2;
+                for (const auto& [id,p]:old.items()) {
+                    const auto index=std::stoul(id);
+                    if (index!=removed) positions[key][std::to_string(index-(index>removed))]=p;
+                }
+            }
+        }
+    }
     assign(std::move(candidate));
+    positions_=std::move(positions);
 }
 
 EditRegistry::Restore GraphDocument::checkpoint() {
     if (!data_) throw EditRejection("尚未打开动画图");
-    return [this,graph=data_,path=file_] {
+    return [this,graph=data_,path=file_,positions=positions_] {
         if (path != file_) throw EditRejection("动画图已切换");
         assign(graph);
+        if (positions_!=positions) {positions_=positions; ++revision_;}
     };
 }
 
@@ -251,6 +297,7 @@ Json GraphDocument::describe(bool detail) const {
     result["view"] = view;
     if (detail) {
         result["graph"] = *data_;
+        result["positions"] = positions_;
         result["inputs"] = preview_->values();
         result["paths"] = paths_;
         if (model_ && !model_->jointNodes.empty()) result["jointMatrix"] = preview_->pose().at(model_->jointNodes.front());

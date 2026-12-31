@@ -37,6 +37,12 @@ public:
     std::uint64_t generation() const noexcept;
     const std::string& diagnostic() const noexcept;
     const nlohmann::json& document();
+    // Only the authoring graph may contain unconnected required outputs.
+    const nlohmann::json& editing();
+    bool pendingRoutes() const noexcept;
+    void writeGraph(nlohmann::json candidate);
+    void discardRoutes();
+    void arrange(const nlohmann::json& positions);
     const narrative::NarrativeCommandRegistry& commands();
     void write(nlohmann::json document);
     nlohmann::json instantiateCast(const nlohmann::json& request);

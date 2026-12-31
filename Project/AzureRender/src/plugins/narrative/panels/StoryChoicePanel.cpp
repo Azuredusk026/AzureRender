@@ -20,14 +20,13 @@ namespace story {
 // indices, never positions in the filtered list or translated labels.
 struct ChoiceDraft {
     using Json=nlohmann::json;
-    std::string node, search, targetSearch, variableSearch, message;
+    std::string node, search, variableSearch, message;
     std::uint64_t generation=0;
     std::size_t index=0, count=0;
     int position=1;
     Json original, value;
     bool removing=false;
     std::vector<std::size_t> visible;
-    std::vector<GraphView::Id> matches;
 
     bool adding() const { return original.is_null(); }
     bool selected() const { return adding() || !visible.empty(); }
@@ -47,6 +46,9 @@ struct ChoiceDraft {
             original=nullptr;
             if (!copy) value={{"text",""}};
             value.erase("id");
+            value.erase("next");
+            value.erase("input");
+            value.erase("link");
         }
     }
     void filter(const Json& choices) {
@@ -87,7 +89,7 @@ const char* tr(const char* zh,const char* en) {
 
 std::string destination(const Json& row) {
     if (row.contains("link")) return std::string(tr("活动  ","Activity  "))+row.at("link").get<std::string>();
-    return row.value("next",tr("请选择去向","Select a destination"));
+    return row.value("next",tr("待连线","Not connected"));
 }
 
 template<class Observe>
@@ -126,7 +128,7 @@ void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe 
     ImGui::EndDisabled();
     ImGui::EndChild();
     const bool locked=state.pending() || rows.size()>=limit;
-    if (ui::button(tr("新增","Add"),{ui::ButtonVariant::Default,false,locked}))
+    if (ui::button(tr("+ 添加选项","+ Add choice"),{ui::ButtonVariant::Default,false,locked}))
         state.select(rows,rows.size());
     observe("add");
     ImGui::SameLine();
@@ -138,107 +140,27 @@ void drawList(Draft& state,const Json& rows,std::size_t limit,float dpi,Observe 
 }
 
 template<class Observe>
-void drawTarget(Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
-    const auto& nodes=doc.at("nodes");
-    auto& value=state.value;
-    if (ui::button(tr("选择去向","Destination"))) {
-        state.targetSearch.clear();
-        state.matches=graph.order();
-        ImGui::OpenPopup("##destinations");
-    }
-    observe("target");
-    ImGui::SameLine();
-    ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s",destination(value).c_str());
-    if (value.contains("next")) {
-        ImGui::SameLine();
-        const auto target=graph.find(value.at("next"));
-        ImGui::TextDisabled("%s",graph.section(target).c_str());
-        if (target!=ui::noGraphId) {
-            const auto& pins=graph.inputs(nodes.at(target-1));
-            if (pins.size()>1) {
-                const auto active=value.value("input",pins.front().id);
-                ImGui::SetNextItemWidth(160*dpi);
-                if (ImGui::BeginCombo(tr("输入端口","Input port"),active.c_str())) {
-                    for (const auto& pin : pins) {
-                        if (ImGui::Selectable(pin.id.c_str(),pin.id==active)) value["input"]=pin.id;
-                        observe("target.input."+pin.id);
-                    }
-                    ImGui::EndCombo();
-                }
-                observe("target.input");
-            }
-        }
-    }
-    const auto area=ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowSize({std::min(580*dpi,area.x*.78F),std::min(460*dpi,area.y*.69F)});
-    if (!ImGui::BeginPopup("##destinations")) return;
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.7F);
-    const bool changed=ui::inputText(tr("查找目标","Search targets"),state.targetSearch);
-    observe("target.search");
-    if (changed) {
-        state.matches=state.targetSearch.empty() ? graph.order() : graph.matches(doc,state.targetSearch);
-        auto exact=std::find(state.matches.begin(),state.matches.end(),graph.find(state.targetSearch));
-        if (exact!=state.matches.end()) std::rotate(state.matches.begin(),exact,exact+1);
-    }
-    if (changed || ImGui::IsWindowAppearing()) ImGui::SetNextWindowScroll({0,0});
-    ImGui::BeginChild("locations",{0,0});
-    bool chosen=false;
-    if (doc.contains("links")) {
-        for (const auto& [id,link] : doc.at("links").items()) {
-            if (id.find(state.targetSearch)==std::string::npos) continue;
-            ImGui::PushID(id.c_str());
-            const auto label=std::string(tr("活动    ","Activity    "))+id+"    /    "+link.at("resume").get<std::string>();
-            if (ImGui::Selectable(label.c_str(),value.value("link","")==id)) {
-                value.erase("next");value.erase("input");value["link"]=id;chosen=true;
-            }
-            observe("target.link."+id);
-            ImGui::PopID();
-        }
-    }
-    if (state.matches.empty()) ImGui::TextDisabled("%s",tr("没有匹配的节点","No matching nodes"));
-    ImGuiListClipper clip;
-    clip.Begin(static_cast<int>(state.matches.size()),story::itemPitch(dpi));
-    while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
-        const auto index=state.matches[i];
-        const auto& node=nodes.at(index-1);
-        const auto& id=node.at("id").get_ref<const std::string&>();
-        const auto title=id+"    /    "+graph.section(index);
-        const auto excerpt=story::graphSpeaker(doc,node)+"    "+node.value("text",std::string{});
-        if (story::listItem(static_cast<int>(index),value.value("next","")==id,title,excerpt,dpi)) {
-            if (value.value("next","")!=id) value.erase("input");
-            value.erase("link");value["next"]=id;chosen=true;
-        }
-        observe("target.node."+id);
-    }
-    ImGui::EndChild();
-    if (chosen) ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
-}
-
-template<class Observe>
 void drawFields(Draft& state,const Json& doc,const story::GraphView& graph,float dpi,Observe observe) {
     const auto theme=ui::ThemeTokens::dark();
     const auto pos=std::to_string(state.index+1);
-    if (state.adding()) {
-        auto key=state.value.value("id","");
-        ImGui::SetNextItemWidth(std::min(248*dpi,ImGui::GetContentRegionAvail().x*.48F));
-        if (ui::inputText(tr("翻译标识","Translation ID"),key)) {
-            if (key.empty()) state.value.erase("id");
-            else state.value["id"]=key;
-        }
-        observe("key");
-        ui::nextToolbarItem(130*dpi);
-        ImGui::TextDisabled("%s",tr("留空自动生成","Optional"));
-    } else {
-        ImGui::TextColored(theme.accent,tr("第 %s 项","Choice %s"),pos.c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("choice/%s/%s",state.node.c_str(),state.value.value("id",pos).c_str());
-    }
+    ImGui::TextColored(theme.accent,tr("第 %s 项","Choice %s"),pos.c_str());
+    ImGui::SameLine();
+    if (state.adding()) ImGui::TextDisabled("%s",tr("自动生成标识","Automatic translation key"));
+    else ImGui::TextDisabled("choice/%s/%s",state.node.c_str(),state.value.value("id",pos).c_str());
+
     ImGui::Spacing();
     ImGui::TextUnformatted(tr("选项文字","Choice text"));
     ui::inputTextMultiline("##choiceText",state.value["text"].get_ref<std::string&>(),{-1,75*dpi});
     observe("text");
-    drawTarget(state,doc,graph,dpi,observe);
+    const auto next=graph.destination(state.value);
+    ImGui::TextColored(theme.accent,"%s",destination(state.value).c_str());
+    if (!next.empty()) {
+        const auto& target=doc.at("nodes").at(graph.find(next)-1);
+        ImGui::SameLine();
+        ImGui::TextDisabled(" / %s",state.value.value("input",graph.inputs(target).front().id).c_str());
+    }
+    ImGui::TextDisabled("%s",tr("在画布拖动出口连接或改向","Drag the output on the canvas to connect or redirect."));
+    observe("route");
     ImGui::Spacing();
     const bool columns=ImGui::GetContentRegionAvail().x>=500*dpi;
     static const auto empty=Json::object();
@@ -281,7 +203,7 @@ void drawSelection(Draft& state,const Json& doc,const story::GraphView& graph,fl
         ImGui::InputInt(tr("移至第几项","Move to position"),&state.position,0,0);
         observe("position");
         ImGui::EndDisabled();
-        const auto* remove=tr("删除此项","Remove");
+        const auto* remove=tr("删除选项","Remove choice");
         ui::nextToolbarItem(ui::buttonWidth(remove));
         if (ui::button(remove,{ui::ButtonVariant::Danger,false,state.pending()})) state.removing=true;
         observe("remove");
@@ -303,7 +225,7 @@ void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog
     const auto label=std::string(tr("编辑选项  ","Choices  "))+std::to_string(rows.size());
     const auto observe=[&](const std::string& id){ ctx.ui.observe("story.choice."+id); };
     ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
-    const bool unavailable=node.value("ending",false) || limit==0;
+    const bool unavailable=node.contains("command") || node.value("ending",false) || limit==0;
     if (ui::button(label.c_str(),{ui::ButtonVariant::Default,false,!idle || unavailable})) {
         dialog=std::make_shared<Draft>();
         auto& state=*dialog;
@@ -346,8 +268,7 @@ void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog
 
     ImGui::Separator();
     const bool validPosition=state.position>0 && static_cast<std::size_t>(state.position)<=state.count;
-    const bool validValue=!state.value.at("text").get_ref<const std::string&>().empty() &&
-                          (state.value.contains("next") || state.value.contains("link"));
+    const bool validValue=!state.value.at("text").get_ref<const std::string&>().empty();
     const bool invalid=state.moving() ? !validPosition : !state.removing && !validValue;
     const bool applyLocked=!state.selected() || !state.pending() || invalid || !idle;
     if (state.removing)
@@ -359,7 +280,7 @@ void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog
     else if (!state.message.empty())
         ImGui::TextColored(theme.error,"%s",state.message.c_str());
     else if (invalid)
-        ImGui::TextColored(theme.warning,"%s",tr("输入文案并选择一个目标。","Enter text and select a destination."));
+        ImGui::TextColored(theme.warning,"%s",tr("请输入选项文字。","Enter choice text."));
     else if (state.pending())
         ImGui::TextDisabled("%s",tr("更改尚未写入。应用或重置后可以切换选项。","Apply or reset this draft before switching choices."));
     else ImGui::TextDisabled("%s",tr("序号按原稿排列。游戏中仅显示符合条件的选项。","Positions follow the source. Only available choices appear in the game."));
@@ -368,7 +289,10 @@ void story::drawChoices(const NodeEdit& ctx,std::shared_ptr<ChoiceDraft>& dialog
                        : state.adding() ? tr("添加选项","Add choice") : tr("应用更改","Apply changes");
     if (ui::button(apply,{state.removing ? ui::ButtonVariant::Danger : ui::ButtonVariant::Primary,false,
                          applyLocked})) {
-        const auto changed=ctx.session.edit("story.choice.edit",state.request(rows));
+        const auto changed=state.adding()
+            ? ctx.session.edit("story.graph.add-choice",{{"node",ctx.id},{"index",state.index},
+                               {"value",state.value},{"generation",state.generation}})
+            : ctx.session.edit("story.choice.edit",state.request(rows));
         if (changed) {
             ctx.revision=0;
             ctx.error.clear();

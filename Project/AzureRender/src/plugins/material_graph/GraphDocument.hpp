@@ -51,6 +51,8 @@ public:
     const Source& source() const { return source_; }
     bool pending() const { return current_!=published_; }
     std::uint64_t revision() const { return revision_; }
+    const Json& positions() const { return positions_; }
+    void validate(const EditorContext&, const Graph&) const;
     std::string error;
 private:
     using Snapshot = std::shared_ptr<const Graph>;
@@ -60,6 +62,7 @@ private:
     ShaderWorkspace& workspace_;
     Source source_;
     Snapshot current_, published_, working_;
+    Json positions_ = Json::object(); // Per open graph, outside the shader source.
     std::uint64_t revision_=0;
     std::uint64_t workingVersion_=0;
     Clock::time_point due_{};

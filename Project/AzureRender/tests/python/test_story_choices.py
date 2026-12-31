@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel, story_wire
 from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 
 
@@ -35,7 +35,7 @@ def exercise(host, home, proof):
         proof["actions"].append([key, text])
 
     def shot(name):
-        image = screenshot(host, name)
+        image = screenshot(host, name, keep_pointer=True)
         proof["pictures"][name] = digest(image)
 
     def change_history(action, expected):
@@ -54,11 +54,14 @@ def exercise(host, home, proof):
     assert "story.choice.edit" in {row["id"] for row in host.call("describe")["edits"]}
     initial = options()
     assert initial[5]["id"] == "relay"
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
     fill(host, "story.graph.search", "answer")
     assert host.edit("workbench.sequence")["node"] == "answer"
 
     if len(initial) == 512:
+        host.click("story.graph.fit")
+        assert "story.graph" in host.workspace()["widgets"]
+        host.click("story.graph.focus")
         click("open")
         enter("search", "unmatched-source")
         shot("choices-empty")
@@ -91,6 +94,7 @@ def exercise(host, home, proof):
         return
 
     assert len(initial) == 6
+    host.click("story.workspace.expand")
     # One local draft, including an invalid caption, must not leak to disk.
     branch(6)
     shot("choices-start")
@@ -107,10 +111,8 @@ def exercise(host, home, proof):
     assert [k for k in host.workspace()["widgets"] if k.startswith("story.choice.row.")] == ["story.choice.row.6"]
     click("row.6")
     enter("text", "向岸台转发 {signals} 组呼号")
-    click("target")
-    enter("target.search", "wind")
+    assert "story.choice.target" not in host.workspace()["widgets"]
     shot("choices-target")
-    click("target.node.wind")
     click("when.signals")
     click("when.signals.op")
     click("when.signals.op.ge")
@@ -123,12 +125,17 @@ def exercise(host, home, proof):
     shot("choices-edit")
     assert sheet.read_bytes() == original
     apply()
+    edited = sheet.read_bytes()
+    assert options()[5]["next"] == initial[5]["next"]
+    story_wire(host, "answer", 105, "wind")
     changed = sheet.read_bytes()
     expected = dict(id="relay", text="向岸台转发 {signals} 组呼号", next="wind",
                     when={"signals": dict(op=">=", value=1)},
                     set={"reply": dict(op="+=", value=19), "light": True})
     assert options() == initial[:5]+[expected], options()[-1]
+    change_history("Undo", edited)
     change_history("Undo", original)
+    change_history("Redo", edited)
     change_history("Redo", changed)
     proof["replacement"] = expected
 
@@ -140,10 +147,13 @@ def exercise(host, home, proof):
     change_history("Undo", changed)
     branch(6)
     click("duplicate")
-    enter("key", "extra")
+    assert "story.choice.key" not in host.workspace()["widgets"]
     enter("text", "备用信道")
     apply()
-    assert options()[6] == dict(expected, id="extra", text="备用信道")
+    assert host.edit("story.describe")["pendingRoutes"] and sheet.read_bytes() == changed
+    story_wire(host, "answer", 106, "wind")
+    generated = options()[6]["id"]
+    assert generated and generated != "relay" and options()[6] == dict(expected, id=generated, text="备用信道")
     seven = sheet.read_bytes()
     branch(7)
     click("remove")
@@ -153,14 +163,15 @@ def exercise(host, home, proof):
     assert options() == [*initial[:5], expected]
     change_history("Undo", seven)
     change_history("Undo", changed)
+    change_history("Undo", changed)
 
     click("open")
     click("add")
     enter("text", "追加选项")
-    click("target")
-    click("target.node.home")
     apply()
+    story_wire(host, "answer", 106, "home")
     assert len(options()) == 7 and options()[6]["id"] and options()[6]["next"] == "home"
+    change_history("Undo", changed)
     change_history("Undo", changed)
 
     # The visible fifth row now refers to original choice six. Keep this final
@@ -204,12 +215,12 @@ def main():
     seed_pipeline_cache(home, args.pipeline_cache)
     proof = dict(editor=digest(editor), actions=[], pictures={}, passed=False, physicalInput=False)
     try:
-        with EditorHost(editor, home/"project.azureproject", output, startup_timeout=60) as host:
+        with GraphHost(editor, home/"project.azureproject", output, startup_timeout=60) as host:
             try:
                 exercise(host, home, proof)
             except Exception:
                 if host.process.poll() is None:
-                    screenshot(host, "choices-failure")
+                    screenshot(host, "choices-failure", keep_pointer=True)
                 raise
         proof["passed"] = True
     finally:

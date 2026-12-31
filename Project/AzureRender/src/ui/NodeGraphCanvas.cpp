@@ -14,6 +14,21 @@
 
 namespace azurerender::ui {
 
+const char* graphPartName(GraphPart part) {
+    switch (part) {
+    case GraphPart::Node: return "node";
+    case GraphPart::Input: return "in";
+    case GraphPart::Output: return "out";
+    case GraphPart::Wire: return "wire";
+    case GraphPart::Preview: return "preview";
+    case GraphPart::Snap: return "snap";
+    case GraphPart::Rejected: return "rejected";
+    case GraphPart::Marquee: return "marquee";
+    case GraphPart::Disconnect: return "unlink";
+    }
+    return "";
+}
+
 ImVec4 graphColor(GraphTone tone) {
     const auto theme = ThemeTokens::dark();
     switch (tone) {
@@ -33,7 +48,7 @@ bool NodeGraphCanvasState::operator==(const NodeGraphCanvasState& other) const {
            drag.mode == other.drag.mode && drag.source == other.drag.source && drag.output == other.drag.output &&
            drag.start.x == other.drag.start.x && drag.start.y == other.drag.start.y && drag.moved == other.drag.moved &&
            drag.revision == other.drag.revision && drag.target == other.drag.target && drag.input == other.drag.input &&
-           drag.rejection == other.drag.rejection;
+           drag.checkedInput == other.drag.checkedInput && drag.rejection == other.drag.rejection;
 }
 
 bool NodeGraphCanvasState::selected(NodeGraphId id) const {
@@ -422,6 +437,7 @@ struct Interaction {
     Hit source, target;
     std::vector<NodeGraphId> removed;
     NodeGraphPlacements placements;
+    Hit detachedPort;
 
     void select(const Hit& hit) const {
         state.selection.clear();
@@ -446,6 +462,7 @@ struct Interaction {
     void press(const Hit& hit) {
         if (io.KeyAlt && canDisconnect) {
             if (hit.port) {
+                if (hooks.disconnectPort) { detachedPort=hit; return; }
                 const auto node = data.nodes[hit.node].id, pin = hit.port->resource;
                 for (const auto& e : data.edges) {
                     const bool attached = hit.output ? e.from == node && e.resource == pin :
@@ -489,11 +506,20 @@ struct Interaction {
             }
         }
         if (!source.port || !hooks.connect) { drag = {}; return; }
-        drag.target = drag.input = noGraphId;
+        if (hovered && drag.moved) target = nearestPin(io.MousePos, camera, data, layout, 17.F * camera.dpi);
+        if (!target.port || target.port == source.port) {
+            target = {};
+            drag.target = drag.input = noGraphId;
+            drag.checkedInput = false;
+            drag.rejection.clear();
+            return;
+        }
+        // A stationary pointer must not recompile a material or walk an
+        // entire book every frame. Always validate again at the drop.
+        if (drag.checkedInput && !target.output && drag.target == data.nodes[target.node].id &&
+            drag.input == target.port->resource && !ImGui::IsMouseReleased(ImGuiMouseButton_Left)) return;
+        drag.checkedInput = !target.output;
         drag.rejection.clear();
-        if (!hovered || !drag.moved) return;
-        target = nearestPin(io.MousePos, camera, data, layout, 17.F * camera.dpi);
-        if (!target.port || target.port == source.port) { target = {}; return; }
         drag.target = data.nodes[target.node].id;
         drag.input = target.port->resource;
         if (target.output) drag.rejection = caption("请连接输入端口", "Connect to an input");
@@ -588,6 +614,10 @@ struct Interaction {
     }
 
     void submit() {
+        if (detachedPort.port) {
+            hooks.disconnectPort(data.nodes[detachedPort.node].id,detachedPort.port->resource,detachedPort.output);
+            return;
+        }
         if (!removed.empty()) {
             if (removed.size() == 1 && hooks.disconnect) hooks.disconnect(removed.front());
             else if (hooks.disconnectMany) hooks.disconnectMany(removed);

@@ -21,11 +21,27 @@ void GraphPanel::draw(PanelContext& context) {
     const auto& c=session_.context();
     if (document_!=c.documentId()) {
         document_=c.documentId();
+        expanded_=false;
         reference_=doc().source().reference;
         if (reference_.empty()) reference_=c.project().mounts.begin()->first+":/Graph.azurematerial";
         canvas_={};
         slot_.clear(); owner_.clear(); error_.clear();
     }
+    const bool expanded=expanded_;
+    if (expanded) {
+        const auto* view=ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos({view->WorkPos.x+18*ui.dpi,view->WorkPos.y+72*ui.dpi});
+        ImGui::SetNextWindowSize({view->WorkSize.x-36*ui.dpi,view->WorkSize.y-90*ui.dpi});
+        ImGui::SetNextWindowBgAlpha(1.F);
+        ui::WindowScope desk("Material Graph###material-graph-workspace",&expanded_,
+            ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize);
+        if (desk) contents(ui);
+    } else contents(ui);
+    if (expanded!=expanded_) canvas_.focus=ui::GraphFocus::FitAll;
+}
+
+void GraphPanel::contents(const EditorPanelUi& ui) {
     ImGui::BeginDisabled(session_.playing() || session_.building());
     const bool wide=ImGui::GetContentRegionAvail().x>1000*ui.dpi &&
         ImGui::BeginTable("##material-workbench",camerasTab_?2:4,ImGuiTableFlags_BordersInnerV);
@@ -68,10 +84,12 @@ void GraphPanel::toolbar(const EditorPanelUi& ui) {
     ImGui::SameLine();
     if (button("相机栈","cameras",false,camerasTab_)) camerasTab_=true;
     ImGui::SameLine();
+    if (button(expanded_ ? "还原" : "展开","expand")) expanded_=!expanded_;
+    ImGui::SameLine();
     if (button("撤销","undo",!c.canUndo())) {run("history.undo");canvas_.focus=ui::GraphFocus::FitAll;}
     ImGui::SameLine();
     if (button("重做","redo",!c.canRedo())) {run("history.redo");canvas_.focus=ui::GraphFocus::FitAll;}
-    ImGui::SameLine();
+    ui::nextToolbarItem(ui::buttonWidth(camerasTab_ ? "保存关卡" : "应用 *"));
     if (camerasTab_) {
         if (button("保存关卡","save-scene")) run("document.save");
         ImGui::TextWrapped("选中局部后处理体积。拖动蓝点调整范围，拖动橙点调整混合距离。Esc 取消。");

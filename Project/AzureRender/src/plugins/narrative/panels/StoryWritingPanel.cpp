@@ -34,6 +34,8 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         storyMode_ = StoryMode::Writing;
         hotspots_ = {};
         storyDraftNode_.clear();
+        pinnedNode_.clear();
+        locateNode_.clear();
         pose_ = {};
     }
     const bool opening = storyDraftNode_.empty() || storyActiveFrame_ + 1 != ImGui::GetFrameCount();
@@ -67,7 +69,8 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
     if (storySnapshot_.is_null() || storySnapshotRevision_ != source.generation()) refresh();
     if (!storyGraph_) storyGraph_ = std::make_shared<story::GraphView>(
         storySnapshot_.contains("document") ? storySnapshot_.at("document") : storySnapshot_,
-        narrative::sequence(*session_).graph() ? narrative::sequence(*session_).graph()->catalog() : nullptr);
+        narrative::sequence(*session_).graph() ? narrative::sequence(*session_).graph()->catalog() : nullptr,
+        storySnapshot_.value("positions",Json::object()));
     const auto reload = [&] {
         ImGui::BeginDisabled(!idle);
         const bool requested = ui::button("Refresh story", {ui::ButtonVariant::Default});
@@ -102,7 +105,8 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         storyDraftNode_ = id;
         storyChoices_.reset();
         storyGraphState_.selectedNode = storyGraph_->find(id);
-        if (opening || nodes.size()>story::GraphView::pageSize) storyGraphState_.focus=ui::GraphFocus::Selected;
+        if (opening || nodes.size()>story::GraphView::pageSize)
+            storyGraphState_.focus=pinnedNode_.empty() ? ui::GraphFocus::Selected : ui::GraphFocus::FitAll;
         if (jump) seek(id);
     };
     const auto& sequence = narrative::sequence(*session_);
@@ -115,6 +119,15 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
     // jumping to zero, replacing the chosen branch or generating another edit.
     if (editing && !cursorNode.empty() && cursorNode != storyDraftNode_)
         select(cursorNode, false);
+    if (editing && !locateNode_.empty()) {
+        if (storyGraph_->find(locateNode_)!=ui::noGraphId) {
+            select(locateNode_);
+            storyGraphState_.selection.clear();
+            storyGraphState_.selectedEdge=ui::noGraphId;
+            storyGraphState_.focus=ui::GraphFocus::Selected;
+        }
+        locateNode_.clear();
+    }
     auto current = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) { return node.at("id") == storyDraftNode_; });
     if (current == nodes.end()) {
         current = nodes.begin();
@@ -122,7 +135,10 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
     } else if (opening && editing && cursorNode.empty()) {
         seek(storyDraftNode_);
     }
-    if (refreshed) storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
+    if (refreshed) {
+        storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
+        storyGraphState_.selectedEdge=ui::noGraphId;
+    }
     const auto mode = [&](StoryMode page, const char* label, const char* id) {
         const auto style = storyMode_ == page ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default;
         if (ui::button(label, {style}) && storyMode_ != page) {
@@ -195,6 +211,14 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         story::drawWritingTools(edit,storySnapshot_);
         ImGui::EndDisabled();
     }
+    if (storySnapshot_.value("pendingRoutes",false)) {
+        ImGui::TextColored(ui::ThemeTokens::dark().warning,"待连线草稿 · 接齐后自动保存，预览沿用已保存内容");
+        controls.observe("story.graph.pending");
+        ui::nextToolbarItem(ui::buttonWidth("放弃草稿"));
+        if (ui::button("放弃草稿",{ui::ButtonVariant::Default,false,!idle}))
+            edit.apply("story.graph.discard",{{"generation",edit.revision}});
+        controls.observe("story.graph.discard");
+    }
     if (!source.diagnostic().empty() && source.diagnostic() != storyError_)
         ui::statusText(source.diagnostic().c_str(), ui::StatusKind::Error);
     if (storyMode_ != StoryMode::Writing) {
@@ -252,7 +276,7 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         ImGui::EndChild();
 
         ImGui::TableNextColumn();
-        story::drawGraphPane(edit,document,*storyGraph_,storyGraphState_,storyGraphSearch_,select);
+        story::drawGraphPane(edit,document,*storyGraph_,storyGraphState_,storyGraphSearch_,pinnedNode_,select);
         if (current->at("id") != storyDraftNode_) {
             ImGui::EndTable();
             return;

@@ -47,6 +47,12 @@ void editHotspot(Json& document, const Json& parameters) {
     if (!document.contains("hotspots")) document["hotspots"] = Json::array();
     auto& rows = document.at("hotspots");
     const auto it = std::find_if(rows.begin(), rows.end(), [&](const auto& row) { return row.at("id") == id; });
+    if (parameters.contains("value") && parameters.at("value").contains("source") &&
+        parameters.at("value").contains("node")) {
+        const auto& value=parameters.at("value");
+        if (it==rows.end() || it->value("source","")!=value.at("source") || it->value("node","")!=value.at("node"))
+            checkNewRoute(document,value.at("source"),{{"next",value.at("node")}});
+    }
     if (action == "add") {
         if (it != rows.end() || parameters.contains("expected") || parameters.at("value").at("id") != id)
             throw std::invalid_argument("Expected a new hotspot with a unique identifier");
@@ -276,10 +282,16 @@ void skinPatch(Json& document, const Json& parameters) {
 EditRegistry::Handler authoredEdit(EditorSession& session, std::string operation, Mutation mutate) {
     return [&session, operation=std::move(operation), mutate=std::move(mutate)](EditorContext&, const Json& args) {
         auto& source = narrative::source(session);
-        auto candidate = source.document();
+        if (args.contains("generation") && args.at("generation")!=source.generation())
+            throw std::invalid_argument("画布已变化，请重新操作");
+        const bool graph=operation.rfind("story.graph.",0)==0 || operation=="hotspot" ||
+                         (operation=="choice" && source.pendingRoutes());
+        if (!graph && source.pendingRoutes()) throw std::invalid_argument("请先接齐出口或放弃待连线草稿");
+        auto candidate = source.editing();
         mutate(session,candidate,args);
         const auto revision = candidate.value("revision",0);
-        source.write(std::move(candidate));
+        if (graph) source.writeGraph(std::move(candidate));
+        else source.write(std::move(candidate));
         return Json{{"node",args.value("id",args.value("node",""))},
                     {"operation",operation},{"field",args.value("field","")},{"revision",revision}};
     };

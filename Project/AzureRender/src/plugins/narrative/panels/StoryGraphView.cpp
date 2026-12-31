@@ -69,20 +69,78 @@ Json GraphView::connect(const Json& nodes, Id from, Id output, Id to, Id input) 
     const auto& source=nodes.at(from-1);
     const auto& target=nodes.at(to-1);
     const auto& available=inputs(target);
-    if (input>available.size()) return {};
-    Json request{{"node",source.at("id")},{"next",target.at("id")},{"input",available[input-1].id}};
-    if (const auto* schema=command(source,catalog_)) {
+    Json request{{"node",source.at("id")},{"next",target.at("id")}};
+    if (input>available.size()) {
+        const auto it=activities_.find(target.at("id"));
+        const auto index=input-available.size()-1;
+        if (it==activities_.end() || index>=it->second.size()) return {};
+        request["link"]=it->second[index];
+        request["input"]=available.front().id;
+    } else request["input"]=available[input-1].id;
+    if (output>=1000 && output-1000<hotspots_.size()) {
+        request["hotspot"]=hotspots_.at(output-1000);
+    } else if (const auto* schema=command(source,catalog_)) {
         if (output<firstCommandPort || output-firstCommandPort>=schema->outputs.size()) return {};
         request["output"]=schema->outputs.at(output-firstCommandPort).id;
     } else if (output>=firstChoicePort && source.contains("choices") &&
                output-firstChoicePort<source.at("choices").size()) {
         request["choice"]=output-firstChoicePort;
-    } else if (output!=1) return {};
+    } else if (source.value("ending",false) || output!=(source.contains("link") ? 2u : 1u)) return {};
     return request;
 }
 
-GraphView::GraphView(const Json& document, Catalog catalog) : catalog_(std::move(catalog)) {
+std::string GraphView::destination(const Json& edge) const {
+    if (edge.contains("link")) return resumes_.at(edge.at("link"));
+    return edge.value("next","");
+}
+
+GraphView::Id GraphView::targetPort(const Json& target, const Json& edge) const {
+    if (!edge.contains("link")) return inputId(target,edge,catalog_);
+    const auto& links=activities_.at(target.at("id"));
+    const auto it=std::find(links.begin(),links.end(),edge.at("link").get<std::string>());
+    return static_cast<Id>(inputs(target).size()+(it-links.begin())+1);
+}
+
+GraphView::Json GraphView::incident(const Json& document, Id node, Id port, bool output) const {
+    const auto& nodes=document.at("nodes");
+    const auto& selected=nodes.at(node-1);
+    auto result=Json::array();
+    const auto visit=[&](Id from,Id pin,const Json& edge,bool hotspot=false) {
+        if (output && (from!=node || port!=pin)) return;
+        const auto dest=find(hotspot ? edge.value("node","") : destination(edge));
+        if (dest==ui::noGraphId || (!output && (dest!=node || targetPort(selected,edge)!=port))) return;
+        auto request=connect(nodes,from,pin,dest,1);
+        if (request.empty()) return;
+        request.erase("next");
+        request.erase("input");
+        result.push_back(std::move(request));
+    };
+    for (auto id : order_) {
+        if (output && id!=node) continue;
+        const auto& row=nodes.at(id-1);
+        if (const auto* schema=command(row,catalog_)) {
+            Id pin=firstCommandPort;
+            for (const auto& item : schema->outputs) visit(id,pin++,row.at("command").at("routes").at(item.id));
+        } else visit(id,row.contains("link") ? 2 : 1,row);
+        Id pin=firstChoicePort;
+        if (row.contains("choices")) for (const auto& choice : row.at("choices")) visit(id,pin++,choice);
+    }
+    // A global hotspot can appear on several cards, but owns exactly one route.
+    Id pin=1000;
+    if (document.contains("hotspots")) for (const auto& area : document.at("hotspots"))
+        visit(area.contains("source") ? find(area.at("source")) : node,pin++,area,true);
+    return result;
+}
+
+GraphView::GraphView(const Json& document, Catalog catalog, Json positions)
+    : catalog_(std::move(catalog)), positions_(std::move(positions)) {
     if (!document.contains("nodes") || !document.contains("chapters")) return;
+    if (document.contains("hotspots")) for (const auto& area : document.at("hotspots"))
+        hotspots_.push_back(area.at("id"));
+    if (document.contains("links")) for (const auto& [id,link] : document.at("links").items()) {
+        resumes_.emplace(id,link.at("resume"));
+        activities_[link.at("resume")].push_back(id);
+    }
     const auto& nodes=document.at("nodes");
     for (std::size_t i=0; i<nodes.size(); ++i) ids_.emplace(nodes[i].at("id"),static_cast<Id>(i+1));
     for (const auto& chapter : document.at("chapters")) {
@@ -198,24 +256,35 @@ void GraphView::setReport(Json result) {
     }
 }
 
-const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) {
+const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected, Id pinned) {
     const auto where=sections_.find(selected);
     const auto first=where==sections_.end() ? 0 : where->second.rank/pageSize*pageSize;
-    if (first==pages_[active_].first && !pages_[active_].graph.nodes.empty())
+    const auto last=std::min(first+pageSize,order_.size());
+    const auto pin=sections_.find(pinned);
+    if (pin==sections_.end() || (pin->second.rank>=first && pin->second.rank<last)) pinned=ui::noGraphId;
+    if (first==pages_[active_].first && pinned==pages_[active_].pinned && !pages_[active_].graph.nodes.empty())
         return pages_[active_].graph;
     active_=1-active_;
     auto& page=pages_[active_];
-    if (first==page.first && !page.graph.nodes.empty()) return page.graph;
+    if (first==page.first && pinned==page.pinned && !page.graph.nodes.empty()) return page.graph;
     page={};
     page.first=first;
-    const auto last=std::min(first+pageSize,order_.size());
+    page.pinned=pinned;
+    std::vector<std::size_t> visible;
+    if (pinned!=ui::noGraphId && pin->second.rank<first) visible.push_back(pin->second.rank);
+    for (auto i=first; i<last; ++i) visible.push_back(i);
+    if (pinned!=ui::noGraphId && pin->second.rank>=last) visible.push_back(pin->second.rank);
     std::uint32_t edgeId=0;
-    for (auto i=first; i<last; ++i) {
+    for (const auto i : visible) {
         const auto id=order_[i];
         const auto& node=document.at("nodes").at(id-1);
         ui::NodeGraphNode card;
         card.id=id;
         card.title=node.at("id");
+        if (positions_.contains(card.title)) {
+            const auto& point=positions_.at(card.title);
+            card.position=ImVec2(point.at(0).get<float>(),point.at(1).get<float>());
+        }
         card.type=section(id);
         card.badge=graphSpeaker(document,node);
         card.tone=node.contains("choices") ? ui::GraphTone::Amber : ui::GraphTone::Accent;
@@ -228,7 +297,10 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
             card.tint=commandTint(schema->rgb);
         }
         Id inputIndex=1;
-        for (const auto& input : inputs(node)) card.inputs.push_back({inputIndex++,input.label});
+        for (const auto& input : inputs(node)) card.inputs.push_back({inputIndex++,input.label,ui::GraphPortKind::Flow});
+        if (const auto it=activities_.find(node.at("id")); it!=activities_.end())
+            for (const auto& activity : it->second)
+                card.inputs.push_back({inputIndex++,"活动 / "+activity,ui::GraphPortKind::Flow});
         if (tones_.count(id)) { card.tone=tones_.at(id); card.tint={}; }
         const auto add=[&](const Json& route, Id port, std::string label, const char* key="next") {
             auto target=route.value(key,"");
@@ -241,12 +313,13 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
             if (dest!=ui::noGraphId) {
                 page.routes[id].push_back({port,dest,label});
                 const auto rank=sections_.at(dest).rank;
-                if (rank>=first && rank<last)
-                    page.graph.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i,
-                                                inputId(document.at("nodes").at(dest-1),route,catalog_)});
-                else label=target+"  /  "+label;
+                if ((rank>=first && rank<last) || dest==pinned) {
+                    const auto& destination=document.at("nodes").at(dest-1);
+                    const auto input=targetPort(destination,route);
+                    page.graph.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i,input});
+                } else label=target+"  /  "+label;
             }
-            card.outputs.push_back({port,std::move(label)});
+            card.outputs.push_back({port,std::move(label),ui::GraphPortKind::Flow});
         };
         if (schema) {
             Id port=firstCommandPort;

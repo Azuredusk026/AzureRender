@@ -23,6 +23,7 @@ public:
     const auto& reference() const { return reference_; }
     const auto& node() const { return node_; }
     auto revision() const { return revision_; }
+    const Json& positions(std::size_t layer) const;
     bool dirty() const { return data_ != saved_ && (!saved_ || *data_ != *saved_); }
     std::string error;
     Json view = Json::object();
@@ -33,6 +34,7 @@ private:
     std::filesystem::path file_;
     std::string reference_, node_, bytes_, boundState_;
     std::shared_ptr<const Json> data_, saved_;
+    Json positions_=Json::object();
     std::shared_ptr<LoadedAsset> model_;
     std::vector<std::string> paths_;
     std::unique_ptr<GraphPreview> preview_;

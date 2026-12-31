@@ -43,6 +43,11 @@ void registerCommands(EditRegistry& commands,EditorSession& s) {
     edit("patch",{{"node",t.integer},{"fields",object}},{"node","fields"});
     edit("connect",{{"from",t.integer},{"to",t.integer},{"pin",t.text}},{"from","to","pin"});
     edit("disconnect",{{"to",t.integer},{"pin",t.text}},{"to","pin"});
+    const Json axis{{"type","number"},{"minimum",-ui::NodeGraphCanvas::maxPan},{"maximum",ui::NodeGraphCanvas::maxPan}};
+    const Json point{{"type","array"},{"minItems",2},{"maxItems",2},{"items",axis}};
+    edit("arrange",{{"positions",{{"type","object"},{"additionalProperties",point}}}},{"positions","revision"});
+    const Json indices{{"type","array"},{"minItems",1},{"maxItems",128},{"items",t.integer}};
+    edit("disconnect-many",{{"edges",indices}},{"edges","revision"});
 }
 
 class Plugin final : public IEditorPlugin {

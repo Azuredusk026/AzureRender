@@ -27,6 +27,9 @@ Json firstCondition(const Json& parameter);
 Json simpleGraph(const std::string& initial, unsigned clip);
 void applyGraphEdit(Json& document, const std::string& action, const Json& args);
 void validateEditorFields(const Json& document);
+// Validate a proposed edge against the expanded state machine, including wildcard sources.
+std::string transitionProblem(const Json& graph, const std::string& from, const std::string& to,
+                              bool any, const Json* replaced = nullptr);
 
 struct EdgeRef {
     std::string table;

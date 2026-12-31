@@ -21,20 +21,21 @@ public:
         std::string label;
     };
     using Catalog=std::shared_ptr<const narrative::NarrativeCommandRegistry>;
-    explicit GraphView(const Json& snapshot, Catalog catalog = {});
+    explicit GraphView(const Json& snapshot, Catalog catalog = {}, Json positions=Json::object());
     const Catalog& catalog() const { return catalog_; }
     const std::vector<narrative::Port>& inputs(const Json& node) const;
-    // Prefix sums index all valid inputs in reading order. The inspector can
-    // clip a long target menu without building one row per command port.
+    // Prefix sums index schema inputs in reading order.
     struct Address { Id node; std::size_t port; };
     std::size_t inputCount() const { return inputOffsets_.back(); }
     Address inputAt(std::size_t position) const;
     std::size_t firstInput(Id id) const;
     Json connect(const Json& nodes, Id from, Id output, Id to, Id input) const;
+    Json incident(const Json& document, Id node, Id port, bool output) const;
+    std::string destination(const Json& edge) const;
     void setReport(Json result);
     Id find(const std::string& name) const;
     std::string section(Id id) const;
-    const ui::NodeGraphViewData& page(const Json& document, Id selected);
+    const ui::NodeGraphViewData& page(const Json& document, Id selected, Id pinned=ui::noGraphId);
     const Json& report() const { return report_; }
     const std::vector<Id>& order() const { return order_; }
     std::size_t first() const { return pages_[active_].first; }
@@ -55,11 +56,16 @@ public:
     int issue=-1, filter=0;
     std::string search, routeFilter;
 private:
+    Id targetPort(const Json& destination, const Json& route) const;
     struct Section {
         std::string chapter, scene;
         std::size_t rank;
     };
     Catalog catalog_;
+    Json positions_;
+    std::vector<std::string> hotspots_;
+    std::map<std::string,std::string> resumes_;
+    std::map<std::string,std::vector<std::string>> activities_;
     std::vector<std::size_t> inputOffsets_{0};
     Json report_;
     std::map<std::string,Id> ids_;
@@ -70,6 +76,7 @@ private:
     // in one frame. They share a page whenever their cursors coincide.
     struct Page {
         std::size_t first=0;
+        Id pinned=ui::noGraphId;
         ui::NodeGraphViewData graph;
         std::map<Id,std::vector<Route>> routes;
     };

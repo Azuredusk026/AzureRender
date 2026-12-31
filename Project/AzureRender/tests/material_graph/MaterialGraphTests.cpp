@@ -58,6 +58,15 @@ void exercise(const fs::path& root) {
     };
     const auto start=edit("mg.open",{{"asset","assets:/demo.azurematerial"},{"create",true}});
     auto& doc=session.documentService<GraphDocument>();
+    const auto arrange=[&](const Json& positions) {
+        return session.edit("mg.arrange",{{"revision",doc.revision()},{"positions",positions}});
+    };
+    const Json points={{"1",{-35,12}},{"2",{302,16}}};
+    check(arrange(points) && doc.positions()==points && !doc.pending(),"Move dirtied material source");
+    check(!arrange({{"1",{2,3}},{"10",{8,9}}}) && !arrange({{"1",{1,2,3}}}) &&
+          doc.positions()==points,"Invalid layout partially changed graph");
+    edit("history.undo"); check(doc.positions().empty(),"Undo group move");
+    edit("history.redo"); check(doc.positions()==points,"Redo group move");
     const auto file=doc.source().material;
     const auto asset=start.at("asset").get<std::string>();
     const auto slot=edit("material.slots",{{"node","block"}}).at("slots").at(0).at("id");
@@ -99,6 +108,14 @@ void exercise(const fs::path& root) {
     connect(tex,mix,"a"); connect(1,mix,"b"); connect(rim,mix,"t");
     connect(constant,math,"a"); connect(math,2,"roughness");
     const auto connected=connect(mix,2,"baseColor");
+    const auto wireVersion=doc.revision();
+    check(!session.edit("mg.disconnect-many",{{"edges",{0,99}},{"revision",wireVersion}}) &&
+          doc.revision()==wireVersion,"Invalid batch partially disconnected");
+    edit("mg.disconnect-many",{{"edges",{0,1}},{"revision",wireVersion}});
+    check(doc.graph()->wires.size()+2==connected.at("links").size(),"Batch disconnect");
+    edit("history.undo");
+    check(edit("mg.describe").at("graph")==connected,"Atomic disconnect history");
+    check(!session.edit("mg.disconnect-many",{{"edges",{0}},{"revision",wireVersion}}),"Stale wire ID");
     edit("mg.save");
     const auto dynamic=Graph::parse(connected);
     const auto program=Program::compile(dynamic);

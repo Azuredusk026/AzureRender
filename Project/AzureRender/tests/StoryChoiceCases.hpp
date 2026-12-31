@@ -12,6 +12,10 @@ inline void editBranch(EditorSession& session) {
     using Json=nlohmann::json;
     const auto check=[](bool ok,const char* reason){if (!ok) throw std::runtime_error(reason);};
     auto& source=narrative::source(session);
+    const auto imported=source.document();
+    check(bool(session.edit("story.node.insert",{{"id","branch-end"},{"after","quiet"},{"text","End"},
+                                                {"preset","dusk"},{"duration",1.0}})),
+          "Could not create an acyclic target in the split fixture");
     const auto original=source.document();
     const auto rows=[&] {return source.document().at("nodes").at(0).at("choices");};
     const auto initial=rows();
@@ -21,10 +25,13 @@ inline void editBranch(EditorSession& session) {
     };
     const auto undo=[&] {return bool(session.edit("history.undo"));};
     const auto redo=[&] {return bool(session.edit("history.redo"));};
-    const Json value={{"text","Last call"},{"next","quiet"},
+    const Json value={{"text","Last call"},{"next","branch-end"},
                       {"when",{{"lit",false},{"clues",{{"op",">="},{"value",1}}}}},
                       {"set",{{"lit",true},{"clues",{{"op","-="},{"value",1}}}}}};
     const Json update={{"action","set"},{"index",0},{"expected",initial[0]},{"value",value}};
+    auto loop=update;
+    loop["value"]["next"]="quiet";
+    check(!edit(loop) && rows()==initial,"A choice followed an existing return path back to itself");
     check(edit(update),"Atomic choice edit was rejected");
     const auto changed=rows();
     check(changed[0]==value && changed[1]==initial[1],"Choice fields did not change together");
@@ -72,5 +79,6 @@ inline void editBranch(EditorSession& session) {
     check(edit(old) && rows()[2].at("id")==old["expected"].at("id"),"Replace changed a translation key");
     check(undo() && undo() && undo() && undo() && source.document()==original,
           "Undo did not restore the original choice list");
+    check(undo() && source.document()==imported,"The temporary target changed the imported story");
 }
 } // namespace azurerender::choice_test

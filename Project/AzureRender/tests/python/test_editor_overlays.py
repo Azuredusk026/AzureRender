@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import uuid
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel, story_wire
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, screenshot
 
@@ -50,7 +50,7 @@ def exercise(host, table, report):
         report["clicks"].append(name)
 
     def shot(label):
-        path = screenshot(host, prefix + "-" + label)
+        path = screenshot(host, prefix + "-" + label, keep_pointer=True)
         report["captures"][label] = dict(image=path.name, sha256=digest(path))
 
     def history(name, expected):
@@ -85,7 +85,16 @@ def exercise(host, table, report):
             assert table.read_bytes() == before, "Cancel committed the draft"
         report["drags"].append(dict(start=start, delta=delta, cancel=cancel, graph=digest(table)))
 
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
+    if "viewport.image" not in widgets():
+        # Dock writing below the scene so both the overlay and the graph
+        # remain live in workspaces that open them on the same tab strip.
+        for target, down, y in (("tab.story-writing", False, 0), ("tab.story-writing", True, 0),
+                                ("panelrect.viewport", True, 58), ("panelrect.viewport", True, 58),
+                                ("panelrect.viewport", False, 58)):
+            host.call("input", event=dict(action="mouse", target=target, down=down, offset=[0, y]))
+            host.frames(5)
+        assert "viewport.image" in widgets() and "story.graph" in widgets()
     check = host.edit("story.check")
     assert check["errors"] == 0, check
     for dialog in ("check", "choice", "variable", "cast"):
@@ -125,6 +134,12 @@ def exercise(host, table, report):
     click("story.mode.explore")
     click("story.hotspot.add")
     drag((cx - 145, cy - 75), (126, 82), preview=True)
+    draft = host.edit("story.describe")
+    assert draft["pendingRoutes"] and table.read_bytes() == original
+    assert "node" not in draft["document"]["hotspots"][0]
+    click("story.mode.writing")
+    story_wire(host, "start", 1000, "end")
+    click("story.mode.explore")
     created = table.read_bytes()
     region, = book()["hotspots"]
     name = "story.hotspot.box." + region["id"]
@@ -146,11 +161,16 @@ def exercise(host, table, report):
     history("Undo", relocated)
     history("Undo", created)
     history("Undo", original)
+    assert host.edit("story.describe")["pendingRoutes"]
+    history("Undo", original)
+    assert not host.edit("story.describe")["pendingRoutes"]
+    history("Redo", original)
     history("Redo", created)
     history("Redo", relocated)
     history("Redo", resized)
     history("Undo", relocated)
     history("Undo", created)
+    history("Undo", original)
     history("Undo", original)
 
     click("story.mode.layout")
@@ -189,7 +209,7 @@ def main():
     project = copy_project(ROOT / "examples/narrative", out / "画布", ["narrative"], args.pipeline_cache)
     table = make_pair(project)
     report = dict(binary=digest(program), original=digest(table), clicks=[], drags=[], captures={})
-    with EditorHost(program, project, out / "edit", startup_timeout=65) as host:
+    with GraphHost(program, project, out / "edit", startup_timeout=65) as host:
         exercise(host, table, report)
     assert digest(program) == report["binary"] and digest(table) == report["original"]
     (out / "overlays.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

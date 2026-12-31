@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import uuid
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel, story_wire
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, fill, screenshot
 from narrative_playback import EditorPlayback
@@ -68,8 +68,7 @@ def change_price(host, graph, capture, proof):
     host.click("story.command.create.IntroPrice")
     key = host.edit("workbench.sequence")["node"]
     assert key not in ("intro", "shop")
-    host.click("story.command.output.paid")
-    host.click("story.command.target.paid.receipt.in")
+    story_wire(host, key, 2000, "receipt")
     original = graph.read_bytes()
     fill(host, "story.command.param.price", "1")
     host.click("story.command.apply")
@@ -119,13 +118,13 @@ def main():
     program = args.executable.resolve()
     prefix = "trade-" + uuid.uuid4().hex[:8]
     proof = dict(editor=digest(program), captures={}, original=digest(graph))
-    with EditorHost(program, project, out / "edit", startup_timeout=65) as host:
+    with GraphHost(program, project, out / "edit", startup_timeout=65) as host:
         def capture(label):
             assert not host.workspace()["uiErrors"]
-            file = screenshot(host, prefix + "-" + label)
+            file = screenshot(host, prefix + "-" + label, keep_pointer=True)
             proof["captures"][label] = dict(file=file.name, sha256=digest(file))
 
-        host.click("tab.story-writing")
+        open_panel(host, "story-writing", "story.workspace.expand")
         reload_bindings(host, assets / "shop-gameplay.azluadata", proof)
         changed = change_price(host, graph, capture, proof)
         play(host, capture, proof)

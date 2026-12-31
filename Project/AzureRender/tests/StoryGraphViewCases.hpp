@@ -39,6 +39,25 @@ inline void graphPages() {
         throw std::runtime_error("Review displaced the writer's active graph page");
     if (!view.back() || view.review.selectedNode!=1 || view.back() || view.page(doc,1).nodes.front().id!=1)
         throw std::runtime_error("Graph history did not restore the preceding page");
+    const auto& cross=view.page(doc,49,48);
+    if (view.incident(doc,49,1,false)!=view.incident(doc,48,1,true) ||
+        view.incident(doc,49,1,false)!=Json::array({{{"node","id-47"}}}))
+        throw std::runtime_error("A page boundary hid an incident wire");
+    if (cross.nodes.size()!=View::pageSize+1 || cross.nodes.front().id!=48 || cross.edges.front().to!=49 ||
+        cross.edges.front().from!=48 || ui::NodeGraphCanvas::layout(cross).nodes.size()!=View::pageSize+1)
+        throw std::runtime_error("Pinned source or cross-page wire missing");
+    auto linked=doc;
+    linked["links"]["quest"]={{"resume","id-1"}};
+    auto& choice=linked["nodes"][0]["choices"][0];
+    choice.erase("next");
+    choice["link"]="quest";
+    View activity(linked);
+    const auto& scene=activity.page(linked,1);
+    const auto request=activity.connect(linked.at("nodes"),1,100,2,2);
+    if (activity.incident(linked,2,2,false)!=Json::array({{{"node","id-0"},{"choice",0}}}) ||
+        scene.edges.front().input!=2 || request.at("link")!="quest" || request.at("next")!="id-1" ||
+        activity.destination(choice)!="id-1" || ui::NodeGraphCanvas::layout(scene).nodes.size()!=View::pageSize)
+        throw std::runtime_error("Activity input lost its resume or intent");
     view.search = "id-4";
     view.searchReview(doc);
     if (view.review.selectedNode!=5 || view.hits.size()!=207 || view.hitIndex()!=0)

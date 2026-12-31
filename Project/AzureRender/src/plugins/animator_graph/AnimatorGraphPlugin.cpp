@@ -4,6 +4,7 @@
 #include "editor/commands/EditorOperationGroups.hpp"
 #include "editor/plugins/EditorPluginContext.hpp"
 #include <imgui.h>
+#include "ui/NodeGraphCanvas.hpp"
 
 namespace azurerender::animator_graph {
 std::unique_ptr<IEditorPanel> makePanel(EditorSession&);
@@ -43,13 +44,21 @@ void registerEdits(EditRegistry& registry, EditorSession& session) {
             return current(session).describe();
         });
 
-    for (const std::string action : {"layer.add","layer.patch","layer.move","layer.remove",
+    for (const std::string action : {"arrange","disconnect","layer.add","layer.patch","layer.move","layer.remove",
          "state.add","state.patch","state.entry","state.remove","transition.add","transition.patch",
          "transition.remove","timing.patch","parameter.add","parameter.patch","parameter.remove"}) {
         const bool add = action.find(".add") != std::string::npos;
         const bool patch = action.find(".patch") != std::string::npos;
         Json fields{{"revision",type.integer},{"layer",index}}, required = Json::array();
-        if (!add && action != "layer.patch" && action != "layer.remove") {
+        if (action=="arrange") {
+            const Json axis{{"type","number"},{"minimum",-ui::NodeGraphCanvas::maxPan},{"maximum",ui::NodeGraphCanvas::maxPan}};
+            const auto point=schema({{"node",index},{"x",axis},{"y",axis}},{"node","x","y"});
+            fields["positions"]={{"type","array"},{"minItems",1},{"maxItems",65536},{"items",point}};
+            required={"revision","positions"};
+        } else if (action=="disconnect") {
+            fields["edges"]={{"type","array"},{"minItems",1},{"maxItems",65535},{"items",index}};
+            required={"revision","edges"};
+        } else if (!add && action != "layer.patch" && action != "layer.remove") {
             fields["index"] = index;
             required.push_back("index");
         }

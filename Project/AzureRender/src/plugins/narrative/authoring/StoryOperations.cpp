@@ -115,7 +115,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
         {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},
-        {"when", Json::object()}, {"set", Json::object()}}, {"id", "node", "rect"});
+        {"when", Json::object()}, {"set", Json::object()}}, {"id", "rect"});
     registry.addSession({"story.hotspot.edit", 1, object({
             {"action", text(12)}, {"id", text(64)}, {"expected", region}, {"value", region}}, {"action", "id"}),
             false, false, true},

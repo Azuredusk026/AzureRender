@@ -8,12 +8,12 @@ using Tone = ui::GraphTone;
 namespace {
 ui::NodeGraphNode startNode(Id id, const char* name, const char* label, Tone tone) {
     ui::NodeGraphNode result{id,name,label,"",tone};
-    result.outputs.push_back({id*2+1,"连出"});
+    result.outputs.push_back({id*2+1,"连出",ui::GraphPortKind::Flow});
     return result;
 }
 }
 
-GraphCanvas::GraphCanvas(const Json& graph, const LayerClock* clock) : edges(visibleEdges(graph)) {
+GraphCanvas::GraphCanvas(const Json& graph, const LayerClock* clock, const Json& positions) : edges(visibleEdges(graph)) {
     data.nodes.push_back(startNode(0,"Entry","默认入口",Tone::Accent));
     data.nodes.push_back(startNode(1,"Any State","任意状态",Tone::Violet));
     std::map<std::string,Id> ids, groups;
@@ -45,11 +45,14 @@ GraphCanvas::GraphCanvas(const Json& graph, const LayerClock* clock) : edges(vis
         data.nodes.push_back({id,title,"Clip "+std::to_string(state.at("clip").get<unsigned>())+
             (state.value("loop",true) ? "   循环" : "   单次"),badge,
             playing ? Tone::Amber : initial ? Tone::Accent : Tone::Neutral,
-            {{id*2,"进入"}},{{id*2+1,"过渡"}}});
+            {{id*2,"进入",ui::GraphPortKind::Flow}},{{id*2+1,"过渡",ui::GraphPortKind::Flow}}});
     }
+    for (auto& node:data.nodes)
+        if (const auto p=positions.find(std::to_string(node.id));p!=positions.end())
+            node.position=ImVec2{p->at(0).get<float>(),p->at(1).get<float>()};
     const auto connect = [&](Id from, Id to) {
         data.edges.push_back({static_cast<Id>(data.edges.size()),from,to,from*2+1,
-                              ui::GraphEdgeStyle::Explicit,rank.at(from) >= rank.at(to),to*2});
+                              ui::GraphEdgeStyle::Explicit,rank.at(from) >= rank.at(to),to*2,from!=0});
     };
     connect(0,ids.at(graph.at("initial").get<std::string>()));
     for (const auto& ref : edges) {
@@ -100,10 +103,17 @@ void GraphPanel::rigPreview() {
 
 void GraphCanvas::draw(const EditorPanelUi& view, ui::NodeGraphCanvasState& state,
                        const ui::NodeGraphEditHooks& hooks, const LayerClock* clock) const {
-    state = ui::NodeGraphCanvas::draw("##animator-canvas",data,state,{},hooks);
+    auto controls=hooks;
+    if (view.observeRect) controls.observe=[&](ui::GraphPart part,Id id,Id,ImVec2 p) {
+        auto key=std::string("animator.")+ui::graphPartName(part);
+        if (part<=ui::GraphPart::Wire) key+="."+std::to_string(id);
+        view.observeRect(key,{p.x-3,p.y-3,6,6});
+    };
+    state = ui::NodeGraphCanvas::draw("##animator-canvas",data,state,{},controls);
     view.observe("animator.canvas");
     const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-    if (!ImGui::IsItemVisible() || b.y-a.y < 48*view.dpi) return;
+    if (!clock || active==ui::noGraphId || state.drag.mode==ui::NodeGraphDrag::Mode::Move ||
+        !ImGui::IsItemVisible() || b.y-a.y < 48*view.dpi) return;
     const auto layout = ui::NodeGraphCanvas::layout(data);
     const auto point = [&](ImVec2 p) {
         return ImVec2{(a.x+b.x)*.5F+view.dpi*(state.panX+p.x*state.zoom),
@@ -111,27 +121,11 @@ void GraphCanvas::draw(const EditorPanelUi& view, ui::NodeGraphCanvasState& stat
     };
     auto& draw = *ImGui::GetWindowDrawList();
     draw.PushClipRect(a,b,true);
-    if (clock && active != ui::noGraphId) {
-        const auto box = layout.nodes.at(active);
-        const auto lo = point(box.min), hi = point(box.max);
-        const auto color = ImGui::GetColorU32(ui::graphColor(Tone::Amber));
-        draw.AddRect({lo.x-3,lo.y-3},{hi.x+3,hi.y+3},color,6*view.dpi,2*view.dpi);
-        draw.AddRectFilled({lo.x,hi.y+3},{lo.x+(hi.x-lo.x)*clock->blend,hi.y+6},color,2*view.dpi);
-    }
+    const auto box = layout.nodes.at(active);
+    const auto lo = point(box.min), hi = point(box.max);
+    const auto color = ImGui::GetColorU32(ui::graphColor(Tone::Amber));
+    draw.AddRect({lo.x-3,lo.y-3},{hi.x+3,hi.y+3},color,6*view.dpi,2*view.dpi);
+    draw.AddRectFilled({lo.x,hi.y+3},{lo.x+(hi.x-lo.x)*clock->blend,hi.y+6},color,2*view.dpi);
     draw.PopClipRect();
-    if (!view.observeRect) return;
-    const auto observe = [&](const std::string& key, ImVec2 p) {
-        if (p.x > a.x+4 && p.x < b.x-4 && p.y > a.y+4 && p.y < b.y-4)
-            view.observeRect("animator."+key,{p.x-3,p.y-3,6,6});
-    };
-    for (std::size_t i=0; i<layout.nodes.size(); ++i) {
-        const auto& r = layout.nodes[i];
-        const auto key = std::to_string(i);
-        observe("node."+key, point({(r.min.x+r.max.x)*.5F,r.min.y+(r.max.y-r.min.y)*.25F}));
-        if (i >= firstState) observe("in."+key,point({r.min.x+8,r.max.y-16}));
-        observe("out."+key,point({r.max.x-8,r.max.y-16}));
-    }
-    for (std::size_t i=0; i<layout.edges.size(); ++i)
-        observe("wire."+std::to_string(i),point(layout.edges[i].at(.5F)));
 }
 }

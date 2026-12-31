@@ -326,6 +326,15 @@ void editableGraph() {
     begin(out, in); ui.key(ImGuiKey_Escape); ui.button(0,false);
     ui.drag(out, {2,2});
     require(connections == 1, "Invalid, stale, cancelled and outside drops must be inert");
+    int checks=0;
+    hooks.validate=[&](auto,auto,auto,auto) { return ++checks==1 ? "" : "No longer available"; };
+    begin(out,in);
+    ui.frame();
+    ui.frame();
+    require(checks==1, "Stationary hover revalidated an unchanged document");
+    ui.button(0,false);
+    require(checks==2 && connections==1, "Drop skipped revalidation");
+    hooks.validate={};
 
     ui.drag(ui.project({-350,-90}), ui.project({330,72}));
     require(state.selection == std::vector<NodeGraphId>{0,7}, "Marquee selects both nodes");

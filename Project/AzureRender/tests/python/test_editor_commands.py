@@ -7,35 +7,11 @@ import time
 import uuid
 
 from PIL import Image
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel, story_wire
 from narrative_playback import EditorPlayback
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, fill, screenshot
 from test_story_source_reload import changed_pixels, wait_source
-
-
-def lower_ports(file, bounds, color):
-    """Locate the paired bottom pins by schema colour inside the graph only."""
-    x, y, width, height = map(round, bounds)
-    rgb = tuple(bytes.fromhex(color.removeprefix("#")))
-    with Image.open(file) as shot:
-        pixels = shot.crop((x, y, x + width, y + height)).convert("RGB")
-    data = pixels.load()
-    ink = [(u, v) for v in range(height) for u in range(width) if data[u, v] == rgb]
-    assert ink, (color, bounds)
-    # The filled output and hollow input share a row. Use the height of
-    # the filled dot to estimate the centre at the current viewport scale.
-    right = max(u for u, _ in ink)
-    bottom = max(v for u, v in ink if u >= right - 3)
-    rows = {v for u, v in ink if u >= right - 3}
-    top = bottom
-    while top - 1 in rows:
-        top -= 1
-    left = min(u for u, v in ink if top <= v <= bottom)
-    radius = (bottom - top) / 2
-    assert radius >= 2 and right - left > 8 * radius
-    row = (top + bottom - height) / 2
-    return [[right - radius - width / 2, row], [left + radius - width / 2, row]]
 
 
 def replay(host, project, receipt):
@@ -54,7 +30,7 @@ def replay(host, project, receipt):
 
     def shot(label):
         previous = host.query("engine.screenshots")
-        file = screenshot(host, prefix + "-" + label)
+        file = screenshot(host, prefix + "-" + label, keep_pointer=True)
         assert host.query("engine.screenshots") == previous + 1
         receipt["captures"][label] = {"image": file.name, "sha256": digest(file)}
         return file
@@ -76,7 +52,7 @@ def replay(host, project, receipt):
         candidate.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
         candidate.replace(schema)
 
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
     click("story.workspace.expand")
     start = host.edit("story.source.status")
     assert start["bound"] and start["watching"], start
@@ -120,29 +96,33 @@ def replay(host, project, receipt):
     assert graph.read_bytes() == changed
     mini = add("PlayMinigame")
     before_wire = graph.read_bytes()
-    color = next(row["color"] for row in commands if row["id"] == "PlayMinigame")
-    pins = lower_ports(shot("ports"), host.workspace()["widgets"]["story.graph"], color)
-    for offset, down in ((pins[0], False), (pins[0], True), (pins[1], True), (pins[1], False)):
-        host.call("input", event=dict(action="mouse", target="story.graph", offset=offset, down=down))
-        host.frames(3)
-        if down:
-            assert graph.read_bytes() == before_wire
-    assert read()["nodes"][2]["command"]["routes"]["leave"] == {"next": mini, "input": "retry"}
+    shot("ports")
+
+    def unchanged():
+        assert graph.read_bytes() == before_wire
+
+    story_wire(host, mini, 2001, mini, 2, rejected=True, hover=unchanged)
+    unchanged()
+    # Route retry to a second instance, keeping the graph acyclic.
+    retry = add("PlayMinigame")
+    before_wire = graph.read_bytes()
+    pins = story_wire(host, mini, 2001, retry, 2, hover=unchanged)
+    assert read()["nodes"][2]["command"]["routes"]["leave"] == {"next": retry, "input": "retry"}
     receipt["pinDrag"] = pins
     wired = graph.read_bytes()
     history("Undo")
-    assert graph.read_bytes() == before_wire
-    click("story.command.output.leave")
-    click("story.command.target.leave." + mini + ".retry")
-    assert read()["nodes"][2]["command"]["routes"]["leave"] == {"next": mini, "input": "retry"}
+    unchanged()
+    history("Redo")
     assert graph.read_bytes() == wired
+    fill(host, "story.graph.search", mini)
+    click("story.command.output.leave")
+    assert host.edit("workbench.sequence")["node"] == retry and graph.read_bytes() == wired
+    assert not any(k.startswith("story.command.target.") for k in host.workspace()["widgets"])
     shot("branches")
     fill(host, "story.graph.search", "start")
     assert host.edit("workbench.sequence")["node"] == "start"
-    # One port registry serves dialogue links, choices and command outputs.
     before_routes = graph.read_bytes()
-    click("story.next")
-    click("story.next." + mini + ".retry")
+    story_wire(host, "start", 1, mini, 2)
     start = read()["nodes"][0]
     assert start["next"] == mini and start["input"] == "retry", start
     history("Undo")
@@ -150,26 +130,25 @@ def replay(host, project, receipt):
 
     click("story.choice.open")
     fill(host, "story.choice.text", "Retry")
-    click("story.choice.target")
-    click("story.choice.target.node." + mini)
-    click("story.choice.target.input")
-    shot("choice-ports")
-    click("story.choice.target.input.retry")
+    assert "story.choice.target" not in host.workspace()["widgets"]
     click("story.choice.apply")
+    assert graph.read_bytes() == before_routes and host.edit("story.describe")["pendingRoutes"]
+    story_wire(host, "start", 100, mini, 2)
+    shot("choice-ports")
     with_port = graph.read_bytes()
     choice = read()["nodes"][0]["choices"][0]
     assert choice["next"] == mini and choice["input"] == "retry", choice
-    click("story.choice.open")
-    click("story.choice.target")
-    click("story.choice.target.node.end")
-    click("story.choice.apply")
+    story_wire(host, "start", 100, "end")
     changed_choice = read()["nodes"][0]["choices"][0]
     assert changed_choice["next"] == "end" and "input" not in changed_choice, changed_choice
     history("Undo")
     assert graph.read_bytes() == with_port
     history("Undo")
-    assert graph.read_bytes() == before_routes
+    assert graph.read_bytes() == before_routes and host.edit("story.describe")["pendingRoutes"]
+    history("Undo")
+    assert not host.edit("story.describe")["pendingRoutes"]
     receipt["routes"] = {"line": start["input"], "choice": choice, "replaced": changed_choice}
+
     # Grow a second page by changing only the project's catalog.
     generation = host.edit("story.source.status")["generation"]
     stat = next(row for row in commands if row["id"] == "ModifyStat")
@@ -260,9 +239,9 @@ def replay(host, project, receipt):
     player.expect("start", False, at_seconds=at, key=0, score=1.5, points=0)
     player.expect(mini, True, "vn-next", key=1, score=1.5, notice="")
     player.expect(mini, True, "board-hit", key=1, points=0)
-    player.expect(mini, True, "board-leave", key=1, points=0)
+    player.expect(retry, True, "board-leave", key=1, points=0)
     before = shot("retry")
-    player.expect(mini, True, "board-hit", key=1, points=0)
+    player.expect(retry, True, "board-hit", key=1, points=0)
     player.expect("end", False, "board-hit", key=1, score=1.5, points=2)
     after = shot("win")
     steps = receipt["play"]
@@ -284,7 +263,7 @@ def legacy(host, file, receipt):
     # neutral graph. Its local state and legacy projection must stay separate.
     host.edit("project.open", path=str(file))
     host.frames(12)
-    host.click("tab.story-writing")
+    open_panel(host, "story-writing", "story.workspace.expand")
     report = host.edit("story.check")
     assert report["errors"] == 0 and report["reachable"] == 2, report
     assert not host.edit("story.command.list")["commands"]
@@ -311,7 +290,7 @@ def legacy(host, file, receipt):
     player.expect("start", False, "vn-save", visits=0)
     player.expect("end", False, "vn-next", visits=1)
     player.expect("start", False, "vn-load", visits=0)
-    file = screenshot(host, "legacy-" + uuid.uuid4().hex[:8] + "-restored")
+    file = screenshot(host, "legacy-" + uuid.uuid4().hex[:8] + "-restored", keep_pointer=True)
     proof.update(image=file.name, sha256=digest(file))
     player.stop()
     assert not host.workspace()["panels"]["viewport"]["open"]
@@ -330,7 +309,7 @@ def create_from_template(host, output, source, receipt):
     host.click("project.template.narrative")
     fill(host, "project.name", "交互工程")
     fill(host, "project.create.path", output)
-    shot = screenshot(host, "commands-" + uuid.uuid4().hex[:8] + "-template")
+    shot = screenshot(host, "commands-" + uuid.uuid4().hex[:8] + "-template", keep_pointer=True)
     receipt["captures"]["template"] = {"image": shot.name, "sha256": digest(shot)}
     host.click("project.create")
     target = output / "交互工程/project.azureproject"
@@ -371,11 +350,11 @@ def main():
     other.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     program = args.executable.resolve()
     receipt = {"clicks": [], "captures": {}, "binary": digest(program)}
-    with EditorHost(program, file, out / "edit", startup_timeout=75) as host:
+    with GraphHost(program, file, out / "edit", startup_timeout=75) as host:
         if args.from_template:
             file = create_from_template(host, out, args.project.resolve(), receipt)
         book = replay(host, file.parent, receipt)
-    with EditorHost(program, file, out / "reopen", startup_timeout=50) as host:
+    with GraphHost(program, file, out / "reopen", startup_timeout=50) as host:
         assert host.edit("story.describe")["document"] == book
         assert host.edit("story.check")["errors"] == 0
         legacy(host, other, receipt)

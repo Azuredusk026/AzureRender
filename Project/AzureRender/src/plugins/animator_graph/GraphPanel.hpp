@@ -8,7 +8,7 @@ enum class Inspector { State, Layer, Parameter, Transition };
 struct Workspace {
     std::string document, file, newState, newParameter, maskPath;
     bool expanded = false, source = false;
-    int newType = 0, destination = 0, newCondition = 0;
+    int newType = 0, newCondition = 0;
     std::size_t layer = 0, parameter = 0;
     ui::NodeGraphCanvasState canvas;
     Inspector inspector = Inspector::State;

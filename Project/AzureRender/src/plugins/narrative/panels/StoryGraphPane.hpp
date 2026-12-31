@@ -13,5 +13,5 @@ using SelectLine = std::function<void(const std::string&)>;
 void drawOutline(const NodeEdit&, const nlohmann::json& document, const nlohmann::json& line,
                  bool layered, const SelectLine&);
 void drawGraphPane(const NodeEdit&, const nlohmann::json& document, GraphView&,
-                   ui::NodeGraphCanvasState&, std::string& search, const SelectLine&);
+                   ui::NodeGraphCanvasState&, std::string& search, std::string& pinned, const SelectLine&);
 } // namespace azurerender::story

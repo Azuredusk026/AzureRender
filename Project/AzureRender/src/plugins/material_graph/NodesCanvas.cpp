@@ -5,7 +5,16 @@
 namespace azurerender::material_graph {
 namespace {
 using Tone = ui::GraphTone;
-ui::NodeGraphViewData diagramFor(const Graph& graph) {
+ui::GraphPortKind portType(Type type) {
+    switch (type) {
+    case Type::Number: return ui::GraphPortKind::Number;
+    case Type::Color: return ui::GraphPortKind::Color;
+    case Type::UV: return ui::GraphPortKind::UV;
+    default: return ui::GraphPortKind::Generic;
+    }
+}
+
+ui::NodeGraphViewData diagramFor(const Graph& graph,const Json& positions) {
     ui::NodeGraphViewData data;
     for (const auto& n:graph.nodes) {
         const auto& type = n.type();
@@ -17,9 +26,11 @@ ui::NodeGraphViewData diagramFor(const Graph& graph) {
             const auto rgb = n.fields.at("color").get<Value>();
             node.tint = {rgb[0],rgb[1],rgb[2],1};
         }
-        if (out!=Type::Surface) node.outputs.push_back({n.id*4,label(out)});
+        if (const auto p=positions.find(std::to_string(n.id));p!=positions.end())
+            node.position=ImVec2{p->at(0).get<float>(),p->at(1).get<float>()};
+        if (out!=Type::Surface) node.outputs.push_back({n.id*4,label(out),portType(out)});
         for (const auto& pin:type.inputs)
-            node.inputs.push_back({n.id*4+Id(node.inputs.size()+1),pin.name+"  "+label(pin.type)});
+            node.inputs.push_back({n.id*4+Id(node.inputs.size()+1),pin.name+"  "+label(pin.type),portType(pin.type)});
         data.nodes.push_back(std::move(node));
     }
     for (const auto& w:graph.wires) {
@@ -47,42 +58,45 @@ void GraphPanel::diagram(const EditorPanelUi& ui,bool wide) {
         return;
     }
     const auto& graph = *doc().graph();
-    const auto data = diagramFor(graph);
-    Json proposed;
-    auto remove=ui::noGraphId;
+    const auto data = diagramFor(graph,doc().positions());
     ui::NodeGraphEditHooks hooks;
-    hooks.connect=[&](Id from,Id,Id to,Id port) {
-        proposed = {{"from",from},{"to",to},{"pin",graph.node(to).type().inputs.at(port-to*4-1).name},
-                    {"revision",doc().revision()}};
+    hooks.revision=doc().revision();
+    const auto request=[&](Id from,Id to,Id port) {
+        return Json{{"from",from},{"to",to},{"pin",graph.node(to).type().inputs.at(port-to*4-1).name},
+                    {"revision",hooks.revision}};
     };
-    hooks.disconnect=[&](Id edge){remove=edge;};
+    hooks.validate=[&](Id from,Id,Id to,Id port)->std::string {
+        try { doc().validate(session_.context(),graph.changed("connect",request(from,to,port))); }
+        catch (const std::exception& e) { return e.what(); }
+        return {};
+    };
+    std::string action;
+    Json args;
+    hooks.connect=[&](Id from,Id,Id to,Id port) {
+        action="mg.connect";
+        args=request(from,to,port);
+    };
+    hooks.disconnectMany=[&](const auto& edges) {
+        action="mg.disconnect-many";
+        args={{"edges",edges},{"revision",hooks.revision}};
+    };
+    hooks.arrange=[&](const ui::NodeGraphPlacements& placed) {
+        action="mg.arrange";
+        args={{"revision",hooks.revision}};
+        for (const auto& [id,p]:placed) args["positions"][std::to_string(id)]={p.x,p.y};
+    };
+    if (ui.observeRect) hooks.observe=[&](ui::GraphPart part,Id id,Id port,ImVec2 p) {
+        auto key=std::string("mg.")+ui::graphPartName(part);
+        if (part<=ui::GraphPart::Wire) key+="."+std::to_string(id);
+        if (part==ui::GraphPart::Input) key+="."+graph.node(id).type().inputs.at(port-id*4-1).name;
+        ui.observeRect(key,{p.x-3,p.y-3,6,6});
+    };
     canvas_=ui::NodeGraphCanvas::draw("##material-graph",data,canvas_,{0,wide?0:280*ui.dpi},hooks);
     ui.observe("mg.canvas");
-    const auto lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
-    if (ImGui::IsItemVisible() && ui.observeRect) {
-        const auto layout=ui::NodeGraphCanvas::layout(data);
-        const auto mark = [&](const std::string& name,ImVec2 p) {
-            const float x = (lo.x+hi.x)*.5F+ui.dpi*(canvas_.panX+p.x*canvas_.zoom);
-            const float y = (lo.y+hi.y)*.5F+ui.dpi*(canvas_.panY+p.y*canvas_.zoom);
-            if (x>lo.x+2 && x<hi.x-2 && y>lo.y+2 && y<hi.y-2)
-                ui.observeRect("mg."+name,{x-3,y-3,6,6});
-        };
-        for (std::size_t i=0;i<layout.nodes.size();++i) {
-            const auto& r=layout.nodes[i];
-            const auto& n=graph.nodes[i];
-            const auto id=std::to_string(n.id);
-            mark("node."+id,{(r.min.x+r.max.x)*.5F,r.min.y+20});
-            if (!data.nodes[i].outputs.empty()) mark("out."+id,{r.max.x-3,r.min.y+62.5F});
-            const auto& inputs=n.type().inputs;
-            for (std::size_t k=0;k<inputs.size();++k)
-                mark("in."+id+"."+inputs[k].name,{r.min.x+3,r.min.y+62.5F+21*float(k)});
-        }
-        for (std::size_t i=0;i<layout.edges.size();++i)
-            mark("wire."+std::to_string(i),layout.edges[i].at(.5F));
+    if (!action.empty() && run(action,std::move(args)) && action!="mg.arrange") {
+        canvas_.selectedEdge=ui::noGraphId;
+        if (doc().positions().empty()) canvas_.focus=ui::GraphFocus::FitAll;
     }
-    if (!proposed.is_null()) {
-        if (run("mg.connect",std::move(proposed))) canvas_.focus=ui::GraphFocus::FitAll;
-    } else if (remove!=ui::noGraphId) disconnect(graph,remove);
 }
 
 void GraphPanel::properties(const EditorPanelUi& ui) {

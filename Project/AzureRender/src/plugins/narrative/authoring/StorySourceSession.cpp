@@ -10,6 +10,9 @@
 #include "plugins/narrative/preview/StorySequencePreview.hpp"
 #include "runtime/IScriptRuntime.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
+#include "narrative/CommandValidation.hpp"
+#include <cmath>
+#include <set>
 #include <future>
 #include <stdexcept>
 #include <utility>
@@ -99,6 +102,8 @@ struct StorySourceSession::Impl {
     // A timeline gesture can temporarily sample a draft in preview. Keep the
     // authoritative graph separate until a command commits it.
     std::shared_ptr<const StoryDocument> authored;
+    std::shared_ptr<const Json> draft;
+    Json positions = Json::object();
     Scene layers;
     bool watch = false, viewBound = false;
     std::uint64_t generation = 0, checks = 0, reloads = 0, rejected = 0, retired = 0, reused = 0;
@@ -131,6 +136,7 @@ struct StorySourceSession::Impl {
         invalidateProbe();
         if (!accepted && files && (files->commands || files->gameplay || files->stage)) watch = true;
         accepted = std::move(files);
+        draft.reset();
         layers = std::move(scene);
         authored = next.graph();
         preview = std::move(next);
@@ -159,6 +165,7 @@ struct StorySourceSession::Impl {
             assetRevision = context.assetRevision();
             return;
         }
+        if (draft) throw std::invalid_argument("源文件已更改。请先放弃待连线草稿，再重新加载。");
         if (result.files) mount(*result.files,result.preview);
         const auto& cursor = preview.cursor();
         result.preview.resample(cursor);
@@ -170,6 +177,7 @@ struct StorySourceSession::Impl {
             ++reloads;
         }
         if (notify) context.notifyAuthoredAssetChanged();
+        positions.clear();
         publish(std::move(result.files), std::move(result.preview), std::move(result.layers));
     }
 
@@ -202,6 +210,20 @@ struct StorySourceSession::Impl {
         }
         publish(std::move(files), std::move(next), std::move(destination));
     }
+
+    void commit(Json document) {
+        if (!accepted || !accepted->table) throw std::invalid_argument("No story table is bound");
+        auto files=std::make_shared<source::Files>(source::distribute(*accepted,std::move(document)));
+        auto next=preview;
+        next.reload(source::assemble(*files));
+        auto retained=Json::object();
+        if (!positions.empty()) for (const auto& row : next.graph()->value().at("nodes")) {
+            const auto& id=row.at("id").get_ref<const std::string&>();
+            if (positions.contains(id)) retained[id]=positions.at(id);
+        }
+        replace(std::move(files),std::move(next));
+        positions=std::move(retained);
+    }
 };
 
 StorySourceSession::StorySourceSession(EditorContext& context, EditService& edits, StorySequencePreview& preview,
@@ -214,6 +236,7 @@ Scene StorySourceSession::bindView(const std::filesystem::path& scene) {
     if (s.accepted && s.accepted->binding.view != scene) {
         s.retired += s.edits.discardSessionHistory(historyScope);
         s.publish({}, {}, {});
+        s.positions.clear();
         s.viewBound = false;
     }
     try {
@@ -238,7 +261,8 @@ Json StorySourceSession::describe() {
     auto modules=Json::array();
     for (const auto& module : s.accepted->binding.modules) modules.push_back(module.reference);
     return {{"bound",true},{"path",s.accepted->binding.table.u8string()},
-            {"modules",std::move(modules)},{"document",s.authored->value()},
+            {"modules",std::move(modules)},{"document",editing()},
+            {"pendingRoutes",pendingRoutes()},{"positions",s.positions},{"generation",s.generation},
             {"commands",s.authored->catalog()->descriptors()}};
 }
 
@@ -253,16 +277,81 @@ const narrative::NarrativeCommandRegistry& StorySourceSession::commands() {
     return *impl_->authored->catalog();
 }
 
+const Json& StorySourceSession::editing() {
+    return impl_->draft ? *impl_->draft : document();
+}
+
+bool StorySourceSession::pendingRoutes() const noexcept { return bool(impl_->draft); }
+
+void StorySourceSession::discardRoutes() {
+    if (!pendingRoutes()) throw std::invalid_argument("没有待连线草稿");
+    impl_->draft.reset();
+    impl_->invalidateProbe();
+    ++impl_->generation;
+}
+
+void StorySourceSession::arrange(const Json& positions) {
+    auto& s=*impl_;
+    std::set<std::string> nodes;
+    for (const auto& row : editing().at("nodes")) nodes.insert(row.at("id"));
+    auto candidate=s.positions;
+    for (const auto& point : positions) {
+        const auto id=point.at("node").get<std::string>();
+        const double x=point.at("x"), y=point.at("y");
+        if (!nodes.erase(id) || !(std::abs(x)<=1.e7 && std::abs(y)<=1.e7))
+            throw std::invalid_argument("无效或重复的节点位置");
+        candidate[id]={x,y};
+    }
+    if (candidate==s.positions) throw std::invalid_argument("节点位置没有变化");
+    s.positions=std::move(candidate);
+    ++s.generation;
+}
+
+void StorySourceSession::writeGraph(Json candidate) {
+    auto& s=*impl_;
+    // Exercise the real document validator on a private copy. Temporary
+    // destinations never enter the editable graph, player, preview or files.
+    auto check=candidate;
+    const auto& fallback=check.at("nodes").front();
+    const auto input=narrative::defaultInput(fallback,commands());
+    bool pending=false;
+    for (auto& node : check.at("nodes")) {
+        if (node.contains("choices")) for (auto& edge : node.at("choices")) {
+            if (edge.contains("next") || edge.contains("link")) continue;
+            if (edge.contains("input")) throw std::invalid_argument("缺少选项目标");
+            edge["next"]=fallback.at("id");
+            pending=true;
+        }
+        if (node.contains("command")) for (auto& edge : node.at("command").at("routes")) {
+            if (!edge.is_object() || !edge.empty()) continue;
+            edge={{"next",fallback.at("id")},{"input",input}};
+            pending=true;
+        }
+    }
+    if (check.contains("hotspots")) for (auto& area : check.at("hotspots")) {
+        if (area.contains("node")) continue;
+        area["node"]=fallback.at("id");
+        pending=true;
+    }
+    if (pending) {
+        source::verify(s.context,*s.accepted);
+        auto preview=s.preview;
+        preview.reload(std::move(check));
+        s.draft=std::make_shared<const Json>(std::move(candidate));
+        s.invalidateProbe();
+        ++s.generation;
+        return;
+    }
+    s.commit(std::move(candidate));
+}
+
 void StorySourceSession::write(Json document) {
-    auto& s = *impl_;
-    if (!s.accepted || !s.accepted->table) throw std::invalid_argument("No story table is bound");
-    auto files=std::make_shared<source::Files>(source::distribute(*s.accepted,std::move(document)));
-    auto next = s.preview;
-    next.reload(source::assemble(*files));
-    s.replace(std::move(files),std::move(next));
+    if (pendingRoutes()) throw std::invalid_argument("请先接齐出口或放弃待连线草稿");
+    impl_->commit(std::move(document));
 }
 
 Json StorySourceSession::instantiateCast(const Json& request) {
+    if (pendingRoutes()) throw std::invalid_argument("请先接齐出口或放弃待连线草稿");
     // Validate the complete scene and merged book before staging either file.
     // External hot reload retains the original sameLayeredBindings guard.
     auto candidate = document();
@@ -292,6 +381,7 @@ Json StorySourceSession::instantiateCast(const Json& request) {
 }
 
 void StorySourceSession::splitChapters() {
+    if (pendingRoutes()) throw std::invalid_argument("请先接齐出口或放弃待连线草稿");
     const auto& value=document();
     auto& s=*impl_;
     auto files=std::make_shared<source::Files>(source::split(s.context,*s.accepted,value));
@@ -305,16 +395,23 @@ std::function<void()> StorySourceSession::checkpoint() {
     // Session edits may own both files. Open/reload still retires the entire
     // history scope. replace() checks all on-disk bytes, even on undo/redo.
     return [this, target = impl_->accepted, cursor = impl_->preview.cursor(),
-            scene = impl_->layers, reload = impl_->reloads] {
+            scene = impl_->layers, reload = impl_->reloads, draft=impl_->draft, positions=impl_->positions] {
         auto& s = *impl_;
         if (!s.accepted || !s.accepted->binding.sameRoot(target->binding) || s.reloads != reload)
             throw std::invalid_argument("Story asset binding changed");
-        if (s.accepted == target) return; // A rejected operation never published its candidate.
-        StorySequencePreview restored;
-        readDocument(restored,*target,scene,s.readers);
-        s.mount(*target,restored);
-        restored.seek(cursor);
-        s.replace(target, std::move(restored));
+        if (s.accepted != target) {
+            StorySequencePreview restored;
+            readDocument(restored,*target,scene,s.readers);
+            s.mount(*target,restored);
+            restored.seek(cursor);
+            s.replace(target, std::move(restored));
+        } else if (s.draft!=draft || s.positions!=positions) {
+            source::verify(s.context,*target);
+            s.invalidateProbe();
+            ++s.generation;
+        } else return;
+        s.draft=draft;
+        s.positions=positions;
     };
 }
 
@@ -328,7 +425,7 @@ ScriptDatasetSnapshot StorySourceSession::preview(const std::string& node, doubl
 
 Json StorySourceSession::status() const {
     const auto& s = *impl_;
-    return {{"bound", s.accepted && s.accepted->table}, {"watching", s.watch},
+    return {{"bound", s.accepted && s.accepted->table}, {"watching", s.watch},{"pendingRoutes",pendingRoutes()},
             {"modules",s.accepted ? s.accepted->modules.size() : 0}, {"checking", s.worker.valid()}, {"generation", s.generation}, {"checks", s.checks},
             {"reloads", s.reloads}, {"rejected", s.rejected}, {"discardedHistory", s.retired},
             {"bindingReuses", s.reused}, {"diagnostic", s.diagnostic}};

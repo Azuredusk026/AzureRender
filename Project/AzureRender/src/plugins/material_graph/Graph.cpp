@@ -110,9 +110,20 @@ Graph Graph::changed(const std::string& action,const Json& args) const {
         auto n = make(copy.next++,args.at("kind").get<std::string>());
         if (args.contains("fields")) n.fields.update(args.at("fields"));
         copy.nodes.push_back(std::move(n));
+    } else if (action=="disconnect-many") {
+        std::set<std::size_t> indices;
+        for (const auto& id:args.at("edges")) {
+            const auto index=id.get<std::size_t>();
+            if (index>=edges.size() || !indices.insert(index).second)
+                throw Failure("Port",0,"连线已变化，请重新选择。");
+        }
+        for (auto it=indices.rbegin();it!=indices.rend();++it)
+            edges.erase(edges.begin()+static_cast<std::ptrdiff_t>(*it));
     } else if (action=="connect" || action=="disconnect") {
         const auto target = number(args.at("to"));
         const auto pin = args.at("pin").get<std::string>();
+        if (action=="connect" && input(target,pin)==number(args.at("from")))
+            throw Failure("Unchanged",target,"端口已经连接。");
         erase([&](const Wire& w){return w.target==target && w.pin==pin;});
         if (action=="connect") edges.push_back({number(args.at("from")),target,pin});
     } else if (action=="output") {

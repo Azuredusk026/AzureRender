@@ -151,6 +151,11 @@ void editTransition(Json& graph, const std::string& action, std::size_t index, c
     }
     Json edge = add ? Json::object() : edges.at(index);
     patch(edge, fields, {"from","to","match","conditions","blendSeconds","afterSeconds","repeatExit","startSeconds"});
+    if (add || fields.contains("from") || fields.contains("to")) {
+        const auto problem=transitionProblem(graph,edge.value("from",""),edge.at("to"),!group.empty(),
+                                             add ? nullptr : &edges.at(index));
+        if (!problem.empty()) throw std::invalid_argument(problem);
+    }
     if (group.empty()) {
         if (add) edges.push_back(std::move(edge));
         else edges[index] = std::move(edge);
@@ -172,7 +177,52 @@ void editTransition(Json& graph, const std::string& action, std::size_t index, c
         }
     }
 }
+
+void disconnect(Json& graph,const Json& indices) {
+    const auto visible=visibleEdges(graph);
+    std::map<std::string,std::set<std::size_t>> remove;
+    std::set<std::string> wildcards;
+    for (const auto& id:indices) {
+        const auto number=id.get<std::size_t>();
+        require(number && number<=visible.size(),"入口必须指向一个状态。");
+        const auto& ref=visible[number-1];
+        require(remove[ref.table].insert(ref.index).second,"请勿重复断开同一条连线。");
+        const auto group=anyGroup(graph.at(ref.table).at(ref.index));
+        if (!group.empty()) wildcards.insert(group);
+    }
+    for (const auto& [table,items]:remove) {
+        auto& rows=graph.at(table);
+        for (std::size_t i=rows.size();i-- > 0;)
+            if (items.count(i) || wildcards.count(anyGroup(rows.at(i)))) rows.erase(i);
+        if (table!="transitions" && rows.empty()) graph.erase(table);
+    }
+}
 } // namespace
+
+std::string transitionProblem(const Json& graph,const std::string& from,const std::string& to,
+                              bool any,const Json* replaced) {
+    if (any && graph.at("states").size()<2) return "Any State 至少需要两个状态。";
+    std::map<std::string,std::vector<std::string>> next;
+    const auto skip=replaced ? anyGroup(*replaced) : std::string{};
+    for (const auto* table:{"transitions","timeline","branches"}) {
+        if (!graph.contains(table)) continue;
+        for (const auto& edge:graph.at(table)) {
+            if (&edge==replaced || (!skip.empty() && anyGroup(edge)==skip)) continue;
+            next[edge.at("from").get<std::string>()].push_back(edge.at("to"));
+        }
+    }
+    std::set<std::string> seen;
+    std::vector<std::string> pending{to};
+    while (!pending.empty()) {
+        const auto name=pending.back();
+        pending.pop_back();
+        if (any ? name!=to : name==from) return "此过渡会形成环路。";
+        if (!seen.insert(name).second) continue;
+        if (const auto it=next.find(name);it!=next.end())
+            pending.insert(pending.end(),it->second.begin(),it->second.end());
+    }
+    return {};
+}
 
 Json defaultValue(const std::string& type, bool condition) {
     if (type == "int") return 0;
@@ -200,9 +250,16 @@ void applyGraphEdit(Json& root, const std::string& action, const Json& args) {
         if (action.rfind("state.",0) == 0) editState(graph, action, index, fields);
         else if (action.rfind("transition.",0) == 0)
             editTransition(graph, action, index, fields, args.value("any",false));
-        else if (action == "timing.patch")
-            patch(graph.at(args.value("branch",false) ? "branches" : "timeline").at(index),
-                  fields, {"from","to","afterSeconds","blendSeconds","startSeconds"});
+        else if (action=="disconnect") disconnect(graph,args.at("edges"));
+        else if (action == "timing.patch") {
+            auto& row=graph.at(args.value("branch",false) ? "branches" : "timeline").at(index);
+            if (fields.contains("from") || fields.contains("to")) {
+                const auto problem=transitionProblem(graph,fields.value("from",row.at("from").get<std::string>()),
+                    fields.value("to",row.at("to").get<std::string>()),false,&row);
+                if (!problem.empty()) throw std::invalid_argument(problem);
+            }
+            patch(row,fields,{"from","to","afterSeconds","blendSeconds","startSeconds"});
+        }
         else throw std::invalid_argument("未知动画操作");
     }
 }

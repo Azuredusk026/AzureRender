@@ -56,6 +56,21 @@ void exercise(const fs::path& root) {
     const Json edge{{"to","Arm/Lift"},{"conditions",conditions},{"blendSeconds",1.},{"afterSeconds",.2}};
     edit("animator.transition.add",{{"fields",edge},{"any",true}});
     const auto wildcard = graph();
+    const auto snapshot=[&](){return edit("animator.describe");};
+    const auto remove=[&](const Json& edges){
+        return session.edit("animator.disconnect",{{"revision",snapshot().at("revision")},{"edges",edges}});
+    };
+    check(!remove({0}) && !remove({1,2}) && graph()==wildcard,"Invalid batch removed entry or transition");
+    check(remove({1}) && graph().at("transitions").empty(),"Grouped disconnect left hidden transitions");
+    edit("history.undo");
+    check(graph()==wildcard,"Wildcard removal must be one action");
+    check(!session.edit("animator.transition.add",{{"fields",{{"from","Arm/Lift"},{"to","Home"},
+          {"conditions",conditions}}}}) && graph()==wildcard,"Cycle through wildcard expansion accepted");
+    const Json placed=Json::array({Json{{"node",0},{"x",31},{"y",-55}},Json{{"node",2},{"x",7},{"y",10}}});
+    edit("animator.arrange",{{"positions",placed},{"revision",snapshot().at("revision")}});
+    check(snapshot().at("positions").at("base").size()==2 && graph()==wildcard,"Layout mutated animation");
+    edit("history.undo"); check(snapshot().at("positions").empty(),"Layout history missing");
+    edit("history.redo"); check(snapshot().at("positions").at("base").size()==2,"Layout redo");
     check(wildcard.at("transitions").size() == 3 && visibleEdges(wildcard).size() == 1,"Any State expansion");
     edit("animator.state.add",{{"fields",{{"name","Extra"}}}});
     check(graph().at("transitions").size() == 4,"New state bypassed wildcard");
@@ -84,6 +99,13 @@ void exercise(const fs::path& root) {
     edit("animator.transition.add",{{"fields",back}});
     back["from"]="Home"; back["to"]="Arm/Lower";
     edit("animator.transition.add",{{"fields",back}});
+    back["from"]="Idle"; back["to"]="Home";
+    check(!session.edit("animator.transition.add",{{"fields",back}}),"Indirect state cycle accepted");
+    const auto beforeDisconnect=graph();
+    check(remove({2,3}) && visibleEdges(graph()).size()==1,"Atomic transition batch");
+    edit("history.undo"); check(graph()==beforeDisconnect,"Batch undo lost an edge");
+    edit("history.redo"); check(visibleEdges(graph()).size()==1,"Batch redo");
+    edit("history.undo");
     GraphCanvas view(graph(),nullptr);
     const auto layout = ui::NodeGraphCanvas::layout(view.data);
     check(layout.groups.size()==1 && layout.nodes.size()==6 && layout.edges.size()==4,"Grouped cyclic layout");

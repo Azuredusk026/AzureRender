@@ -91,9 +91,8 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
         unsigned count = 0;
         do { id = "area-" + std::to_string(++count); }
         while (std::any_of(rows.begin(), rows.end(), [&](const auto& item) { return item.at("id") == id; }));
-        auto next = std::next(current);
-        if (next == nodes.end()) next = nodes.begin();
-        value = copy ? s.draft : Json{{"label", "Inspect"}, {"node", next->id}};
+        value = copy ? s.draft : Json{{"label", "Inspect"}};
+        value.erase("node");
         value["id"] = id;
         value["source"] = s.node;
         s.create = true;
@@ -157,8 +156,7 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     if (!ImGui::BeginTable("story.hotspot.properties", columns,
         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchSame)) return;
     ImGui::TableNextColumn();
-    std::vector<std::string> ids, layers;
-    for (const auto& line : nodes) ids.push_back(line.id);
+    std::vector<std::string> layers;
     for (const auto& item : scene.items) layers.push_back(item.id);
     const auto fieldWidth = [&] {
         ImGui::PushItemWidth(std::max(60*ctx.ui.dpi, ImGui::GetContentRegionAvail().x - 64*ctx.ui.dpi));
@@ -166,8 +164,8 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     fieldWidth();
     auto label = s.draft.value("label", "");
     if (ui::inputText("Caption", label)) s.draft["label"] = label;
-    selectProperty("On node", s.draft, "source", ids, "Any node");
-    selectProperty("Go to", s.draft, "node", ids);
+    ImGui::TextDisabled("%s  →  %s",s.draft.value("source","Any node").c_str(),s.draft.value("node","未连接").c_str());
+    ImGui::TextDisabled("在叙事图拖动热点出口改向");
     ImGui::PopItemWidth();
     ImGui::TableNextColumn();
     fieldWidth();
@@ -289,7 +287,7 @@ void story::HotspotTool::overlay(const NodeEdit& ctx,const Json& document,const 
         const auto [lo, hi, visible] = bounds(row);
         if (hi.x < corner.x || hi.y < corner.y || lo.x > corner.x + canvas.image[2] ||
             lo.y > corner.y + canvas.image[3]) return;
-        const auto caption = id + "  >  " + row.at("node").get<std::string>() + (visible ? "" : "  [hidden]");
+        const auto caption = id + "  >  " + row.value("node","未连接") + (visible ? "" : "  [hidden]");
         const auto size = ImGui::CalcTextSize(caption.c_str());
         const float width = size.x + 10*ctx.ui.dpi, height = size.y + 4*ctx.ui.dpi;
         const float x = std::max(corner.x, std::min(lo.x, corner.x + canvas.image[2]-width));

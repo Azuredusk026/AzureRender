@@ -37,6 +37,9 @@ void registerSequenceOperations(EditRegistry& registry, EditorSession& session) 
         }, [&session] {
             auto& sequence = narrative::sequence(session);
             return [&sequence, before = sequence.cursor()] { sequence.seek(before); };
-        }, {true, true, "node", false, story::historyScope});
+        // The cursor holds story IDs and times. The source retires this scope
+        // on replacement. An asset rescan after our own write must not skip
+        // the cursor and accidentally undo the preceding file edit.
+        }, {false, true, "node", false, story::historyScope});
 }
 } // namespace azurerender::narrative

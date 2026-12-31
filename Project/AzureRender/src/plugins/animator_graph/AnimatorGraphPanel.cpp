@@ -55,7 +55,6 @@ void Workspace::selectLayer(std::size_t index) {
     maskPath.clear();
     inspector = Inspector::Layer;
     newCondition = 0;
-    destination = 0;
 }
 
 bool GraphPanel::button(const char* text, const std::string& key, Style style, bool disabled, bool selected) {
@@ -182,14 +181,14 @@ void GraphPanel::draw() {
     const auto& clocks = doc.preview()->clocks();
     const auto clock = w.layer < clocks.size() ? clocks.at(w.layer) : LayerClock{};
     const auto* active = clock.state.empty() ? nullptr : &clock;
-    const GraphCanvas diagram(graph,active);
+    const GraphCanvas diagram(graph,active,doc.positions(w.layer));
     auto& state = w.canvas;
     if (state.selectedEdge != ui::noGraphId && state.selectedEdge >= diagram.data.edges.size())
         state.selectedEdge = ui::noGraphId;
     if (state.selectedNode != ui::noGraphId && state.selectedNode >= diagram.data.nodes.size())
         state.selectedNode = ui::noGraphId;
     if (doc.view.value("nodes",std::size_t{}) != diagram.data.nodes.size() ||
-        doc.view.value("edges",std::size_t{}) != diagram.data.edges.size() ||
+        (doc.positions(w.layer).empty() && doc.view.value("edges",std::size_t{}) != diagram.data.edges.size()) ||
         doc.view.value("groups",std::size_t{}) != diagram.data.groups.size() ||
         doc.view.value("expanded",false) != w.expanded || doc.view.value("monitor",false) != monitor)
         state.focus = ui::GraphFocus::FitAll;
@@ -266,12 +265,32 @@ void GraphPanel::canvas(const GraphCanvas& diagram, const LayerClock* active) {
     if (monitor) { diagram.draw(ui,w.canvas,{},active); return; }
     if (w.expanded) ImGui::TextDisabled("拖动输出到输入创建过渡    Alt + 单击断开    滚轮缩放    中键平移");
     ui::NodeGraphEditHooks hooks;
-    ui::NodeGraphId sourceNode = ui::noGraphId, targetNode = ui::noGraphId, removed = ui::noGraphId;
+    hooks.revision=revision;
+    ui::NodeGraphId sourceNode = ui::noGraphId, targetNode = ui::noGraphId;
+    std::vector<ui::NodeGraphId> removed;
+    Json points=Json::array();
+    hooks.validate=[&](auto from,auto,auto to,auto)->std::string {
+        const auto& graph=graphAt(*root,w.layer);
+        const auto name=[&](auto id){return graph.at("states").at(id-GraphCanvas::firstState).at("name").template get<std::string>();};
+        if (!from) return graph.at("initial")==name(to) ? "此状态已是默认入口。" : "";
+        if (root->at("parameters").empty()) return "请先添加过渡参数。";
+        return transitionProblem(graph,from==1 ? std::string{} : name(from),name(to),from==1);
+    };
     hooks.connect = [&](auto from,auto,auto to,auto) { sourceNode = from; targetNode = to; };
-    hooks.disconnect = [&](auto id) { removed = id; };
+    hooks.disconnectMany = [&](const auto& ids) { removed=ids; };
+    hooks.arrange = [&](const ui::NodeGraphPlacements& placed) {
+        for (const auto& [id,p]:placed) points.push_back({{"node",id},{"x",p.x},{"y",p.y}});
+    };
     diagram.draw(ui,w.canvas,hooks,active);
+    if (!points.empty()) { change("arrange",{{"positions",points}}); return; }
     if (targetNode != ui::noGraphId) { connect(sourceNode,targetNode); return; }
-    if (removed && removed <= diagram.edges.size()) { disconnect(diagram.edges.at(removed-1)); return; }
+    if (!removed.empty()) {
+        if (change("disconnect",{{"edges",removed}})) {
+            w.canvas.selectedEdge=ui::noGraphId;
+            w.inspector=Inspector::Layer;
+        }
+        return;
+    }
     if (ImGui::IsItemClicked()) {
         if (w.canvas.selectedEdge != ui::noGraphId && w.canvas.selectedEdge) w.inspector = Inspector::Transition;
         else w.inspector = w.canvas.selectedNode >= 1 && w.canvas.selectedNode != ui::noGraphId ?

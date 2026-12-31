@@ -68,12 +68,10 @@ void GraphPanel::stateInspector(const Json& graph, std::size_t node) {
     const auto& states = graph.at("states");
     const bool any = node == 1;
     ImGui::SeparatorText(any ? "Any State" : "状态属性");
-    std::string from;
     if (!any) {
         const auto index = node-GraphCanvas::firstState;
         const auto& row = states.at(index);
-        from = row.at("name").get<std::string>();
-        auto name = from;
+        auto name = row.at("name").get<std::string>();
         if (ui::inputText("名称",name,ImGuiInputTextFlags_EnterReturnsTrue)) patch("state",index,{{"name",name}});
         observe("state.rename");
         int clip = row.at("clip").get<int>();
@@ -97,10 +95,7 @@ void GraphPanel::stateInspector(const Json& graph, std::size_t node) {
         bool loop = row.value("loop",true);
         if (ImGui::Checkbox("循环",&loop)) patch("state",index,{{"loop",loop}});
         observe("state.loop");
-        const bool entry = row.at("name") == graph.at("initial");
-        if (button(entry ? "默认入口" : "设为默认","state.entry",Style::Default,entry))
-            change("state.entry",{{"index",index}});
-        ImGui::SameLine();
+        if (row.at("name")==graph.at("initial")) ImGui::TextDisabled("默认入口");
         if (button("删除状态","state.remove",Style::Danger,states.size()<2) &&
             change("state.remove",{{"index",index}})) {
             w.canvas = {};
@@ -108,23 +103,16 @@ void GraphPanel::stateInspector(const Json& graph, std::size_t node) {
         }
     } else ImGui::TextWrapped("在每个来源状态检查同一组条件。目标自身不触发。");
 
-    ImGui::SeparatorText("添加过渡");
+    ImGui::SeparatorText("过渡");
+    ImGui::TextDisabled("从输出端口拖到目标状态的输入端口。");
     if (states.size() < 2) { ImGui::TextDisabled("请先添加第二个状态"); return; }
     const auto& params = root->at("parameters");
     if (params.empty()) { ImGui::TextDisabled("请先在左栏添加参数"); return; }
-    if (static_cast<std::size_t>(w.destination) >= states.size() ||
-        states.at(w.destination).at("name") == from) w.destination = states.front().at("name") == from ? 1 : 0;
-    auto target = states.at(w.destination).at("name").get<std::string>();
-    if (choose("目标",states,target,from))
-        for (std::size_t i=0; i<states.size(); ++i) if (states[i].at("name") == target) w.destination = static_cast<int>(i);
-    observe("new.target");
     if (static_cast<std::size_t>(w.newCondition) >= params.size()) w.newCondition = 0;
     auto param = params.at(w.newCondition).at("name").get<std::string>();
-    if (choose("条件",params,param))
+    if (choose("新过渡条件",params,param))
         for (std::size_t i=0; i<params.size(); ++i) if (params[i].at("name") == param) w.newCondition = static_cast<int>(i);
     observe("new.condition");
-    if (button("+ 过渡","transition.add",Style::Primary))
-        connect(static_cast<Id>(node),GraphCanvas::firstState+static_cast<Id>(w.destination));
 }
 
 void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
@@ -136,13 +124,9 @@ void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
                     gesture.empty() ? "" : ref.table+std::to_string(ref.index)+gesture);
     };
     ImGui::SeparatorText(rule ? "过渡属性" : ref.table == "timeline" ? "时间线" : "信号分支");
-    auto from = edge.at("from").get<std::string>(), to = edge.at("to").get<std::string>();
-    if (anyGroup(edge).empty()) {
-        if (choose("来源",graph.at("states"),from,to)) apply({{"from",from}});
-        observe("transition.from");
-    } else ImGui::TextDisabled("Any State");
-    if (choose("目标",graph.at("states"),to,anyGroup(edge).empty() ? from : std::string{})) apply({{"to",to}});
-    observe("transition.to");
+    const auto from = anyGroup(edge).empty() ? edge.at("from").get<std::string>() : "Any State";
+    ImGui::TextWrapped("%s  ->  %s",from.c_str(),edge.at("to").get_ref<const std::string&>().c_str());
+    observe("transition.route");
     float duration = edge.value("blendSeconds",0.F), exitTime = edge.value("afterSeconds",0.F);
     if (scalar("混合 (秒)","transition.blend",duration,0,10)) apply({{"blendSeconds",duration}},"blend");
     endGesture();

@@ -1,6 +1,7 @@
 """Exercise a five-layer bound graph with the real window, pins and playback."""
 import json
-from plugin_host import EditorHost, arguments, capture, enter, focus, project, report, wait_for
+from plugin_host import EditorHost, arguments, capture, enter, project, report, wait_for
+from graph_input import open_panel
 
 
 def drag(host, source, destination, offset=(0, 0)):
@@ -27,7 +28,7 @@ def exercise(executable, root):
         def click(key):
             host.click("animator."+key)
 
-        focus(host, "animator-graph", "animator.expand")
+        open_panel(host, "animator-graph", "animator.expand")
         click("expand")
         click("bound")
         opened = status()
@@ -101,6 +102,9 @@ def exercise(executable, root):
         host.click("play")
         initial = wait_for(host, lambda s: s["animatorGraph"]["live"])["animatorGraph"]
         assert initial["clocks"][0]["state"] == "hold" and not initial["running"]
+        if not initial["view"]["monitor"]:
+            host.click("tab.animator-graph")
+            wait_for(host, lambda s: s["animatorGraph"]["view"]["monitor"])
         host.edit("animator.input", values={"lift":True})
         first = wait_for(host, lambda s: s["animatorGraph"]["view"]["highlight"] == 3)["animatorGraph"]
         host.frames(5)

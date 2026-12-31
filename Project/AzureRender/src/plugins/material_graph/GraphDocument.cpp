@@ -1,5 +1,6 @@
 #include "GraphDocument.hpp"
 #include "editor/EditorSession.hpp"
+#include <algorithm>
 
 namespace azurerender::material_graph {
 void report(EditorSession& session,const std::exception& e,const std::string& asset) {
@@ -30,6 +31,7 @@ void GraphDocument::open(EditorSession& session,const Json& args) {
     working_.reset();
     source_ = std::move(source);
     current_ = published_ = graph;
+    positions_ = Json::object();
     publishedKey_ = program.key;
     ++revision_;
     error.clear();
@@ -47,21 +49,41 @@ void GraphDocument::assign(Snapshot snapshot) {
     error.clear();
 }
 
+void GraphDocument::validate(const EditorContext& c,const Graph& graph) const {
+    imagePaths(c,Program::compile(graph));
+}
+
 void GraphDocument::change(const EditorContext& c,const std::string& action,const Json& args) {
     if (!current_) throw EditRejection("请先打开材质图。");
     if (args.contains("revision") && args.at("revision")!=revision_) throw EditRejection("图版本已变化。");
+    if (action=="arrange") {
+        auto next=positions_;
+        const auto& points=args.at("positions");
+        for (const auto& [key,point]:points.items()) {
+            if (std::none_of(current_->nodes.begin(),current_->nodes.end(),
+                [&](const auto& node){return std::to_string(node.id)==key;}))
+                throw EditRejection("节点已移除。");
+            next[key]=point;
+        }
+        if (next==positions_) throw EditRejection("布局未变化。");
+        positions_=std::move(next);
+        ++revision_;
+        return;
+    }
     auto graph = std::make_shared<const Graph>(current_->changed(action,args));
     // Validate synchronously. A rejected edge never enters the undo stack or
     // reaches the asynchronous bake queue.
-    imagePaths(c,Program::compile(*graph));
+    validate(c,*graph);
     assign(std::move(graph));
+    if (action=="remove") positions_.erase(std::to_string(args.at("node").get<Id>()));
 }
 
 EditRegistry::Restore GraphDocument::checkpoint() {
     if (!current_) throw EditRejection("请先打开材质图。");
-    return [this,snapshot=current_,asset=source_.asset] {
+    return [this,snapshot=current_,asset=source_.asset,positions=positions_] {
         if (source_.asset!=asset) throw EditRejection("当前材质图已切换。");
         assign(snapshot);
+        if (positions_!=positions) { positions_=positions; ++revision_; }
     };
 }
 
@@ -115,7 +137,10 @@ Json GraphDocument::describe(bool includeGraph) const {
     Json result{{"asset",source_.asset},{"path",source_.reference},{"revision",revision_},
         {"pending",pending()},{"program",publishedKey_},{"error",error},{"shaderProfile",workspace_.active()},
         {"shaderDiagnostic",workspace_.diagnostic()}};
-    if (current_ && includeGraph) result["graph"] = current_->encode();
+    if (current_ && includeGraph) {
+        result["graph"] = current_->encode();
+        result["positions"] = positions_;
+    }
     return result;
 }
 }

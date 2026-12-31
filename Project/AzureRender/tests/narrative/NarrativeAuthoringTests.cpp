@@ -248,6 +248,75 @@ void checkBypass(EditorSession& session, const fs::path& table, const Edit& run)
     require(bytes(table)==original,"Bypass history diverged");
 }
 
+template<class Edit>
+void checkGraphEdits(EditorSession& session,const fs::path& table,const Edit& run) {
+    auto& source=narrative::source(session);
+    const auto saved=bytes(table);
+    const auto original=source.document();
+    for (const auto* field : {"Branches","branches","routes","ports","choices","output","input","command"})
+        require(!session.edit("story.node.patch",{{"node","start"},{"field",field},{"value",Json::array()}}),
+                "Accepted raw port or branch structure");
+    require(!session.edit("story.node.patch",{{"node","start"},{"field","next"},{"value","start"}}) &&
+            !session.edit("story.choice.edit",{{"node","start"},{"index",0},{"action","add"},
+                {"value",{{"text","Cycle"},{"next","start"}}}}) && bytes(table)==saved,
+            "A legacy line or choice operation bypassed cycle validation");
+    const auto add=[&] {
+        return Json{{"node","start"},{"index",0},{"generation",source.generation()},{"value",{{"text","Choose"}}}};
+    };
+    auto forged=add();
+    forged["value"]["id"]="inject";
+    require(!session.edit("story.graph.add-choice",forged),"Accepted a manual option identity");
+    const auto stale=add();
+    run("story.graph.add-choice",stale);
+    const auto choice=source.editing().at("nodes").front().at("choices").front();
+    require(source.pendingRoutes() && source.document()==original && bytes(table)==saved &&
+            choice.contains("id") && !choice.contains("next") && !session.edit("story.graph.add-choice",stale),
+            "Unwired option escaped its draft or accepted a stale request");
+    require(!session.edit("story.node.delete",{{"node","award"}}) && source.pendingRoutes(),
+            "An unrelated write discarded a draft");
+    run("history.undo");
+    require(!source.pendingRoutes() && bytes(table)==saved,"Draft undo changed the source");
+    run("history.redo");
+    require(source.editing().at("nodes").front().at("choices").front()==choice,"Draft identity changed on redo");
+    run("story.graph.route",{{"node","start"},{"choice",0},{"next","play"},{"input","retry"}});
+    const auto connected=source.document().at("nodes").front().at("choices").front();
+    const auto complete=bytes(table);
+    require(connected.at("id")==choice.at("id") && connected.at("input")=="retry" &&
+            !source.pendingRoutes() && complete!=saved,"Choice route was not committed");
+    const Json edges=Json::array({{{"node","start"},{"choice",0}},{{"node","award"},{"output","done"}}});
+    const auto cut=[&]{return Json{{"edges",edges},{"generation",source.generation()}};};
+    auto invalid=cut();
+    invalid["edges"][1]["output"]="gone";
+    require(!session.edit("story.graph.disconnect",invalid) && source.editing()==source.document(),"Partial disconnect");
+    run("story.graph.disconnect",cut());
+    const auto detached=source.editing();
+    require(source.pendingRoutes() && bytes(table)==complete &&
+            detached.at("nodes")[1].at("command").at("routes").at("done").empty() &&
+            detached.at("nodes")[0].at("choices").front()==choice,"Batch detach lost fields");
+    run("history.undo");
+    require(!source.pendingRoutes() && bytes(table)==complete,"Batch undo was not atomic");
+    run("history.redo");
+    run("story.graph.route",{{"node","award"},{"output","done"},{"next","play"},{"input","retry"}});
+    require(source.pendingRoutes() && bytes(table)==complete,"Partial reconnect wrote the source");
+    run("story.choice.edit",{{"action","remove"},{"node","start"},{"index",0},{"expected",choice}});
+    require(!source.pendingRoutes() && source.document().at("nodes")[0].at("choices").empty() &&
+            source.document().at("nodes")[1].at("command").at("routes").at("done").at("input")=="retry",
+            "Deleting the last unconnected option damaged a command wire");
+    for (int i=0;i<5;++i) run("history.undo");
+    require(!source.pendingRoutes() && source.document()==original && bytes(table)==saved,"Draft history diverged");
+    const Json positions=Json::array({{{"node","start"},{"x",32},{"y",-18}},{{"node","award"},{"x",432},{"y",44}}});
+    run("story.graph.arrange",{{"positions",positions},{"generation",source.generation()}});
+    require(source.describe().at("positions").size()==2 && bytes(table)==saved,"Arrangement rewrote the story");
+    run("history.undo");
+    require(source.describe().at("positions").empty(),"Group move undo was not atomic");
+    run("story.graph.add-choice",add());
+    run("story.graph.discard",{{"generation",source.generation()}});
+    require(!source.pendingRoutes() && bytes(table)==saved,"Discard changed saved files");
+    run("history.undo");
+    require(source.pendingRoutes(),"Discard cannot be undone");
+    run("history.undo");
+}
+
 void exercise(const fs::path& root) {
     const auto project=root/"project.azureproject";
     const auto table=root/"assets"/"graph.azluadata";
@@ -284,21 +353,32 @@ void exercise(const fs::path& root) {
         edit["params"]["amount"]=42;
         require(!session.edit("story.command.params",edit) && bytes(table)==saved,"Invalid edit wrote bytes");
         run("story.command.insert",{{"type","PlayMinigame"},{"node","award"},{"id","play"}});
-        run("story.graph.route",{{"node","play"},{"output","leave"},{"next","play"},{"input","retry"}});
+        checkGraphEdits(session,table,run);
+        const auto acyclic=bytes(table);
+        require(!session.edit("story.graph.route",{{"node","play"},{"output","leave"},{"next","play"},{"input","retry"}}) &&
+                !session.edit("story.graph.route",{{"node","play"},{"output","leave"},{"next","start"},{"input","in"}}) &&
+                bytes(table)==acyclic,"Accepted a self-loop or indirect cycle");
         require(!session.edit("story.graph.route",{{"node","play"},{"output","leave"},
-            {"next","play"},{"input","missing"}}),"Missing input accepted");
+            {"next","end"},{"input","missing"}}),"Missing input accepted");
+        // Existing projects can contain retry arcs. Loading and diagnosing
+        // those documents must remain possible even when new cycles are blocked.
+        auto imported=source.document();
+        imported["nodes"][2]["command"]["routes"]["leave"]={{"next","play"},{"input","retry"}};
+        source.write(imported);
         const auto report=run("story.check");
         require(report.at("errors")==0 && report.at("reachable")==4,"Custom routes missing from checker");
         const auto wired=bytes(table);
-        run("story.graph.route",{{"node","award"},{"output","done"},{"next","award"},{"input","in"}});
+        auto broken=imported;
+        broken["nodes"][1]["command"]["routes"]["done"]={{"next","award"},{"input","in"}};
+        source.write(broken);
         const auto problems=run("story.check");
         const auto& issues=problems.at("issues");
         require(problems.at("errors")==1 && std::any_of(issues.begin(),issues.end(),[](const auto& issue){
             return issue.at("code")=="automatic-flow" && issue.at("node")=="award" &&
                    issue.at("field")=="command.routes";
         }),"Automatic command loop did not point to the broken route");
-        run("history.undo");
-        require(bytes(table)==wired && run("story.check").at("errors")==0,"Undo retained stale flow diagnostic");
+        source.write(imported);
+        require(bytes(table)==wired && run("story.check").at("errors")==0,"Reload retained stale flow diagnostic");
         const auto& story=source.document();
         story::GraphView view(story,sequence.graph()->catalog());
         const auto& page=view.page(story,view.find("play"));
@@ -310,7 +390,7 @@ void exercise(const fs::path& root) {
         require(connection.at("input")=="retry" && connection.at("output")=="leave","Pin identity");
         require(view.inputCount()==5 && view.firstInput(card.id)==2 &&
                 view.inputAt(3).node==card.id && view.inputAt(3).port==1 &&
-                view.inputAt(4).node==view.find("end"),"Route picker addresses");
+                view.inputAt(4).node==view.find("end"),"Schema input addresses");
         require(view.connect(story.at("nodes"),card.id,card.outputs.back().resource+1,card.id,1).empty() &&
                 view.connect(story.at("nodes"),card.id,card.outputs.back().resource,card.id,3).empty(),
                 "Connection outside schema");

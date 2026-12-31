@@ -28,6 +28,19 @@ def settled(host, deadline=20):
 
 
 def graph_test(host, project, off):
+    def scene_pixels(label):
+        separate = "viewport.image" not in host.workspace()["widgets"]
+        if separate:
+            host.click("tab.viewport")
+            host.frames(8)
+        x, y, w, h = host.workspace()["widgets"]["viewport.image"]
+        area = [x+w/2-105, y+h/2-105, 210, 210]
+        result = crop(capture(host, label+"-viewport"), area)
+        if separate:
+            host.click("tab.material-graph")
+            host.frames(8)
+        return result
+
     activate(host)
     host.click("mg.new")
     host.click("mg.assign")
@@ -37,8 +50,7 @@ def graph_test(host, project, off):
     assert host.edit("material.slots", node="sample")["slots"][0]["override"] == first["asset"]
     widgets = host.workspace()["widgets"]
     original = capture(host, "original")
-    x, y, w, h = widgets["viewport.image"]
-    scene = [x+w/2-105, y+h/2-105, 210, 210]
+    before_scene = scene_pixels("original")
     sphere = widgets["mg.sphere"]
     assert sphere[2] >= 80 and sphere[3] >= 80
     host.click("mg.node.1")
@@ -56,7 +68,7 @@ def graph_test(host, project, off):
     blue = settled(host)
     changed_screen = capture(host, "blue")
     elapsed = time.monotonic()-start
-    view_pixels = diff(crop(original, scene), crop(changed_screen, scene))
+    view_pixels = diff(before_scene, scene_pixels("blue"))
     ball_pixels = diff(crop(original, sphere), crop(changed_screen, sphere))
     assert min(view_pixels, ball_pixels) > 100, (view_pixels, ball_pixels)
     host.click("mg.wire.0")
@@ -77,6 +89,7 @@ def graph_test(host, project, off):
     before = settled(host)
     assert before["graph"]["nodes"][-1]["kind"] == "Math"
     screen = capture(host, "before-error")
+    before_error = scene_pixels("before-error")
     material = project.parent/"assets/Graph.azurematerial"
     conserved = material.read_bytes()
     for sender, code in ((3, "Cycle"), (1, "TypeMismatch")):
@@ -84,7 +97,7 @@ def graph_test(host, project, off):
         assert host.edit("diagnostic.query", source="material-graph", code=code)["entries"]
     host.frames(18)
     rejected = capture(host, "after-error")
-    drift = diff(crop(screen, scene), crop(rejected, scene))
+    drift = diff(before_error, scene_pixels("after-error"))
     assert material.read_bytes() == conserved and host.edit("mg.describe")["graph"] == before["graph"]
     assert drift < 20 and diff(crop(screen, sphere), crop(rejected, sphere)) < 20, drift
     host.click("mg.node.2")
