@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "cbd1c599-12a8-4af2-b456-5551113dcbea",
+  "name": "HUD Blocks",
+  "plugins": [{"id": "ui-editor", "config": {"document": "assets:/hud.rml"}}],
+  "mounts": [{"name": "assets", "path": "assets"}],
+  "startupScene": "assets:/scene.azurelevel",
+  "runtime": {"schemaVersion": 1, "systems": [], "input": {"inspect": [], "accept": []}}
+}

@@ -1,0 +1,11 @@
+body { margin: 0; width: 100%; height: 100%; font-family: AzureGame; font-size: 22px; color: #ffffff; }
+#health { position: absolute; left: 96px; top: 80px; width: 224px; height: 28px; background-color: #541d38; }
+#fill { width: 75%; height: 100%; background-color: #fe4163; }
+button { display: block; text-align: center; background-color: #3851c5; }
+#inspect { position: absolute; left: 96px; top: 146px; width: 152px; height: 44px; line-height: 44px; }
+#popup { position: absolute; right: 64px; bottom: 72px; width: 280px; height: 140px; background-color: #302553; }
+#message { position: absolute; left: 20px; top: 18px; width: 240px; height: 36px; overflow: hidden; }
+#accept { position: absolute; right: 20px; bottom: 20px; width: 110px; height: 38px; line-height: 38px; }
+button:hover { background-color: #8b63fc; }
+button:active { background-color: #ec9656; }
+button:disabled { background-color: #6e738e; }

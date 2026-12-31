@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "blocks",
+  "sceneType": "sample",
+  "renderSettings": {"antiAliasing": 0, "bloomEnabled": false},
+  "resources": [{"id": "block", "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"}],
+  "nodes": [
+    {"id": "hud", "components": {
+      "azure.game-ui": {"type": "azure.game-ui", "version": 1, "data": {"asset": "assets:/hud.rml"}}
+    }},
+    {"id": "camera", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, 7]}},
+      "azure.camera": {"type": "azure.camera", "version": 2, "data": {"fieldOfView": 48}}
+    }},
+    {"id": "cube", "resourceId": "block", "components": {
+      "azure.transform": {"type": "azure.transform", "version": 1, "data": {"scale": [0.55, 0.55, 0.55]}}
+    }}
+  ]
+}

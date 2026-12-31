@@ -1,0 +1,15 @@
+<rml>
+<head>
+  <title>HUD Blocks</title>
+  <link type="text/rcss" href="hud.rcss" />
+</head>
+<body>
+  <!-- Keep this hand-written action and the blank child intact. -->
+  <div id="health"><div id="fill"></div></div>
+  <button id="inspect" data-action='inspect' data-bind="inspect">Inspect</button>
+  <div id="popup">
+    <div id="message" data-bind="message">Continue?</div>
+    <button id="accept" data-action="accept">OK</button>
+  </div>
+</body>
+</rml>
