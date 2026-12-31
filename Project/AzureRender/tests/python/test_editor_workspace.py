@@ -43,7 +43,7 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     required={'viewport','outliner','inspector','assets','capture','console','build','animation',
               'gameplay-debug','settings','projects','environment','render-graph','workbench-presets'}
     assert 'story-writing' not in data['panels'] and data['plugins'] == [], 'Unexpected project plugin'
-    extensions={'scripts','problems','assistance','prefabs','ui-catalog'}
+    extensions={'scripts','problems','assistance','prefabs','ui-catalog','package-manager'}
     assert 'npr-study' not in data['panels'] and not any(k.startswith('npr.') for k in data['widgets'])
     panels=set(data['panels'])
     assert data['version']==4, data['version']

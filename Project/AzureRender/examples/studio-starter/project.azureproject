@@ -5,8 +5,8 @@
   "plugins": [
     "narrative",
     {"id": "ui-editor", "config": {"document": "assets:/hud.rml"}},
-    "animator_graph",
-    "audio_mixer"
+    "animator-graph",
+    "audio-mixer"
   ],
   "mounts": [{"name": "assets", "path": "assets"}],
   "startupScene": "assets:/beacon.azurelevel",

@@ -19,6 +19,7 @@ public:
     // Call after a verified source replacement, never on a failed read.
     std::size_t discardSessionHistory(const std::string& scope);
     void deactivate();
+    void retireSessionHistory() noexcept;
     void cancelContinuousEdit();
 private:
     struct ContinuousEdit;

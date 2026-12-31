@@ -9,14 +9,8 @@ namespace {
 using Json = nlohmann::json;
 using Selection = std::map<std::string, Json>;
 
-Selection selection(const EditorContext& target, const EditorPluginRegistry& catalog) {
+Selection selection(const Json& manifest, const EditorPluginRegistry& catalog, Json& warnings) {
     Selection enabled;
-    if (!target.isProject()) return enabled;
-    // Editor-only policy. The Player can still open a project made with tools
-    // it does not ship. Read only at project open, never in a frame or tab.
-    std::ifstream file(target.project().file, std::ios::binary);
-    if (!file) throw std::runtime_error("Cannot read the editor plugin list");
-    const auto manifest = Json::parse(file);
     if (!manifest.contains("plugins")) return enabled;
     const auto& plugins = manifest.at("plugins");
     if (!plugins.is_array() || plugins.size() > 64)
@@ -29,7 +23,9 @@ Selection selection(const EditorContext& target, const EditorPluginRegistry& cat
         for (const auto& field : item.items())
             if (field.key()!="id" && field.key()!="enabled" && field.key()!="config")
                 throw std::invalid_argument("Unknown editor plugin field: " + field.key());
-        const auto id = item.at("id").get<std::string>();
+        const auto original = item.at("id").get<std::string>();
+        const auto id = editorPackageId(original);
+        if (id != original) warnings.push_back(original+" → "+id+"（下次更改包时更新）");
         if (id.empty() || id.size()>128 || id.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.")!=std::string::npos ||
             !declared.insert(id).second)
@@ -43,7 +39,7 @@ Selection selection(const EditorContext& target, const EditorPluginRegistry& cat
     for (const auto& desc : catalog.descriptors()) {
         if (!enabled.count(desc.id)) continue;
         for (const auto& dep : desc.dependencies)
-            if (!enabled.count(dep)) throw std::invalid_argument(desc.id + " requires enabled plugin " + dep);
+            if (!enabled.count(dep)) throw std::invalid_argument(desc.id + " 依赖 " + dep + "，请先启用依赖或停用依赖它的包。");
     }
     return enabled;
 }
@@ -63,12 +59,14 @@ EditorPlugins::EditorPlugins(EditorSession& session) : commands_(editorOperation
 std::unique_ptr<EditorPlugins> EditorPlugins::prepare(
         const EditorPluginRegistry& catalog, EditorSession& session, const EditorContext& target) {
     auto result = std::unique_ptr<EditorPlugins>(new EditorPlugins(session));
+    result->manifest_ = readManifest(target);
     result->install(catalog, session, target);
     return result;
 }
 
 void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& session, const EditorContext& target) {
-    const auto enabled = selection(target, catalog);
+    report_ = {{"warnings",Json::array()}};
+    const auto enabled = selection(manifest_, catalog, report_["warnings"]);
     EditorPanelRegistry panels;
     std::vector<std::string> panelOwners;
     for (const auto& descriptor : catalog.descriptors()) {
@@ -84,6 +82,7 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
     panels_ = panels.createAll();
     for (std::size_t i=0; i<panels_.size(); ++i)
         toolGroups_[panelOwners[i]].emplace_back(panels_[i]->id());
+    registerPackages(catalog,session,target);
 }
 
 const std::map<std::string,std::vector<std::string>>& EditorSession::toolGroups() const noexcept {
@@ -114,7 +113,7 @@ EditorWorkspace EditorPlugins::workspace(const EditorWorkspace& current, const E
     if (previous) for (const auto& panel : previous->panels_)
         result.unregisterPanel(std::string(panel->id()));
     for (const auto& panel : panels_)
-        result.registerPanel(std::string(panel->id()), std::string(panel->title()));
+        result.registerPanel(std::string(panel->id()), std::string(panel->title()), false);
     if (auto* view = service<ProjectView>(); view && view->enabled()) {
         const std::string layout = view->layout();
         if (layout.empty() || layout.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") != std::string::npos)

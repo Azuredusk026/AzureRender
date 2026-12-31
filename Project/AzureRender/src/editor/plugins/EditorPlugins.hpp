@@ -28,9 +28,19 @@ public:
     template<class T> T* service() const { return services_.find<T>(); }
     GameUiPreview* preview() const;
     void observe(nlohmann::json& report) const;
+    bool pending() const noexcept { return bool(pending_); }
+    const auto& packageReport() const noexcept { return report_; }
+    const auto& packageError() const noexcept { return packageError_; }
 
 private:
+    friend class EditorSession;
     explicit EditorPlugins(EditorSession&);
+    static nlohmann::json readManifest(const EditorContext&);
+    void registerPackages(const EditorPluginRegistry&,EditorSession&,const EditorContext&);
+    void queuePackage(const EditorPluginRegistry&,EditorSession&,std::string,bool);
+    nlohmann::json manifest_, report_;
+    std::string packageError_;
+    std::unique_ptr<EditorPlugins> pending_;
     void install(const EditorPluginRegistry&, EditorSession&, const EditorContext&);
     std::vector<std::unique_ptr<IEditorPlugin>> instances_;
     std::vector<std::string> active_;

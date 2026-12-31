@@ -179,6 +179,7 @@ std::string EditorSession::startExport(const std::string& plan,bool replaceExist
 }
 void EditorSession::cancelImportTask(){if(!importTask_.empty())tasks_->cancel(importTask_);else context_->cancelImport();}
 void EditorSession::pollTasks(){
+    if (plugins_->pending()) applyPackageChanges();
     pollDocuments();
     activatePendingProject();
     if(tasks_)tasks_->poll(!playing()&&!building()&&(!gizmo_||!gizmo_->active())&&documentGuard_->state()!=DocumentActionState::AwaitingDecision);

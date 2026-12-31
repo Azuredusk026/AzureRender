@@ -19,7 +19,9 @@ struct EditService::ContinuousEdit {
 };
 EditService::EditService(EditorContext& context,EditRegistry registry,Enabled enabled)
     :context_(context),registry_(std::move(registry)),enabled_(std::move(enabled)) {}
-EditService::~EditService() {
+EditService::~EditService() { retireSessionHistory(); }
+void EditService::retireSessionHistory() noexcept {
+    continuous_.reset();
     // An externally shared document may outlive its views and services.
     for (auto* stack : {&context_.undoStack_, &context_.redoStack_})
         stack->erase(std::remove_if(stack->begin(), stack->end(), [&](const auto& s) {

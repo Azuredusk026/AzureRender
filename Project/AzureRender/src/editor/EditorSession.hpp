@@ -236,6 +236,7 @@ private:
     void startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output,
                             GameBuildOptions options, GameBuildAction action = GameBuildAction::Publish);
     void activatePendingProject();
+    void applyPackageChanges();
     bool editEnabled(const EditDescriptor& descriptor) const;
     std::shared_ptr<EditorContext> context_;
     ProjectReferenceViews referenceViews_;

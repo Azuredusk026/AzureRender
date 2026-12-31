@@ -104,10 +104,67 @@ void exercise(const fs::path& root) {
     change(EditorContext::openProject(projectFile));
     check(active(session) && session.edit("probe.add").value == 3, "Stale state after remount");
 }
+
+void packages(const fs::path& root) {
+    std::vector<std::string> events;
+    EditorPluginRegistry catalog;
+    for (std::string id : {"probe", "extra", "unity_import"}) {
+        ExtensionDescriptor entry{id};
+        if (id == "extra") entry.dependencies={"probe"};
+        catalog.registerFactory(entry,[&,id]{return std::make_unique<Probe>(events,id);});
+    }
+    check(catalog.descriptors().back().id=="unity-import","Factory aliases must be canonical");
+    auto context=project(root,"managed",Json::parse(R"([{"id":"probe","enabled":false,"config":{"step":5}}])"));
+    EditorSession session(context,catalog);
+    const auto file=context->project().file;
+    const auto read=[&] { return Json::parse(std::ifstream(file)); };
+    const auto original=read();
+    check(editorPackageId("animator_graph")=="animator-graph" && editorPackageId("audio_mixer")=="audio-mixer",
+          "Accept historical spellings");
+    bool duplicate=false;
+    try { catalog.registerFactory({"unity-import"},[&] {return std::make_unique<Probe>(events,"other");}); }
+    catch (const std::runtime_error&) { duplicate=true; }
+    check(duplicate,"Aliases must not register twice");
+    const auto toggle=[&](std::string id,bool enabled) {
+        auto result=session.edit("package.set",{{"id",id},{"enabled",enabled}});
+        session.pollTasks();
+        return bool(result);
+    };
+    check(!toggle("extra",true) && read()==original,"Reject missing dependencies before writing");
+    check(bool(session.edit("node.create",{{"id","unsaved-scene-edit"}})),"Prepare unsaved scene");
+    const auto content=context->documentContent();
+    check(toggle("probe",true) && session.edit("probe.add").value==5,"Restore disabled settings");
+    check(context->documentContent()==content && context->dirty() && context->undoCount()>0,
+          "Hot installation preserves the authored scene and undo history");
+    auto old=session.documents().at(context->documentId()).edits;
+    check(toggle("extra",true) && !old->current("probe.add"),"Invalidate borrowed command lists");
+    const auto both=read();
+    check(!toggle("probe",false) && read()==both,"Reject required plugin removal");
+    check(toggle("extra",false) && toggle("probe",false),"Unload in reverse dependency order");
+    check(!session.workspace().offered("probe") && !session.edits().registry().find("probe.add") &&
+          !session.viewportOverlays().contains("probe"),"Remove commands, menus and overlays");
+    check(read().at("plugins").at(0).at("config").at("step")==5,"Preserve package options");
+    auto external=read();
+    external["plugins"]=Json::array({"unity_import"});
+    std::ofstream(file)<<external;
+    check(!toggle("probe",true) && read()==external,"Respect external changes");
+    EditorSession legacy(context,catalog);
+    const auto report=legacy.edit("package.list").value;
+    check(report["active"]==Json::array({"unity-import"}) && !report["warnings"].empty(),"Migration hint");
+    check(bool(legacy.edit("package.set",{{"id","unity-import"},{"enabled",false}})),"Disable legacy package");
+    legacy.pollTasks();
+    check(read().dump().find("unity_import")==std::string::npos,"Write canonical ID");
+    auto failed=project(root,"broken",Json::parse(R"([{"id":"probe","enabled":false,"config":{"fail":true}}])"));
+    EditorSession broken(failed,catalog);
+    auto before=Json::parse(std::ifstream(failed->project().file));
+    check(!broken.edit("package.set",{{"id","probe"},{"enabled",true}}) &&
+          Json::parse(std::ifstream(failed->project().file))==before,"Rollback failed factory");
+}
 }
 int main() try {
     const auto root = fs::temp_directory_path() / ("editor-plugins-" + newDocumentIdentity());
     exercise(root);
+    packages(root);
     fs::remove_all(root);
     std::cout << "Editor plugin activation, services, rollback and teardown passed\n";
     return 0;

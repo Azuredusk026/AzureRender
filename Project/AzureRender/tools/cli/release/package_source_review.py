@@ -357,15 +357,17 @@ HELP = """# 编辑器操作
 用 Ctrl+K 查找命令，Ctrl+S 保存场景。
 界面文档、动画图和混音预设各自提供保存操作。
 
-项目文件中的 `plugins` 选择要加载的编辑工具。
+在工具菜单打开包管理器，按工程启用编辑工具。
+工程清单中的 `plugins` 保存选择。
 `narrative` 打开叙事写作，`ui-editor` 提供层级、组件库和检查器。
-`unity_import` 启动 Unity 导入向导，`animator_graph` 编辑动画状态机。
-`audio_mixer` 管理总线与试听。
+`unity-import` 启动 Unity 导入向导，`animator-graph` 编辑动画状态机。
+`audio-mixer` 管理总线与试听。
 `vfx-editor` 编辑发射器、粒子池与寿命曲线。
 叙事提供场景预览时，如需独立控制粒子时钟，可在副本中只启用粒子编辑器。
 `material-graph` 提供材质节点图和相机栈预览，可在场景视口拖动选中物体的局部体积边界。
 
-项目文件中每个插件只登记一次。保留已有配置，修改清单后重新打开工程。
+`npr-study` 提供镜头、材质阶段和计时面板。镜头数据由工程提供。
+每个插件只登记一次。包管理器保留配置，在下一帧切换面板和命令。
 在游戏视口试玩时使用项目输入。按 Esc 可取消当前面板操作，文本编辑时先结束输入。
 
 参阅[新建与发布](editor-first-game.md)。
@@ -476,9 +478,14 @@ def clean_build(files):
             for ext in (".cmake", ".cpp"):
                 if f"tests/{folder}/{tests}{ext}" not in files:
                     raise ValueError(f"Missing test input for {target}")
-            if target not in targets:
-                targets.append(target)
-    edit(plugins, defaults[0], 'set(AZURE_EDITOR_PLUGINS "' + ";".join(targets) + '"')
+    # The source review build uses exactly the application's provider list.
+    # Never amend the default or silently drop a plugin from the clean build.
+    if len(set(targets)) != len(targets):
+        raise ValueError("Duplicate default editor package")
+    for target in targets:
+        if not any(f"add_library({target} " in data.decode() for path, data in files.items()
+                   if path.endswith(".cmake") and path.startswith("src/plugins/")):
+            raise ValueError(f"Missing default editor provider in clean source: {target}")
 
     # Preserve the legacy runtime policy without mounting a historical sample.
     legacy = json.loads(files.pop("assets_public/exploration/project.azureproject"))["runtime"]

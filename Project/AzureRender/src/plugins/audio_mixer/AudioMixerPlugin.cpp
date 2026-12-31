@@ -107,6 +107,6 @@ private:
 }
 
 void registerPlugin(EditorPluginRegistry& registry) {
-    registry.registerFactory({"audio_mixer",1,{"editor.panel"},{}},[] { return std::make_unique<Plugin>(); });
+    registry.registerFactory({"audio-mixer",1,{"editor.panel"},{}},[] { return std::make_unique<Plugin>(); });
 }
 }

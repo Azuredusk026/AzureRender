@@ -29,7 +29,7 @@ from ui_editor.test_window import drag, measure
 
 TEMPLATE = "studio-starter"
 PROJECT = "夜航测试"
-PLUGINS = {"narrative", "ui-editor", "animator_graph", "audio_mixer"}
+PLUGINS = {"narrative", "ui-editor", "animator-graph", "audio-mixer"}
 BUSES = ("BGM", "Ambient", "Voice", "SFX")
 OPENING = "七号浮标收到两次呼叫。请为雾中的船只点亮信标。"
 CHOICE = "1   给渡船点亮岸灯"

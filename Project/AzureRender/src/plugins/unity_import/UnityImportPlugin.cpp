@@ -120,6 +120,6 @@ private:
 }
 
 void registerPlugin(EditorPluginRegistry& registry) {
-    registry.registerFactory({"unity_import",1,{"editor.panel"},{}}, [] { return std::make_unique<Plugin>(); });
+    registry.registerFactory({"unity-import",1,{"editor.panel"},{}}, [] { return std::make_unique<Plugin>(); });
 }
 }
