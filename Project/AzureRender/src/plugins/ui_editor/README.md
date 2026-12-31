@@ -104,3 +104,57 @@ RCSS 检查规则结构、声明、字符串和括号，具体属性值按 RmlUi
 
 进入 Play、构建或剧情布局预览时，插件让出视口。
 退出后重新排版。关闭 **Preview** 可以保留工具面板并操作场景。
+
+## 绑定试看
+
+在 **Palette** 的 **Mock bindings** 输入挂载路径，点击 **Load JSON**。
+用语言按钮切换语言，选择 **normal** 或 **long** 切换文本长度。
+按钮支持 **normal**、**hover**、**active** 和 **disabled** 四种状态。
+取消 **Simulate** 恢复原稿。**Unload** 释放当前数据表。
+
+```json
+{
+  "schemaVersion": 1,
+  "languages": {
+    "en": {
+      "normal": {"caption": "Continue?"},
+      "long": {"caption": "Continue to the next checkpoint?"}
+    },
+    "zh": {
+      "normal": {"caption": "继续吗？"},
+      "long": {"caption": "是否继续前往下一个存档点？"}
+    }
+  }
+}
+```
+
+`ui.mock` 接受 `file`、`enabled`、`language`、`length` 和 `state`。
+`file` 使用项目挂载内的 JSON 路径，传空字符串可卸载。
+每种语言需要 `normal`，`long` 可仅列出变化的键。
+语言与状态只改变当前画布的临时 DOM。源文档、历史和 Player 均保留原始绑定。
+
+文本键依次取 `data-bind`、`data-initial-text` 和 `id`。
+输入控件预览其值。纯文本叶节点接收转义后的文本，容器保留子控件。
+按钮和带 `data-action` 的控件使用 RmlUi 伪类匹配工程样式。
+模拟状态用于外观检查，业务事件仍由运行时处理。
+
+试看时画布标出溢出、裁剪及超出画布的元素。
+点击 **Layout** 下的问题可定位控件，检查器可调节宽度、换行和字号。
+滚动列表的可滚动内容也可能产生溢出提示。
+`ui.measure` 返回 `overflowX`、`overflowY`、`clipped` 和 `outside` 供自动验收。
+
+## 验证入口
+
+Release 目标为 `AzureUiEditorTests`、`AzureRender`、`AzureEditorBare` 和 `AzurePlayer`。
+通过仓库调度器执行 CTest 的 `AzureEditor.UiEditor` 和以下窗口用例。
+每个用例使用单独的受管输出子目录，自动复制占位工程。
+
+| 脚本 | `--case` | 参数 |
+| --- | --- | --- |
+| [窗口回放](../../../tests/ui_editor/test_window.py) | `hierarchy`、`layout` | `--executable` 指向编辑器，`--output` 指向新目录 |
+| [双端验收](../../../tests/ui_editor/test_acceptance.py) | `mock`、`switch`、`bare` | 与窗口回放相同，`bare` 使用空目录宿主 |
+| [双端验收](../../../tests/ui_editor/test_acceptance.py) | `novel`、`hud` | 另传 `--player` 指向独立 Player |
+
+每个用例把测量值和截图摘要写入 `result.json`。
+双端用例关闭编辑器后再启动 Player，在 1280 × 720、像素密度 1 下校验。
+完整项目入口见[三维 HUD](../../../tests/ui_editor/fixtures/hud/project.azureproject)和[二维对话](../../../tests/ui_editor/fixtures/novel/project.azureproject)。

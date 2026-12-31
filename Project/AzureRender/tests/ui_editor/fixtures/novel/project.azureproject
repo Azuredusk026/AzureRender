@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "8653ad97-770b-4a92-b7eb-92e486120fb4",
+  "name": "Dialogue Blocks",
+  "plugins": ["narrative", {"id": "ui-editor", "config": {"document": "assets:/dialog.rml"}}],
+  "mounts": [{"name": "assets", "path": "assets"}],
+  "startupScene": "assets:/scene.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [{"id": "narrative", "config": {"nodes": ["director"]}}],
+    "input": {"vn-next": [32], "vn-choose": [49], "vn-save": [83], "vn-load": [76]}
+  }
+}

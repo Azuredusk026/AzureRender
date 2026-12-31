@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "version": 1, "adapter": "layered-2d",
+    "targets": {"subject": "actor"}, "initialShot": "wide", "shots": {"wide": {}},
+    "skin": {"type": "overlay", "root": "dialog", "speaker": "speaker", "text": "line", "advance": "vn-next"}
+  }
+}

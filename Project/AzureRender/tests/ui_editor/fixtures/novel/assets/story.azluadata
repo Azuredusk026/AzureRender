@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "storyVersion": 2, "id": "dialogue", "revision": 1, "start": "first", "variables": {},
+    "chapters": [{"id": "one", "title": "One", "scenes": [{"id": "room", "title": "Room",
+      "nodes": ["first", "second"]}]}],
+    "nodes": [
+      {"id": "first", "speaker": "A", "text": "First line", "duration": 0.1, "next": "second"},
+      {"id": "second", "speaker": "B", "text": "Second line saved in this slot", "duration": 0.1, "ending": true}
+    ]
+  }
+}

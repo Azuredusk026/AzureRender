@@ -1,0 +1,10 @@
+body { margin: 0; width: 100%; height: 100%; color: #ffffff; font-family: AzureGame; font-size: 22px; }
+button { display: block; position: absolute; width: 116px; height: 44px; line-height: 44px; text-align: center; }
+#slots { position: absolute; right: 64px; top: 40px; width: 280px; height: 76px; background-color: #302553; }
+#vn-save { left: 16px; top: 16px; background-color: #5b64c7; }
+#vn-load { right: 16px; top: 16px; background-color: #794c9b; }
+/* Dialogue colours are shared across all pages. */
+#dialog { position: absolute; left: 96px; bottom: 40px; width: 1088px; height: 160px; background-color: #131736; }
+#speaker { position: absolute; top: 20px; left: 32px; font-size: 26px; }
+#line { position: absolute; top: 68px; left: 32px; width: 795px; height: 72px; overflow: hidden; }
+#vn-next { right: 32px; bottom: 28px; background-color: #3659ae; }

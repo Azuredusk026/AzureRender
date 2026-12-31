@@ -31,7 +31,7 @@ void Canvas::configure(const Json& args) {
 void Canvas::rebuild(EditorSession& session, const UiDocumentModel& model) {
     auto& doc = document(session);
     try {
-        frame = renderPreview({session.context().project(), doc.files(), model, width, height, density});
+        frame = renderPreview({session.context().project(), doc.files(), model, width, height, density, &mock});
         error.clear();
     } catch (const std::exception& ex) {
         frame = {};
@@ -40,14 +40,15 @@ void Canvas::rebuild(EditorSession& session, const UiDocumentModel& model) {
 }
 void Canvas::sync(EditorSession& session) {
     auto& doc = document(session);
-    if (!doc.model() || !enabled || session.playing() || session.building()) return;
-    if (drag && (drag->generation != doc.generation() || drag->key != doc.selection())) invalidate();
-    if (rendered_ == doc.generation()) return;
     if (source_ != doc.files().reference) {
+        mock = {};
         sheet.clear();
         selector.clear();
         source_ = doc.files().reference;
     }
+    if (!doc.model() || !enabled || session.playing() || session.building()) return;
+    if (drag && (drag->generation != doc.generation() || drag->key != doc.selection())) invalidate();
+    if (rendered_ == doc.generation()) return;
     rebuild(session, *doc.model());
     rendered_ = doc.generation();
 }
@@ -78,7 +79,8 @@ Json Canvas::placement(const UiDocument& doc, const Rect& target, const Anchor& 
 Json Canvas::describe(const UiDocument& doc, bool details) const {
     Json result{{"width", width}, {"height", height}, {"density", density}, {"enabled", enabled},
                 {"snap", snap}, {"guides", guides}, {"dragging", bool(drag)}, {"error", error},
-                {"generation", rendered_}, {"meshes", frame.meshes.size()}, {"warnings", frame.warnings}};
+                {"generation", rendered_}, {"meshes", frame.meshes.size()}, {"warnings", frame.warnings},
+                {"mock", mock.describe()}};
     if (drag) {
         if (drag->guides.x) result["guideX"] = *drag->guides.x;
         if (drag->guides.y) result["guideY"] = *drag->guides.y;
@@ -94,7 +96,7 @@ Json Canvas::describe(const UiDocument& doc, bool details) const {
                 result["nodes"].push_back({{"key", key}, {"id", doc.model()->at(key).get("id")},
                     {"bounds", box.border}, {"parent", box.containing}, {"computed", box.computed},
                     {"visible", box.visible}, {"overflowX", box.overflowX}, {"overflowY", box.overflowY},
-                    {"clipped", box.clipped}});
+                    {"clipped", box.clipped}, {"outside", box.outside}, {"text", box.text}});
         }
     }
     return result;
@@ -118,6 +120,19 @@ void registerCanvas(EditRegistry& edits, EditorSession& session) {
         [&session](EditorContext&, const Json& args) {
             auto& c = canvas(session);
             c.configure(args);
+            c.sync(session);
+            return c.describe(document(session), false);
+        });
+    const Json text{{"type", "string"}};
+    edits.add({"ui.mock", 1, {{"type", "object"}, {"properties", {
+        {"enabled", flag}, {"file", text}, {"language", text}, {"length", text}, {"state", text}}}}, false, false, true},
+        [&session](EditorContext& ctx, const Json& args) {
+            if (!document(session).model()) throw EditRejection("Open a UI document first");
+            auto& c = canvas(session);
+            c.sync(session);
+            try { c.mock.configure(ctx.project(), args); }
+            catch (const std::exception& ex) { throw EditRejection(ex.what()); }
+            c.invalidate();
             c.sync(session);
             return c.describe(document(session), false);
         });

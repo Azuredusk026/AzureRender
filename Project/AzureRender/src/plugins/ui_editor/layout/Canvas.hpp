@@ -1,5 +1,6 @@
 #pragma once
 #include "../UiDocument.hpp"
+#include "../preview/MockBindings.hpp"
 #include "../preview/PreviewPainter.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 
@@ -20,6 +21,8 @@ struct Canvas {
     float density = 1;
     bool enabled = true, snap = true, guides = true;
     PreviewFrame frame;
+    MockBindings mock;
+    std::array<char, 1024> mockFile{"assets:/bindings.json"};
     std::string error;
     std::optional<Drag> drag;
     std::string sheet, selector;

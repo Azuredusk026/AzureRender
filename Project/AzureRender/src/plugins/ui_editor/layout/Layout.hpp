@@ -13,7 +13,9 @@ struct Measurement {
     Rect margins{}, padding{}; // left, top, right, bottom
     Fields computed;
     bool visible = false;
-    bool overflowX = false, overflowY = false, clipped = false;
+    std::string text;
+    bool overflowX = false, overflowY = false, clipped = false, outside = false;
+    bool issue() const { return outside || overflowX || overflowY; }
 };
 
 enum class Align { Start, Center, End, Stretch };

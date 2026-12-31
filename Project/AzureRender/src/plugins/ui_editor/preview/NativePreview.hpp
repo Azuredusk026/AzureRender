@@ -28,12 +28,14 @@ struct PreviewFrame {
     const Measurement* find(Key key) const;
 };
 
+struct MockBindings;
 struct PreviewRequest {
     const Project& project;
     const UiFiles& files;
     const UiDocumentModel& model;
     int width, height;
     float density;
+    const MockBindings* mock = nullptr;
 };
 
 // A native RmlUi pass produces a retained display list. No RmlUi or renderer

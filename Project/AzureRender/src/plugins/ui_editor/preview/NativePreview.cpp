@@ -1,4 +1,5 @@
 #include "NativePreview.hpp"
+#include "MockBindings.hpp"
 #include "GeometryRecorder.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "runtime/Project.hpp"
@@ -132,13 +133,20 @@ Measurement measure(Rml::Element& element, Rect viewport) {
             "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right",
             "margin-bottom", "margin-left", "background-color", "border-top-width", "border-top-color",
             "border-top-left-radius", "opacity", "color", "font-size", "font-family", "text-align",
-            "overflow-x", "overflow-y", "white-space", "line-height"}) {
+            "overflow-x", "overflow-y", "white-space", "line-height", "text-overflow"}) {
         if (const auto* value = element.GetProperty(property)) result.computed[property] = value->ToString();
     }
     result.overflowX = element.GetScrollWidth() > element.GetClientWidth() + .5f;
     result.overflowY = element.GetScrollHeight() > element.GetClientHeight() + .5f;
     result.clipped = (result.overflowX && result.computed["overflow-x"] == "hidden") ||
                      (result.overflowY && result.computed["overflow-y"] == "hidden");
+    if (element.GetNumChildren() == 1) {
+        if (auto* text = dynamic_cast<Rml::ElementText*>(element.GetChild(0)))
+            result.text = Rml::StringUtilities::DecodeRml(text->GetText());
+    }
+    const auto& r = result.border;
+    result.outside = r[0] < -.5f || r[1] < -.5f ||
+                     r[0] + r[2] > viewport[2] + .5f || r[1] + r[3] > viewport[3] + .5f;
     return result;
 }
 
@@ -177,6 +185,7 @@ PreviewFrame renderPreview(const PreviewRequest& request) {
     auto* doc = context->LoadDocumentFromMemory(marked(request.model), path);
     if (!doc) throw std::runtime_error("Cannot load RML for preview");
     doc->Show();
+    if (request.mock) request.mock->apply(*doc);
     context->Update();
     context->Render();
     collect(frame, *doc, {0, 0, float(request.width), float(request.height)}, request.model);

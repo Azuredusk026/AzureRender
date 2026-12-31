@@ -18,6 +18,7 @@ using Draw = void (*)(const PanelView&);
 void registerPanel(EditorPluginContext&, std::string id, std::string title, Draw);
 void hierarchy(const PanelView&);
 void drawPalette(const PanelView&);
+void mockPanel(const PanelView&);
 void inspector(const PanelView&);
 } // namespace ui_editor
 } // namespace azurerender

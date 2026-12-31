@@ -117,7 +117,8 @@ def drag(host, widget, delta, *, cancel=False, check_snap=False):
     mouse(.5, True)
     mouse(1, True)
     held = measure(host)
-    assert held["dragging"] and held["generation"] == before["generation"], (before, held)
+    assert held["dragging"] and held["generation"] == before["generation"], (
+        widget, before["bounds"], {k: v for k, v in held.items() if k != "nodes"})
     assert held["bounds"] != before["bounds"]
     if check_snap:
         assert held.get("guideX") == 172 and held.get("guideY") == 146, held

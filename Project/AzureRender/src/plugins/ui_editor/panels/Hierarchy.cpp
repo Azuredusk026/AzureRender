@@ -143,5 +143,6 @@ void drawPalette(const PanelView& view) {
         }
         ImGui::EndTable();
     }
+    mockPanel(view);
 }
 } // namespace azurerender::ui_editor

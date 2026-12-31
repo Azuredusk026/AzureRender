@@ -1,0 +1,18 @@
+<rml>
+<head>
+  <title>Dialogue Blocks</title>
+  <link type="text/rcss" href="dialog.rcss" />
+</head>
+<body>
+  <!-- These actions belong to the project. -->
+  <div id="slots">
+    <button id="vn-save" data-action='vn-save'>Save</button>
+    <button id="vn-load" data-action='vn-load'>Load</button>
+  </div>
+  <div id="dialog">
+    <div id="speaker" data-bind="speaker">A</div>
+    <div id="line" data-bind="caption">First line</div>
+    <button id="vn-next" data-action='vn-next'>Next</button>
+  </div>
+</body>
+</rml>

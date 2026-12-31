@@ -68,7 +68,9 @@ void Canvas::pointer(EditorSession& session, const EditorViewportCanvas& view, P
     const auto pixel = io.MousePos;
     const Point mouse{(pixel.x - origin[0]) / scale, (pixel.y - origin[1]) / scale};
     const auto owner = ImGui::GetID("ui-editor.pointer");
-    if (io.AppFocusLost || view.sampling || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    // A sampled 2D stage owns the scene camera. A HUD still moves in screen
+    // coordinates, independently of that camera. Live UI ownership is checked in draw().
+    if (io.AppFocusLost || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         if (drag) { invalidate(); sync(session); }
         return;
     }
@@ -162,6 +164,13 @@ void Canvas::draw(EditorSession& session, const EditorViewportCanvas& view) {
     draw.AddRectFilled({a.x, b.y}, {b.x, end(view.image).y}, shade);
     draw.PushClipRect(a, b, true);
     painter_.draw(frame, origin, scale);
+    if (mock.enabled) for (const auto& [key, box] : frame.boxes) {
+        if (!box.visible || !box.issue()) continue;
+        const auto rect = projected(box.border, origin, scale);
+        const auto line = box.clipped || box.outside ? IM_COL32(255, 100, 124, 255) : ruler;
+        draw.AddRect(start(rect), end(rect), line, 0, 2 * view.ui.dpi);
+        draw.AddCircleFilled({rect[0] + rect[2], rect[1]}, 5 * view.ui.dpi, line);
+    }
     draw.PopClipRect();
     draw.AddRect(a, b, IM_COL32(163, 182, 225, 180));
     const auto* selected = frame.find(doc.selection());

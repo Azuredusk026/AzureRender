@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "size": [640, 360],
+  "ui": "dialog.rml",
+  "ambient": [1, 1, 1],
+  "items": [
+    {"id": "back", "kind": "rectangle", "rect": [0, 0, 640, 360], "depth": 0.1, "color": "#293354"},
+    {"id": "actor", "kind": "rectangle", "rect": [256, 56, 128, 192], "depth": 0.5, "color": "#bc93df"}
+  ]
+}

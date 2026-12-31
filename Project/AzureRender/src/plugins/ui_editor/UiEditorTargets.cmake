@@ -10,10 +10,12 @@ add_library(AzureUiEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/ui_editor/panels/Hierarchy.cpp
     src/plugins/ui_editor/panels/Inspector.cpp
     src/plugins/ui_editor/panels/Styles.cpp
+    src/plugins/ui_editor/panels/MockPanel.cpp
     src/plugins/ui_editor/layout/Viewport.cpp
     src/plugins/ui_editor/layout/Layout.cpp
     src/plugins/ui_editor/layout/Canvas.cpp
     src/plugins/ui_editor/preview/GeometryRecorder.cpp
+    src/plugins/ui_editor/preview/MockBindings.cpp
     src/plugins/ui_editor/preview/NativePreview.cpp
     src/plugins/ui_editor/preview/PreviewPainter.cpp
 )

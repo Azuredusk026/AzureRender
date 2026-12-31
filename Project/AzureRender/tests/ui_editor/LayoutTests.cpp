@@ -89,6 +89,21 @@ void verifyLayout(const std::filesystem::path& root) {
     }
     edit("ui.select", {{"id", "fill"}});
     expect(measure(), {96, 80, 168, 28});
+    edit("ui.select", {{"id", "inspect"}});
+    edit("ui.patch", {{"attributes", {{"data-bind", "message"}}}});
+    edit("ui.mock", {{"file", "assets:/bindings.json"}, {"language", "en"}, {"state", "hover"}});
+    const auto button = [&]() -> Json {
+        const auto frame = measure();
+        for (const auto& node : frame.at("nodes")) if (node.at("id") == "inspect") return node;
+        throw std::runtime_error("Missing preview button");
+    };
+    const auto preview = button();
+    checkLayout(preview.at("text") == "Continue?" && preview.at("computed").at("background-color") == "#8b63fc",
+                "explicit binding or simulated button state");
+    edit("history.undo");
+    checkLayout(button().at("text") == "Inspect" && !edit("ui.describe").at("dirty").get<bool>(),
+                "mock preview changed edit history");
+    edit("ui.mock", {{"file", ""}});
     edit("ui.select", {{"id", "health"}});
     auto frame = measure();
     expect(frame, {96, 80, 224, 28});

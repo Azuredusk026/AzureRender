@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "dialogue",
+  "sceneType": "sample",
+  "renderSettings": {"antiAliasing": 0, "bloomEnabled": false},
+  "resources": [],
+  "nodes": [{
+    "id": "director",
+    "components": {
+      "azure.game-ui": {"type": "azure.game-ui", "version": 1, "data": {"asset": "assets:/stage.azure2d"}},
+      "azure.script": {"type": "azure.script", "version": 2, "data": {
+        "asset": "engine:/assets_public/narrative/director.lua", "librarySet": "assets:/script.azlualibs"
+      }}
+    }
+  }]
+}

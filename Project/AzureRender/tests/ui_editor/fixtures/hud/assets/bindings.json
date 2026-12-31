@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "languages": {
+    "en": {
+      "normal": {"inspect": "Inspect", "message": "Continue?", "accept": "OK"},
+      "long": {
+        "inspect": "Inspect every item in the current area",
+        "message": "Check the current checkpoint before continuing to the next area.",
+        "accept": "Confirm and return"
+      }
+    },
+    "zh": {
+      "normal": {"inspect": "查看", "message": "是否继续？", "accept": "确定"},
+      "long": {
+        "inspect": "查看当前场景中所有的物品",
+        "message": "继续前请先确认当前位置及存档内容，随后将前往下一个区域。",
+        "accept": "确认并返回"
+      }
+    }
+  }
+}
