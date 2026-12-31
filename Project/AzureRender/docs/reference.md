@@ -122,7 +122,10 @@ overlay            bloom
 | `6` | Portfolio 环绕镜头与风格化展示预设 |
 | `Left/Right` | 微调模型旋转 |
 | `Space` | 暂停/继续自动旋转 |
-| `R` | 切换自动旋转 |
+| `7/8` | 上一段或下一段动画 |
+| `9` | 查看时间轴状态 |
+| `0` | 依次切换合成诊断画面 |
+| `R` | 以标准速度开始自动旋转 |
 | `F1` | Azure Gallery |
 | `F2` | Endfield Industrial |
 | `F3` | Neutral Material Check |
@@ -137,12 +140,17 @@ overlay            bloom
 
 编辑器另使用 `Ctrl+Z`/`Ctrl+Y` 执行 Undo/Redo。
 
-## RenderSettings v8
+## RenderSettings v20
+
+[场景设置](../src/render/RenderSettings.hpp)保存关卡默认值。各图像特性通过
+[默认字段](../src/render/features/FeatureDefaults.hpp)供编辑器读写。视图从 `featureSettings` 读取本帧生效的覆盖值。
 
 | 字段 | 默认值 | 有效范围/语义 |
 | --- | --- | --- |
-| `sceneType` | Character | Character/Blackhole/Sample |
-| `renderPath` | Traditional | Traditional/Subpasses/Dynamic |
+| `sceneType` | Character | Character、Blackhole、Sample、PathTracing |
+| `pipeline` | 未指定 | 指定时优先按 `pipelineId` 和 `featureIds` 选择渲染器与特性 |
+| `antiAliasing` | 1 | 0 关闭，1 边缘自适应，2 超采样，3 时域，4 多重采样 |
+| `renderPath` | Traditional | Traditional、Subpasses、DynamicRendering |
 | `cameraNear` | 0.1 | 0.01 至 10 米 |
 | `cameraFar` | 100 | 大于近裁剪距离，至多 5000 米 |
 | `shadowDistance` | 100 | 大于近裁剪距离，至多为远裁剪距离 |
@@ -152,7 +160,7 @@ overlay            bloom
 | `showcasePreset` | 0 | Look Catalog 索引 |
 | `innerOutlineEnabled` | true | 屏幕空间描边 |
 | `silhouetteOutlineEnabled` | true | 几何背面壳描边 |
-| `diagnosticView` | 0 | Renderer 诊断索引，0 必须是 Beauty |
+| `diagnosticView` | 0 | 依次为最终画面、世界法线、内部描边、阴影图、深度，索引为 0 至 4 |
 | `morphWeights` | `[0,0]` | 两个当前 Morph Target Weight |
 
 ### FaceSdfSettings
@@ -175,6 +183,8 @@ overlay            bloom
 | `bloom.enabled` | true | Boolean |
 | `bloom.threshold` | 1.05 | 0-8 |
 | `bloom.strength` | 0.16 | 0-2 |
+| `bloom.softKnee` | 0 | 0 至 1，亮度阈值的过渡比例 |
+| `bloom.scatter` | 未指定 | 0 至 1，缺省沿用宿主的金字塔扩散比例 |
 | `outline.strength` | 0.40 | 0-2 |
 | `outline.depthThreshold` | 0.18 | 0.001-2 |
 | `outline.normalThreshold` | 0.20 | 0.001-1 |
@@ -199,7 +209,10 @@ overlay            bloom
 
 Catalog 文件只拥有 Grade、Bloom 和 Outline 数据。
 
-## Material Profile v1
+## 材质画像 v1 与 v2
+
+材质分类与开关见下表。v2 的 `stylizedToon` 着色参数、颜色空间和贴图槽位见
+[风格化赛璐璐材质](runtime/stylized-toon-material.md)。
 
 ### Material Class
 
@@ -240,36 +253,36 @@ Catalog 文件只拥有 Grade、Bloom 和 Outline 数据。
 
 必需字段包括 `schemaVersion`、`texture`、`texCoord=0`、`channel` 和 `maskChannel`。还需要 `shadowOnLowValues`、`horizontalAxis` 和 `headNode`。通道可以是 `r/g/b/a`。水平方向可以是 `left-to-right` 或 `right-to-left`。
 
-## Character Descriptor Set 0
+## 网格描述符集
 
-| Binding | 类型 | 语义 |
-| ---: | --- | --- |
-| 0 | Uniform Buffer | Model、MVP、Light MVP、Camera、QA、Face SDF |
-| 1 | Combined Image Sampler | Base Color |
-| 2 | Combined Image Sampler | Normal |
-| 3 | Combined Image Sampler | Metallic/Roughness/Packed P |
-| 4 | Combined Image Sampler | Environment |
-| 5 | Combined Image Sampler | Specular/Emissive |
-| 6 | Combined Image Sampler | Style Mask |
-| 7 | Combined Image Sampler | Matcap |
-| 8 | Combined Image Sampler | Hair HN/Data |
-| 9 | Combined Image Sampler | Shadow Map |
-| 10 | Storage Buffer | Joint Matrix（Vertex Stage） |
-| 11 | Combined Image Sampler | Toon Ramp Atlas |
-| 12 | Combined Image Sampler | Face SDF |
+[视图着色器接口](architecture/render-pipeline.md#场景着色器接口)给出各块的绑定与字节数。
+集合 0 和集合 2 按视图及帧槽分配，集合 1 按材质和绘制资源选择。
 
-Material Push Constant 保存 Alpha、Emissive、AO、Lam Shadow 和 Matcap。它还保存 Hair、Style、Feature Parameters、Class、Feature Bit 和 Profile Version。Vertex Push Range 另有 Morph Weight 与 Gizmo Transform。
+| 集合 | 绑定 | 数据 |
+| --- | --- | --- |
+| 0 | 0 | `ViewUniforms`，相机、矩阵、时间、裁剪区间和视口，共 144 字节 |
+| 0 | 1 | `LightingUniforms`，分簇、级联、探针和角色照明，共 304 字节 |
+| 1 | 按变体启用 | 材质贴图、关节、实例、阴影贴图、辐照度和表面数据 |
+| 2 | 0 至 3 | 面部距离场、平面反射、天空基础参数、参考相机 |
+| 2 | 4 至 7 | 屏幕空间反射、表面诊断、天空细节、物体阴影光栅 |
 
-## 最终 Composite Descriptor
+集合 1 的纹理索引路径从绑定 1 读取纹理数组。固定路径用绑定 1 至 8 分别读取底色、法线、
+金属度与粗糙度、环境、镜面与自发光、风格遮罩、MatCap 和头发数据。
+关节矩阵使用绑定 10，实例数据使用绑定 13。材质纹理在导入文件中的命名与采样规则见
+[风格化赛璐璐材质](runtime/stylized-toon-material.md)。
 
-| Binding | 语义 |
-| ---: | --- |
-| 0 | Normal Texture |
-| 1 | Depth Texture |
-| 2 | Shadow Texture |
-| 3 | HDR Scene Color |
+## 最终显示合成
 
-Push Constant 保存 Outline Strength/Threshold、Diagnostic View、Exposure、Tone Mapping、Bloom、Outline Color、Grade 参数和 Tint。
+[显示管线](../src/render/features/screen_effects/DisplayPipelines.cpp)按输出目标选择变体。
+下表的绑定独立于网格描述符集。推送常量携带描边、诊断、曝光、色调、泛光和调色参数。
+
+| 绑定 | 数据 |
+| --- | --- |
+| 0 至 3 | 法线、深度、阴影和场景颜色 |
+| 4 | 地面网格的视图投影和颜色参数 |
+| 5 | 调色查找表 |
+| 6 至 8 | 当前显示遮罩和两个历史遮罩 |
+| 9 | 启用多级泛光时的金字塔结果 |
 
 ## Blackhole Descriptor
 
@@ -288,14 +301,11 @@ Temporal：
 | 1 | Current Raw Frame |
 | 2 | Previous History |
 
-## Renderer SDK v1
+## 场景渲染器扩展
 
-生命周期：
-
-```text
-capabilities -> onLoad -> (updateFrame -> recordScene)*
-                         -> onSwapchainRecreate -> ... -> onUnload
-```
+装载前查询能力。装载完成后，每帧更新快照、声明通道并录制命令。
+提交成功时调用 `onFrameSubmitted`，取消本帧时调用 `onFrameAbandoned`。
+目标尺寸或交换链变化时按[视图生命周期](runtime/view-renderer.md)重建相应资源，卸载时调用 `onUnload`。
 
 `SceneRendererCapabilities`：
 
@@ -313,7 +323,7 @@ capabilities -> onLoad -> (updateFrame -> recordScene)*
 资源由原所有者回收。图回调按值捕获执行时所需的句柄。
 各层的使用期限见[视图资源](architecture/render-view-resources.md)。
 
-场景渲染器按 API 19 注册。视图通过 `RenderViewContext` 提供特性清单和目标相机解析函数。
+[场景渲染器注册表](../src/extensions/ExtensionRegistry.hpp)使用 `SceneRendererCapabilities::kApiVersion`，当前为 23。视图通过 `RenderViewContext` 提供特性清单和目标相机解析函数。
 
 `ISceneRenderer::registerViewPasses` 使用本视图的黑板。渲染器从 `SceneFrameData::playback` 读取运行时冻结的播放状态。图形管线描述支持固定模板状态，渲染通道附件描述支持显式清除模板。
 
@@ -324,9 +334,10 @@ capabilities -> onLoad -> (updateFrame -> recordScene)*
 | `pathtracing` | geometry、progressive、capture |
 | `sample` | sdk-example、capture |
 
-## `.azscene` v2
+## `.azscene` v14
 
-场景包含 `sceneId`、`resources[]`、`nodes[]` 和 `renderSettings`。节点字段：
+[场景文档](../src/runtime/SceneDocument.hpp)保存场景标识、资源、节点、局部灯、反射探针、辐照度、雾和渲染设置。
+节点基础字段如下，材质槽、物体阴影和渲染组件由节点附加配置提供。
 
 ```text
 id, name, parentId, resourceId, visible
@@ -334,17 +345,18 @@ translation[3], rotation[3], scale[3]
 prefabSource, instanceOf
 ```
 
-保存时先写入同目录临时文件，再原子替换目标。v1 可以迁移。程序会拒绝未知的未来版本。
+[场景读写](../src/runtime/SceneDocument.cpp)支持读取版本 1 至 14，保存使用当前版本。场景版本与 `RenderSettings` 版本分别校验。
 
 ## 版本索引
 
 | 契约 | 版本 |
 | --- | ---: |
 | 应用 | 0.1.0-rc1 |
-| 场景渲染器注册 API | 19 |
-| `azure.camera` / `CameraViewDescriptor` | 2 |
-| RenderSettings | 8 |
-| `.azscene` | 2 |
+| 场景渲染器注册 API | 23 |
+| `azure.camera` 组件 | 2 |
+| `CameraViewDescriptor` 布局 | 3 |
+| RenderSettings | 20 |
+| `.azscene` | 14 |
 | 材质画像 | 1、2 |
 | Face SDF Profile | 1 |
 | Showcase Look Catalog | 1 |
@@ -357,9 +369,9 @@ prefabSource, instanceOf
 | 主题 | 位置 |
 | --- | --- |
 | CLI | `src/app/CommandLine.cpp` |
-| App 与帧循环 | `src/app/AzureRenderApp.*`、`AzureRenderFrame.cpp` |
+| 帧输入与视图执行 | [帧输入](../src/app/AzureRenderFrame.cpp)、[视图执行](../src/render/ViewRenderer.cpp) |
 | Vulkan 资源 | `src/app/AzureRenderResources.cpp`、`AzureRenderPipeline.cpp`、`AzureRenderDescriptors.cpp` |
-| Capture/Timing | `src/app/AzureRenderCapture.cpp` |
+| 采集与统计 | [输出清单](../src/app/capture/CaptureManifest.cpp)、[帧计时](../src/app/capture/PerformanceReport.cpp)、[运行报告](../src/app/reporting/RuntimeReport.cpp) |
 | Renderer 契约 | [场景接口](../src/extensions/ISceneRenderer.hpp)、[设备、视图与帧](architecture/render-view-resources.md)、[黑板键](../src/render/UniversalFrameData.hpp) |
 | Registry | `src/extensions/ExtensionRegistry.hpp`、`src/scenes/BuiltinRendererCatalog.cpp` |
 | Settings | `src/render/RenderSettings.*` |
