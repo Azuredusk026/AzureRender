@@ -95,20 +95,20 @@ void registerGraphOperations(EditRegistry& registry, EditorSession& session) {
     // A study owns toolbar visibility across shots. Keep only the generic fallback
     // on the per-document graph, and only undo the toolbar when this edit touched it.
     const auto studyToolbar = [&session](const Json& fields) {
-        return fields.contains("clean") && !session.playing() && session.study().active();
+        return fields.contains("clean") && !session.playing() && session.projectView().active();
     };
     const auto viewCheckpoint = [&session, studyToolbar](const Json& fields) {
         auto& service = session.renderTelemetry();
         auto key = selectionKey(service.latest(), service.view_.canvas);
-        const auto clean = studyToolbar(fields) ? std::optional<bool>(session.study().cleanView()) : std::nullopt;
+        const auto clean = studyToolbar(fields) ? std::optional<bool>(session.projectView().cleanView()) : std::nullopt;
         return [&session, &service, view = service.view_, key = std::move(key), clean] {
             auto next = view;
             if (key != selectionKey(service.latest(), next.canvas)) {
                 next.canvas.selectedNode = next.canvas.selectedEdge = next.canvas.selectedResource = ui::noGraphId;
                 next.canvas.focus = ui::GraphFocus::FitAll;
             }
-            if (clean && session.study().active() && session.study().cleanView() != *clean)
-                session.study().preview({{"clean", *clean}});
+            if (clean && session.projectView().active() && session.projectView().cleanView() != *clean)
+                session.projectView().preview({{"clean", *clean}});
             service.view_ = std::move(next);
         };
     };
@@ -130,7 +130,7 @@ void registerGraphOperations(EditRegistry& registry, EditorSession& session) {
                 auto graphFields = fields;
                 graphFields.erase("clean");
                 if (!graphFields.empty()) t.setView(graphFields);
-                session.study().preview({{"clean", fields.at("clean")}});
+                session.projectView().preview({{"clean", fields.at("clean")}});
             } else t.setView(fields);
             return fields;
         }, viewCheckpoint, SessionHistoryPolicy{false, true, {}, true});

@@ -1,6 +1,10 @@
-#include "editor/ImGuiEditorLayer.hpp"
+#include "NprStudy.hpp"
+#include "editor/shell/EditorChrome.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/PanelContext.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "foundation/Environment.hpp"
+#include "ui/AppChrome.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/Containers.hpp"
 #include "ui/UiScopes.hpp"
@@ -13,46 +17,19 @@
 #include <fstream>
 
 namespace azurerender {
-void ImGuiEditorLayer::updateStudyWorkspace(bool initial) {
-    const bool enabled=session_->study().enabled();
-    const auto* layout = session_->study().studyChrome() ? "study-focus" : "npr-study";
-    if(!initial && studyWorkspace_==enabled && (!enabled || layoutDirectory_.filename()==layout)) return;
-    if(!initial) {
-        ImGui::SaveIniSettingsToDisk(iniPath_.c_str());
-        workspace_.save(layoutDirectory_);
-        ImGui::ClearIniSettings();
-        dockingLayoutInitialized_=false;
-    }
-    studyWorkspace_=enabled;
-    workspace_.setProjectDetail("npr-study", enabled);
-    layoutDirectory_=enabled?configDirectory_/layout:configDirectory_;
-    std::filesystem::create_directories(layoutDirectory_);
-    const bool restored=workspace_.load(layoutDirectory_);
-    if(!restored) workspace_.resetForProject();
-    for(const auto& [category,policy]:workspace_.overlayPolicies)
-        if(session_->viewportOverlays().contains(category)) session_->viewportOverlayPolicies()[category]=policy;
-    iniPath_=(layoutDirectory_/"layout.ini").u8string();
-    if(restored && std::filesystem::exists(layoutDirectory_/"layout.ini")) {
-        std::ifstream file(layoutDirectory_/"layout.ini");
-        std::string contents((std::istreambuf_iterator<char>(file)),{});
-        if(contents.find("[Docking][Data]")!=std::string::npos)
-            ImGui::LoadIniSettingsFromMemory(contents.c_str());
-        else {
-            workspace_.diagnostic=ui::tr("Invalid docking data. Default layout loaded.");
-            workspace_.resetForProject();
-        }
-    } else if(!initial) workspaceRebuildRequested_=true;
-    if (!restored && initial)
-        if (const auto preset = environmentPath("AZURERENDER_EDITOR_WORKSPACE"))
-            session_->edit("workspace.preset", {{"id", preset->u8string()}});
-    if(!workspace_.diagnostic.empty()) session_->log(workspace_.diagnostic);
-}
-
 namespace {
 using ui::tr;
 
 void hint(const char* text) {
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        // The right-hand controls sit against the screen edge. Keep the
+        // wrapped hint outside the hovered row, including at high DPI.
+        const auto* viewport = ImGui::GetMainViewport();
+        const auto lower = ImGui::GetItemRectMax();
+        const float gap = ImGui::GetStyle().ItemSpacing.y;
+        const bool above = lower.y + 6 * ImGui::GetFontSize() > viewport->WorkPos.y + viewport->WorkSize.y;
+        ImGui::SetNextWindowPos({lower.x, above ? ImGui::GetItemRectMin().y-gap : lower.y+gap},
+                                ImGuiCond_Always, {1, above ? 1.F : 0.F});
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.F);
         ImGui::TextUnformatted(tr(text));
@@ -105,10 +82,125 @@ constexpr Stage stages[] = {
 };
 } // namespace
 
-void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
+void drawStudyToolbar(EditorSession& session, const EditorPanelUi& uiState) {
+    auto& workspace = session.workspace();
+    const auto& observe = uiState.observe;
+    const auto* vp = ImGui::GetMainViewport();
+    const auto layout = EditorWorkspace::layout(vp->Size.x, vp->Size.y, uiState.dpi,
+        session.settings().get("editor.compact").get<bool>());
+    constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse;
+    const auto bar = [&](const char* id, float y, float height, ImGuiWindowFlags extra) {
+        ImGui::SetNextWindowPos({vp->Pos.x,vp->Pos.y+y});
+        ImGui::SetNextWindowSize({vp->Size.x,height});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize,{1,1});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0);
+        ImGui::Begin(id,nullptr,flags|extra);
+        ImGui::PopStyleVar(2);
+    };
+    const auto item = [&](const char* label,EditorCommand command) {
+        if (ImGui::MenuItem(tr(label),nullptr,false,EditorChrome::enabled(session,command)))
+            static_cast<void>(session.execute(command));
+        observe(std::string("menu.")+label);
+    };
+    bar("###editor-menu",0,layout.menu,ImGuiWindowFlags_MenuBar);
+    if (ImGui::BeginMenuBar()) {
+        ImGui::TextUnformatted("Azure Studio");
+        if (ImGui::BeginMenu(tr("文件"))) {
+            if (ImGui::MenuItem(tr("项目中心…"))) workspace.setVisible("projects",true);
+            item("Save", EditorCommand::Save);
+            item("Reload", EditorCommand::Reload);
+            ImGui::EndMenu();
+        }
+        observe("menu.File");
+        if (ImGui::BeginMenu(tr("编辑"))) {
+            item("Undo",EditorCommand::Undo);
+            item("Redo",EditorCommand::Redo);
+            item("Reload Assets",EditorCommand::ReloadAssets);
+            if (ImGui::MenuItem(tr("项目设置…"))) workspace.showSettings(EditorSettingsPage::Project);
+            if (ImGui::MenuItem(tr("个人偏好…"))) workspace.showSettings(EditorSettingsPage::Preferences);
+            ImGui::EndMenu();
+        }
+        observe("menu.Edit");
+        if (ImGui::BeginMenu(tr("Preview"))) {
+            item("Play",EditorCommand::Play);
+            item("Simulate",EditorCommand::Simulate);
+            item("Pause",EditorCommand::Pause);
+            item("Step",EditorCommand::Step);
+            item("Stop",EditorCommand::Stop);
+            if (ImGui::MenuItem(tr("发布项目"))) session.edit("workspace.panel",{{"id","build"},{"visible",true}});
+            observe("menu.Publish");
+            ImGui::EndMenu();
+        }
+        observe("menu.Preview");
+        if (ImGui::BeginMenu(tr("窗口"))) {
+            for (const auto& panel : workspace.panels()) {
+                const auto label = EditorChrome::panelLabel(session,panel);
+                if (ImGui::MenuItem(tr(label.c_str()),nullptr,panel.visible))
+                    session.edit("workspace.panel",{{"id",panel.id},{"visible",!panel.visible}});
+                observe("panel."+panel.id);
+            }
+            ImGui::EndMenu();
+        }
+        observe("menu.View");
+        ImGui::EndMenuBar();
+    }
+    ImGui::End();
+    bar("###editor-toolbar",layout.menu,layout.toolbar,0);
+    const auto button = [&](const char* label,const char* id,bool selected=false) {
+        const auto clicked=ui::button(tr(label),{ui::ButtonVariant::Toolbar,selected});
+        observe(id);
+        return clicked;
+    };
+    if (button(session.context().dirty() ? "保存" : "已保存","save",session.context().dirty()))
+        static_cast<void>(session.execute(EditorCommand::Save));
+    const char* focus = "Study Focus";
+    const char* workbench = "Render Pipeline Workbench";
+    const char* reset = "Reset Layout";
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    const float width = ImGui::GetWindowWidth();
+    const float right = ImGui::GetStyle().WindowPadding.x + ui::buttonWidth(tr(reset));
+    const float group = ui::buttonWidth(tr(focus)) + gap + ui::buttonWidth(tr(workbench));
+    const auto start = ui::toolbarGroupStart(width,ImGui::GetItemRectMax().x-vp->Pos.x+gap,group,right+gap);
+    const bool focused = workspace.presetId()=="custom" &&
+        std::all_of(workspace.panels().begin(),workspace.panels().end(),[&](const auto& panel) {
+            return panel.visible == (panel.id=="viewport" || workspace.projectDetail(panel.id));
+        });
+    ImGui::SameLine(start);
+    if (button(focus,"toolbar.study-focus",focused))
+        static_cast<void>(session.execute(EditorCommand::ResetLayout));
+    ImGui::SameLine();
+    if (button(workbench,"toolbar.workbench",workspace.presetId()=="workbench"))
+        session.edit("workspace.preset",{{"id","workbench"}});
+    ImGui::SameLine(std::max(start+group+gap,width-right));
+    if (button(reset,"toolbar.reset-layout")) {
+        const auto preset=workspace.presetId();
+        if (preset=="custom") static_cast<void>(session.execute(EditorCommand::ResetLayout));
+        else session.edit("workspace.preset",{{"id",preset}});
+    }
+    ImGui::End();
+}
+
+class StudyPanel final : public IEditorPanel {
+    EditorSession* session_;
+    NprStudy& view_;
+public:
+    StudyPanel(EditorSession& session,NprStudy& view) : session_(&session),view_(view) {}
+    std::string_view id() const noexcept override { return "npr-study"; }
+    std::string_view title() const noexcept override { return "NPR Study"; }
+    void draw(PanelContext&) override;
+};
+std::unique_ptr<IEditorPanel> makeStudyPanel(EditorSession& session,NprStudy& view) {
+    return std::make_unique<StudyPanel>(session,view);
+}
+
+void StudyPanel::draw(PanelContext& context) {
+    auto& workspace_ = session_->workspace();
+    const auto dpi_ = context.ui().dpi;
+    const auto& observeWidget = context.ui().observe;
     ui::WindowScope window(tr("NPR Study###npr-study"), workspace_.open("npr-study"));
     if (!window) return;
-    const auto& study = session_->study();
+    const auto& study = view_;
     if (!study.enabled() || session_->playing()) {
         ImGui::TextWrapped("%s", tr(!study.enabled() ? "Open a project with an npr-study.json scene list."
                                                      : "Stop game preview to use the study controls."));
@@ -125,6 +217,8 @@ void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
     const float gap = ImGui::GetStyle().ItemSpacing.x;
     const float half = std::floor((available.x - gap) / 2.F);
     const auto button = [](const char* label, float width, bool selected = false) {
+        ui::ScopedStyle state;
+        if (selected) state.variable(ImGuiStyleVar_FrameBorderSize, 1.F);
         return ui::button(tr(label), {ui::ButtonVariant::Default, selected, false, {}, {width, 0}});
     };
 

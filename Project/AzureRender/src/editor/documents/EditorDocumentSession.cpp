@@ -11,8 +11,7 @@ std::string EditorSession::attachDocument(std::shared_ptr<EditorContext> context
 
 void EditorSession::retainDocument() {
     documents_.add({context_,edits_,selection_,gizmo_,viewportView_});
-    if(!study_.preload()) return;
-    for(const auto& scene:study_.scenes()) {
+    for(const auto& scene:projectView().preloadDocuments()) {
         if(!documents_.find(scene.path).empty()) continue;
         try {
             attachDocument(context_->openRelatedLevel(scene.file));
@@ -64,8 +63,8 @@ void EditorSession::activateDocument(const std::string& id){
     edits_->deactivate();context_->detachRenderSettings();proposals_.reset();
     context_=next.context;edits_=next.edits;selection_=next.selection;gizmo_=next.gizmo;proposals_=std::move(proposal);
     viewportView_=next.view;viewportViewChanged_=true;runtimeReset_=true;
-    activatedDocument_=study_.active();
-    if(!study_.selectDocument(*context_)) activatedDocument_=false;
+    activatedDocument_=projectView().active();
+    if(!projectView().selectDocument(*context_)) activatedDocument_=false;
     if(!activatedDocument_) assetReloadRequested_=true;
     viewportDiagnosticMode_.reset();
 }

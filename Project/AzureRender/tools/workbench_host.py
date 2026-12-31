@@ -313,7 +313,9 @@ def editor(args, receipt, deadline):
             receipt["beforeShutdownSeconds"] = round(time.monotonic() - launched, 3)
             try:
                 if process.poll() is None:
-                    window = NativeWindow(process.pid)
+                    # The project name prefixes Studio titles. Frozen editors
+                    # retain the AzureRender prefix. Always match our own PID.
+                    window = NativeWindow(process.pid, ("AzureRender", read(args.project)["name"] + " - "))
                     if window.find():
                         window.close()
                         try:

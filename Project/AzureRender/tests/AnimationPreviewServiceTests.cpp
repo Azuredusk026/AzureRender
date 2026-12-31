@@ -1,4 +1,5 @@
 #include "animation/PresentedPose.hpp"
+#include "plugins/npr_study/NprStudy.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "editor/animation/AnimationOperations.hpp"
 #include "render/MorphGpuData.hpp"
@@ -14,6 +15,7 @@ namespace {
 using namespace azurerender;
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
+EditorPluginRegistry studyCatalog() { EditorPluginRegistry c; registerNprStudy(c); return c; }
 
 void require(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
@@ -47,7 +49,9 @@ NodeAnimationFrame presented(const EditorSession& session, const std::string& no
 
 void createFixture(const fs::path& source, const fs::path& root) {
     fs::create_directories(root);
-    fs::copy_file(source / "project.azureproject", root / "project.azureproject");
+    auto project = Json::parse(read(source / "project.azureproject"));
+    project["plugins"]={"npr-study"};
+    write(root / "project.azureproject",project.dump());
     fs::copy(source / "assets", root / "assets", fs::copy_options::recursive);
     const auto model = root / "assets/hero.gltf";
     auto gltf = Json::parse(read(model));
@@ -89,7 +93,7 @@ void createFixture(const fs::path& source, const fs::path& root) {
 
 void checkExpressionPreview(const fs::path& root) {
     auto context = EditorContext::openProject(root / "project.azureproject");
-    EditorSession session(context);
+    EditorSession session(context,studyCatalog());
     const auto before = context->documentContent();
     const Json node = {{"node", "hero"}}, args = {{"node", "hero"}, {"name", "Both"}};
     const auto file = root / "config/expression-Both.json";
@@ -275,7 +279,7 @@ void checkMorphs(EditorSession& session, const fs::path& root) {
 void checkStandalone(const fs::path& root) {
     auto scene = SceneDocument::fromAsset(root / "assets/hero.gltf");
     auto context = std::make_shared<EditorContext>(scene, root / "standalone.azscene");
-    EditorSession editor(context);
+    EditorSession editor(context,studyCatalog());
     apply(editor, "animation.step", {{"node", "root"}, {"frames", 1}});
     apply(editor, "animation.morph.preview", {{"node", "root"}, {"index", 63}, {"weight", .75}});
     const auto sampled = presented(editor, "root");
@@ -289,7 +293,7 @@ void checkStandalone(const fs::path& root) {
 
 void checkHistoryAfterSave(const fs::path& root) {
     auto context = EditorContext::openProject(root / "project.azureproject");
-    EditorSession editor(context);
+    EditorSession editor(context,studyCatalog());
     apply(editor, "node.select", {{"id", "hero"}});
     const auto name = context->selectedNode()->name;
     const Json step = {{"node", "hero"}, {"frames", 1}};
@@ -317,7 +321,7 @@ void checkHistoryAfterSave(const fs::path& root) {
 
 void checkIndependentHistory(const fs::path& root) {
     auto context = EditorContext::openProject(root / "project.azureproject");
-    EditorSession editor(context);
+    EditorSession editor(context,studyCatalog());
     for (const auto* id : {"hero", "guide"})
         apply(editor, "animation.step", {{"node", id}, {"frames", 1}}, "drag");
     apply(editor, "history.undo");
@@ -343,7 +347,7 @@ void checkIndependentHistory(const fs::path& root) {
 
 void checkPoseIsolation(const fs::path& root) {
     auto context = EditorContext::openProject(root / "project.azureproject");
-    EditorSession editor(context);
+    EditorSession editor(context,studyCatalog());
     const Json step = {{"node", "guide"}, {"frames", 1}};
     const auto preview = [&](double time) {
         apply(editor, "animation.preview", {{"state", "idle"}, {"time", time}});
@@ -398,7 +402,7 @@ void checkCombinedBudget(const fs::path& root) {
         primitive["targets"] = std::vector<Json>(33, Json{{"POSITION", 0}});
     write(file, model.dump());
     auto context = EditorContext::openProject(root / "project.azureproject");
-    EditorSession session(context);
+    EditorSession session(context,studyCatalog());
     const auto rejected = session.edit("animation.morph.describe", {{"node", "ground"}});
     require(!rejected && rejected.diagnostics.dump().find("target budget") != std::string::npos,
             "Reject oversized target sets before publishing a preview");
@@ -417,7 +421,7 @@ int main(int argc, char** argv) {
         const auto original = read(level);
         {
             auto context = EditorContext::openProject(root / "project.azureproject");
-            EditorSession session(context);
+            EditorSession session(context,studyCatalog());
             const auto document = context->documentContent();
             checkStepping(session);
             checkMorphs(session, root);

@@ -217,7 +217,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         ecs::applyActivePostProcessVolume(previewVolumes_, settings,
             app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,
             settings.cameraView ? settings.cameraView->position : app_.inspection_.camera.position);
-        session->study().apply(settings, app_.localReadReport_, preview.renderPath(), preview.localLightStrength());
+        session->projectView().apply(settings, app_.localReadReport_, preview.renderPath(), preview.localLightStrength());
         if (app_.layeredPreviewSample_)
             applyLayered2DPost(*app_.layeredPreviewSample_, settings);
         preview.previewFrame(settings, scatter);
@@ -239,8 +239,8 @@ void EditorFrontend::submitFrameViews() {
 }
 VkExtent2D EditorFrontend::fixedViewportExtent() const {
     const auto* session=app_.runOptions_.editorSession.get();
-    if(!session || session->playing() || !session->study().active()) return {};
-    return {session->study().renderWidth(),session->study().renderHeight()};
+    if(!session || session->playing() || !session->projectView().active()) return {};
+    return {session->projectView().renderWidth(),session->projectView().renderHeight()};
 }
 bool EditorFrontend::readyForViewportResize() const {
     return !state_.editorSceneReload;

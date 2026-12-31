@@ -1,5 +1,7 @@
-#include "editor/study/NprStudy.hpp"
+#include "NprStudy.hpp"
+#include "editor/plugins/ProjectToolbar.hpp"
 
+#include "editor/plugins/EditorPluginContext.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
@@ -270,19 +272,43 @@ nlohmann::json NprStudy::describe() const {
         {"switchToRetirementMs",switchMs_}};
 }
 
-void registerNprStudyOperations(EditRegistry& registry,EditorSession& session) {
+void registerNprStudyOperations(EditRegistry& registry,NprStudy& study) {
     using Json=nlohmann::json;
     const Json boolean={{"type","boolean"}},number={{"type","number"}},integer={{"type","integer"}};
     const Json strength={{"type","number"},{"minimum",0},{"maximum",2}};
     const Json fields={{"path",integer},{"layer",integer},{"outline",boolean},{"strength",strength},
         {"frozen",boolean},{"time",number},{"clean",boolean},{"home",boolean}};
     registry.add({"npr.preview",1,{{"type","object"},{"properties",fields}},false,false,true},
-        [&session](EditorContext&,const Json& args)->Json {
-            session.study().preview(args);
-            return session.study().describe();
+        [&study](EditorContext&,const Json& args)->Json {
+            study.preview(args);
+            return study.describe();
         });
     registry.add({"npr.describe",1,{{"type","object"},{"properties",Json::object()}},false,false,false},
-        [&session](EditorContext&,const Json&)->Json {return session.study().describe();});
+        [&study](EditorContext&,const Json&)->Json {return study.describe();});
 }
 
+namespace {
+class StudyPlugin final : public IEditorPlugin, public IProjectToolbar {
+    NprStudy view_;
+public:
+    void draw(EditorSession& session, const EditorPanelUi& ui) override {
+        drawStudyToolbar(session,ui);
+    }
+    void install(EditorPluginContext& c) override {
+        c.services.provide<IProjectToolbar>(*this);
+        if (!c.config.empty()) throw std::invalid_argument("Configure the study in npr-study.json");
+        view_ = NprStudy::load(c.target);
+        c.services.provide<ProjectView>(view_);
+        c.services.provide(view_);
+        registerNprStudyOperations(c.commands, view_);
+        c.panels.registerFactory({"panel.npr-study",1,{"editor.panel"},{}},
+            [this,&session=c.session] { return makeStudyPanel(session,view_); });
+    }
+    void shutdown() noexcept override {}
+};
+}
+void registerNprStudy(EditorPluginRegistry& catalog) {
+    catalog.registerFactory({"npr-study",1,{"editor.panel","editor.project-view"},{}},
+        [] { return std::make_unique<StudyPlugin>(); });
+}
 }  // namespace azurerender

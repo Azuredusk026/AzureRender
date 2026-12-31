@@ -139,7 +139,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
             });
     }
     if(editorState_->editorAutomation) {
-        session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
+        session.projectView().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
         editorState_->editorAutomation->advance(gameplayFrame_,session);
     }
     if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
@@ -158,12 +158,12 @@ void AzureRenderApp::synchronizeEditorRuntime(){
             } else static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
         }
     }
-    session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
+    session.projectView().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
     const bool activation=session.consumeDocumentActivation();
     const bool reset=session.consumeRuntimeReset();
     if(reset && activation && !session.playing() && !editorState_->editorWasPlaying &&
             !editorState_->editorSceneReload && !editorState_->editorReloadQueued && sceneRenderer_ &&
-            session.study().active() && !preview.active() &&
+            session.projectView().active() && !preview.active() &&
             !editorState_->editorRenderResources.needsReload(session.context().scene()) &&
             renderSettings_.pipeline==session.context().scene().renderSettings.pipeline &&
             renderSettings_.antiAliasing==session.context().scene().renderSettings.antiAliasing) {

@@ -102,7 +102,6 @@ bool EditorWorkspace::load(const std::filesystem::path& directory) noexcept {
             const bool extension=(panel.id=="settings"||panel.id=="projects"||panel.id=="environment")||std::any_of(extraPanels_.begin(),extraPanels_.end(),[&](const auto& extra){return extra.id==panel.id;});
             if(extension&&!state.at("panels").contains(panel.id))continue;
             panel.visible=state.at("panels").at(panel.id).get<bool>();
-            if (panel.id == "npr-study" && !projectDetail(panel.id)) panel.visible = false;
         }
         const auto preset=state.value("preset",std::string("custom"));
         if(preset!="custom"&&preset!="authoring"&&preset!="debugging"&&!(format==version&&preset=="workbench"))

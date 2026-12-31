@@ -1,5 +1,7 @@
 # 多遍 NPR 角色研究
 
+工程清单通过 `plugins` 启用 `npr-study`。当前编辑器需包含 `AzureNprStudyEditor`。
+
 首次使用请看[演示与人工验收手册](演示与人工验收.md)，按图检查三条路径、计时与草稿参数。
 
 本工程供非商用答辩使用。在引擎目录双击 `dist/npr-workbench/OpenStudy.exe` 进入角色演示。

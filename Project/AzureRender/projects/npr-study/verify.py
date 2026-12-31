@@ -47,6 +47,10 @@ def verify_pose(root, choice, *, presentation=False):
 def verify(root=ROOT, *, presentation=False):
     clip = 0 if presentation else 9
     project = read(root/"project.azureproject")
+    if root.resolve() == ROOT:
+        require(any(item == "npr-study" or (isinstance(item, dict) and item.get("id") == "npr-study"
+                    and item.get("enabled", True) is True) for item in project.get("plugins", [])),
+                "Enable npr-study before presenting the project")
     manifest = read(root/"npr-study.json")
     scenes = manifest["scenes"]
     require(manifest["schemaVersion"] == 1 and manifest["resolution"] == [1920, 1080]

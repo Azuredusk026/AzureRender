@@ -157,7 +157,7 @@ void ImGuiEditorLayer::drawWorkspace() {
             ImGui::DockBuilderSetNodePos(dockspace,hostPos);ImGui::DockBuilderSetNodeSize(dockspace,hostSize);
             ImGuiID center=dockspace;
             const auto workbenchWidth = workspace_.hasProjectDetails() ? 490.F : 408.F;
-            const float projectWidth = session_->study().studyChrome() ? 468.F : 266.F;
+            const float projectWidth = session_->projectView().compactToolbar() ? 468.F : 266.F;
             const auto width = workbench ? std::clamp(workbenchWidth * dpi_ / hostSize.x, .20F, .38F) :
                 projectLayout ? std::clamp(projectWidth*dpi_/hostSize.x,0.18F,0.42F) : layout.right/hostSize.x;
             const auto right=ImGui::DockBuilderSplitNode(center,ImGuiDir_Right,width,nullptr,&center);
@@ -194,7 +194,7 @@ void ImGuiEditorLayer::drawWorkspace() {
             // Use the measured content height before aspect fitting. A letterboxed
             // image or a fixed-resolution study must not move the splitters.
             const float scale = ImGui::GetIO().DisplayFramebufferScale.y;
-            if (!workbench && !projectLayout && !session_->study().active() && scale > 0.F &&
+            if (!workbench && !projectLayout && !session_->projectView().active() && scale > 0.F &&
                 node->VisibleWindow == viewport && resizeStableFrames_ > 0 && resizeCandidateHeight_ > 0) {
                 constexpr float minimumImageHeight = 270.F;
                 const float available = static_cast<float>(resizeCandidateHeight_) / scale;

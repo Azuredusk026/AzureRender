@@ -23,7 +23,6 @@ EditRegistry editorOperations(EditorSession& session) {
     registerAnimationOperations(registry,session);
     registerWorkbenchPresetOperations(registry,session);
     registerGraphOperations(registry,session);
-    registerNprStudyOperations(registry,session);
     registerSceneImportOperations(registry,session);
     registerPrefabAuthoringOperations(registry,session);
     using editor_commands::schema;

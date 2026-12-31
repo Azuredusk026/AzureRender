@@ -19,6 +19,7 @@ public:
 
     EditorWorkspace workspace(const EditorWorkspace&, const EditorPlugins* previous) const;
     std::unique_ptr<EditService> edits(EditorSession&, const std::shared_ptr<EditorContext>&, EditService::Enabled) const;
+    const auto& toolGroups() const noexcept { return toolGroups_; }
     const auto& panels() const { return panels_; }
     const auto& documents() const { return documents_; }
     const auto& views() const { return views_; }
@@ -33,6 +34,7 @@ private:
     void install(const EditorPluginRegistry&, EditorSession&, const EditorContext&);
     std::vector<std::unique_ptr<IEditorPlugin>> instances_;
     std::vector<std::string> active_;
+    std::map<std::string,std::vector<std::string>> toolGroups_;
     std::shared_ptr<void> lifetime_ = std::make_shared<int>(0);
     EditRegistry commands_;
     ViewportOverlayRegistry overlays_ = ViewportOverlayRegistry::builtins();

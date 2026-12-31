@@ -2,7 +2,7 @@
 
 #include "EditorContext.hpp"
 #include "EditorWorkspace.hpp"
-#include "study/NprStudy.hpp"
+#include "plugins/ProjectView.hpp"
 #include "content/ContentOperationService.hpp"
 #include "content/ContentDirectoryModel.hpp"
 #include "content/AssetEditorRegistry.hpp"
@@ -152,9 +152,11 @@ public:
     GameBuildStatus buildStatus() const { return build_ ? build_->status() : GameBuildStatus{}; }
     const GameBuildResult& buildResult() const noexcept { return buildResult_; }
 
-    NprStudy& study() noexcept {return study_;}
-    const NprStudy& study() const noexcept {return study_;}
-    bool projectCleanViewport(bool fallback = false) const noexcept { return !playing() && study_.active() ? study_.cleanView() : fallback; }
+    const std::map<std::string,std::vector<std::string>>& toolGroups() const noexcept;
+    ProjectView& projectView() const noexcept;
+    // Compatibility for independently maintained chrome and viewport panels.
+    ProjectView& study() const noexcept { return projectView(); }
+    bool projectCleanViewport(bool fallback = false) const noexcept { return !playing() && projectView().active() ? projectView().cleanView() : fallback; }
     bool consumeDocumentActivation() noexcept {
         const bool changed=activatedDocument_;
         activatedDocument_=false;
@@ -287,7 +289,7 @@ private:
     std::unique_ptr<PlayState> play_;
     bool runtimeReset_ = false;
     bool activatedDocument_=false;
-    NprStudy study_;
+    mutable ProjectView defaultView_;
     std::unique_ptr<GameBuildJob> build_;
     GameBuildResult buildResult_;
 };

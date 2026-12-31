@@ -79,6 +79,10 @@ struct EditorSession::PlayState {
 EditorSession::~EditorSession() {
     if (edits_) edits_->endContinuousEdit();
 }
+ProjectView& EditorSession::projectView() const noexcept {
+    if (plugins_) if (auto* view = plugins_->service<ProjectView>()) return *view;
+    return defaultView_;
+}
 ViewportOverlayRegistry& EditorSession::viewportOverlays() { return plugins_->overlays(); }
 AssetEditorRegistry& EditorSession::assetEditors() { return plugins_->assets(); }
 const DocumentServiceRegistry& EditorSession::documentFactories() const { return plugins_->documents(); }
@@ -261,7 +265,7 @@ double EditorSession::advance(double delta, const std::function<void()>& onLevel
     pollTasks();
     if (!play_) {
         animations().advance(*context_, delta);
-        study_.advance(delta);
+        projectView().advance(delta);
         return 0;
     }
     if (play_->levels && play_->levels->poll() && onLevelCommitted) onLevelCommitted();
@@ -275,7 +279,7 @@ std::vector<NodeAnimationFrame> EditorSession::animationFrames() const{
     auto result = animations.frames();
     const auto trackCount = result.size();
     if(const auto& pose=context_->animationPreview();pose&&std::none_of(result.begin(),result.end(),[&](const auto& frame){return frame.node==pose->node;}))result.push_back(*pose);
-    study_.pose(result);
+    projectView().pose(result);
     // External samples (including a project-supplied idle) retain their clock.
     // Timeline samples already applied their expression before morph overrides.
     for (auto i = trackCount; i < result.size(); ++i) {
@@ -295,7 +299,6 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context, EditorPlugi
         throw std::invalid_argument("Editor session requires a context");
     }
     if(context_->isProject())referenceViews_=loadProjectReferenceViews(context_->project());
-    study_=NprStudy::load(*context_);
     projects_=std::make_unique<ProjectOpenService>(EditorWorkspace::configDirectory()/"recent-projects.json");
     tasks_=std::make_unique<EditorTaskService>([this](const auto& source,const auto& message){recordError(source,message);});
     documentGuard_=std::make_unique<DocumentActionGuard>([this]{return context_->dirty()||(documentGuard_->action()==DocumentAction::Close&&documents_.dirtyExcept(context_->documentId()));},[this]{if(documentGuard_->action()==DocumentAction::Close)documents_.saveAll();else context_->save();});
@@ -371,7 +374,6 @@ void EditorSession::activatePendingProject() {
     if(documentGuard_->state()!=DocumentActionState::Ready||documentGuard_->action()!=DocumentAction::Open)return;
     try {
         auto referenceViews=loadProjectReferenceViews(pendingProject_->project());
-        auto study=NprStudy::load(*pendingProject_);
         auto plugins = EditorPlugins::prepare(catalog_, *this, *pendingProject_);
         auto workspace = plugins->workspace(workspace_, plugins_.get());
         auto edits=plugins->edits(*this, pendingProject_, [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
@@ -389,7 +391,6 @@ void EditorSession::activatePendingProject() {
         // project session must never launch the previous folder's executable.
         buildResult_ = {};
         dismissBuildFeedback(feedback_);
-        study_=std::move(study);
         viewportDiagnosticMode_.reset();
         proposals_=std::move(proposals);
         documents_.clear();

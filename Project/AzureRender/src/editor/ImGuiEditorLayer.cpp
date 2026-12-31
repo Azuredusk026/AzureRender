@@ -1,3 +1,4 @@
+#include "editor/plugins/ProjectToolbar.hpp"
 #include "ui/localization/Localization.hpp"
 #include "editor/panels/CorePanels.hpp"
 #include "ui/BrandMark.hpp"
@@ -148,8 +149,6 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
     addPanel("projects", "Projects", [this](PanelContext& context) { drawProjectBrowserPanel(context); });
     addPanel("environment", "Environment", [this](PanelContext& context) { drawEnvironmentPanel(context); });
-    workspace_.registerPanel("npr-study","NPR 研究",false);
-    addPanel("npr-study", "NPR Study", [this](PanelContext& context) { drawNprStudyPanel(context); });
     workspace_.registerPanel("scripts","脚本制作",false);
     workspace_.registerPanel("problems","Problems",false);
     workspace_.registerPanel("assistance","内容辅助",false);
@@ -218,7 +217,7 @@ void ImGuiEditorLayer::initialize(
     configDirectory_=EditorWorkspace::configDirectory();
     try{session_->setPathHistoryFile(configDirectory_/"path-history.json");}catch(const std::exception& error){session_->log(std::string("Path history: ")+error.what());}
     io.IniFilename=nullptr;
-    updateStudyWorkspace(true);
+    updateProjectWorkspace(true);
     if(const auto* value=std::getenv("AZURERENDER_EDITOR_DPI"))dpiOverride_=std::stof(value);
     dpi_ = dpiOverride_ > 0 ? dpiOverride_ : frontend.contentScale();
     dpi_=std::clamp(dpi_*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
@@ -335,7 +334,7 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     }
     session_->pollModel();
     ImGui_ImplVulkan_NewFrame();
-    updateStudyWorkspace(false);
+    updateProjectWorkspace(false);
     ImGui_ImplGlfw_NewFrame();
     if(fixedDeltaSeconds>0)ImGui::GetIO().DeltaTime=fixedDeltaSeconds;
     session_->settings().applyPending();
@@ -367,7 +366,11 @@ void ImGuiEditorLayer::drawPanels() {
     widgets_=nlohmann::json::object();
     actions_->clipboard.bind(*session_);
     registerAssetCreation(*session_);
-    EditorChrome::draw(*session_, workspace_, dpi_, [this](const auto& id) { observeWidget(id); },
+    auto* toolbar = session_->plugins().service<IProjectToolbar>();
+    if (toolbar && session_->projectView().compactToolbar() && !session_->playing())
+        toolbar->draw(*session_, {dpi_, [this](const auto& id) { observeWidget(id); },
+            [this](const auto& id, const auto& rect) { observeWidget(id, rect); }});
+    else EditorChrome::draw(*session_, workspace_, dpi_, [this](const auto& id) { observeWidget(id); },
                        &notifications_, [this] { actions_->palette.requestOpen(); }, actions_->consumeHelp());
     // Starting the game can originate in any dock, including a tab that
     // covers the viewport. Reveal it once. Later tab choices stay with the user.

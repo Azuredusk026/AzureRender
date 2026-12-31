@@ -39,8 +39,8 @@ void EditorFrontend::extendRuntimeReport(nlohmann::json &data) const {
     if (app_.runOptions_.editorSession) {
         if (app_.runOptions_.editorSession->workspace().visible("render-graph"))
             data["renderTelemetry"] = app_.runOptions_.editorSession->renderTelemetry().describe();
-        if(app_.runOptions_.editorSession->study().enabled()) {
-            auto study=app_.runOptions_.editorSession->study().describe();
+        if(app_.runOptions_.editorSession->projectView().enabled()) {
+            auto study=app_.runOptions_.editorSession->projectView().describe();
             study["lightingDraws"]=app_.localReadReport_.draws;
             study["recordedFrames"]=app_.localReadReport_.recorded;
             if(app_.runOptions_.gpuTimingEnabled) {
@@ -52,7 +52,7 @@ void EditorFrontend::extendRuntimeReport(nlohmann::json &data) const {
                         {"recordingMs",s.cpuMs}});
                 }
             }
-            data["nprStudy"]=std::move(study);
+            data[app_.runOptions_.editorSession->projectView().reportKey()]=std::move(study);
         }
         data["gameBuildPassed"] = app_.runOptions_.editorSession->buildResult().passed;
         data["gameBuildMilliseconds"] = app_.runOptions_.editorSession->buildResult().milliseconds;

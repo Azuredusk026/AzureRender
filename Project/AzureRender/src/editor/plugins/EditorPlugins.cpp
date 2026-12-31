@@ -70,6 +70,7 @@ std::unique_ptr<EditorPlugins> EditorPlugins::prepare(
 void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& session, const EditorContext& target) {
     const auto enabled = selection(target, catalog);
     EditorPanelRegistry panels;
+    std::vector<std::string> panelOwners;
     for (const auto& descriptor : catalog.descriptors()) {
         auto it = enabled.find(descriptor.id);
         if (it == enabled.end()) continue;
@@ -77,9 +78,16 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
         EditorPluginContext bindings{session, target, it->second, panels, commands_, overlays_,
                                      assets_, documents_, diagnostics_, views_, services_};
         instances_.back()->install(bindings);
+        panelOwners.resize(panels.descriptors().size(), descriptor.id);
         active_.push_back(descriptor.id);
     }
     panels_ = panels.createAll();
+    for (std::size_t i=0; i<panels_.size(); ++i)
+        toolGroups_[panelOwners[i]].emplace_back(panels_[i]->id());
+}
+
+const std::map<std::string,std::vector<std::string>>& EditorSession::toolGroups() const noexcept {
+    return plugins().toolGroups();
 }
 
 std::unique_ptr<EditService> EditorPlugins::edits(
@@ -107,6 +115,12 @@ EditorWorkspace EditorPlugins::workspace(const EditorWorkspace& current, const E
         result.unregisterPanel(std::string(panel->id()));
     for (const auto& panel : panels_)
         result.registerPanel(std::string(panel->id()), std::string(panel->title()));
+    if (auto* view = service<ProjectView>(); view && view->enabled()) {
+        const std::string layout = view->layout();
+        if (layout.empty() || layout.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") != std::string::npos)
+            throw std::invalid_argument("Invalid project layout name");
+        if (*view->detailPanel()) result.setProjectDetail(view->detailPanel(), true);
+    }
     return result;
 }
 

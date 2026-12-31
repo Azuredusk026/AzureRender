@@ -1,5 +1,6 @@
 #include "animation/ExpressionPose.hpp"
 #include "editor/EditorSession.hpp"
+#include "plugins/npr_study/NprStudy.hpp"
 #include "editor/projects/ProjectOpenService.hpp"
 #include "render/RenderContext.hpp"
 
@@ -25,10 +26,17 @@ int main() {
         auto first=projects.create("scene",folder,"Lighting");
         const auto file=first->project().file;
         {
-            EditorSession ordinary(first);
+            EditorPluginRegistry catalog; registerNprStudy(catalog);
+            EditorSession ordinary(first,catalog);
+            expect(!ordinary.workspace().offered("npr-study") && !ordinary.edit("npr.describe"),"No study contributions");
             expect(!ordinary.study().enabled(),"Ordinary projects have no study");
             expect(!ordinary.edit("npr.preview",{{"path",0}}),"An ordinary scene cannot switch bindings");
         }
+        EditorPluginRegistry catalog;
+        registerNprStudy(catalog);
+        auto config=Json::parse(std::ifstream(file));
+        config["plugins"]={"npr-study"};
+        std::ofstream(file) << config;
         const auto second=folder/"assets"/"additional.azurelevel";
         std::filesystem::copy_file(first->scenePath(),second);
         Json scene={{"file","assets:/startup.azurelevel"},{"label","First"},{"camera","camera"},
@@ -46,8 +54,8 @@ int main() {
         };
         write(Json::array({scene,detail}));
         {
-            EditorSession session(EditorContext::openProject(file));
-            auto& study=session.study();
+            EditorSession session(EditorContext::openProject(file),catalog);
+            auto& study=dynamic_cast<NprStudy&>(session.projectView());
             expect(study.active() && study.scenes().size()==2 && !study.frozen(),"Initial scene");
             expect(!study.showPoseToggle() && !study.preservePathAcrossScenes() &&
                    !study.studyChrome() && study.editorChrome()=="standard","Version 1 defaults");
@@ -160,8 +168,23 @@ int main() {
             expect(study.cleanView() && study.switchMs()==0 && !study.cpu().frames && !study.gpu().frames && !study.frameGpu().frames,"New scene clears measurements");
             expect(!session.context().dirty(),"Preview does not dirty scene");
             expect(bool(session.edit("document.save")),"Save");
-            EditorSession reopened(EditorContext::openProject(file));
-            expect(reopened.study().index()==0 && !reopened.study().frozen(),"Reopen startup scene");
+            EditorSession reopened(EditorContext::openProject(file),catalog);
+            const auto& initial=dynamic_cast<const NprStudy&>(reopened.projectView());
+            expect(initial.index()==0 && !initial.frozen(),"Reopen startup scene");
+            expect(reopened.workspace().projectDetail("npr-study") &&
+                   reopened.edits().registry().find("npr.describe"),"Project contributions installed");
+            const auto plain=projects.create("scene",root/"plain","Plain");
+            std::ofstream(root/"plain"/"npr-study.json") << "invalid inactive sidecar";
+            reopened.setRecentProjectsPath(root/"recent.json");
+            reopened.requestProject(plain);
+            reopened.pollTasks();
+            expect(!reopened.projectView().enabled() && !reopened.workspace().hasProjectDetails() &&
+                   !reopened.workspace().offered("npr-study") && !reopened.edits().registry().find("npr.preview") &&
+                   !reopened.edits().registry().find("npr.describe"),"Switch removes all study contributions");
+            reopened.requestProject(EditorContext::openProject(file));
+            reopened.pollTasks();
+            expect(reopened.projectView().active() && reopened.documents().size()==2 &&
+                   reopened.workspace().projectDetail("npr-study"),"Remount restores view and tabs");
         }
         const Json pose={{"name","Neutral"},{"label","Neutral Pose"}};
         write(Json::array({scene}),1,{{"posePreset",pose},{"editorChrome","standard"}});
@@ -171,7 +194,7 @@ int main() {
                    "Legacy pose metadata does not opt in to a toggle");
         }
         {
-            EditorSession author(first);
+            EditorSession author(first,catalog);
             const auto model=loadGltfAsset(first->scene().resources.at(0).path.u8string());
             const Json preset={{"id","Neutral"},{"schemaVersion",1},
                                {"skeletonFingerprint",expressionSkeletonFingerprint(model)}};
@@ -186,8 +209,8 @@ int main() {
         write(Json::array({scene,detail}),1,{{"posePreset",optionalPose},
               {"preservePathAcrossScenes",true},{"editorChrome","study"}});
         {
-            EditorSession session(EditorContext::openProject(file));
-            auto& study=session.study();
+            EditorSession session(EditorContext::openProject(file),catalog);
+            auto& study=dynamic_cast<NprStudy&>(session.projectView());
             expect(study.showPoseToggle() && study.preservePathAcrossScenes() && study.studyChrome() &&
                    study.editorChrome()=="study","Opt in to study controls");
             const auto graph=[&] { return session.edit("graph.describe").value.at("state"); };
@@ -240,7 +263,7 @@ int main() {
         auto rejects=[&](const Json& scenes,int version=1,const Json& options={}) {
             write(scenes,version,options);
             bool failed=false;
-            try {EditorSession candidate(EditorContext::openProject(file));}
+            try {EditorSession candidate(EditorContext::openProject(file),catalog);}
             catch(const std::exception&) {failed=true;}
             expect(failed,"Invalid study must be rejected");
         };
