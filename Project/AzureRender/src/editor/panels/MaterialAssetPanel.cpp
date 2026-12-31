@@ -2,6 +2,7 @@
 #include "editor/panels/CorePanels.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
 #include "editor/graph/MaterialGraphModel.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
@@ -11,6 +12,44 @@
 #include <set>
 namespace azurerender {
 namespace {
+// Profile image slots are contiguous. Appending and trimming the last entry
+// preserve every earlier glTF texture index.
+void profileImages(const EditorContext& context, nlohmann::json& images) {
+    const auto& records = context.assets().records();
+    const auto picker = [&](const std::string& slot, bool append) {
+        ImGui::PushID(slot.c_str());
+        const auto current = append ? std::string() : images.at(slot).at("asset").get<std::string>();
+        const auto found = records.find(current);
+        const auto* preview = append ? ui::tr("添加项目图片…") :
+            found == records.end() ? ui::tr("缺失引用") : found->second.virtualPath.c_str();
+        if (ImGui::BeginCombo(append ? "##append" : slot.c_str(), preview)) {
+            bool available = false;
+            for (const auto& [id, record] : records) {
+                if (!assetTypeRegistry().matches(record.path, {"image"})) continue;
+                available = true;
+                if (ImGui::Selectable(record.virtualPath.c_str(), current == id)) {
+                    images[slot]["asset"] = id;
+                    if (append) images[slot]["usage"] = "albedo";
+                }
+            }
+            if (!available) ImGui::TextDisabled("%s", ui::tr("请先导入图片资源。"));
+            ImGui::EndCombo();
+        }
+        if (!append) {
+            auto& usage = images[slot]["usage"];
+            if (ImGui::BeginCombo(ui::tr("用途"), ui::tr(usage.get_ref<const std::string&>().c_str()))) {
+                for (const auto* kind : {"albedo", "normal", "roughness", "emissive", "linear", "mask", "packed-normal"})
+                    if (ImGui::Selectable(ui::tr(kind), usage == kind)) usage = kind;
+                ImGui::EndCombo();
+            }
+        }
+        ImGui::PopID();
+    };
+    for (std::size_t i = 0; i < images.size(); ++i) picker(std::to_string(i), false);
+    if (images.size() < 64) picker(std::to_string(images.size()), true);
+    if (!images.empty() && ui::button(ui::tr("移除最后一张图片"))) images.erase(std::to_string(images.size() - 1));
+}
+
 void materialGraphCanvas(EditorSession& session,const std::string& asset,const nlohmann::json& document,float scale){
     auto material=MaterialData::parse(document);
     auto graph=material.authoringGraph.is_null()?MaterialGraphModel::fromMaterial(material).encode():material.authoringGraph;
@@ -64,27 +103,68 @@ void ImGuiEditorLayer::drawMaterialAssetPanel(){
     const auto work=ImGui::GetMainViewport()->WorkSize;
     ImGui::SetNextWindowSize({std::min(620*dpi_,work.x-24*dpi_),std::min(760*dpi_,work.y-24*dpi_)},ImGuiCond_Always);
     if(!ImGui::BeginPopupModal(ui::tr("Material asset"),nullptr,ImGuiWindowFlags_NoResize))return;
-    const auto label=[&](const std::string& id){const auto& records=session_->context().assets().records();const auto found=records.find(id);return found==records.end()?id:found->second.virtualPath;};
+    const auto label=[&](const std::string& id){const auto& records=session_->context().assets().records();const auto found=records.find(id);return found==records.end()?std::string(ui::tr("缺失引用")):found->second.virtualPath;};
     const auto refreshed=session_->edit("material.describe",{{"asset",assetPanel_->presentation.materialAsset_}});
     if(refreshed)assetPanel_->presentation.materialSnapshot_=refreshed.value;
     ImGui::BeginChild(ui::tr("Material parameters"),{0,-42*dpi_},false);
     if(assetPanel_->presentation.materialSnapshot_.contains("document")){
         const bool graphOpen=ImGui::CollapsingHeader(ui::tr("材质节点图"));observeWidget("material.graph.toggle");
         if(graphOpen)materialGraphCanvas(*session_,assetPanel_->presentation.materialAsset_,assetPanel_->presentation.materialSnapshot_.at("document"),dpi_);
-        ImGui::TextUnformatted(assetPanel_->presentation.materialSnapshot_.at("document").at("typeId").get<std::string>().c_str());
-        if(session_->developerServices().image){const auto handle=session_->assetThumbnail(assetPanel_->presentation.materialAsset_);if(handle)if(const auto texture=previewTexture(handle))ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{160*dpi_,160*dpi_});}
+        const auto& document = assetPanel_->presentation.materialSnapshot_.at("document");
+        const auto& typeId = document.at("typeId").get_ref<const std::string&>();
+        ImGui::TextUnformatted(ui::tr(MaterialTypeRegistry::builtins().type(typeId).label.c_str()));
+        const auto observe = [this](const auto& id) { observeWidget(id); };
+        ui::advancedInfo("material.advanced", observe, [&] {
+            const auto copy = [this](const auto& value) { notifications_.copyId(value); };
+            ui::readOnlyInfo(ui::tr("资源标识"), assetPanel_->presentation.materialAsset_, "material.copy-id", observe, copy);
+            ui::readOnlyInfo(ui::tr("材质类型标识"), typeId, "material.copy-type", observe, copy);
+            ui::readOnlyInfo(ui::tr("材质格式版本"), document.at("schemaVersion").dump(), "material.copy-version", observe, copy);
+        });
+        if (session_->developerServices().image) {
+            // Loading and regenerating the preview must never move a control
+            // between the pointer-down and pointer-up frames.
+            const float side = 116.F * dpi_;
+            const auto handle = session_->assetThumbnail(assetPanel_->presentation.materialAsset_);
+            const auto texture = handle ? previewTexture(handle) : VK_NULL_HANDLE;
+            if (texture) {
+                ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)), {side, side});
+            } else {
+                const auto origin = ImGui::GetCursorScreenPos();
+                ImGui::Dummy({side, side});
+                ImGui::GetWindowDrawList()->AddText(origin, ImGui::GetColorU32(ImGuiCol_TextDisabled),
+                                                     ui::tr("正在准备预览…"));
+            }
+            observeWidget("material.preview");
+        }
         const auto& materialDocument=assetPanel_->presentation.materialSnapshot_.at("document");
         if(materialDocument.at("typeId")=="azure.profile"){
             auto& state=assetPanel_->presentation;
-            const auto resetDraft=[&]{state.materialDraftAsset_=state.materialAsset_;state.materialSurfaceDraft_=materialDocument.at("surface").dump(2);state.materialImagesDraft_=materialDocument.at("textures").dump(2);state.materialDraftError_.clear();};
-            if(state.materialDraftAsset_!=state.materialAsset_)resetDraft();
-            ImGui::TextWrapped(ui::tr("完整画像沿用 glTF 材质结构。图片表使用连续数字键与项目图片 UUID。"));
-            ui::inputTextMultiline("##surface-document",state.materialSurfaceDraft_,{-1,180*dpi_});observeWidget("material.surface.source");
-            ui::inputTextMultiline("##surface-images",state.materialImagesDraft_,{-1,90*dpi_});observeWidget("material.surface.images");
+            static const nlohmann::json::json_pointer profile("/materials/0/extras/azureRenderMaterial");
+            const auto resetDraft = [&] {
+                state.materialDraftAsset_ = state.materialAsset_;
+                auto surface = materialDocument.at("surface");
+                if (surface.contains(profile) && surface.at(profile).is_object()) surface.at(profile).erase("schemaVersion");
+                state.materialSurfaceDraft_ = surface.dump(2);
+                state.materialImagesDraft_ = materialDocument.at("textures");
+                state.materialDraftError_.clear();
+            };
+            if (state.materialDraftAsset_ != state.materialAsset_) resetDraft();
+            ImGui::TextWrapped("%s", ui::tr("编辑 glTF 材质参数。图片按列表顺序从零开始编号。"));
+            ui::inputTextMultiline("##surface-document", state.materialSurfaceDraft_, {-1, 170*dpi_});
+            observeWidget("material.surface.source");
+            profileImages(session_->context(), state.materialImagesDraft_);
+            observeWidget("material.surface.images");
             if(ui::button(ui::tr("应用画像"))){
                 try{
                     auto candidate=MaterialData::parse(materialDocument);candidate.authoringGraph=nullptr;
-                    candidate.surface=nlohmann::json::parse(state.materialSurfaceDraft_);candidate.textures=nlohmann::json::parse(state.materialImagesDraft_);
+                    auto draft = nlohmann::json::parse(state.materialSurfaceDraft_);
+                    if (draft.contains(profile) && draft.at(profile).is_object()) {
+                        const auto version = candidate.surface.contains(profile) ?
+                            candidate.surface.at(profile).value("schemaVersion", 2) : 2;
+                        draft.at(profile)["schemaVersion"] = version;
+                    }
+                    candidate.surface = std::move(draft);
+                    candidate.textures = state.materialImagesDraft_;
                     const auto graph=MaterialGraphModel::fromMaterial(candidate);
                     const auto applied=session_->edit("material.graph",{{"asset",state.materialAsset_},{"graph",graph.encode()}});
                     if(applied)state.materialDraftError_.clear();
@@ -170,7 +250,7 @@ void ImGuiEditorLayer::drawMaterialSlots(const SceneNode& node){
         if (!other) return;
         for (const auto& slot : other.value.at("slots")) ++otherModels[slot.at("id").get<std::string>()];
     }
-    const auto label=[&](const std::string& id){const auto& records=session_->context().assets().records();const auto found=records.find(id);return found==records.end()?id:found->second.virtualPath;};
+    const auto label=[&](const std::string& id){const auto& records=session_->context().assets().records();const auto found=records.find(id);return found==records.end()?std::string(ui::tr("缺失引用")):found->second.virtualPath;};
     for(const auto& slot:result.value.at("slots")){
         const auto id=slot.at("id").get<std::string>();ImGui::PushID(id.c_str());const auto assigned=slot.at("override").is_null()?std::string():slot.at("override").get<std::string>();
         const bool shared = models.size() == 1 || otherModels[id] + 1 == models.size();
@@ -206,7 +286,13 @@ void ImGuiEditorLayer::drawMaterialSlots(const SceneNode& node){
         ImGui::PopID();
     }
     for(const auto& diagnostic:result.value.at("diagnostics")){
-        const auto id=diagnostic.at("slot").get<std::string>();ImGui::TextWrapped(ui::tr("缺少源材质槽：%s"),id.c_str());
+        const auto id = diagnostic.at("slot").get<std::string>();
+        ImGui::TextWrapped("%s", ui::tr("源材质槽缺失"));
+        const auto observe = [this](const auto& key) { observeWidget(key); };
+        ui::advancedInfo("slot.advanced." + id, observe, [&] {
+            ui::readOnlyInfo(ui::tr("材质槽标识"), id, "slot.copy." + id, observe,
+                             [this](const auto& value) { notifications_.copyId(value); });
+        });
         const bool multiple = indices.size() > 1;
         if (ui::button((std::string(ui::tr("清除缺失材质槽")) + "##" + id).c_str(),
                        {ui::ButtonVariant::Default, false, multiple}))

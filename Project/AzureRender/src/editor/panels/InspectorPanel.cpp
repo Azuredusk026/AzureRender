@@ -4,6 +4,7 @@
 #include "editor/shell/CreationMenus.hpp"
 #include "editor/PanelContext.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
 #include "ui/UiScopes.hpp"
 #include "reflection/Registry.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -59,12 +60,29 @@ void InspectorPanel::draw(PanelContext& panelContext) {
     const auto selected=view.selectedNode()?std::optional<SceneNode>(*view.selectedNode()):std::nullopt;
     if (selected) {
         ui::sectionHeading(ui::tr("对象属性"));
-        const auto* copy = ui::tr("复制对象标识");
-        ui::nextToolbarItem(ui::buttonWidth(copy));
-        if (ui::button(copy, {ui::ButtonVariant::Default, false, multiple})) services_.copyId(selected->id);
-        services_.observe("inspector.copy-id");
-        ui::disabledHint(multiple, ui::tr("请只选择一个对象，再复制其标识。"));
-        ui::statusText(selected->id.c_str(), ui::StatusKind::Neutral);
+        if (!multiple) ui::advancedInfo("inspector.advanced", services_.observe, [&] {
+            const auto info = [&](const char* label, const std::string& value, const std::string& copy) {
+                ui::readOnlyInfo(label, value, copy, services_.observe, services_.copyId);
+            };
+            info(ui::tr("对象标识"), selected->id, "inspector.copy-id");
+            info(ui::tr("场景标识"), view.scene().sceneId, "inspector.copy-scene-id");
+            info(ui::tr("预制体内对象标识（只读）"), selected->instanceOf, "inspector.copy-source-id");
+            if (view.isProject()) {
+                if (services_.session.context().scenePath().extension() == ".azurelevel") {
+                    if (presentation.metadataDocument_ != view.documentId()) {
+                        const auto level = view.levelDocument();
+                        presentation.levelSchema_ = level.contains("schemaVersion") ?
+                            level.at("schemaVersion").dump() : std::string();
+                        presentation.metadataDocument_ = view.documentId();
+                    }
+                    info(ui::tr("关卡格式版本"), presentation.levelSchema_, "inspector.copy-version");
+                }
+                for (const auto& link : objectReferences(services_.session.context(), *selected)) {
+                    const auto& identity = link.at("id").get_ref<const std::string&>();
+                    info(ui::tr(link.at("label").get_ref<const std::string&>().c_str()), identity, "reference.object-copy." + identity);
+                }
+            }
+        });
     }
     ImGui::BeginDisabled(locked);
     if (selected) {
@@ -98,22 +116,17 @@ void InspectorPanel::draw(PanelContext& panelContext) {
             ImGui::TextUnformatted(ui::tr(label.c_str()));
             const auto& identity=link.at("id").get_ref<const std::string&>();
             const auto& path=link.at("path").get_ref<const std::string&>();
-            const auto name=path.empty()?identity:std::filesystem::u8path(path).filename().u8string();
+            const auto name=path.empty()?ui::tr("缺失引用"):std::filesystem::u8path(path).filename().u8string();
             ui::statusText(name.c_str(),link.at("valid").get<bool>()?ui::StatusKind::Neutral:ui::StatusKind::Warning);
-            if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",path.empty()?identity.c_str():path.c_str());
+            if(!path.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
             if(ui::button(ui::tr("定位资源"),{ui::ButtonVariant::Default,false,!link.at("valid").get<bool>()}))services_.session.edit("reference.reveal",{{"kind","asset"},{"id",identity}});
             services_.observe("reference.object-asset."+identity);
             if (!singleOnly(ui::tr("请只选择一个对象，再定位其来源资源。")))
                 ui::disabledHint(!link.at("valid").get<bool>(), ui::tr("来源资产类型不兼容或文件缺失"));
-            ui::nextToolbarItem(ui::buttonWidth(ui::tr("复制标识")));
-            if (ui::button(ui::tr("复制标识"))) services_.copyId(identity);
-            services_.observe("reference.object-copy." + identity);
-            singleOnly(ui::tr("请只选择一个对象，再复制其来源资源标识。"));
             const auto& message = link.at("message").get_ref<const std::string&>();
             if (!message.empty()) ui::resultMessage(ui::tr(message.c_str()), true);
             ImGui::PopID();
         }
-        if(!node->instanceOf.empty()){ImGui::TextUnformatted(ui::tr("预制体内对象标识（只读）"));ImGui::TextWrapped("%s",node->instanceOf.c_str());}
         ImGui::EndDisabled();
     }
     if(owners.empty())ui::emptyState(ui::tr("未选择对象"),ui::tr("从层级或场景视口选择对象后编辑属性。"));
@@ -283,11 +296,11 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                     services_.observe("reference.clear." + fieldId);
                     ui::disabledHint(disabled || cannotClear, disabled ? reason : required ?
                         ui::tr("此字段必须引用节点。重置字段可恢复为对象自身。") : ui::tr("当前引用已为空。"));
-                    if(!mixed&&!reference.empty()){
-                        ui::nextToolbarItem(ui::buttonWidth(ui::tr("复制标识")));
-                        if(ui::button(ui::tr("复制标识")))services_.copyId(reference);
-                        services_.observe("reference.copy."+type+"."+field.name);
-                        ui::disabledHint(disabled, reason);
+                    if (!mixed && !reference.empty()) {
+                        ui::advancedInfo("reference.advanced." + fieldId, services_.observe, [&] {
+                            ui::readOnlyInfo(ui::tr(field.reference == "node" ? "对象标识" : "资源标识"),
+                                reference, "reference.copy." + fieldId, services_.observe, services_.copyId);
+                        });
                     }
                 }
                 services_.observe("field."+type+"."+field.name);ImGui::EndDisabled();

@@ -191,18 +191,26 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                 session_->edit("animation.expression.name", {{"name", name.data()}}, "animation.expression.name");
             observeWidget("animation.expression.name");
             endEdit();
+            const auto validName = name.front() && std::string_view(name.data()).find_first_not_of(
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") == std::string_view::npos;
+            const auto* nameHint = ui::tr("表情名称可用英文字母、数字、连字符和下划线，最多 40 个字符。");
+            if (!validName) ui::statusText(nameHint, ui::StatusKind::Warning);
+            ImGui::BeginDisabled(!validName);
             if (button(ui::tr("Preview Expression"), "animation.expression.preview",
                        ui::tr("Read a saved pose from config without changing the level")))
                 session_->edit("animation.expression.preview", {{"node", node}, {"name", name.data()}});
+            ImGui::EndDisabled();
             if (pose) {
                 ui::nextToolbarItem(ui::buttonWidth(ui::tr("Stop Preview")));
                 if (button(ui::tr("Stop Preview"), "animation.expression.stop"))
                     session_->edit("animation.expression.preview", {{"node", node}});
                 ui::statusText((std::string(ui::tr("正在预览")) + " " + pose->id).c_str(), ui::StatusKind::Info);
             }
+            ImGui::BeginDisabled(!validName);
             if (!preview.targets.empty() && button(ui::tr("Save Expression Pose"), "animation.expression.save",
                                                    ui::tr("Create a new ExpressionPose JSON file in the project config folder")))
                 session_->edit("animation.expression.save", {{"node", node}, {"name", name.data()}});
+            ImGui::EndDisabled();
             if (!form.exported.empty()) ui::statusText((std::string(ui::tr("已保存")) + " " + form.exported).c_str(), ui::StatusKind::Info);
         };
         const auto drawAnimator = [&] {

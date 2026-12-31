@@ -182,11 +182,18 @@ def check_transfers(host, root):
     host.click('tab.assets')
     cube = next(row['id'] for row in host.workspace()['visibleAssets'] if row['type'] == 'model')
     host.click('asset.' + cube, button='right')
+    assert 'asset.copy-id' not in host.workspace()['widgets']
+    host.click('asset.advanced')
     host.click('asset.copy-id')
-    assert 'toast.copied' in host.workspace()['widgets']
+    widgets = host.workspace()['widgets']
+    assert 'toast.copied' in widgets
+    if 'toast.captured.action' in widgets:
+        _, y, _, h = widgets['toast.captured.action']
+        assert y + h < widgets['assets.import-create'][1], 'Capture notification blocks content operations'
     host.click('assets.import-create')
     host.click('assets.export')
-    replace_text(host, 'export.path', str(root / 'exported'))
+    from studio_dialog import choose_field
+    choose_field(host, 'export.path', root / 'exported')
     host.click('export.plan')
     host.click('export.start')
     task = next(t for t in host.workspace()['tasks'] if t['source'] == 'asset.export')
@@ -219,7 +226,7 @@ def check_feedback(executable, project, root, open_directory):
         host.click('tool.scripts')
         host.click('script.backend')
         host.click('script.backend.coreclr')
-        # The attach row can sit below the fold in the default bottom dock.
+        # Allow a smaller dock to bring the attach row into view.
         host.call('input', event=dict(action='mouse', target='panelrect.scripts', down=False))
         host.frames()
         host.call('input', event=dict(action='wheel', y=-3))
@@ -240,6 +247,8 @@ def check_feedback(executable, project, root, open_directory):
         assert 'toast.saved' in saved['widgets'] and not saved['dirty']
         level = json.loads((project.parent / 'assets/inspection.azurelevel').read_bytes())
         assert next(node['name'] for node in level['nodes'] if node['id'] == 'observer') == '观察对象'
+        assert 'inspector.copy-id' not in host.workspace()['widgets']
+        host.click('inspector.advanced')
         host.click('inspector.copy-id')
         assert 'toast.copied' in host.workspace()['widgets']
         check_project_restore(host)
@@ -331,6 +340,8 @@ def check_subtree(host, project):
 
 def create_assets(host):
     host.click('tab.assets')
+    if 'assets.expand' in host.workspace()['widgets']:
+        host.click('assets.expand')
     created = {}
     for kind in ('material', 'level', 'prefab'):
         rows = host.workspace()['visibleAssets']

@@ -2,6 +2,8 @@
 #include "CorePanels.hpp"
 #include "editor/PanelContext.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
+#include "ui/FileName.hpp"
 #include "editor/content/AssetCatalog.hpp"
 #include "editor/shell/AssetCreation.hpp"
 #include "editor/shell/EditorNotifications.hpp"
@@ -430,10 +432,12 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         services_.observe("content.create-directory");
         if(ImGui::BeginMenu(ui::tr("Create material"))){
             ui::inputText(ui::tr("Name"),presentation.materialName_);services_.observe("material.create-name");
+            const bool valid = ui::safeFileName(presentation.materialName_, ".azurematerial");
+            if (!valid) ImGui::TextWrapped("%s .azurematerial", ui::tr("请输入有效的文件名，不含路径。请保留扩展名。"));
             for(const auto& type:MaterialTypeRegistry::builtins().describe())for(const bool parameterOverride:{false,true}){
                 const auto id=type.at("id").get<std::string>();if(parameterOverride&&id=="azure.profile")continue;
                 const auto label=std::string(ui::tr(type.at("label").get_ref<const std::string&>().c_str()))+(parameterOverride?std::string(" - ")+ui::tr("参数覆盖"):std::string());
-                if(ImGui::MenuItem(label.c_str())){
+                if(ImGui::MenuItem(label.c_str(), nullptr, false, valid)){
                     const auto destination=(presentation.assetMount_.empty()?"assets:/":presentation.assetMount_+":/")+(presentation.assetDirectory_.empty()?"":presentation.assetDirectory_+"/")+presentation.materialName_;
                     const auto created=services_.session.edit("material.create",{{"type",id},{"mode",parameterOverride?"parameters":"replace"},{"destination",destination}});
                     if(created)services_.openMaterial(created.value.at("asset").get<std::string>());
@@ -456,7 +460,9 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             ImGui::InputFloat3(ui::tr("Dimensions"),presentation.primitiveSize_.data());services_.observe("primitive.size");
             ImGui::InputInt(ui::tr("Segments"),&presentation.primitiveSegments_);services_.observe("primitive.segments");
             ui::inputText(ui::tr("File name"),presentation.primitiveName_);services_.observe("primitive.name");
-            if(ui::button(ui::tr("Generate asset"))){
+            const bool valid = ui::safeFileName(presentation.primitiveName_, ".glb");
+            if (!valid) ImGui::TextWrapped("%s .glb", ui::tr("请输入有效的文件名，不含路径。请保留扩展名。"));
+            if(ui::button(ui::tr("Generate asset"), {ui::ButtonVariant::Default, false, !valid})){
                 const auto parent=(presentation.assetMount_.empty()?"assets":presentation.assetMount_)+":/"+presentation.assetDirectory_;
                 const auto output=parent+(parent.back()=='/'?"":"/")+presentation.primitiveName_;
                 const auto result=services_.session.edit("asset.generate",{{"generator","azure.primitive"},{"output",output},{"parameters",{{"kind",presentation.primitiveKind_},{"size",presentation.primitiveSize_},{"segments",presentation.primitiveSegments_}}},{"license",ui::tr("Azure primitive generator v1")},{"replace",false}});
@@ -568,8 +574,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                 if(!presentation.selectedAssets_.count(id))presentation.selectedAssets_={id};
                 newAssets();
                 ImGui::Separator();
-                if (ImGui::MenuItem(ui::tr("复制标识"))) services_.copyId(id);
-                services_.observe("asset.copy-id");
+                ui::identityMenu(ui::tr("资源标识"), id, "asset", services_.observe, services_.copyId);
                 if(placeable){if(ImGui::MenuItem(ui::tr("Place in scene")))services_.session.edit("asset.place",{{"asset",id},{"origin",{0,5,0}},{"direction",{0,-1,0}}});services_.observe("asset.place");}
                 if(ImGui::MenuItem(ui::tr("Reveal in file manager")))services_.session.edit("path.reveal",{{"path",path.u8string()}});services_.observe("asset.reveal-file");
                 const bool writable=view.isProject()&&label.rfind("engine:/",0)!=0;
@@ -579,12 +584,24 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
                     ui::disabledHint(locked, ui::tr(!writable ? "此资源为只读。" : "请等待当前操作结束。"));
                 };
                 ImGui::BeginDisabled(locked);
-                for(const auto& option:std::vector<std::pair<const char*,const char*>>{{"Rename","asset.rename"},{"Move","asset.move"},{"Duplicate","asset.duplicate"}}) {
-                    if(ImGui::MenuItem(ui::tr(option.first))){presentation.contentOperation_=option.second;presentation.contentRequest_={{"asset",id}};presentation.contentValue_=option.second==std::string("asset.rename")?path.filename().u8string():label;presentation.contentDialogRequested_=true;}
+                const auto contentAction = [&](const char* caption, const std::string& operation, bool tree = false) {
+                    if (ImGui::MenuItem(ui::tr(caption))) {
+                        presentation.contentOperation_ = operation;
+                        presentation.contentRequest_ = {{"asset", id}};
+                        if (tree) presentation.contentRequest_["includeDependencies"] = true;
+                        presentation.contentFolder_ = label.substr(0, label.rfind('/') + 1);
+                        presentation.contentExtension_ = path.extension().u8string();
+                        presentation.contentValue_ = operation == "asset.duplicate" ?
+                            path.stem().u8string() + " Copy" + presentation.contentExtension_ : path.filename().u8string();
+                        presentation.contentDialogRequested_ = true;
+                    }
+                    services_.observe(tree ? "asset.duplicate-tree" : operation);
                     explainLock();
-                    services_.observe(option.second);
-                }
-                if(ImGui::MenuItem(ui::tr("Duplicate with dependencies"))){presentation.contentOperation_="asset.duplicate";presentation.contentRequest_={{"asset",id},{"includeDependencies",true}};presentation.contentValue_=label;presentation.contentDialogRequested_=true;}services_.observe("asset.duplicate-tree");explainLock();
+                };
+                contentAction("Rename", "asset.rename");
+                contentAction("Move", "asset.move");
+                contentAction("Duplicate", "asset.duplicate");
+                contentAction("Duplicate with dependencies", "asset.duplicate", true);
                 if(ImGui::MenuItem(ui::tr("Delete selected"))) {
                     const auto result=services_.session.edit("asset.delete",{{"assets",presentation.selectedAssets_},{"referencePolicy","reject"},{"dryRun",true}});
                     if(result){presentation.contentOperation_="asset.delete";presentation.contentImpact_=result.value;}

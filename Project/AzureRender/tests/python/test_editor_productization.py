@@ -44,9 +44,8 @@ def run(executable, output):
     shutil.copytree(engine_paths.ROOT/'assets_public/scene_inspector',second,ignore=shutil.ignore_patterns('.azure'))
     expected=json.loads((second/'project.azureproject').read_text(encoding='utf-8'))
     switch_events=[dict(frame=25,action='click',target='menu.File'),dict(frame=29,action='click',target='menu.Projects'),
-        dict(frame=36,action='click',target='project.open.path'),dict(frame=39,action='key',key='A',down=True,ctrl=True),
-        dict(frame=40,action='key',key='A',down=False,ctrl=True),dict(frame=41,action='key',key='A',down=False,ctrl=False),
-        dict(frame=43,action='text',text=str(second/'project.azureproject')),dict(frame=50,action='click',target='project.open')]
+        dict(frame=36, action='choose', target='project.open.browse', path=str(second/'project.azureproject')),
+        dict(frame=50,action='click',target='project.open')]
     switched=launch(executable,output,'project-switch',(1920,1080),1,switch_events,capture=False)
     assert switched['project']['id']==expected['id'],switched.get('project')
     assert switched['undoCount']==0

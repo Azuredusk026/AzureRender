@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/shell/ShortcutBindings.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/UiScopes.hpp"
 #include "runtime/ProjectSettings.hpp"
@@ -8,6 +9,16 @@
 #include <initializer_list>
 #include <utility>
 namespace azurerender {
+namespace {
+const char* shortcutLabel(const std::string& key) {
+    if (key == "editor.shortcuts.move") return ui::tr("移动工具");
+    if (key == "editor.shortcuts.rotate") return ui::tr("旋转工具");
+    if (key == "editor.shortcuts.scale") return ui::tr("缩放工具");
+    if (key == "editor.shortcuts.select") return ui::tr("选择工具");
+    return ui::tr("聚焦选择");
+}
+}
+
 void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
     auto& state = settingsState_;
     const auto* title = ui::tr(state.dirty() ? "设置 *###settings" : "设置###settings");
@@ -107,8 +118,11 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         const bool editor=field.key().rfind("editor.",0)==0;
         const bool ai=field.key().rfind("ai.",0)==0;
         if((page == Page::Preferences&&!editor)||(page == Page::Project&&!projectSetting(field.key()))||(page == Page::Content&&!ai)||(page == Page::Diagnostics&&(editor||ai||projectSetting(field.key()))))continue;
-        const auto* description = ui::tr(field.value().at("description").get_ref<const std::string&>().c_str());
+        const bool shortcut = studio::shortcut(field.key());
+        const auto* description = shortcut ? shortcutLabel(field.key()) :
+            ui::tr(field.value().at("description").get_ref<const std::string&>().c_str());
         if (!settingsFilter_.PassFilter(field.key().c_str()) && !settingsFilter_.PassFilter(description)
+            && !(shortcut && settingsFilter_.PassFilter(ui::tr("场景快捷键")))
             && !settingsFilter_.PassFilter(field.value().at("description").get_ref<const std::string&>().c_str())) continue;
         ui::ScopedId id(field.key().c_str());const auto& d=field.value();auto value=d.at("pending");
         const bool startup = d.at("startupOnly").get<bool>();
@@ -120,7 +134,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         const auto* sourceName = settingSourceName(source);
         const bool assigned = restart ? !d.at("restartProjectValue").is_null() : layers.contains(sourceName);
         if (assigned) value = restart ? d.at("restartProjectValue") : layers.at(sourceName);
-        ImGui::TextWrapped("%s", description);
+        if (shortcut) ImGui::TextWrapped("%s · %s", ui::tr("场景快捷键"), description);
+        else ImGui::TextWrapped("%s", description);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", field.key().c_str());
         if (startup || restart) {
             ui::statusText(ui::tr(restart ? "需重启 · 保存项目设置后重启生效" : "需重启 · 运行中只读"),
@@ -150,7 +165,24 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
                     ImGui::EndCombo();
                 }
             };
-            if (field.key() == "render.qualityTier") {
+            if (shortcut) {
+                if (ImGui::BeginCombo("##value", value.get_ref<const std::string&>().c_str())) {
+                    for (char letter = 'A'; letter <= 'Z'; ++letter) {
+                        const auto key = std::string(1, letter);
+                        const nlohmann::json proposed = key;
+                        const auto conflict = studio::shortcutConflict(*descriptors, field.key(), sourceName, &proposed);
+                        const auto caption = conflict.empty() ? key : key + " · " + shortcutLabel(conflict);
+                        if (ImGui::Selectable(caption.c_str(), key == value,
+                            conflict.empty() ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled)) {
+                            value = key;
+                            changed = true;
+                        }
+                        observeWidget("setting." + field.key() + "." + key);
+                        if (key == value) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+            } else if (field.key() == "render.qualityTier") {
                 choice({{-1, ui::tr("沿用项目配置")}, {0, ui::tr("低 · 边缘过滤")},
                         {1, ui::tr("平衡 · 2× MSAA")}, {2, ui::tr("高 · 4× MSAA")}});
             } else if (field.key() == "render.msaaSamples") {
@@ -195,13 +227,19 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
                 {"source", settingSourceName(source)}, {"onRestart", restart}});
             state.diagnostic = result ? std::string() : session_->lastError();
         }
-        if (ui::button(ui::tr("清除本层设置"), {ui::ButtonVariant::Default, false, !assigned})) {
+        const auto conflict = shortcut && assigned ?
+            studio::shortcutConflict(*descriptors, field.key(), sourceName) : std::string();
+        if (ui::button(ui::tr("清除本层设置"), {ui::ButtonVariant::Default, false, !assigned || !conflict.empty()})) {
             const auto result = session_->edit("settings.reset", {{"name", field.key()},
                 {"source", settingSourceName(source)}, {"onRestart", restart}});
             state.diagnostic = result ? std::string() : session_->lastError();
         }
         observeWidget("setting.reset."+field.key());
-        ui::disabledHint(locked || !assigned, locked ? reason : ui::tr("此层没有单独设置的值。"));
+        if (!conflict.empty()) {
+            ui::disabledHint(true, ui::tr("请先更改冲突的快捷键。"));
+            ImGui::TextWrapped(ui::tr("重置会与“%s”的快捷键冲突。请先更改该绑定。"), shortcutLabel(conflict));
+            observeWidget("setting.conflict." + field.key());
+        } else ui::disabledHint(locked || !assigned, locked ? reason : ui::tr("此层没有单独设置的值。"));
         }
         const auto active=d.at("source").get<std::string>();
         ImGui::TextDisabled(ui::tr("当前来源：%s"),ui::tr(active.c_str()));

@@ -155,7 +155,7 @@ private:
                       ui::tr(panel.visible ? "聚焦面板" : "打开面板"));
         }
         for (const auto& node : context.scene().nodes)
-            index.add(PaletteKind::Node, node.id, node.name.empty() ? node.id : node.name, node.id, lock);
+            index.add(PaletteKind::Node, node.id, node.name.empty() ? ui::tr("未命名对象") : node.name, ui::tr("聚焦对象"), lock);
         if (context.isProject()) {
             for (const auto& [id, record] : context.assets().records()) {
                 const auto& path = record.virtualPath;

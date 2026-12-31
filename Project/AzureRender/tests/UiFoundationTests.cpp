@@ -1,4 +1,5 @@
 #include "ui/ThemeTokens.hpp"
+#include "ui/FileName.hpp"
 #include "ui/UiMetrics.hpp"
 #include "ui/UiScopes.hpp"
 #include "ui/Widgets.hpp"
@@ -11,6 +12,13 @@
 using namespace azurerender::ui;
 void check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 int main(){try{
+    for (const auto* name : {"", "  ", ".", "..", "../P.lua", "a/b.lua", "d:\\P.lua",
+                             "Pro:ject", "x\nx", "x.", "name ", "CON", "aux.cs", "COM1.cs",
+                             "Lpt9", "LPT².lua", "NUL .lua", ".azure", "x|y"})
+        check(!safeFileName(name), "Unsafe filename accepted");
+    check(safeFileName("灯光 01.lua", ".lua") && safeFileName("Hero.controller.cs", ".cs"),
+          "A localized filename may include spaces and more than one dot");
+    check(!safeFileName("Hero.lua.exe", ".lua"), "Template extension must match");
     const auto theme=ThemeTokens::dark();
     const auto luminance=[](ImVec4 c){auto linear=[](float v){return v<=.04045F?v/12.92F:std::pow((v+.055F)/1.055F,2.4F);};return .2126F*linear(c.x)+.7152F*linear(c.y)+.0722F*linear(c.z);};
     for(auto background:{theme.surface,theme.control,theme.hover})

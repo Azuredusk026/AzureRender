@@ -2,6 +2,8 @@
 #include "editor/panels/CorePanels.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
+#include "editor/shell/AssetPathField.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 namespace azurerender {
@@ -9,15 +11,41 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
     if(assetPanel_->presentation.contentDialogRequested_){ImGui::OpenPopup(ui::tr("Content request"));assetPanel_->presentation.contentDialogRequested_=false;}
     if(assetPanel_->presentation.textureDialogRequested_){ImGui::OpenPopup(ui::tr("Texture settings"));assetPanel_->presentation.textureDialogRequested_=false;}
     if(assetPanel_->presentation.dependencyDialogRequested_){ImGui::OpenPopup(ui::tr("Asset dependencies"));assetPanel_->presentation.dependencyDialogRequested_=false;}
+    auto& state = assetPanel_->presentation;
+    const auto& operation = state.contentOperation_;
+    const bool directory = operation == "content.create-directory";
+    const bool rename = operation == "asset.rename";
+    const bool move = operation == "asset.move";
+    const char* caption = ui::tr(directory ? "创建目录" : rename ? "重命名" : move ? "移动" :
+        operation == "asset.delete" ? "删除选中项" : operation == "texture.settings" ? "纹理设置" : "创建副本");
+    ImGui::SetNextWindowSize({std::min(520*dpi_, ImGui::GetMainViewport()->WorkSize.x*.94F), 0});
     if(ImGui::BeginPopupModal(ui::tr("Content request"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted(assetPanel_->presentation.contentOperation_.c_str());
-        ui::inputText(ui::tr("名称或目标路径"),assetPanel_->presentation.contentValue_);observeWidget("content.value");
-        if(ui::button(ui::tr("Preview impact"))) {
-            auto request=assetPanel_->presentation.contentRequest_;request["dryRun"]=true;
-            if(assetPanel_->presentation.contentOperation_=="content.create-directory"||assetPanel_->presentation.contentOperation_=="asset.rename")request["name"]=assetPanel_->presentation.contentValue_;
-            else request["destination"]=assetPanel_->presentation.contentValue_;
-            const auto result=session_->edit(assetPanel_->presentation.contentOperation_,request);
-            if(result){assetPanel_->presentation.contentImpact_=result.value;ImGui::CloseCurrentPopup();}
+        ui::sectionHeading(caption);
+        const auto observe = [this](const auto& widget) { observeWidget(widget); };
+        if (!directory && !rename)
+            studio::folderField(*session_, notifications_, state.contentFolder_, "content", observe, "content.path");
+        bool valid = true;
+        if (move) {
+            ImGui::TextWrapped("%s", state.contentValue_.c_str());
+            valid = !state.contentFolder_.empty();
+        } else if (directory) {
+            ImGui::TextUnformatted(ui::tr("目录名称"));
+            ImGui::SetNextItemWidth(-1);
+            ui::inputText("##directory-name", state.contentValue_);
+            observeWidget("content.value");
+            valid = ui::safeFileName(state.contentValue_);
+            if (!valid) ui::statusText(ui::tr("请输入有效的目录名，不含路径。"), ui::StatusKind::Warning);
+        } else {
+            valid = studio::nameField(state.contentValue_, state.contentExtension_, "content", observe, "content.value");
+        }
+        if(ui::button(ui::tr("Preview impact"), {ui::ButtonVariant::Default, false, !valid})) {
+            auto request = state.contentRequest_;
+            request["dryRun"] = true;
+            if (directory || rename) request["name"] = state.contentValue_;
+            else request["destination"] = state.contentFolder_ + state.contentValue_;
+            const auto result = session_->edit(operation, request);
+            if (result) { state.contentImpact_ = result.value; ImGui::CloseCurrentPopup(); }
+            else notifications_.toasts.post("content-error", session_->lastError(), ui::StatusKind::Error);
         }observeWidget("content.plan");ImGui::SameLine();
         if(ui::button(ui::tr("Cancel")))ImGui::CloseCurrentPopup();observeWidget("content.cancel-request");
         ImGui::EndPopup();
@@ -76,7 +104,7 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
     if(!assetPanel_->presentation.contentImpact_.is_null()&&!assetPanel_->presentation.contentImpact_.empty()&&!ImGui::IsPopupOpen(ui::tr("Content impact")))ImGui::OpenPopup(ui::tr("Content impact"));
     ImGui::SetNextWindowSize({560*dpi_,0},ImGuiCond_Always);
     if(ImGui::BeginPopupModal(ui::tr("Content impact"),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextWrapped(ui::tr("Apply %s to the following files:"),assetPanel_->presentation.contentOperation_.c_str());
+        ImGui::TextWrapped(ui::tr("Apply %s to the following files:"), caption);
         ImGui::BeginChild(ui::tr("Affected files"),{500*dpi_,180*dpi_});
         for(const auto& path:assetPanel_->presentation.contentImpact_.at("affected"))ImGui::TextUnformatted(path.get<std::string>().c_str());
         ImGui::EndChild();
@@ -98,8 +126,17 @@ void ImGuiEditorLayer::drawTextureAssetPanel() {
             if(assetPanel_->presentation.dependencySnapshot_.value("sourceChanged",false)||assetPanel_->presentation.dependencySnapshot_.value("activeChanged",false))ImGui::TextWrapped(ui::tr("Source or active content changed. Validate with Reimport or Reload Assets."));
             for(const auto* field:{"dependencies","referencedBy"})if(ImGui::CollapsingHeader(field))
                 for(const auto& row:assetPanel_->presentation.dependencySnapshot_.at(field))ImGui::TextWrapped("%s",row.at("path").get<std::string>().c_str());
-            for(const auto* field:{"id","fingerprint","source","settings","generation","importGeneration","diagnostic"})if(assetPanel_->presentation.dependencySnapshot_.contains(field)&&ImGui::CollapsingHeader(field))
-                ImGui::TextWrapped("%s",assetPanel_->presentation.dependencySnapshot_.at(field).dump(2).c_str());
+            const auto observe = [this](const auto& id) { observeWidget(id); };
+            ui::advancedInfo("dependencies.advanced", observe, [&] {
+                for (const auto* key : {"id", "fingerprint", "source", "settings", "generation", "importGeneration", "diagnostic"}) {
+                    if (!state.dependencySnapshot_.contains(key)) continue;
+                    const auto& value = state.dependencySnapshot_.at(key);
+                    ui::readOnlyInfo(ui::tr(std::string_view(key) == "id" ? "资源标识" : key),
+                        value.is_string() ? value.get<std::string>() : value.dump(2),
+                        std::string("dependencies.copy.") + key, observe,
+                        [this](const auto& text) { notifications_.copyId(text); });
+                }
+            });
         }else {
             ImGui::TextWrapped(ui::tr("%s dependencies:"),assetPanel_->presentation.dependencySnapshot_.at("direction").get<std::string>().c_str());
             for(const auto& id:assetPanel_->presentation.dependencySnapshot_.at("assets")) {

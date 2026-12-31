@@ -17,9 +17,12 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     config=config or folder/'config'
     project=root/'game/project.azureproject'
     opened={'viewport','outliner','inspector','assets','console'}
-    expanded = []
+    expanded, dialogs = [], []
     shift = 0
     for action in sorted(actions, key=lambda a: a['frame']):
+        if action['action'] == 'choose':
+            dialogs.append(action)
+            action = dict(frame=action['frame'], action='click', target=action['target'])
         target = action.get('target', '')
         route = [target]
         if action['action'] == 'click':
@@ -53,7 +56,12 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
              '--runtime-report',str(report),'--fixed-frame-step']
     command += ['--capture-dir',str(folder/'capture'),'--capture-frames',str(count)] if capture else ['--smoke-frames',str(count)]
     info=subprocess.STARTUPINFO();info.dwFlags|=subprocess.STARTF_USESHOWWINDOW;info.wShowWindow=0
-    result=subprocess.run(command,cwd=folder,env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=180,startupinfo=info)
+    if dialogs:
+        from studio_dialog import replay_with_dialogs
+        (folder/'dialogs.json').write_text(json.dumps(dialogs, ensure_ascii=False), encoding='utf-8')
+        result = replay_with_dialogs(command, folder, env, info, dialogs)
+    else:
+        result=subprocess.run(command,cwd=folder,env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=180,startupinfo=info)
     (folder/'stdout.log').write_bytes(result.stdout.encode());(folder/'stderr.log').write_bytes(result.stderr.encode())
     assert result.returncode==0,f'Exit code: {result.returncode}\n'+result.stdout+result.stderr
     assert 'VUID-' not in result.stderr and 'Validation Error' not in result.stderr

@@ -377,6 +377,7 @@ void ImGuiEditorLayer::drawPanels() {
         return;
     }
     context_=&session_->context();
+    outlinerPanel_->commitBlurredRename();
     widgets_=nlohmann::json::object();
     actions_->clipboard.bind(*session_);
     registerAssetCreation(*session_);
@@ -545,7 +546,12 @@ void ImGuiEditorLayer::drawPanels() {
         glfwSetWindowTitle(frontend_->nativeHandle(), windowTitle_.c_str());
     }
     notifications_.pollCapture();
-    notifications_.toasts.draw(dpi_, [this](const auto& id){observeWidget(id);});
+    ImVec2 noticeCorner{imageRect_[0] + imageRect_[2], imageRect_[1] + imageRect_[3]};
+#ifdef IMGUI_HAS_DOCK
+    if (const auto* scene = ImGui::FindWindowByName(ui::tr("场景###viewport")); scene && scene->Active)
+        noticeCorner = scene->Rect().Max;
+#endif
+    notifications_.toasts.draw(dpi_, [this](const auto& id){observeWidget(id);}, noticeCorner);
     if(!ImGui::IsAnyItemActive()&&!viewportGizmoDragActive_)context_->closeEditMerge();
 #ifdef IMGUI_HAS_DOCK
     for(const auto& panel:workspace_.panels())if(const auto* window=ImGui::FindWindowByName(panel.title.c_str())) {

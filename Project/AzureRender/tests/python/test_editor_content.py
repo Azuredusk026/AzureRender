@@ -95,17 +95,22 @@ def run(executable, root, workflow):
     assert 'azure.character' not in next(n for n in authored['nodes'] if n['id']=='work-a')['components'], 'Component removal must update saved content'
     source=next((root/'game/assets').rglob('*.gltf')).resolve()
     import_events=[dict(frame=25,action='click',target='tool.assets'),dict(frame=29,action='click',target='assets.import-create'),
-                   dict(frame=33,action='click',target='import.path'),dict(frame=37,action='text',text=str(source)),
+                   dict(frame=33,action='choose',target='import.browse',path=str(source)),
                    dict(frame=41,action='click',target='asset.import'),dict(frame=45,action='click',target='menu.View'),
                    dict(frame=49,action='click',target='panel.assets')]
     imported=launch(executable,root,'closed-import',(1920,1080),1,import_events,capture=False)
     assert not imported['panels']['assets']['open'] and imported['tasks'][-1]['state']=='completed', 'Import must finish with the content panel closed'
-    failing=import_events[:3]+[dict(frame=37,action='text',text=str(root/'missing.gltf')),dict(frame=41,action='click',target='asset.import')]
+    broken = root / 'invalid.gltf'
+    broken.write_text('invalid glTF', encoding='utf-8')
+    failing = import_events[:2] + [dict(frame=33, action='choose', target='import.browse', path=str(broken)),
+                                  dict(frame=41, action='click', target='asset.import')]
     failed=launch(executable,root,'import-error',(1920,1080),1,failing,capture=False)
     assert failed['feedback'] and failed['tasks'][-1]['state']=='failed', 'Background error must stay visible after unrelated UI work'
     feedback_id=failed['feedback'][-1]['id']
     dismissed=launch(executable,root,'dismiss-error',(1920,1080),1,failing+[
-        dict(frame=49,action='click',target='tool.console'),dict(frame=53,action='click',target='feedback.dismiss.'+feedback_id)],capture=False)
+        dict(frame=49, action='click', target='tool.console'),
+        dict(frame=53, action='click', target='console.diagnostics'),
+        dict(frame=57, action='click', target='feedback.dismiss.'+feedback_id)],capture=False)
     assert not dismissed['feedback'], 'Console dismissal must close only the selected error record'
     asset_id=json.loads((root/'game/assets/placement-cube.gltf.azmeta').read_text(encoding='utf-8'))['id']
     before_nodes=json.loads(level.read_text(encoding='utf-8'))['nodes'];before_ids={node['id'] for node in before_nodes}
@@ -127,8 +132,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--workflow', choices=('exploration', 'inspector'))
     args = parser.parse_args()
     root = args.output.resolve() / ('run-' + str(time.time_ns()))
-    summaries = [run(args.executable.resolve(), root / workflow, workflow) for workflow in ('exploration', 'inspector')]
+    workflows = [args.workflow] if args.workflow else ('exploration', 'inspector')
+    summaries = [run(args.executable.resolve(), root / workflow, workflow) for workflow in workflows]
     (root / 'summary.json').write_text(json.dumps(summaries, indent=2), encoding='utf-8')
     print(json.dumps(summaries))

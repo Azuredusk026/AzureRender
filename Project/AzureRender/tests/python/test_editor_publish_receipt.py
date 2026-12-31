@@ -14,6 +14,9 @@ from editor_test_host import EditorHost
 
 
 def fill(host, target, value):
+    from studio_dialog import choose_field
+    if choose_field(host, target, value):
+        return
     host.click(target)
     for down in (True, False):
         host.call('input', event=dict(action='key', key='A', ctrl=down, down=down))
@@ -52,7 +55,7 @@ def screenshot(host, label, *, keep_pointer=False):
     """Capture the editor's actual swapchain, including the dock and status bar."""
     if not keep_pointer and not label.startswith("template-"):
         # Move off the button so a delayed tooltip cannot cover the receipt.
-        host.call("input", event=dict(action="mouse", target="build", down=False, offset=[140, 0]))
+        host.call("input", event=dict(action="mouse", target="menu.Help", down=False, offset=[140, 0]))
         host.frames()
     resource_root = os.environ.get("AZURERENDER_RESOURCE_ROOT")
     if not resource_root:
@@ -312,7 +315,7 @@ def run(executable, install, output, *, source, archive, test_launch, verify, pl
             assert row["manifestSha256"] == receipt["manifestSha256"] and row["archiveSha256"] == receipt["archiveSha256"]
             assert row["previewSha256"] == receipt["previewSha256"]
             assert row.get("publicExamples") == receipt.get("publicExamples")
-        assert not next_target.exists()
+        assert next_target.is_dir() and not any(next_target.iterdir())
         assert not list((project / ".azure").glob("cancel-build-*"))
         if filter_examples:
             capture_selection(host)

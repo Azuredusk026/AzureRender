@@ -63,9 +63,12 @@ def run(executable, player, root):
     assert patch['schemaVersion'] == 2 and patch['mode'] == 'parameters', patch
     assert patch['parameters'] == {'baseColor': [.8, .8, .8, 1.]}, patch
     assert patched['feedback'] == [] and not patched['dirty']
+    _, top, _, height = patched['widgets']['material.preview']
+    assert patched['widgets']['material.override.baseColor'][1] >= top + height
+    assert height > 0, 'Regenerating a thumbnail must reserve the preview area'
     surface = {'asset': {'version': '2.0'}, 'materials': [{'alphaMode': 'MASK',
         'doubleSided': True, 'extras': {'azureRenderMaterial': {
-            'schemaVersion': 2, 'class': 'fabric', 'features': ['silhouette-outline']}}}]}
+            'class': 'fabric', 'features': ['silhouette-outline']}}}]}
     complete_actions = create_actions[:2] + [
         dict(frame=40, action='click', target='material.create-name'),
         dict(frame=43, action='key', key='A', down=True, ctrl=True),
@@ -83,6 +86,7 @@ def run(executable, player, root):
         dict(frame=92, action='click', target='material.redo')]
     complete_ui = launch(executable, root, 'create-complete', (1920, 1080), 1, complete_actions)
     complete = json.loads((root / 'game/assets/Complete.azurematerial').read_text())
+    surface['materials'][0]['extras']['azureRenderMaterial']['schemaVersion'] = 2
     assert complete['schemaVersion'] == 3 and complete['surface'] == surface, complete
     assert complete_ui['feedback'] == [] and not complete_ui['dirty']
     assign = [dict(frame=25, action='click', target='node.asset-a'),

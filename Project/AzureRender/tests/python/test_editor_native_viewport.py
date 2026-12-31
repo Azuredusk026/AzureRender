@@ -1,8 +1,7 @@
 """Validate native messages and relative SendInput through GLFW capture.
 
-Retains the native-input fixture assertions; captured mouse movement uses
-relative operating-system input because GLFW hides and recenters the cursor.
-Original fixture SHA256: 85bda43ae9bf63eece31c43fe5b52509de1b2c7f05794abfdb16ff6da844262a
+Both native input entry points share this window driver. Captured mouse
+movement uses relative input because GLFW hides and recenters the cursor.
 """
 import engine_paths
 import argparse
@@ -47,6 +46,9 @@ def activate_editor(window, evidence):
         user.ShowWindow(window.handle, 9 if minimized else 5)  # SW_RESTORE or SW_SHOW
     if user.GetForegroundWindow() == window.handle and user.IsWindowVisible(window.handle):
         return
+    if not hidden and not minimized:
+        # Request normal activation on our visible test window. Windows can decline it.
+        user.ShowWindow(window.handle, 5)
     accepted = bool(user.SetForegroundWindow(window.handle))
     for attempt in range(40):
         if user.GetForegroundWindow() == window.handle and user.IsWindowVisible(window.handle):
@@ -67,11 +69,16 @@ def run(executable, output, workflow, drop_only=False):
     if workflow=='exploration': create(project)
     else: copy_asset_fixture(engine_paths.ROOT/'assets_public/scene_inspector',project)
     token=secrets.token_hex(32); endpoint_path=output/'endpoint.json'
-    env=dict(os.environ,AZURE_NATIVE_TOKEN=token,AZURERENDER_EDITOR_CONFIG=str(output/'config'))
+    env=dict(os.environ,AZURE_NATIVE_TOKEN=token,AZURERENDER_EDITOR_CONFIG=str(output/'config'),
+             AZURERENDER_EDITOR_DPI='1')
+    # The dispatcher's hidden console must not dictate how the test window first opens.
+    startup = subprocess.STARTUPINFO()
+    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startup.wShowWindow = 1  # SW_SHOWNORMAL
     logs=[(output/name).open('w',encoding='utf-8') for name in ('stdout.log','stderr.log')]
     process=subprocess.Popen([str(executable),'--editor-project',str(project/'project.azureproject'),'--editor-close-policy','discard',
         '--width','1280','--height','720','--validation-token-env','AZURE_NATIVE_TOKEN',
-        '--validation-endpoint',str(endpoint_path),'--runtime-report',str(output/'runtime.json')],env=env,stdout=logs[0],stderr=logs[1])
+        '--validation-endpoint',str(endpoint_path),'--runtime-report',str(output/'runtime.json')],env=env,startupinfo=startup,stdout=logs[0],stderr=logs[1])
     evidence=[]
     try:
         endpoint = wait_for_endpoint(endpoint_path, process, 45)
@@ -223,8 +230,9 @@ def run(executable, output, workflow, drop_only=False):
             wait(20); baseline=state(); saved=call('query',name='document.contentHash')
             image=baseline['image'];x=image['x']+image['width']/2;y=image['y']+image['height']/2
             # A distinct second move refreshes GLFW/ImGui after queued enter/leave events.
-            # Focus away from the selected object's transform handles.
-            focus_x=image['x']+20;focus_y=image['y']+20
+            # Avoid the floating camera toolbar and the central transform handles.
+            focus_x = image['x'] + 20
+            focus_y = image['y'] + image['height'] * .4
             post(0x7);mouse(0x200,focus_x-3,focus_y-3);mouse(0x200,focus_x,focus_y);mouse(0x201,focus_x,focus_y,1);mouse(0x202,focus_x,focus_y)
             for value,expected in (('E',1),('R',2),('W',0),('Q',3)):
                 key(value,True);key(value,False);assert state()['gizmoMode']==expected,(value,state()['gizmoMode'])

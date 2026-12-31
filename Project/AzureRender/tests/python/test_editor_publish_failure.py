@@ -59,7 +59,7 @@ def cancel_publish(host, install, output):
     receipt = wait_receipt(host, output)
     assert receipt["cancelled"] and not receipt["passed"] and not receipt["manifestSha256"], receipt
     assert "Publishing cancelled" in Path(receipt["resultLog"]).read_text(encoding="utf-8")
-    assert not output.exists() and not output.with_suffix(".zip").exists()
+    assert output.is_dir() and not any(output.iterdir()) and not output.with_suffix(".zip").exists()
     assert not list(output.parent.glob("." + output.name + "-candidate-*"))
     assert not list(Path(receipt["resultLog"]).parent.glob("cancel-build-*"))
     assert not any(n["source"].startswith("project.build") for n in host.workspace()["feedback"])
@@ -71,6 +71,7 @@ def check(executable, directory, workflow, observe_only, install_for_cancel=None
     project = prepare(directory / "project", workflow)
     seed_pipeline_cache(project.parent, pipeline_cache)
     installs = [directory / label for label, _ in ATTEMPTS]
+    installs[0].mkdir(parents=True)
     fake_python = installs[1] / "share/AzureRender/tools/python/python.exe"
     # The second invalid installation reaches the tool check before any process starts.
     fake_python.parent.mkdir(parents=True)
@@ -92,7 +93,7 @@ def check(executable, directory, workflow, observe_only, install_for_cancel=None
             host.click("project.build")
             receipt = wait_receipt(host, output)
             assert not receipt["passed"] and reason in receipt["message"], receipt
-            assert not output.exists() and Path(receipt["resultLog"]) == log_path
+            assert output.is_dir() and not any(output.iterdir()) and Path(receipt["resultLog"]) == log_path
             if not observe_only:
                 active = [n["message"] for n in host.workspace()["feedback"] if n["source"] == "project.build"]
                 assert active == [receipt["message"]], active

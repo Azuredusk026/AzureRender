@@ -44,6 +44,13 @@ class EditorFocusTests(unittest.TestCase):
         self.api.ShowWindow.assert_called_once_with(self.window.handle, 9)
         self.assertTrue(self.events[-1]["activated"])
 
+    def test_visible_background_editor_needs_a_real_focus_transition(self):
+        self.api.GetForegroundWindow.side_effect = [31, 73]
+        self.api.SetForegroundWindow.return_value = False
+        native.activate_editor(self.window, self.events)
+        self.api.ShowWindow.assert_called_once_with(self.window.handle, 5)
+        self.assertTrue(self.events[-1]["activated"])
+
     def test_activation_return_value_does_not_override_foreground(self):
         self.api.GetForegroundWindow.return_value = 31
         self.api.SetForegroundWindow.return_value = True

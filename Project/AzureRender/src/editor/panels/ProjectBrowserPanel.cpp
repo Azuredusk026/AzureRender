@@ -3,6 +3,7 @@
 #include "editor/projects/ProjectTemplatePicker.hpp"
 #include "editor/shell/EditorActions.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/FileName.hpp"
 #include "ui/UiScopes.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 namespace azurerender {
@@ -12,7 +13,7 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
     {
     ui::ScopedDisabled locked(session_->playing() || session_->building() || session_->context().importing() || session_->dropImporting(),
                               ui::tr("请先停止预览或等待发布、导入结束。"));
-    drawPathInput(ui::tr("Project document"),projectOpenPath_,"project.open",false,{"azureproject"});
+    drawPathInput(ui::tr("Project document"),projectOpenPath_,"project.open",false,{".azureproject"});
     if(ui::button(ui::tr("Open project"),{ui::ButtonVariant::Primary,false,projectOpenPath_.empty(),projectOpenPath_.empty()?ui::tr("请先选择项目文档。"):""}))
         session_->edit("project.open",{{"path",projectOpenPath_}});
     observeWidget("project.open");
@@ -26,8 +27,8 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
     ui::inputText(ui::tr("项目名称"),projectName_);observeWidget("project.name");
     drawPathInput(ui::tr("Parent directory"),projectDestination_,"project.create",true);
     ImGui::TextWrapped(ui::tr("The project is created in a new subdirectory named after the project."));
-    const bool valid=!projectName_.empty()&&!projectDestination_.empty()&&
-        projectName_.find_first_of("<>:\"/\\|?*")==std::string::npos&&projectName_!="."&&projectName_!="..";
+    const bool valid = ui::safeFileName(projectName_) && !projectDestination_.empty();
+    if (!ui::safeFileName(projectName_)) ui::statusText(ui::tr("项目名称应为合法目录名"), ui::StatusKind::Warning);
     ImGui::BeginDisabled(!valid);
     if(ui::button(ui::tr("Create project")))session_->edit("project.create",{{"templateId",selected.id},
         {"destination",(std::filesystem::u8path(projectDestination_)/std::filesystem::u8path(projectName_)).u8string()},{"name",projectName_}});

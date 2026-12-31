@@ -2,6 +2,8 @@
 #include "ProjectCenterView.hpp"
 #include "ProjectTemplatePicker.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/FileName.hpp"
+#include "ui/PathField.hpp"
 #include "ui/Icons.hpp"
 #include "ui/BrandMark.hpp"
 #include "platform/PathSelection.hpp"
@@ -69,9 +71,12 @@ void ProjectCenterView::draw(ProjectCenterController& controller,const std::func
         if(openTab) {
             ui::card("Open",[&]{
                 ui::sectionHeading(ui::tr("打开项目"),ui::tr("选择 .azureproject 文档。项目目录可以位于任意盘符。"));
-                ImGui::TextUnformatted(ui::tr("项目文档"));ImGui::SetNextItemWidth(-1);ui::inputText("##document",projectPath_);watch("center.open.path");
-                if(ui::button(ui::tr("浏览项目"))) {const auto r=choosePath({ui::tr("打开项目"),false,{}, {".azureproject"}});if(!r.path.empty())projectPath_=r.path.u8string();diagnostic_=r.diagnostic;}watch("center.open.browse");
-                ImGui::SameLine();ui::ButtonOptions open;open.disabled=projectPath_.empty();open.variant=ui::ButtonVariant::Primary;
+                if (ui::pathField(ui::tr("项目文档"), projectPath_, "center.open", watch)) {
+                    const auto result = choosePath({ui::tr("打开项目"), false, {}, {".azureproject"}});
+                    if (!result.path.empty()) projectPath_ = result.path.u8string();
+                    diagnostic_ = result.diagnostic;
+                }
+                ui::ButtonOptions open;open.disabled=projectPath_.empty();open.variant=ui::ButtonVariant::Primary;
                 if(ui::button(ui::tr("打开项目"),open))controller.open(std::filesystem::u8path(projectPath_));watch("center.open");
                 if(!projectPath_.empty()&&ui::button(ui::tr("打开所在文件夹"))) {try{revealPath(std::filesystem::u8path(projectPath_));}catch(const std::exception& e){diagnostic_=e.what();}}
             });
@@ -81,16 +86,23 @@ void ProjectCenterView::draw(ProjectCenterController& controller,const std::func
             ui::card("New",[&]{
                 ui::sectionHeading(ui::tr("新建项目"),ui::tr("项目资产、配置与可重建缓存保存在独立工程目录。"));
                 ImGui::TextUnformatted(ui::tr("项目名称"));ImGui::SetNextItemWidth(-1);ui::inputText("##name",name_);watch("center.name");
-                ImGui::TextUnformatted(ui::tr("父目录"));ImGui::SetNextItemWidth(-1);ui::inputText("##parent",parent_);watch("center.parent");
-                if(ui::button(ui::tr("浏览目录"))){const auto r=choosePath({ui::tr("选择项目父目录"),true});if(!r.path.empty())parent_=r.path.u8string();diagnostic_=r.diagnostic;}watch("center.parent.browse");
+                if (ui::pathField(ui::tr("父目录"), parent_, "center.parent", watch, "center.parent")) {
+                    const auto result = choosePath({ui::tr("选择项目父目录"), true});
+                    if (!result.path.empty()) parent_ = result.path.u8string();
+                    diagnostic_ = result.diagnostic;
+                }
                 const auto& selected = drawProjectTemplatePicker(template_, "center.template", watch);
-                if(!parent_.empty())ImGui::TextWrapped(ui::tr("工程目录：%s"),(std::filesystem::u8path(parent_)/std::filesystem::u8path(name_)).u8string().c_str());
-                ui::ButtonOptions create;create.variant=ui::ButtonVariant::Primary;create.disabled=name_.empty()||parent_.empty();
-                if(ui::button(ui::tr("创建项目"),create)) {
-                    const auto component=std::filesystem::u8path(name_);
-                    if(component.has_parent_path()||component=="."||component==".."||name_.find_first_of("<>:\"/\\|?*")!=std::string::npos)diagnostic_=ui::tr("项目名称应为合法目录名");
-                    else controller.create(selected.id, std::filesystem::u8path(parent_)/component, name_);
-                }watch("center.create");
+                const bool valid = ui::safeFileName(name_);
+                if (!valid) ui::statusText(ui::tr("项目名称应为合法目录名"), ui::StatusKind::Warning);
+                else if (!parent_.empty()) ImGui::TextWrapped(ui::tr("工程目录：%s"),
+                    (std::filesystem::u8path(parent_)/std::filesystem::u8path(name_)).u8string().c_str());
+                ui::ButtonOptions create;
+                create.variant = ui::ButtonVariant::Primary;
+                create.disabled = !valid || parent_.empty();
+                if (ui::button(ui::tr("创建项目"), create))
+                    controller.create(selected.id, std::filesystem::u8path(parent_)/std::filesystem::u8path(name_), name_);
+                ui::disabledHint(create.disabled, ui::tr("请填写有效的项目名称并选择父目录。"));
+                watch("center.create");
             });
         }
 

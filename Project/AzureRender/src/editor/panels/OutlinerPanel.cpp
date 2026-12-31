@@ -3,6 +3,7 @@
 #include "editor/PanelContext.hpp"
 #include "editor/shell/HierarchyClipboard.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
 #include "ui/UiScopes.hpp"
 #include "editor/ui/ObjectCreationMenu.hpp"
 #include "reflection/Registry.hpp"
@@ -40,6 +41,55 @@ void OutlinerPanel::requestRename() {
     session.selection().requestReveal();
 }
 
+void OutlinerPanel::commitRename() {
+    auto& state = presentation.rename_;
+    if (!state) return;
+    const auto edit = std::move(*state);
+    state.reset();
+    auto& session = services_.session;
+    const auto& context = session.context();
+    const auto* node = context.selectedNode();
+    if (session.playing() || session.building() || context.documentId() != edit.document ||
+        context.selectedNodes().size() != 1 || !node || node->id != edit.node) return;
+    const auto blank = [](const std::string& text) {
+        const char* p = text.data();
+        const char* end = p + text.size();
+        while (p < end) {
+            unsigned int c = 0;
+            const int length = ImTextCharFromUtf8(&c, p, end);
+            if (length <= 0) break;
+            if (c > 0x20 && c != 0xA0 && c != 0x1680 && (c < 0x2000 || c > 0x200B) &&
+                c != 0x202F && c != 0x205F && c != 0x3000 && c != 0xFEFF) return false;
+            p += length;
+        }
+        return true;
+    };
+    if (blank(edit.value)) {
+        const auto* warning = ui::tr("对象名称不能为空。");
+        services_.notifications.toasts.post("rename-empty", warning, ui::StatusKind::Warning);
+        RuntimeDiagnostics::instance().warning("editor.rename", warning);
+        return;
+    }
+    if (edit.value == node->name) return;
+    if (!session.edit("node.rename", {{"value", edit.value}}))
+        services_.notifications.toasts.post("rename-error", session.lastError(), ui::StatusKind::Error);
+}
+
+void OutlinerPanel::commitBlurredRename() {
+    // A row above the edit (or another dock) can change selection before ImGui
+    // visits InputText. Finish the old target before routing this frame's click.
+    auto& state = presentation.rename_;
+    if (!state || state->focus) return;
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        state.reset();
+        return;
+    }
+    const bool clicked = ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+                         ImGui::IsMouseClicked(ImGuiMouseButton_Right);
+    if (ImGui::GetIO().AppFocusLost || !services_.workspace.visible("outliner") ||
+        (clicked && !ImGui::IsMouseHoveringRect(state->min, state->max, false))) commitRename();
+}
+
 void OutlinerPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
 #ifndef IMGUI_HAS_DOCK
@@ -47,7 +97,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
 #endif
     auto& rename = presentation.rename_;
     if(!ImGui::Begin(ui::tr("场景层级###outliner"),services_.workspace.open("outliner"))){
-        if (rename && !rename->focus) rename.reset();
+        if (rename && !rename->focus) commitRename();
         ImGui::End();
         return;
     }
@@ -133,7 +183,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     ImGui::Separator();
     ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, (narrow ? 10.F : 16.F)*services_.dpi);
     ImGui::BeginChild("hierarchy-list",{0,0});
-    const auto sceneLabel=view.scene().sceneId+(services_.session.context().dirty()?" *":"")+"###scene-container";
+    const auto sceneLabel=services_.session.context().scenePath().stem().u8string()+(services_.session.context().dirty()?" *":"")+"###scene-container";
     if(!reveal.empty())ImGui::SetNextItemOpen(true,ImGuiCond_Always);
     const bool sceneOpen=ImGui::TreeNodeEx(sceneLabel.c_str(),ImGuiTreeNodeFlags_DefaultOpen|ImGuiTreeNodeFlags_SpanAvailWidth|ImGuiTreeNodeFlags_OpenOnArrow);
     services_.observe("hierarchy.root");acceptDrop("");
@@ -155,8 +205,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
             services_.observe("outliner.rename");
             ui::disabledHint(!writable, lockReason);
             if(ImGui::MenuItem(ui::tr("聚焦对象"),services_.session.settings().get("editor.shortcuts.frame").get<std::string>().c_str()))pending=[this,select]{select();services_.session.edit("viewport.frame-selection");};
-            if (ImGui::MenuItem(ui::tr("复制对象标识"))) services_.copyId(id);
-            services_.observe("outliner.copy-id");
+            ui::identityMenu(ui::tr("对象标识"), id, "outliner", services_.observe, services_.copyId);
             if (ImGui::MenuItem(ui::tr("复制"), "Ctrl+C", false, writable)) {
                 const bool included = std::any_of(view.selectedNodes().begin(), view.selectedNodes().end(),
                     [&](auto index) { return nodes[index].id == id; });
@@ -202,7 +251,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
             ImGui::GetWindowDrawList()->AddLine(a,{b.x,a.y},ImGui::GetColorU32(ImGuiCol_DragDropTarget),2*services_.dpi);
         }
         acceptDrop(sibling?node.parentId:node.id,sibling?node.id:std::string());
-        if(ImGui::IsItemHovered())ImGui::SetTooltip(ui::tr("%s\n%s\nDouble-click: frame object"),node.name.c_str(),node.id.c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip(ui::tr("%s\n双击聚焦对象"), node.name.c_str());
     };
     const auto collect=[&](const auto& self,const std::string& parent)->void {
         for(const auto& node:nodes)if(node.parentId==parent){visible.push_back(node.id);if(presentation.openNodeIds_.count(node.id))self(self,node.id);}
@@ -237,31 +286,24 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
         }return text+"...";
     };
     const auto selected=[&](std::size_t index){return std::find(view.selectedNodes().begin(),view.selectedNodes().end(),index)!=view.selectedNodes().end();};
-    bool drewRename = false;
+    bool drewRename = false, finishRename = false;
     const auto renameRow = [&](const SceneNode& node) {
         if (!rename || node.id != rename->node) return false;
         drewRename = true;
         if (rename->focus) ImGui::SetKeyboardFocusHere();
+        // Match the normal tree row so the next row stays under the mouse on blur.
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.F * services_.dpi, 0.F));
         ImGui::SetNextItemWidth(-1);
         const bool submit = ui::inputText("##rename", rename->value,
             ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        ImGui::PopStyleVar();
         services_.observe("outliner.rename-input");
         if (rename->focus) ImGui::SetScrollHereY(.5F);
         rename->focus = false;
-        if (submit && rename->value.find_first_not_of(" \t\n\r") == std::string::npos) {
-            services_.notifications.toasts.post("rename-empty", ui::tr("对象名称不能为空。"), ui::StatusKind::Warning);
-            rename->focus = true;
-        } else if (submit) {
-            if (rename->value != node.name) {
-                pending = [this, edit = std::move(*rename)] {
-                    auto& session = services_.session;
-                    if (session.context().documentId() != edit.document || session.selection().active() != edit.node) return;
-                    if (session.edit("node.rename", {{"value", edit.value}})) session.selection().requestReveal();
-                    else services_.notifications.toasts.post("rename-error", session.lastError(), ui::StatusKind::Error);
-                };
-            }
-            rename.reset();
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Escape) || ImGui::IsItemDeactivated()) rename.reset();
+        rename->min = ImGui::GetItemRectMin();
+        rename->max = ImGui::GetItemRectMax();
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) rename.reset();
+        else finishRename = submit || ImGui::IsItemDeactivated();
         return true;
     };
     const auto drawNode=[&](const auto& self,const std::string& parent)->void {
@@ -299,7 +341,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     }else drawNode(drawNode,"");
     ImGui::TreePop();
     }
-    if (!drewRename) rename.reset();
+    if (!drewRename || finishRename) commitRename();
     ImGui::InvisibleButton("##root-drop-space",{ImGui::GetContentRegionAvail().x,std::max(24.F,ImGui::GetContentRegionAvail().y)});
     services_.observe("hierarchy.empty");acceptDrop("");
     if(ImGui::IsItemClicked()&&!ImGui::GetDragDropPayload())panelContext.selection().set({});

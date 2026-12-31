@@ -225,7 +225,12 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         drawPathInput(ui::tr("引擎安装目录"), installPath_, "install", true);
         if (before != installPath_) buildKeepExamples_.clear();
     };
-    const auto drawOutput = [&] { drawPathInput(ui::tr("发布输出目录"), outputPath_, "output", true); };
+    const auto drawOutput = [&] {
+        const auto before = outputPath_;
+        drawPathInput(ui::tr("发布输出目录"), outputPath_, "output", true);
+        if (before != outputPath_) buildReplace_ = false;
+        if (outputPath_.empty()) ImGui::TextDisabled("%s", ui::tr("请选择空目录或已有的本项目发布包。"));
+    };
     const bool hasPreview = hasResult && result.passed && package.previewFrames && buildPreview_;
     const auto drawPreview = [&] {
         ui::PreviewImage::Load load;

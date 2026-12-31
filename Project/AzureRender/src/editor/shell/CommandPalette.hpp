@@ -139,8 +139,7 @@ private:
         text(start, detail - 8.F * dpi, item.title.c_str(), ImGuiCol_Text);
         text(detail, end, item.detail.c_str(), ImGuiCol_TextDisabled);
         if (!ui::disabledHint(disabled, item.disabled.c_str()) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-            ImGui::SetTooltip("%s\n%s", item.title.c_str(),
-                item.kind == PaletteKind::Asset ? item.detail.c_str() : item.id.c_str());
+            ImGui::SetTooltip("%s\n%s", item.title.c_str(), item.detail.c_str());
         ImGui::EndDisabled();
         return clicked;
     }

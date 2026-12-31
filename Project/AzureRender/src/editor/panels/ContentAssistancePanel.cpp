@@ -2,6 +2,7 @@
 #include "editor/panels/CorePanels.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 namespace azurerender {
@@ -24,9 +25,34 @@ void ImGuiEditorLayer::drawContentAssistancePanel(PanelContext& panel){
     if(ImGui::BeginCombo(ui::tr("Domain"),proposalDomain_.c_str())){
         for(const auto& domain:description.value.at("domains")){const auto id=domain.at("id").get<std::string>();if(ImGui::Selectable(id.c_str(),id==proposalDomain_)){proposalDomain_=id;proposalTarget_="document";}observeWidget("ai.domain."+id);}ImGui::EndCombo();
     }observeWidget("ai.domain");
-    ImGui::SetNextItemWidth(-1);ui::inputText(ui::tr("Stable target"),proposalTarget_);observeWidget("ai.target");
+    std::string targetName = ui::tr("当前文档");
+    if (proposalTarget_ != "document") {
+        targetName = ui::tr("缺失引用");
+        if (proposalDomain_ == "physics" || proposalDomain_ == "scene") {
+            for (const auto& item : panel.view().scene().nodes)
+                if (item.id == proposalTarget_) targetName = item.name;
+        } else if (panel.view().isProject()) {
+            const auto& records = panel.view().assets().records();
+            const auto it = records.find(proposalTarget_);
+            if (it != records.end()) targetName = it->second.virtualPath;
+        }
+    }
+    ImGui::TextWrapped("%s  %s", ui::tr("应用目标"), targetName.c_str());
+    observeWidget("ai.target");
+    if (proposalTarget_ != "document") {
+        const auto observe = [this](const auto& id) { observeWidget(id); };
+        ui::advancedInfo("ai.advanced", observe, [&] {
+            ui::readOnlyInfo(ui::tr("目标标识"), proposalTarget_, "ai.copy-id", observe,
+                [this](const auto& id) { notifications_.copyId(id); });
+        });
+        if (ui::button(ui::tr("使用当前文档"))) proposalTarget_ = "document";
+        observeWidget("ai.use-document");
+    }
     if(proposalDomain_=="physics"||proposalDomain_=="scene"){
-        if(const auto* node=panel.view().selectedNode())if(ui::button(ui::tr("Use selected object")))proposalTarget_=node->id;observeWidget("ai.use-node");
+        if (const auto* node = panel.view().selectedNode()) {
+            if (ui::button(ui::tr("Use selected object"))) proposalTarget_ = node->id;
+            observeWidget("ai.use-node");
+        }
     }else if(proposalDomain_=="material"||proposalDomain_=="texture"){
         ui::ButtonOptions pick;pick.disabled=assetPanel_->presentation.selectedAssets_.size()!=1;
         if (pick.disabled) pick.tooltip = ui::tr("请只选择一个资源。");
@@ -45,7 +71,7 @@ void ImGuiEditorLayer::drawContentAssistancePanel(PanelContext& panel){
     if(ui::button(ui::tr("Reject"),ready))session_->edit("ai.reject");observeWidget("ai.reject");
     ImGui::SameLine();ready.disabled=ready.disabled||session_->playing()||session_->building();
     if(ui::button(ui::tr("Apply"),ready))session_->edit("ai.apply");observeWidget("ai.apply");
-    if(ImGui::CollapsingHeader(ui::tr("Proposal difference"),ImGuiTreeNodeFlags_DefaultOpen))ImGui::TextWrapped("%s",report.value("diff",nlohmann::json::array()).dump(2).c_str());
+    if(ImGui::CollapsingHeader(ui::tr("Proposal difference")))ImGui::TextWrapped("%s",report.value("diff",nlohmann::json::array()).dump(2).c_str());
     if(report.contains("diagnostics"))for(const auto& diagnostic:report.at("diagnostics"))ImGui::TextWrapped("%s",diagnostic.dump().c_str());
     ImGui::End();
 }

@@ -58,10 +58,10 @@ def run(executable, output, cases=None):
             results.append(dict(project=project, size=size, dpi=dpi, consoleSearch=True,
                                 pause=True, emptyFilter=True, clearFilter=True))
         if cases and 'diagnostics' in cases:
-            missing_path = work / '缺失的资源.gltf'
+            missing_path = work / '无效资源.gltf'
+            missing_path.write_text('invalid glTF', encoding='utf-8')
             failure = [dict(frame=25, action='click', target='assets.import-create'),
-                       dict(frame=29, action='click', target='import.path'),
-                       dict(frame=33, action='text', text=str(missing_path)),
+                       dict(frame=29, action='choose', target='import.browse', path=str(missing_path)),
                        dict(frame=39, action='click', target='asset.import'),
                        dict(frame=45, action='mouse', target='tab.console', down=False),
                        dict(frame=47, action='click', target='tab.console'),
@@ -72,7 +72,7 @@ def run(executable, output, cases=None):
             assert compact_error['consoleView']['search'] == '导入错误', 'Active diagnostics must keep the compact log toolbar accessible'
             identity = compact_error['feedback'][-1]['id']
             task = compact_error['tasks'][-1]['id']
-            linked = launch(executable, work, 'compact-task-link', (1120,720), 1, failure[:4] + [
+            linked = launch(executable, work, 'compact-task-link', (1120,720), 1, failure[:3] + [
                 dict(frame=53, action='click', target='status.console'),
                 dict(frame=59, action='click', target='console.diagnostics')], capture=False)
             assert 'console.task.' + task in linked['widgets'], 'The console must show the failed task in compact diagnostics'

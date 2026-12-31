@@ -24,7 +24,7 @@ public:
         ImGui::SetClipboardText(id.c_str());
         const auto* actual = ImGui::GetClipboardText();
         if (!actual || id != actual) toasts.post("clipboard-error", ui::tr("复制失败，请检查剪贴板。"), ui::StatusKind::Error);
-        else toasts.post("copied", std::string(ui::tr("已复制标识")) + "  " + id);
+        else toasts.post("copied", ui::tr("已复制标识"));
     }
 
     void saved(bool success, const std::string& diagnostic) {

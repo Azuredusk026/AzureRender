@@ -72,7 +72,8 @@ def run(executable, root):
     pick=[dict(frame=25,action='click',target='node.observer'),
           dict(frame=31,action='click',target='component.azure.third-person-camera'),
           dict(frame=36,action='click',target='reference.pick.azure.third-person-camera.target'),
-          dict(frame=42,action='click',target='node.asset-b')]
+          dict(frame=42,action='click',target='node.asset-b'),
+          dict(frame=47,action='click',target='reference.advanced.azure.third-person-camera.target')]
     reference=launch(executable,root,'reference-pick',(1920,1080),1,pick)
     assert reference['selection']==['observer'], reference['selection']
     assert not reference['referencePicker']

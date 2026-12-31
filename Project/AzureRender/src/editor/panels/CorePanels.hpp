@@ -33,6 +33,7 @@ struct OutlinerPanelState {
     struct Rename {
         std::string document, node, value;
         bool focus = true;
+        ImVec2 min, max;
     };
     ImGuiTextFilter outlinerFilter_;
     std::optional<SearchLocation> beforeReveal_;
@@ -43,6 +44,7 @@ struct InspectorPanelState {
     ImGuiTextFilter referenceFilter_,componentFilter_,propertyFilter_;
     bool focusComponentSearch_=false;
     bool focusReferenceSearch_=false;
+    std::string metadataDocument_, levelSchema_;
 };
 struct AssetPanelState {
     struct BrowseLocation {
@@ -70,7 +72,8 @@ struct AssetPanelState {
     std::string materialName_="Material.azurematerial",materialAsset_;
     bool materialDialogRequested_=false;
     nlohmann::json materialSnapshot_;
-    std::string materialDraftAsset_,materialSurfaceDraft_,materialImagesDraft_,materialDraftError_;
+    std::string materialDraftAsset_,materialSurfaceDraft_,materialDraftError_;
+    nlohmann::json materialImagesDraft_;
     std::array<float,3> primitiveSize_{1,1,1};
     int primitiveSegments_=12;
     std::set<std::string> selectedAssets_,textureFields_;
@@ -78,7 +81,7 @@ struct AssetPanelState {
     std::string exportFormat_,exportDestination_,exportTask_;
     bool exportDialogRequested_=false,exportReplace_=false;
     nlohmann::json textureSnapshot_,contentImpact_,contentRequest_,dependencySnapshot_;
-    std::string contentValue_,contentOperation_;
+    std::string contentValue_, contentFolder_, contentExtension_, contentOperation_;
     bool contentDialogRequested_=false,textureDialogRequested_=false,dependencyDialogRequested_=false;
     std::string assetTypeId_,importPath_;
     nlohmann::json visibleAssets_=nlohmann::json::array();
@@ -89,9 +92,12 @@ public:
     std::string_view id() const noexcept override { return "outliner"; }
     std::string_view title() const noexcept override { return "场景层级"; }
     void requestRename();
+    void commitBlurredRename();
     void draw(PanelContext&) override;
     OutlinerPanelState presentation;
-private: CorePanelServices services_;
+private:
+    void commitRename();
+    CorePanelServices services_;
 };
 class InspectorPanel final : public IEditorPanel {
 public:

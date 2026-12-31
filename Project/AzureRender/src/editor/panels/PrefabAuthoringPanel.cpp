@@ -1,17 +1,36 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/AdvancedInfo.hpp"
+#include "editor/shell/AssetPathField.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include <algorithm>
 namespace azurerender {
 void ImGuiEditorLayer::drawPrefabAuthoringPanel(PanelContext& panel){
     if(!ImGui::Begin(ui::tr("预制体制作###prefabs"),workspace_.open("prefabs"))){ImGui::End();return;}
     if(!panel.view().isProject()){ImGui::TextUnformatted(ui::tr("Open a project to author prefabs."));ImGui::End();return;}
     ImGui::BeginDisabled(session_->playing()||session_->building());
-    ImGui::SetNextItemWidth(-1);ui::inputText(ui::tr("Source output"),prefabOutputPath_);observeWidget("prefab.output");
-    ImGui::BeginDisabled(session_->selection().selected().empty());
-    if(ui::button(ui::tr("Create from selection")))session_->edit("prefab.create",{{"nodes",session_->selection().selected()},{"path",prefabOutputPath_}});ui::disabledHint(session_->selection().selected().empty(),ui::tr("请先选择对象。"));
-    observeWidget("prefab.create");ImGui::EndDisabled();
+    const auto& project = panel.view().project();
+    if (prefabProject_ != project.file) {
+        prefabProject_ = project.file;
+        prefabFolder_ = studio::initialFolder(project);
+        prefabName_ = "NewPrefab.azureprefab";
+    }
+    const auto observe = [this](const auto& id) { observeWidget(id); };
+    studio::folderField(*session_, notifications_, prefabFolder_, "prefab", observe, "prefab.output");
+    const bool valid = studio::nameField(prefabName_, ".azureprefab", "prefab", observe, "prefab.name");
+    const bool selectedNodes = !session_->selection().selected().empty();
+    const bool disabled = !selectedNodes || !valid || prefabFolder_.empty();
+    ImGui::BeginDisabled(disabled);
+    if (ui::button(ui::tr("Create from selection"))) {
+        const auto path = prefabFolder_ + prefabName_;
+        if (session_->edit("prefab.create", {{"nodes", session_->selection().selected()}, {"path", path}}))
+            notifications_.toasts.post("prefab-created", std::string(ui::tr("已创建预制体")) + "  " + prefabName_);
+    }
+    ui::disabledHint(disabled, ui::tr(!selectedNodes ? "请先选择对象。" : "请检查资源目录和文件名。"));
+    observeWidget("prefab.create");
+    ImGui::EndDisabled();
     ImGui::Separator();
     const auto instances=panel.view().levelDocument().value("prefabs",nlohmann::json::array());
     const auto document=panel.view().documentId();
@@ -28,11 +47,34 @@ void ImGuiEditorLayer::drawPrefabAuthoringPanel(PanelContext& panel){
             prefabOverrideInstance_=selection.substr(0,selection.find(':'));
         }
     }
-    if(ImGui::BeginCombo(ui::tr("Instance"),prefabOverrideInstance_.empty()?ui::tr("选择预制体实例"):prefabOverrideInstance_.c_str())){
-        for(const auto& instance:instances){const auto id=instance.at("instance").get<std::string>();if(ImGui::Selectable(id.c_str(),id==prefabOverrideInstance_))prefabOverrideInstance_=id;observeWidget("prefab.instance."+id);}ImGui::EndCombo();
-    }observeWidget("prefab.instance");
+    const auto objectName = [&](const std::string& instance, const std::string& source = {}) {
+        const auto prefix = instance + ":";
+        for (const auto& item : panel.view().scene().nodes) {
+            if (item.id.rfind(prefix, 0) != 0 || (!source.empty() && item.id != prefix + source)) continue;
+            if (!item.name.empty() && item.name != item.id) return item.name;
+        }
+        return std::string(ui::tr("预制体实例"));
+    };
+    const auto current = prefabOverrideInstance_.empty() ? ui::tr("选择预制体实例") : objectName(prefabOverrideInstance_);
+    if (ImGui::BeginCombo(ui::tr("Instance"), current.c_str())) {
+        int index = 0;
+        for (const auto& instance : instances) {
+            const auto id = instance.at("instance").get<std::string>();
+            const auto title = objectName(id) + "  (" + std::to_string(++index) + ")";
+            ImGui::PushID(id.c_str());
+            if (ImGui::Selectable(title.c_str(), id == prefabOverrideInstance_)) prefabOverrideInstance_ = id;
+            observeWidget("prefab.instance." + id);
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    observeWidget("prefab.instance");
     bool present=false;for(const auto& instance:instances)if(instance.at("instance")==prefabOverrideInstance_)present=true;
     if(present){
+        ui::advancedInfo("prefab.advanced", observe, [&] {
+            ui::readOnlyInfo(ui::tr("实例标识"), prefabOverrideInstance_, "prefab.copy-id", observe,
+                             [this](const auto& value) { notifications_.copyId(value); });
+        });
         const auto result=session_->edit("prefab.overrides",{{"instance",prefabOverrideInstance_}});
         if(result){const auto& description=result.value;const auto scope=panel.view().documentId()+":"+prefabOverrideInstance_+":"+description.at("baseFingerprint").get<std::string>();
             if(scope!=prefabFieldScope_){prefabSelectedFields_.clear();prefabFieldScope_=scope;}
@@ -41,7 +83,7 @@ void ImGuiEditorLayer::drawPrefabAuthoringPanel(PanelContext& panel){
             auto fields=nlohmann::json::array();std::set<std::string> live;
             for(const auto& field:description.at("fields")){
                 const auto node=field.at("node").get<std::string>(),path=field.at("path").get<std::string>(),key=node+"\n"+path;live.insert(key);bool selected=prefabSelectedFields_.count(key)>0;
-                const auto label=node+" : "+path;ImGui::PushID(key.c_str());
+                const auto label = objectName(prefabOverrideInstance_, node) + " · " + (path == "/name" ? ui::tr("名称") : path);ImGui::PushID(key.c_str());
                 if(ImGui::Checkbox(label.c_str(),&selected)){if(selected)prefabSelectedFields_.insert(key);else prefabSelectedFields_.erase(key);}observeWidget("prefab.field."+node+path);ImGui::PopID();
                 if(selected)fields.push_back({{"node",node},{"path",path}});
             }

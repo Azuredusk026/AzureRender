@@ -94,9 +94,8 @@ def run(executable, root, fixture):
         host.call('input', event={'action': 'text', 'text': 'original filter'})
         host.frames()
         host.click('assets.import-create')
-        host.click('import.path')
-        host.call('input', event={'action': 'text', 'text': str(source)})
-        host.frames()
+        from studio_dialog import choose_path
+        choose_path(host, 'import.browse', source)
         host.click('asset.import')
         task, workspace = wait_for_import(host)
         asset = task['result']
@@ -131,14 +130,30 @@ def run(executable, root, fixture):
         assert host.edit('material.slots', node=node)['slots'][0]['override'] == material
         assert 'material.open.' + slot in host.workspace()['widgets'], 'An assigned material must open from its inspector slot'
         host.click('material.open.' + slot)
-        initial_material = host.edit('material.describe', asset=material)['document']
+        trace = []
+        def inspect_material(step):
+            state = host.edit('material.describe', asset=material)
+            widgets = host.workspace()['widgets']
+            document = state['document']
+            saved = json.loads((project / 'assets/Review.azurematerial').read_bytes())
+            trace.append(dict(step=step, asset=state['asset'], preview=widgets['material.preview'],
+                              slider=widgets['material.field.roughness'], roughness=document['parameters']['roughness'],
+                              fileRoughness=saved['parameters']['roughness'], undo=state['canUndo'], redo=state['canRedo']))
+            (root / 'material-write.json').write_text(json.dumps(trace, indent=2), encoding='utf-8')
+            assert state['asset'] == material and saved == document, trace
+            assert trace[0]['slider'] == trace[-1]['slider'], 'Thumbnail refresh moved the roughness slider'
+            return document
+
+        initial_material = inspect_material('before')
         host.click('material.field.roughness')
-        changed_material = host.edit('material.describe', asset=material)['document']
+        changed_material = inspect_material('click')
         assert initial_material != changed_material, 'The material control must edit the assigned asset'
+        assert changed_material['parameters']['roughness'] != initial_material['parameters']['roughness'], trace
+        assert trace[-1]['undo'] and not trace[-1]['redo'], trace
         host.click('material.undo')
-        assert host.edit('material.describe', asset=material)['document'] == initial_material
+        assert inspect_material('undo') == initial_material and trace[-1]['redo'], trace
         host.click('material.redo')
-        assert host.edit('material.describe', asset=material)['document'] == changed_material
+        assert inspect_material('redo') == changed_material and trace[-1]['undo'], trace
         host.click('material.close')
         assert host.query('selection.id') == node
         host.click('save')

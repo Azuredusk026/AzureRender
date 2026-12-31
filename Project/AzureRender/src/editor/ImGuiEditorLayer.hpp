@@ -134,10 +134,11 @@ private:
     void drawScriptAuthoringPanel(PanelContext&);
     void drawProblemsPanel(PanelContext&);
     void drawPrefabAuthoringPanel(PanelContext&);
-    std::string prefabOutputPath_="assets:/NewPrefab.azureprefab",prefabOverrideInstance_,prefabFieldScope_;
+    std::string prefabFolder_, prefabName_ = "NewPrefab.azureprefab", prefabOverrideInstance_, prefabFieldScope_;
+    std::filesystem::path prefabProject_, scriptProject_;
     std::string prefabDocument_,prefabSelectionNode_;
     std::set<std::string> prefabSelectedFields_;
-    std::string scriptTemplateBackend_="lua",scriptTemplatePath_="assets:/NewBehaviour.lua",problemSearch_;
+    std::string scriptTemplateBackend_ = "lua", scriptFolder_, scriptName_ = "NewBehaviour.lua", problemSearch_;
     struct ScriptCreationReceipt {
         std::filesystem::path project;
         std::string asset;

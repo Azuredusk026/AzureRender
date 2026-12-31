@@ -52,7 +52,15 @@ def retained_workflows(executable,root):
         # Exact component failure location, then real Problems-panel reveal.
         host.edit('component.field',passed=False,type='azure.transform',field='translation',value='invalid')
         problems=host.edit('diagnostic.query',source='component.field')['entries'];problem=problems[-1];assert problem['node']=='asset-a'
-        host.edit('document.activate',id=first);host.frames();host.click('tool.problems');host.click('problem.'+problem['id'])
+        host.edit('document.activate', id=first)
+        host.frames()
+        host.click('tool.problems')
+        visible = host.workspace()
+        panel = visible['panels']['problems']['rect']
+        row = visible['widgets']['problem.' + problem['id']]
+        assert panel[1] < row[1] and row[1] + row[3] <= panel[1] + panel[3], (panel, row)
+        assert 'problem.copy.' + problem['id'] + '.node' not in visible['widgets']
+        host.click('problem.' + problem['id'])
         assert host.workspace()['document']['documentId']==second and host.workspace()['selection']==['asset-a']
         host.screenshot('u13-problem-location')
         close_tab();host.click('document.close.save')

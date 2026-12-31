@@ -17,18 +17,14 @@ def run(executable, root):
     actions = [dict(frame=25, action='click', target='asset.' + model),
                dict(frame=32, action='click', target='assets.import-create'),
                dict(frame=40, action='click', target='assets.export'),
-               dict(frame=48, action='click', target='export.path'),
-               dict(frame=51, action='key', key='A', down=True, ctrl=True),
-               dict(frame=52, action='key', key='A', down=False, ctrl=True),
-               dict(frame=53, action='key', key='A', down=False, ctrl=False),
-               dict(frame=56, action='text', text=str(output)),
+               dict(frame=48, action='choose', target='export.browse', path=str(output), directory=True),
                dict(frame=64, action='click', target='export.plan'),
                dict(frame=76, action='click', target='export.start')]
     exported = launch(executable, root, 'asset-export', (1920, 1080), 1, actions)
     tasks = [task for task in exported['tasks'] if task['source'] == 'asset.export']
     assert len(tasks) == 1 and tasks[0]['state'] == 'completed', tasks
     assert Path(tasks[0]['result']['output']).is_file()
-    assert Path(tasks[0]['result']['output']).parent.resolve() == output.resolve()
+    assert Path(tasks[0]['result']['output']).parent.resolve() == (output / 'exchange').resolve()
     assert not exported['dirty'] and exported['feedback'] == []
     subtree = root / '场景 子树'
     bounds = baseline['panels']['outliner']['rect']
@@ -38,18 +34,14 @@ def run(executable, root):
     actions = [dict(frame=25, action='click', target=target),
                dict(frame=32, action='click', button='right', target=target),
                dict(frame=40, action='click', target='outliner.export'),
-               dict(frame=48, action='click', target='export.path'),
-               dict(frame=51, action='key', key='A', down=True, ctrl=True),
-               dict(frame=52, action='key', key='A', down=False, ctrl=True),
-               dict(frame=53, action='key', key='A', down=False, ctrl=False),
-               dict(frame=56, action='text', text=str(subtree)),
+               dict(frame=48, action='choose', target='export.browse', path=str(subtree), directory=True),
                dict(frame=64, action='click', target='export.plan'),
                dict(frame=76, action='click', target='export.start')]
     exported = launch(executable, root, 'subtree-export', (1920, 1080), 1, actions)
     tasks = [task for task in exported['tasks'] if task['source'] == 'asset.export']
     assert len(tasks) == 1 and tasks[0]['state'] == 'completed', tasks
     assert Path(tasks[0]['result']['output']).is_file()
-    assert Path(tasks[0]['result']['output']).parent.resolve() == subtree.resolve()
+    assert Path(tasks[0]['result']['output']).parent.resolve() == (subtree / 'exchange').resolve()
     assert not exported['dirty'] and exported['feedback'] == []
     summary = dict(passed=True, productionUiWorkflows=2, unicodeDestinations=True,
                    publicTasks=True, savedDocumentPreserved=True, manualReview='P8')

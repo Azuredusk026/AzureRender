@@ -25,13 +25,18 @@ public:
                             std::move(actionLabel), std::move(action)});
     }
 
-    void draw(float dpi, const Observer& observe) {
+    void draw(float dpi, const Observer& observe, ImVec2 corner = {}) {
         if (notices_.empty()) return;
         const auto* viewport = ImGui::GetMainViewport();
         const float margin = 12.F * dpi;
         const float width = std::clamp(viewport->WorkSize.x - 2 * margin, 1.F, 380.F * dpi);
-        const float right = viewport->WorkPos.x + viewport->WorkSize.x - margin;
-        float bottom = viewport->WorkPos.y + viewport->WorkSize.y - 38.F * dpi;
+        // Actionable notices must leave the asset tools and console tabs reachable.
+        const float maxRight = viewport->WorkPos.x + viewport->WorkSize.x - margin;
+        const float maxBottom = viewport->WorkPos.y + viewport->WorkSize.y - 38.F * dpi;
+        const float right = corner.x > viewport->WorkPos.x + width + 2 * margin ?
+            std::min(maxRight, corner.x - margin) : maxRight;
+        float bottom = corner.y > viewport->WorkPos.y + viewport->WorkSize.y * .35F ?
+            std::min(maxBottom, corner.y - margin) : maxBottom;
         Action pending;
         for (auto it = notices_.rbegin(); it != notices_.rend(); ++it) {
             auto& notice = *it;

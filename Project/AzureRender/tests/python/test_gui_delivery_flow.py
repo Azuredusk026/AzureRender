@@ -88,6 +88,8 @@ class NativeUI:
                   1 | (scan << 16) | (0 if down else (1 << 30) | (1 << 31)))
 
     def click(self, target):
+        if target in ('save', 'build') and target not in self.state().get('widgets', {}):
+            self.click('menu.File')
         if self.replay:
             return self.replay_click(target)
         state = self.until(lambda s: target in s.get('widgets', {}))
@@ -124,6 +126,9 @@ class NativeUI:
         self.actions.append(dict(widget=target))
 
     def fill(self, target, text):
+        from studio_dialog import choose_field
+        if choose_field(self, target, text):
+            return
         if self.replay:
             self.click(target)
             events = [dict(action='key', key='A', down=True, ctrl=True),
@@ -371,7 +376,7 @@ def create_from_panel(executable, output, source, project):
             host.frames()
         current = open_panel(host)['build']
         assert not current['output'] and not current['replace'] and not current['resultOutput'], current
-        assert not old_target.exists()
+        assert old_target.is_dir() and not any(old_target.iterdir())
         screenshot(host, 'template-editor')
 
 

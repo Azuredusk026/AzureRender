@@ -174,7 +174,7 @@ void ImGuiEditorLayer::drawGameplayDebugPanel(PanelContext& panelContext){
         const bool body=runtime?runtime->world().has<game::RigidBody>(entity):!view.componentData(node.id,"azure.rigid-body").is_null();
         if(!character&&!body)continue;
         ImGui::PushID(node.id.c_str());
-        if(ImGui::Selectable(node.id.c_str(),view.selectedNode() && view.selectedNode()->id==node.id)){
+        if(ImGui::Selectable(node.name.empty() ? ui::tr("未命名对象") : node.name.c_str(),view.selectedNode() && view.selectedNode()->id==node.id)){
             for(std::size_t edit=0;edit<view.scene().nodes.size();++edit)if(view.scene().nodes[edit].id==node.id){session_->edit("node.select",{{"index",edit}});break;}
         }
         if(character && game){const auto v=game->physics().velocity(entity);ImGui::Text(ui::tr("Velocity %.2f %.2f %.2f, grounded %s"),v[0],v[1],v[2],game->physics().grounded(entity)?ui::tr("yes"):ui::tr("no"));}
@@ -191,7 +191,7 @@ void ImGuiEditorLayer::drawGameplayDebugPanel(PanelContext& panelContext){
     if(auto* scripts=session_->scripts())for(const auto& error:scripts->errors()){
         ImGui::TextWrapped("%s",error.c_str());
         for(std::size_t i=0;i<view.scene().nodes.size();++i){const auto& node=view.scene().nodes[i];const auto script=view.componentData(node.id,"azure.script");
-            if(!script.is_null() && error.find(script.at("asset").get<std::string>())!=std::string::npos){ImGui::PushID(node.id.c_str());if(ImGui::SmallButton(("Locate "+node.id).c_str()))session_->edit("node.select",{{"index",i}});ImGui::PopID();}}
+            if(!script.is_null() && error.find(script.at("asset").get<std::string>())!=std::string::npos){ImGui::PushID(node.id.c_str());if(ImGui::SmallButton((std::string(ui::tr("定位")) + " " + node.name).c_str()))session_->edit("node.select",{{"index",i}});ImGui::PopID();}}
     }
     ImGui::EndDisabled();
     ImGui::End();

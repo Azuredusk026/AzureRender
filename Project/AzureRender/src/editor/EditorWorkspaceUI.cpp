@@ -6,6 +6,7 @@
 #include "platform/HostFrontend.hpp"
 #include "EditorTheme.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/PathField.hpp"
 #include "editor/shell/StudioStatus.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <GLFW/glfw3.h>
@@ -17,24 +18,11 @@
 #include <stdexcept>
 namespace azurerender {
 void ImGuiEditorLayer::drawPathInput(const char* label,std::string& value,const std::string& purpose,bool directory,const std::vector<std::string>& extensions) {
-    ImGui::PushID(purpose.c_str());ImGui::TextUnformatted(label);ImGui::SetNextItemWidth(-1);
-    ui::inputText("##path",value);observeWidget(purpose+".path");
-    if(ui::button(ui::tr("Browse..."))){
-        const auto result=session_->edit("path.choose",{{"purpose",purpose},{"title",label},{"directory",directory},{"extensions",extensions}});
-        if(result&&!result.value.value("cancelled",true))value=result.value.at("path").get<std::string>();
-    }observeWidget(purpose+".browse");ImGui::SameLine();ImGui::SetNextItemWidth(-1);
-    if(ImGui::BeginCombo("##Recent",ui::tr("Recent directories"))){
-        for(const auto& path:session_->pathHistory().directories(purpose))if(ImGui::Selectable(path.c_str())){
-            if(directory)value=path;
-            else{
-                session_->edit("path.remember",{{"purpose",purpose},{"path",path},{"directory",true}});
-                const auto result=session_->edit("path.choose",{{"purpose",purpose},{"title",label},{"directory",false},{"extensions",extensions}});
-                if(result&&!result.value.value("cancelled",true))value=result.value.at("path").get<std::string>();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::PopID();
+    if (!ui::pathField(label, value, purpose, [this](const auto& id) { observeWidget(id); })) return;
+    const auto result = session_->edit("path.choose", {{"purpose", purpose}, {"title", label},
+                                                        {"directory", directory}, {"extensions", extensions}});
+    if (result && !result.value.value("cancelled", true)) value = result.value.at("path").get<std::string>();
+    if (!result) notifications_.toasts.post("path-error", ui::tr("无法选择路径，请检查该位置后重试。"), ui::StatusKind::Error);
 }
 void ImGuiEditorLayer::queueInputEvent(nlohmann::json event) {
     if(uiCursor_>=1024) { uiActions_.erase(uiActions_.begin(),uiActions_.begin()+static_cast<std::ptrdiff_t>(uiCursor_));uiCursor_=0; }
