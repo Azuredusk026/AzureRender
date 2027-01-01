@@ -1,6 +1,9 @@
 #include "plugins/audio_mixer/AudioMixerPlugin.hpp"
 #include "plugins/audio_mixer/MixerSession.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
+#include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include "runtime/PresentationRuntime.hpp"
 #include <chrono>
 #include <cmath>
@@ -104,6 +107,74 @@ void exercise(const fs::path& root) {
     const auto step = [&] { return edit("mixer.transport",{{"action","step"},{"frames",2400}}); };
     const auto describe = [&] { return edit("mixer.describe"); };
     const auto rms = [](const Json& j,const char* name) {return j.at("buses").at(name).at("rms").get<double>();};
+    check(session.plugins().windowGroups().at("Audio")==std::vector<std::string>{"audio-mixer"},"Audio category");
+    const auto* editor = session.assetEditors().find("unknown","Mix.AZUREMIX");
+    check(editor && editor->panelId=="audio-mixer" && editor->createMenuLabel=="Audio Mixer Preset",
+          "Mixer preset registration");
+    fs::create_directory(assets/"Presets");
+    const auto [presetId,reference] = asset_creation::createRegistered(session,*editor,"assets:/Presets");
+    check(reference.rfind("assets:/Presets/",0)==0 && read(context->assets().resolve(presetId))==MixSettings{}.encode()
+          && !context->dirty(),"Create indexed preset in Project folder without scene changes");
+    check(!session.edit(editor->createOperation,{{"destination",reference}}) &&
+          !session.edit(editor->createOperation,{{"destination","assets:/bad.wav"}}) &&
+          !session.edit(editor->createOperation,{{"destination","assets:/Presets/../bad.azuremix"}}),
+          "Unsafe mixer preset creation");
+    asset_editor::activate(session,*editor,{{"asset",presetId}});
+    check(session.workspace().consumePanelFocus("audio-mixer") && describe()["preset"]==reference &&
+          !describe()["dirty"].get<bool>(),"Double-click preset by UUID");
+    bus("Voice","pitch",1.5);
+    bus("BGM","gain",.4);
+    bus("BGM","solo",true);
+    const auto reset = edit("mixer.reset",{{"bus","BGM"}});
+    check(reset["buses"]["BGM"]["gain"]==1 && reset["buses"]["BGM"]["solo"]==false &&
+          reset["buses"]["Voice"]["pitch"]==1.5,"Reset Bus must preserve other channels");
+    edit("history.undo");
+    check(describe()["buses"]["BGM"]["solo"] && describe()["buses"]["BGM"]["gain"]<.5,"Bus reset undo");
+    edit("history.redo");
+    edit("mixer.save");
+    check(!describe()["dirty"].get<bool>() && read(context->assets().resolve(presetId))["buses"]["Voice"]["pitch"]==1.5,
+          "Binding bar save did not target the active preset");
+    edit("mixer.reset");
+    check(!session.edit("mixer.load",{{"asset",context->assets().idForPath("assets:/pulse.wav")}}) &&
+          describe()["preset"]==reference && describe()["dirty"],"A wrong asset replaced the preset");
+    const auto copy = asset_creation::createRegistered(session,*editor,"assets:/Presets");
+    check(copy.first!=presetId && copy.second!=reference, "Preset names must not collide");
+    check(!session.edit("mixer.load",{{"asset",copy.first}}) && describe()["dirty"] &&
+          describe()["preset"]==reference,"Asset activation must protect the unsaved mix");
+    asset_editor::activate(session,*editor,{{"asset",presetId}});
+    check(describe()["dirty"] && describe()["buses"]["Voice"]["pitch"]==1, "Reopening a dirty mix discarded it");
+    edit("mixer.load",{{"path",reference}});
+    check(!describe()["dirty"].get<bool>() && describe()["buses"]["Voice"]["pitch"]==1.5, "Explicit reload");
+    edit("mixer.load",{{"asset",copy.first}});
+    check(describe()["preset"]==copy.second && describe()["buses"]["Voice"]["pitch"]==1, "Switch preset");
+    edit("history.undo");
+    check(describe()["preset"]==reference && describe()["buses"]["Voice"]["pitch"]==1.5 &&
+          !describe()["dirty"].get<bool>(), "Undo load must restore the file binding and saved mix together");
+    edit("history.redo");
+    check(describe()["preset"]==copy.second && !describe()["dirty"].get<bool>(), "Redo load must restore binding");
+    const auto empty = context->documentContent();
+    check(describe()["routedSources"]==0,"Expected an unrouted scene");
+    const auto source = edit("mixer.add-source",{{"bus","Voice"},{"asset","assets:/sine.wav"}});
+    const auto object = source.at("node").get<std::string>();
+    const auto audio = context->componentData(object,"azure.audio-source");
+    check(!audio.at("autoplay").get<bool>() && context->assets().resolveReference(audio.at("asset"))==assets/"sine.wav"
+          && context->componentData(object,"azure.audio-mix").at("meter") && describe()["routedSources"]==1,
+          "Quick start must create a routed, silent Audio Source");
+    check(!session.edit("mixer.add-source",{{"node",object},{"bus","Voice"}}),"Cannot replace an existing source");
+    edit("history.undo");
+    check(context->documentContent()==empty && describe()["routedSources"]==0,"Source and route must undo together");
+    edit("history.redo");
+    check(describe()["routedSources"]==1,"Route redo");
+    edit("history.undo");
+    edit("node.create",{{"id","speaker"}});
+    check(!session.edit("mixer.add-source",{{"node","old"},{"bus","SFX"}}) &&
+          !session.edit("mixer.add-source",{{"node","speaker"},{"asset",presetId},{"bus","SFX"}}),
+          "Stale node or unsupported clip accepted");
+    edit("mixer.add-source",{{"node","speaker"},{"bus","SFX"}});
+    check(context->componentData("speaker","azure.audio-source")["asset"]=="" && describe()["routedSources"]==0,
+          "An unassigned source still needs guidance");
+    edit("history.undo");
+    edit("history.undo");
     for (std::size_t i=1; i<buses.size(); ++i)
         edit("mixer.add",{{"bus",buses[i]},{"asset",i==4 ? "assets:/pulse.wav" : "assets:/sine.wav"}});
     const auto initial = step();
@@ -231,7 +302,7 @@ void exercise(const fs::path& root) {
         check(describe()["listening"]==false,"Watchdog did not silence device independently of UI frames");
         std::cout<<"Muted device opened and watchdog expired\n";
     } else {
-        check(device.diagnostics.at(0).at("message").get<std::string>().find("物理设备不可用")!=std::string::npos &&
+        check(device.diagnostics.at(0).at("message").get<std::string>().find("Audio device unavailable")!=std::string::npos &&
               describe()["listening"]==false,"Unexpected device failure");
         std::cout<<"Device unavailable; silent fallback only\n";
     }

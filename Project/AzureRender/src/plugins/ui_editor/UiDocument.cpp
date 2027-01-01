@@ -20,17 +20,18 @@ bool UiDocument::dirty() const {
 
 void UiDocument::open(const std::string& name, bool create, bool discard) {
     if (dirty() && !discard) throw EditRejection("Save the current UI or explicitly discard its changes");
+    if (name.empty() && !create) {
+        files_ = {};
+        saved_.reset();
+        restore({});
+        return;
+    }
+    if (!context_.isProject()) throw EditRejection("Open a project first.");
     UiFiles candidate;
     auto next = std::make_shared<const UiDocumentModel>(candidate.load(context_.project(), name, create));
     files_ = std::move(candidate);
     saved_ = create ? nullptr : next;
     restore({next, next->root()});
-}
-void UiDocument::save() {
-    if (!model()) throw EditRejection("Open a UI document first");
-    files_.save(context_.project(), saved_ ? &saved_->sources() : nullptr, model()->sources());
-    saved_ = model();
-    error.clear();
 }
 void UiDocument::select(Key key) {
     if (!model() || !model()->editable(key)) throw EditRejection("Select a visible tree entry");
@@ -73,6 +74,9 @@ void UiDocument::apply(const std::string& operation, const Json& args) {
             const auto& old = current.at(key);
             if (inserted >= old.finish.end) inserted -= old.finish.end - old.start.begin;
         }
+    } else if (operation == "ui.duplicate") {
+        inserted = current.at(key).finish.end;
+        next = current.duplicate(key);
     } else if (operation == "ui.remove") {
         next = current.erase(key);
         selected = current.at(key).parent;
@@ -98,6 +102,8 @@ void UiDocument::apply(const std::string& operation, const Json& args) {
 Json UiDocument::describe(bool tree) const {
     Json result{{"document", files_.reference}, {"dirty", dirty()}, {"generation", generation_},
                 {"loaded", bool(model())}, {"error", error}};
+    result["asset"] = binding().asset;
+    result["node"] = binding().node;
     if (!model()) return result;
     result["key"] = selection();
     const auto& e = model()->at(selection());

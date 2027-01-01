@@ -5,7 +5,7 @@
 
 namespace azurerender::audio_mixer {
 DeviceMonitor::DeviceMonitor(const MixerDeck& deck) {
-    if (!device_.hasDevice()) throw EditRejection("物理设备不可用，继续使用无声回环");
+    if (!device_.hasDevice()) throw EditRejection("Audio device unavailable. Silent playback will continue.");
     for (const auto& track : deck.tracks()) {
         if (!deck.active(track)) { handles_.push_back(0); continue; }
         handles_.push_back(device_.load(track.source.file,track.source.loop,0));

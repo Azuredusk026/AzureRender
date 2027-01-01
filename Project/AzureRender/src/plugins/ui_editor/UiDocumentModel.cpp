@@ -3,6 +3,7 @@
 
 #include <RmlUi/Core/StringUtilities.h>
 #include <algorithm>
+#include <set>
 #include <stdexcept>
 
 namespace azurerender::ui_editor {
@@ -166,6 +167,46 @@ Sources UiDocumentModel::erase(Key key) const {
     const auto& e = at(key);
     auto next = sources_;
     next.rml.erase(e.start.begin, e.finish.end - e.start.begin);
+    return next;
+}
+Sources UiDocumentModel::duplicate(Key key) const {
+    check(editable(key) && key != body_, "Cannot duplicate the document root");
+    const auto& source = at(key);
+    std::set<std::string> used;
+    for (const auto& e : elements_)
+        if (auto id = e.get("id"); !id.empty()) used.insert(std::move(id));
+    // The parser stores a subtree contiguously in source order. Rewrite only IDs and
+    // local label targets. Whitespace, mixed content and application bindings stay intact.
+    std::map<std::string, std::string> ids;
+    Key end = key;
+    for (; end < elements_.size() && at(end).start.begin < source.finish.end; ++end) {
+        const auto id = at(end).get("id");
+        if (id.empty()) continue;
+        auto copy = id + "-copy";
+        for (unsigned i = 2; !used.insert(copy).second; ++i) copy = id + "-copy-" + std::to_string(i);
+        ids.emplace(id, std::move(copy));
+    }
+    std::map<std::size_t, std::pair<Span, std::string>> replacements;
+    for (auto i = key; i < end; ++i) {
+        for (const auto& [name, attr] : at(i).attributes) {
+            if (name != "id" && name != "for") continue;
+            const auto found = ids.find(attr.text);
+            if (found == ids.end()) continue;
+            auto value = escape(found->second, attr.quote ? attr.quote : '"');
+            if (!attr.quote) value = "\"" + value + "\"";
+            replacements.emplace(attr.value.begin, std::make_pair(attr.value, std::move(value)));
+        }
+    }
+    std::string fragment;
+    auto start = source.start.begin;
+    for (const auto& [pos, replacement] : replacements) {
+        fragment.append(sources_.rml, start, pos - start);
+        fragment += replacement.second;
+        start = replacement.first.end;
+    }
+    fragment.append(sources_.rml, start, source.finish.end - start);
+    auto next = sources_;
+    next.rml.insert(source.finish.end, fragment);
     return next;
 }
 Sources UiDocumentModel::move(Key key, Key parent, Key before) const {

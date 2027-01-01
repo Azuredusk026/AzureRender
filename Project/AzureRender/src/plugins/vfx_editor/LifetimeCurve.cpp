@@ -1,5 +1,6 @@
 #include "LifetimeCurve.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/localization/Localization.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -17,7 +18,7 @@ bool CurveEditor::draw(const EditorPanelUi& view, bool wide) {
     auto& keys = draft.keys;
     index = std::min(index,keys.size()-1);
     bool commit = false;
-    ImGui::TextDisabled("尺寸倍率 / RGBA     0%% - 100%%");
+    ImGui::TextDisabled("%s",ui::tr("Size / RGBA     0% - 100%"));
     const auto pos = ImGui::GetCursorScreenPos();
     const float x = pos.x+9*d, top = pos.y+10*d, w = width-18*d, h = 84*d;
     ImGui::InvisibleButton("##curve",{width,h+40*d});
@@ -65,7 +66,7 @@ bool CurveEditor::draw(const EditorPanelUi& view, bool wide) {
         view.observeRect("vfx.key."+std::to_string(i),{p.x-6*d,p.y-6*d,12*d,12*d});
     }
     if (wide) ImGui::TableNextColumn();
-    if (ui::button("插入关键帧",{ui::ButtonVariant::Default,false,keys.size()>=16})) {
+    if (ui::button(ui::tr("Add Key"),{ui::ButtonVariant::Default,false,keys.size()>=16})) {
         const auto i = std::min(index,keys.size()-2);
         auto value = draft.sample((keys[i].time+keys[i+1].time)*.5F);
         keys.insert(keys.begin()+i+1,value);
@@ -74,7 +75,7 @@ bool CurveEditor::draw(const EditorPanelUi& view, bool wide) {
     }
     view.observe("vfx.insert");
     ImGui::SameLine();
-    if (ui::button("删除",{ui::ButtonVariant::Default,false,!inner})) {
+    if (ui::button(ui::tr("Delete"),{ui::ButtonVariant::Default,false,!inner})) {
         keys.erase(keys.begin()+index);
         --index;
         return true;
@@ -83,29 +84,29 @@ bool CurveEditor::draw(const EditorPanelUi& view, bool wide) {
     ImGui::SameLine();
     ImGui::Text("%.1f%%",selected.time*100);
     ImGui::SetNextItemWidth(-52*d);
-    ImGui::DragFloat("尺寸",&selected.size,.01F,0,8,"%.3f",ImGuiSliderFlags_AlwaysClamp);
+    ImGui::DragFloat(ui::tr("Size"),&selected.size,.01F,0,8,"%.3f",ImGuiSliderFlags_AlwaysClamp);
     view.observe("vfx.key-size");
     commit |= ImGui::IsItemDeactivatedAfterEdit();
     ImGui::SetNextItemWidth(-52*d);
-    ImGui::ColorEdit4("颜色",selected.color.data(),ImGuiColorEditFlags_Float|ImGuiColorEditFlags_AlphaBar);
+    ImGui::ColorEdit4(ui::tr("Color"),selected.color.data(),ImGuiColorEditFlags_Float|ImGuiColorEditFlags_AlphaBar);
     view.observe("vfx.key-color");
     return commit || ImGui::IsItemDeactivatedAfterEdit();
 }
 
 bool CurveEditor::layout(const EditorPanelUi& view, bool wide) {
     int shape = draft.geometry=="quad" ? 0 : 1;
-    if (ui::combo("几何",&shape,"面片\0八面体\0")) draft.geometry = shape ? "octahedron" : "quad";
+    if (ui::combo(ui::tr("Geometry"),&shape,"Quad\0Octahedron\0")) draft.geometry = shape ? "octahedron" : "quad";
     view.observe("vfx.geometry");
-    ImGui::InputInt("槽位",&draft.slots);
-    ImGui::InputInt("每槽帧数",&draft.frames);
+    ImGui::InputInt(ui::tr("Slots"),&draft.slots);
+    ImGui::InputInt(ui::tr("Frames"),&draft.frames);
     if (wide) ImGui::TableNextColumn();
-    ui::inputText("图集路径",texture);
+    ui::inputText(ui::tr("Atlas"),texture);
     view.observe("vfx.texture");
-    ImGui::InputInt("列",&draft.columns);
-    ImGui::InputInt("行",&draft.rows);
+    ImGui::InputInt(ui::tr("Columns"),&draft.columns);
+    ImGui::InputInt(ui::tr("Rows"),&draft.rows);
     if (wide) ImGui::TableNextColumn();
-    ImGui::TextDisabled("留空使用白色纹理。行列数须整除帧数。");
-    const bool apply = ui::button("应用粒子池",{ui::ButtonVariant::Primary});
+    ImGui::TextWrapped("%s",ui::tr("Leave the atlas empty for a white texture. Match the grid to the frame count."));
+    const bool apply = ui::button(ui::tr("Apply Pool"),{ui::ButtonVariant::Primary});
     view.observe("vfx.apply-pool");
     if (apply) draft.texture = texture;
     return apply;

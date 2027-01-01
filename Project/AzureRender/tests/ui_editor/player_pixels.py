@@ -1,6 +1,7 @@
 """Compare independent Player screenshots with saved design-space rectangles."""
 import hashlib
 import json
+import math
 import time
 
 from PIL import Image
@@ -15,12 +16,19 @@ def load(path):
         return np.asarray(image.convert("RGB"), dtype=np.int16)
 
 
+def pixel_bounds(frame, key):
+    # RmlUi Math::SnapToPixelGrid rounds both edges with floor(value + 0.5).
+    # Python round() would move a half-pixel edge to the nearest even integer.
+    x, y, w, h = next(n["bounds"] for n in frame["nodes"] if n["id"] == key)
+    left, top, right, bottom = (math.floor(v + 0.5) for v in (x, y, x + w, y + h))
+    return [left, top, right - left, bottom - top]
+
+
 def verify_boxes(image, frame, colors):
     """Search the entire Player frame. Do not restrict masks to the expected area."""
     receipt = {}
     for key, codes in colors.items():
-        x, y, w, h = next(n["bounds"] for n in frame["nodes"] if n["id"] == key)
-        expected = [round(x), round(y), round(x + w) - round(x), round(y + h) - round(y)]
+        expected = pixel_bounds(frame, key)
         mask = np.zeros(image.shape[:2], dtype=bool)
         for color in codes.split():
             rgb = list(bytes.fromhex(color))
@@ -34,7 +42,7 @@ def verify_boxes(image, frame, colors):
 
 
 def glyphs(image, frame, key):
-    x, y, w, h = (round(v) for v in next(n["bounds"] for n in frame["nodes"] if n["id"] == key))
+    x, y, w, h = pixel_bounds(frame, key)
     return (image[y:y+h, x:x+w] > 205).all(axis=2)
 
 

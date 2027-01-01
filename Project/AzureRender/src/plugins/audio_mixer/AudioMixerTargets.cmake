@@ -1,5 +1,6 @@
 add_library(AzureAudioMixerEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/audio_mixer/AudioMixerPlugin.cpp
+    src/plugins/audio_mixer/MixerAssets.cpp
     src/plugins/audio_mixer/MixerSession.cpp
     src/plugins/audio_mixer/MixSettings.cpp
     src/plugins/audio_mixer/PresetFile.cpp

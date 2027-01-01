@@ -37,13 +37,53 @@ def exercise(executable, root):
         def click(key):
             host.click("audio."+key)
 
+        def bus_menu(action, target="select"):
+            host.click("audio.BGM."+target, button="right")
+            wait_for(host, lambda ws: "audio.BGM.context."+action in ws["widgets"], 5)
+            click("BGM.context."+action)
+            return status()["buses"]["BGM"]
+
         workbench = host.workspace()
         assert set(workbench["plugins"]) == {"unity-import", "animator-graph", "audio-mixer"}
         assert len(host.edit("package.list")["warnings"]) == 3
         assert {"unityImport","animatorGraph","audioMixer"} <= workbench.keys()
         assert {"unity-import","animator-graph","audio-mixer"} <= workbench["panels"].keys()
         focus(host, "audio-mixer", "audio.expand")
+        assert "audio.path" not in host.workspace()["widgets"]
+        if "audio.BGM.quick" in host.workspace()["widgets"]:
+            assert bus_menu("mute", "quick")["muted"]
+            assert not bus_menu("reset", "quick")["muted"]
         click("expand")
+        assert not status()["voices"] and not status()["routedSources"]
+        captures.append(capture(host, "audio-empty"))
+        host.click("audio.Master.select", button="right")
+        assert "audio.Master.context.solo" in host.workspace()["widgets"]
+        click("Master.context.solo")
+        assert not any(b["solo"] for b in status()["buses"].values())
+        if "audio.Master.context.reset" in host.workspace()["widgets"]:
+            click("Master.context.reset")
+        assert bus_menu("mute")["muted"]
+        assert bus_menu("solo")["solo"]
+        reset = bus_menu("reset")
+        assert not reset["solo"] and not reset["muted"] and reset["gain"] == 1
+        click("undo")
+        assert status()["buses"]["BGM"]["solo"]
+        click("redo")
+        assert not status()["buses"]["BGM"]["solo"]
+        host.edit("node.create", id="routed-probe")
+        host.frames()
+        click("BGM.select")
+        assert "audio.guide" in host.workspace()["widgets"]
+        host.click("audio.guide", offset=[-50, 18])
+        assert status()["routedSources"] == 1 and not status()["voices"]
+        click("undo")
+        host.click("audio.guide", offset=[50, 18])
+        assert not status()["routedSources"] and len(status()["voices"]) == 1
+        click("addSource")
+        assert status()["routedSources"] == 1 and "audio.addSource" not in host.workspace()["widgets"]
+        click("undo")
+        assert not status()["routedSources"] and "audio.addSource" in host.workspace()["widgets"]
+        click("clear")
         assert not status()["voices"]
         for name in ("BGM", "Ambient", "Voice", "UI", "Foley", "SFX"):
             click(name+".select")
@@ -92,6 +132,10 @@ def exercise(executable, root):
         click("save")
         path = assets/"Mix.azuremix"
         saved = json.loads(path.read_bytes())
+        bar = host.workspace()["widgets"]["audio.save"]
+        host.click("audio.save", offset=[-bar[2]-5, 0])
+        identity = json.loads((assets/"Mix.azuremix.azmeta").read_bytes())["id"]
+        assert host.workspace()["contentNavigation"]["selected"] == [identity]
         assert not status()["dirty"] and saved["buses"]["BGM"]["gain"] == level["gain"]
         click("reset")
         assert status()["dirty"] and status()["buses"]["Foley"]["pitch"] == 1
@@ -108,7 +152,7 @@ def exercise(executable, root):
         assert status()["frames"] == paused["frames"]+800
         click("stop")
         assert status()["frames"] == 0 and status()["buses"]["Master"]["peak"] == 0
-        click("remove.1")
+        click("remove."+str(status()["voices"][0]["id"]))
         assert len(status()["voices"]) == 5
         click("clear")
         assert not status()["voices"]
@@ -126,6 +170,7 @@ def exercise(executable, root):
         assert status()["voices"][0]["node"] == "silent-probe"
         click("apply")
         click("confirmApply")
+        assert status()["routedSources"] == 1
         host.edit("document.save")
         node = next(n for n in json.loads((assets/"scene.azurelevel").read_bytes())["nodes"] if n["id"]=="silent-probe")
         component = node["components"]["azure.audio-mix"]["data"]
@@ -143,7 +188,7 @@ def exercise(executable, root):
         assert not status()["scene"] and not status()["running"]
         assert json.loads(path.read_bytes()) == saved
     report(root, dict(plugins=workbench["plugins"], voices=len(original["voices"]), levels=changed["buses"],
-                      exclusiveSolo=True, preset=True, paused=paused["frames"], scene=live["scene"],
+                      exclusiveSolo=True, busMenu=True, addSource=True, testVoice=True, preset=True, ping=True, paused=paused["frames"], scene=live["scene"],
                       deviceConfirmationCancelled=True, captures=captures))
 
 

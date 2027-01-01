@@ -20,13 +20,16 @@ private:
 class Plugin final : public IEditorPlugin {
 public:
     void install(EditorPluginContext& c) override {
-        if (!c.config.empty()) throw std::invalid_argument("vfx-editor 使用场景发射器，无额外工程参数。");
+        if (!c.config.empty()) throw std::invalid_argument("Particle System uses scene emitters and accepts no project settings.");
         source_ = std::make_unique<SceneSource>(c.session);
         c.services.provide<ISceneViewSource>(*source_);
         c.documents.add<Preview>([](EditorContext&,EditService&) {
             return std::make_shared<Preview>();
         });
         registerEdits(c.commands,c.session);
+        c.setWindowCategory("vfx-editor", "Effects");
+        c.assets.add(AssetEditorDescriptor{"particle-system", "Particle System", "vfx.open",
+            {}, {}, {}, Emitter::kTypeId, "Open in Particle System", "vfx-editor"});
         registerOverlay(c.overlays,c.session);
         c.views.observations.add("vfxEditor",[&s=c.session] {
             return s.documentService<Preview>().describe(s.context(),false);

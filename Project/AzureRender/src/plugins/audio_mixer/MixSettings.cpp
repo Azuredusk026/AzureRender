@@ -21,7 +21,7 @@ Channel read(const Json& values, const Channel& base) {
 
 std::size_t busIndex(const std::string& name, bool allowMaster) {
     const auto found = std::find(buses.begin() + (allowMaster ? 0 : 1),buses.end(),name);
-    if (found == buses.end()) throw EditRejection("请选择有效的混音总线");
+    if (found == buses.end()) throw EditRejection("Choose a valid mixer bus.");
     return static_cast<std::size_t>(found-buses.begin());
 }
 
@@ -33,9 +33,9 @@ Json controlSchema() {
 
 MixSettings MixSettings::changed(const Json& patch) const {
     const auto index = busIndex(patch.at("bus"),true);
-    if (!index && patch.contains("solo")) throw EditRejection("Master 不参与独奏");
+    if (!index && patch.contains("solo")) throw EditRejection("Solo is unavailable on Master.");
     const bool isolate = patch.value("solo",false);
-    if (isolate && patch.value("muted",false)) throw EditRejection("同一总线不能同时静音和独奏");
+    if (isolate && patch.value("muted",false)) throw EditRejection("Mute and Solo cannot be enabled on the same bus.");
     MixSettings next = *this;
     auto& channel = next.channels[index];
     channel = read(patch,channel);
@@ -43,7 +43,7 @@ MixSettings MixSettings::changed(const Json& patch) const {
         channel.muted = false;
         next.solo = index;
     } else if (index == solo && (patch.contains("solo") || channel.muted)) next.solo = 0;
-    if (encode() == next.encode()) throw EditRejection("总线设置没有变化");
+    if (encode() == next.encode()) throw EditRejection("The bus settings are unchanged.");
     return next;
 }
 
@@ -72,15 +72,15 @@ MixSettings MixSettings::decode(const Json& data) {
     if (!data.is_object() || data.size()!=2 || !data.contains("schemaVersion") ||
         !data.at("schemaVersion").is_number_integer() || data.at("schemaVersion")!=1 ||
         !data.contains("buses") || !data.at("buses").is_object() || data.at("buses").size()!=buses.size())
-        throw EditRejection("预设需要版本 1 和完整的七条总线");
+        throw EditRejection("Choose a version 1 preset with all seven buses.");
     MixSettings result;
     for (std::size_t i=0; i<buses.size(); ++i) {
-        if (!data.at("buses").contains(buses[i])) throw EditRejection("混音预设缺少指定总线");
+        if (!data.at("buses").contains(buses[i])) throw EditRejection("The preset is missing a required bus.");
         const auto& row = data.at("buses").at(buses[i]);
         EditRegistry::validate(row,spec);
         result.channels[i] = read(row,{});
         if (!row.at("solo").get<bool>()) continue;
-        if (!i || result.solo || result.channels[i].muted) throw EditRejection("预设中的独奏状态冲突");
+        if (!i || result.solo || result.channels[i].muted) throw EditRejection("The preset has conflicting Solo settings.");
         result.solo = i;
     }
     return result;

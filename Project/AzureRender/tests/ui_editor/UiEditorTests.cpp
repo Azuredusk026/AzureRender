@@ -2,6 +2,8 @@
 #include "plugins/ui_editor/UiDocument.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPlugins.hpp"
+#include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -35,6 +37,96 @@ std::shared_ptr<EditorContext> create(const fs::path& dir, bool active) {
     write(dir / "assets/hud.rml", source);
     write(dir / "assets/hud.rcss", styles);
     return EditorContext::openProject(file);
+}
+
+void assetWorkflow(const fs::path& root) {
+    EditorPluginRegistry catalog;
+    registerPlugin(catalog);
+    const auto folder = root / "builder";
+    fs::copy("tests/ui_editor/fixtures/hud", folder, fs::copy_options::recursive);
+    const auto project = folder / "project.azureproject";
+    auto manifest = Json::parse(std::ifstream(project));
+    manifest["plugins"] = {"ui-editor"};
+    write(project, manifest.dump());
+    fs::create_directory(folder / "assets/Menus");
+    auto context = EditorContext::openProject(project);
+    EditorSession session(context, catalog);
+    const auto edit = [&](const std::string& op, Json args = nullptr) {
+        if (args.is_null()) args = Json::object();
+        const auto result = session.edit(op, std::move(args));
+        if (!result) throw std::runtime_error(op + ": " + result.diagnostics.dump());
+        return result.value;
+    };
+    check(!edit("ui.describe").at("loaded").get<bool>(), "Empty builder should not open a scene asset implicitly");
+    const auto& groups = session.plugins().windowGroups();
+    check(groups.at("UI Toolkit") == std::vector<std::string>{"ui-hierarchy", "ui-palette", "ui-inspector"},
+          "UI Toolkit category");
+    const auto& editors = session.assetEditors();
+    const auto* editor = editors.forComponent("azure.game-ui");
+    check(editor && editor->panelId == "ui-hierarchy" && editor->openButtonLabel == "Open in UI Builder" &&
+          editor->createMenuLabel == "UI Document" && editors.find("ui", "page.RML") == editor &&
+          editors.find("ui", "stage.azure2d") != editor, "UI Document registration or extension isolation");
+    const auto [id, path] = asset_creation::createRegistered(session, *editor, "assets:/Menus");
+    check(path.find("assets:/Menus/") == 0 && !context->dirty() && context->assets().idForPath(path) == id,
+          "Creating a UI asset must respect the Project folder and leave the scene untouched");
+    const auto original = readSource(context->assets().resolve(id));
+    check(!session.edit(editor->createOperation, {{"destination", path}}) &&
+          !session.edit(editor->createOperation, {{"destination", "assets:/Menus/../escape.rml"}}) &&
+          !session.edit(editor->createOperation, {{"destination", "assets:/bad.rcss"}}) &&
+          readSource(context->assets().resolve(id)) == original, "Unsafe destination or silent overwrite");
+    asset_editor::activate(session, *editor, {{"asset", id}});
+    check(session.workspace().consumePanelFocus("ui-hierarchy") && edit("ui.describe")["document"] == path,
+          "Asset double-click did not load the RML");
+    asset_editor::activate(session, *editor, {{"node", "hud"}});
+    check(edit("ui.describe")["node"] == "hud" && edit("ui.describe")["document"] == "assets:/hud.rml",
+          "Inspector did not resolve the path binding");
+    edit("ui.insert", {{"kind", "button"}});
+    check(!session.edit("ui.open", {{"asset", id}}) && !session.edit("ui.create-and-attach") &&
+          edit("ui.describe")["dirty"], "Opening a different asset discarded a draft");
+    asset_editor::activate(session, *editor, {{"node", "hud"}});
+    check(edit("ui.describe")["dirty"], "Refocusing the same document lost edits");
+    edit("history.undo");
+    edit("node.select", {{"id", "cube"}});
+    const auto before = context->documentContent();
+    const auto count = context->undoCount();
+    const auto created = edit("ui.create-and-attach", {{"node", "cube"}});
+    const auto asset = created.at("asset").get<std::string>();
+    const auto rml = context->assets().resolve(asset);
+    check(fs::is_regular_file(rml) && created["node"] == "cube" && !document(session).dirty() &&
+          context->componentData("cube", "azure.game-ui").at("asset") == asset &&
+          context->undoCount() == count + 1, "Create and attach must be one scene edit");
+    edit("history.undo");
+    check(context->documentContent() == before && fs::exists(rml) && edit("ui.describe")["node"] == "",
+          "Undo should unbind the indexed file");
+    edit("history.redo");
+    check(edit("ui.describe")["node"] == "cube", "Binding did not follow redo");
+    check(!session.edit("ui.attach", {{"node", "cube"}, {"asset", id}}), "Replaced a bound UI silently");
+    const auto protectedFile = folder / "assets/Menus/Rejected.rml";
+    check(!session.edit("ui.create-and-attach", {{"node", "cube"}, {"destination", "assets:/Menus/Rejected.rml"}}) &&
+          !asset_creation::occupied(protectedFile) && edit("ui.describe")["asset"] == asset,
+          "A rejected attachment must keep the original document and leave no asset or sidecar");
+    edit("node.select", {{"indices", Json::array()}});
+    const auto empty = edit("ui.create-and-attach");
+    check(!empty.at("node").get<std::string>().empty() && empty.at("asset") != asset &&
+          context->selectedNode()->resourceId.empty(), "No-selection creation requires a new empty object");
+    edit("history.undo");
+    edit("document.save");
+    auto reopened = EditorContext::openProject(project);
+    EditorSession other(reopened, catalog);
+    asset_editor::activate(other, *other.assetEditors().forComponent("azure.game-ui"), {{"node", "cube"}});
+    check(document(other).files().path == rml && !document(other).dirty(), "Reopen by UUID from the Inspector");
+    edit("node.create", {{"id", "empty"}});
+    edit("component.add", {{"type", "azure.game-ui"}});
+    edit("ui.insert", {{"kind", "text"}});
+    check(!session.edit("ui.open", {{"node", "empty"}}) && document(session).dirty(),
+          "An unassigned component must not discard another open document's draft");
+    edit("history.undo");
+    const auto unassigned = edit("ui.open", {{"node", "empty"}});
+    check(!unassigned["loaded"].get<bool>() && unassigned["document"] == "",
+          "An unassigned component should show the empty builder");
+    edit("ui.open", {{"asset", id}});
+    check(edit("ui.attach", {{"node", "empty"}, {"asset", id}})["node"] == "empty" &&
+          edit("ui.describe")["node"] == "empty", "Attach an existing file to an unassigned UI Document");
 }
 
 void exercise(const fs::path& root) {
@@ -87,6 +179,22 @@ void exercise(const fs::path& root) {
     check(doc.dirty(), "undo across save");
     edit("history.redo");
     check(!doc.dirty(), "redo to saved state");
+    const auto copy = edit("ui.duplicate", {{"key", group}});
+    const auto duplicate = doc.selection();
+    check(copy["id"] != "group" && doc.model()->at(duplicate).children.size() == 2 &&
+          doc.model()->at(duplicate).parent == doc.model()->root() &&
+          doc.model()->at(doc.model()->root()).children.at(1) == duplicate, "Copy subtree next to its source");
+    const auto& nested = doc.model()->at(doc.model()->at(duplicate).children.back());
+    check(nested.get("id") != "go" && !nested.get("id").empty() && nested.get("data-action") == "go" &&
+          nested.get("data-bind") == "caption" && nested.get("class") == "btn primary",
+          "A duplicate needs unique IDs and original bindings");
+    check(!session.edit("ui.duplicate", {{"key", doc.model()->root()}}) &&
+          !session.edit("ui.duplicate", {{"generation", doc.generation() - 1}}), "Invalid duplicate target");
+    edit("history.undo");
+    check(doc.model()->sources().rml == expected && !doc.dirty(), "Undo must restore exact markup");
+    edit("history.redo");
+    check(doc.selection() == duplicate, "Redo must restore the selected copy");
+    edit("history.undo");
     edit("ui.move", {{"key", go}, {"parent", group}, {"before", group + 1}});
     check(doc.model()->at(group).children.front() == doc.model()->find("go"), "reorder");
     edit("ui.move", {{"parent", doc.model()->find("empty")}});
@@ -120,6 +228,13 @@ void exercise(const fs::path& root) {
 }
 
 void syntax() {
+    const UiDocumentModel form({"<rml><body><div id='group'><label for='name'>Title</label>"
+        "<input id='name' data-bind='name'/></div><div id='name-copy'/></body></rml>", {}});
+    const UiDocumentModel copy(form.duplicate(form.find("group")));
+    const auto& children = copy.at(copy.find("group-copy")).children;
+    check(children.size() == 2 && copy.at(children.front()).get("for") == "name-copy-2" &&
+          copy.at(children.back()).get("id") == "name-copy-2" && copy.at(children.back()).get("data-bind") == "name",
+          "Duplicate must remap label targets, skip existing IDs and preserve data bindings");
     for (auto bad : {"<rml><body><div></body></rml>", "<rml><body><!-- open</body></rml>",
                      "<rml><body style='color: red; invalid'></body></rml>"}) {
         bool rejected = false;
@@ -138,6 +253,8 @@ void verifyLayout(const std::filesystem::path&);
 int main() try {
     auto root = fs::temp_directory_path() / ("ui-editor-" + newDocumentIdentity());
     syntax();
+    fs::create_directories(root);
+    assetWorkflow(root);
     exercise(root);
     verifyLayout(root);
     fs::remove_all(root);

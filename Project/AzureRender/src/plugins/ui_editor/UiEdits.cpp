@@ -9,18 +9,11 @@ Json schema(Json fields = Json::object(), Json required = Json::array()) {
 } // namespace
 
 void registerEdits(EditRegistry& registry, EditorSession& session) {
-    const Json text{{"type", "string"}}, flag{{"type", "boolean"}};
+    const Json text{{"type", "string"}};
     const Json key{{"type", "integer"}, {"minimum", 0}, {"maximum", 65535}};
     const Json fields{{"type", "object"}, {"additionalProperties", text}};
     registry.add({"ui.describe", 1, schema()}, [&session](EditorContext&, const Json&) {
         return document(session).describe(true);
-    });
-    registry.add({"ui.open", 1, schema({{"document", text}, {"create", flag}, {"discard", flag}}, {"document"}),
-                  false, false, true}, [&session](EditorContext&, const Json& args) {
-        auto& doc = document(session);
-        doc.open(args.at("document"), args.value("create", false), args.value("discard", false));
-        session.edits().discardSessionHistory("ui-editor");
-        return doc.describe();
     });
     registry.add({"ui.save", 1, schema(), false, false, true}, [&session](EditorContext&, const Json&) {
         auto& doc = document(session);
@@ -52,6 +45,7 @@ void registerEdits(EditRegistry& registry, EditorSession& session) {
     add("ui.insert", {{"kind", text}, {"parent", key}, {"before", key}}, {"kind"});
     add("ui.move", {{"key", key}, {"parent", key}, {"before", key}}, {"parent"});
     add("ui.remove", {{"key", key}});
+    add("ui.duplicate", {{"key", key}});
     add("ui.patch", {{"key", key}, {"attributes", fields}, {"styles", fields},
                      {"text", {{"type", "string"}, {"maxLength", 65536}}}});
     add("ui.rule", {{"href", text}, {"selector", text}, {"styles", fields}}, {"href", "selector", "styles"});

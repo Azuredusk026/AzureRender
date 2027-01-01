@@ -16,18 +16,23 @@ struct MixerSession final : IDirtyDocument, std::enable_shared_from_this<MixerSe
     bool dirty() const override { return preset.dirty(deck.settings()); }
     void save() override;
     EditorContext& owner_;
-    std::string presetPath = "assets:/Mix.azuremix";
     MixerDeck deck;
     PresetFile preset;
     std::vector<LiveVoice> scene;
     bool visible = false, sceneDevice = false;
     std::string error;
 
-    EditRegistry::Restore checkpoint();
+    EditRegistry::Restore checkpoint(bool capturePreset = false);
     Json describe() const;
     void tick(EditorSession& session, double delta);
     void observePlay(EditorSession& session);
     void applyToSelection(EditorContext& context, std::size_t bus) const;
+    Json addSource(EditorContext& context, const Json& args) const;
+    std::size_t routedSources() const;
     void add(const EditorContext& context, const Json& args);
+private:
+    mutable std::uint64_t routeRevision_ = 0;
+    mutable std::size_t routedSources_ = 0;
 };
+void registerPresets(EditRegistry&, EditorSession&);
 }

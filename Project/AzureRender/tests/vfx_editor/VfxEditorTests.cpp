@@ -2,6 +2,7 @@
 #include "plugins/vfx_editor/EmitterPreview.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPlugins.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include "scene/ParticlePose.hpp"
 #include "assets/image/ImageEncoder.hpp"
 #include <fstream>
@@ -44,7 +45,35 @@ void exercise(const fs::path& root) {
         return result.value;
     };
     check(session.viewportOverlays().contains("vfx-emitter"),"Emitter overlay missing");
+    check(session.plugins().windowGroups().at("Effects")==std::vector<std::string>{"vfx-editor"} &&
+          session.plugins().panels().at(0)->title()=="Particle System","Particle System window");
+    const auto* editor = session.assetEditors().forComponent(Emitter::kTypeId);
+    check(editor && editor->openButtonLabel=="Open in Particle System" && editor->panelId=="vfx-editor" &&
+          editor->createOperation.empty(),"Particle component registration");
+    check(!session.edit(editor->openOperation,{{"node","block"}}) && !edit("vfx.describe")["canAttach"].get<bool>(),
+          "Incompatible mesh should not offer attachment");
     check(!session.edit("vfx.attach"),"Static cube accepted as a rigid pool");
+    edit("node.select",{{"indices",Json::array()}});
+    check(!edit("vfx.describe")["canAttach"].get<bool>() && !session.edit("vfx.attach"),"An empty selection cannot attach");
+    edit("node.create",{{"id","spark"}});
+    const auto empty = context->documentContent();
+    check(edit("vfx.describe")["canAttach"] && !session.edit("vfx.attach",{{"node","stale"}}),"Attachment guard");
+    edit("vfx.attach",{{"node","spark"}});
+    const auto attached = edit("vfx.describe");
+    check(attached["node"]=="spark" && attached["capacity"]==24 && context->selectedNode()->visible &&
+          context->assets().resolve(attached.at("asset")).extension()==".gltf" && !session.edit("vfx.attach"),
+          "Attach must supply a pool and keep the existing object");
+    edit("history.undo");
+    check(context->documentContent()==empty && !emitter(context->selectedNode()),"Attach should undo the model and component");
+    edit("history.redo");
+    edit("node.select",{{"id","block"}});
+    asset_editor::activate(session,*editor,{{"node","spark"}});
+    check(context->selectedNode()->id=="spark" && session.workspace().consumePanelFocus("vfx-editor") &&
+          edit("vfx.describe")["asset"]==attached["asset"],"Inspector should select the correct emitter and pool");
+    edit("node.select",{{"indices",{0,1}}});
+    check(!edit("vfx.describe")["canAttach"].get<bool>() && !session.edit("vfx.attach"),"Ambiguous target");
+    edit("history.undo");
+    edit("history.undo");
     edit("vfx.create",{{"id","jet"}});
     auto first = edit("vfx.describe");
     check(first.at("capacity")==24 && first.at("fields").at("atlasFrames")==8,"Generated pool size");

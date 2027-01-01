@@ -17,9 +17,12 @@ public:
             return std::make_shared<UiDocument>(context, initial);
         });
         registerEdits(ctx.commands, ctx.session);
+        registerAssets(ctx.commands, ctx.session);
+        ctx.assets.add(AssetEditorDescriptor{"ui-document", "UI Document", "ui.open",
+            "UI Document", "ui.create", {".rml"}, "azure.game-ui", "Open in UI Builder", "ui-hierarchy"});
         ctx.documents.add<Canvas>([](EditorContext&, EditService&) { return std::make_shared<Canvas>(); });
         registerCanvas(ctx.commands, ctx.session);
-        registerPanel(ctx, "ui-hierarchy", "UI Hierarchy", hierarchy);
+        registerPanel(ctx, "ui-hierarchy", "UI Builder", hierarchy);
         registerPanel(ctx, "ui-palette", "Palette", drawPalette);
         registerPanel(ctx, "ui-inspector", "UI Inspector", inspector);
         ctx.overlays.addCanvas("ui-editor", [&session = ctx.session](const EditorViewportCanvas& view) {

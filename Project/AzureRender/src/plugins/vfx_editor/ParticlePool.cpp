@@ -13,11 +13,11 @@ constexpr auto maxBytes = 24 * 1024 * 1024;
 
 std::string readBounded(const std::filesystem::path& path, std::uintmax_t limit) {
     const auto length = std::filesystem::file_size(path);
-    if (length>limit) throw EditRejection("粒子池或贴图文件超过读取上限。");
+    if (length>limit) throw EditRejection("The particle pool or texture exceeds the file size limit.");
     std::ifstream input(path,std::ios::binary);
     std::string bytes(static_cast<std::size_t>(length),'\0');
     if (!input.read(bytes.data(),static_cast<std::streamsize>(length)) || input.peek()!=EOF)
-        throw EditRejection("读取粒子资产时文件发生变化。");
+        throw EditRejection("The particle asset changed while loading. Try again.");
     return bytes;
 }
 
@@ -25,23 +25,21 @@ const SceneResource& resource(const EditorContext& c, const SceneNode& node) {
     const auto& resources = c.scene().resources;
     const auto it = std::find_if(resources.begin(),resources.end(),
         [&](const auto& r){ return r.id == node.resourceId; });
-    if (it == resources.end()) throw EditRejection("选择一个含刚性粒子池的模型。");
+    if (it == resources.end()) throw EditRejection("Choose a model with a rigid particle pool.");
     return *it;
 }
 
-std::optional<Pool> recipe(const EditorContext& c, const std::filesystem::path& path) {
-    const auto& records = c.assets().records();
-    const auto it = std::find_if(records.begin(),records.end(),[&](const auto& r){return r.second.path == path;});
-    if (it == records.end() || !it->second.generation || it->second.generation->generatorId != generator) return {};
-    const auto& manifest = *it->second.generation;
-    if (manifest.generatorVersion != 1) throw EditRejection("粒子池版本超出支持范围。");
-    const auto bytes = readBounded(path,maxBytes);
+std::optional<Pool> recipe(const AssetRecord& record) {
+    if (!record.generation || record.generation->generatorId != generator) return {};
+    const auto& manifest = *record.generation;
+    if (manifest.generatorVersion != 1) throw EditRejection("Unsupported particle pool version.");
+    const auto bytes = readBounded(record.path,maxBytes);
     if (manifest.outputHashes.size()!=1 || manifest.outputHashes.begin()->second!=generationHash(bytes))
-        throw EditRejection("粒子池与生成记录不一致，已保留外部修改。");
+        throw EditRejection("The particle pool has external changes. The file has been preserved.");
     const auto json = Json::parse(bytes);
     const auto& fields = json.at("asset").at("extras").at("azureParticlePool");
     if (manifest.parametersHash != generationHash(fields.dump()))
-        throw EditRejection("粒子池参数与生成记录不一致。");
+        throw EditRejection("The pool settings differ from the generation record.");
     return Pool::parse(fields);
 }
 }
@@ -78,18 +76,18 @@ Pool Pool::parse(const Json& fields) {
     fields.at("columns").get_to(pool.columns);
     fields.at("rows").get_to(pool.rows);
     if (pool.slots*pool.frames > 4096 || pool.frames % (pool.columns*pool.rows) != 0)
-        throw EditRejection("槽数乘帧数最多 4096，每个图块需占用相同帧数。");
+        throw EditRejection("Slots times frames cannot exceed 4096. Use equal frame counts for every tile.");
     if (pool.geometry != "quad" && pool.geometry != "octahedron")
-        throw EditRejection("粒子形状应为 quad 或 octahedron。");
+        throw EditRejection("Choose a quad or an octahedron for the particle shape.");
     pool.keys.clear();
     for (const auto& k : fields.at("keys")) {
         const Key value{k.at("time"),k.at("size"),k.at("color").get<std::array<float,4>>()};
         if (!pool.keys.empty() && value.time <= pool.keys.back().time)
-            throw EditRejection("关键帧时间须严格递增。");
+            throw EditRejection("Each keyframe must occur after the previous one.");
         pool.keys.push_back(value);
     }
     if (pool.keys.front().time != 0 || pool.keys.back().time != 1)
-        throw EditRejection("曲线须覆盖从 0 到 1 的完整寿命。");
+        throw EditRejection("The curve must span the full lifetime from 0 to 1.");
     return pool;
 }
 
@@ -111,9 +109,18 @@ const PoolInfo& PoolCache::inspect(const EditorContext& c, const SceneNode& node
     auto pose = bindAnimationPose(model);
     // Run the same rigid-root and joint-order checks as the native renderer.
     sampleParticlePose({},model,pose,0,2,scene::identityMatrix(),{0,0,1},{0,1,0});
-    PoolInfo info{model.jointNodes.size(),recipe(c,path)};
+    PoolInfo info;
+    info.roots = model.jointNodes.size();
+    info.reference = path.filename().u8string();
+    for (const auto& [id,record] : c.assets().records()) {
+        if (record.path!=path) continue;
+        info.asset = id;
+        info.reference = record.virtualPath;
+        info.recipe = recipe(record);
+        break;
+    }
     if (info.recipe && info.roots != std::size_t(info.recipe->slots*info.recipe->frames))
-        throw EditRejection("粒子池根节点数与生成记录不一致。");
+        throw EditRejection("The particle pool root count differs from its generation record.");
     info_ = std::move(info);
     path_ = path;
     version_ = c.assetBindingVersion();
@@ -148,18 +155,18 @@ std::string generatePool(EditorContext& c, const Pool& pool) {
             source->parametersHash != generationHash(fields.dump()) ||
             (!pool.texture.empty() && source->inputHashes.at(pool.texture)!=inputHash) ||
             source->outputHashes.at(output) != generationHash(readBounded(item.path,maxBytes)))
-            throw EditRejection("粒子池路径已有不同内容。");
+            throw EditRejection("A different particle pool already exists at this path.");
         return id;
     }
     GeneratorRegistry generators;
     generators.add(generator,1,[&inputHash](const GenerationRequest& request) {
         if (!request.inputs.empty() && generationHash(request.inputs.front().bytes)!=inputHash)
-            throw EditRejection("生成期间图集已变化，请重试。");
+            throw EditRejection("The atlas changed during generation. Try again.");
         return encodePool(request);
     });
     return assets.generateAsset(generators,generator,output,fields,inputs,{},
         "Azure VFX pool v1 / project texture",[](const std::string& bytes) {
-            if (bytes.size() > maxBytes) throw EditRejection("生成的粒子池超过 24 MiB。");
+            if (bytes.size() > maxBytes) throw EditRejection("The generated particle pool exceeds 24 MiB.");
         });
 }
 

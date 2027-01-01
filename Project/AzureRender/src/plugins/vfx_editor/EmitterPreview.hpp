@@ -18,12 +18,15 @@ public:
     void tick(const EditorContext&, double delta);
     SceneViewSample sample(const EditorContext&) const;
     Json describe(const EditorContext&, bool details);
+    const char* attachIssue(const EditorContext&);
     bool running() const { return running_; }
     bool active() const { return !target_.empty(); }
     double seconds() const { return seconds_; }
     PoolCache cache;
 
 private:
+    std::string incompatibleResource_;
+    std::uint64_t incompatibleVersion_ = 0;
     bool running_ = false;
     double seconds_ = 0.;
     std::string target_;

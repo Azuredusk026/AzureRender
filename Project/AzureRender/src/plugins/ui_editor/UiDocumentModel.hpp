@@ -75,6 +75,7 @@ public:
     Sources rule(const std::string& href, const std::string& selector, const Fields&) const;
     Sources insert(Key parent, Key before, const std::string& kind) const;
     Sources erase(Key key) const;
+    Sources duplicate(Key key) const;
     Sources move(Key key, Key parent, Key before) const;
     std::size_t destination(Key parent, Key before) const;
     static std::string escape(std::string_view text, char quote = 0);

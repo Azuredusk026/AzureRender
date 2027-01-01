@@ -82,11 +82,45 @@ def exercise(host):
         open_plugin_panel(host, "vfx-editor")
     else:
         host.click("tab.vfx-editor")
+    host.edit("node.select", id="block")
+    host.frames()
+    blocked = host.edit("vfx.describe")
+    assert not blocked["canAttach"] and blocked["attachIssue"]
+    host.click("vfx.attach")
+    assert "node" not in host.edit("vfx.describe")
+    host.edit("node.select", indices=[])
+    host.frames()
+    assert not host.edit("vfx.describe")["canAttach"]
+    host.click("vfx.attach")
+    screenshot(host, "emitter-empty", keep_pointer=True)
+    host.edit("node.create", id="target")
+    host.frames()
+    assert host.edit("vfx.describe")["canAttach"]
+    host.click("vfx.attach")
+    host.frames(8)
+    attached = host.edit("vfx.describe")
+    assert attached["node"] == "target" and attached["asset"] and attached["playing"] and attached["dirty"]
+    assert attached["reference"].endswith(".gltf")
+    host.click("vfx.undo")
+    assert host.edit("vfx.describe")["canAttach"]
+    host.click("vfx.undo")
+    host.frames()
     host.click("vfx.create")
     host.frames(18)
     created = host.edit("vfx.describe")
-    assert created["capacity"] == 24 and created["playing"], created
+    assert created["capacity"] == 24 and created["playing"] and created["asset"] == attached["asset"], created
+    visible = host.workspace()
+    assert "viewport.image" in visible["widgets"] and visible["panels"]["viewport"]["selected"]
+    screenshot(host, "emitter-bound", keep_pointer=True)
     host.click("vfx.pause")
+    bar = host.workspace()["widgets"]["vfx.save"]
+    host.click("vfx.save", offset=[-bar[2]-5, 0])
+    assert host.workspace()["contentNavigation"]["selected"] == [created["asset"]]
+    if "component.open.azure.particle-emitter" not in host.workspace()["widgets"]:
+        host.click("tab.inspector")
+    host.click("component.open.azure.particle-emitter")
+    assert host.workspace()["panels"]["vfx-editor"]["selected"]
+    assert host.edit("vfx.describe")["asset"] == created["asset"]
     t = host.edit("vfx.describe")["seconds"]
     host.frames(8)
     assert host.edit("vfx.describe")["seconds"] == t
@@ -141,12 +175,15 @@ def exercise(host):
     assert moved > max(120, drift*4), (drift, moved)
     host.click("vfx.save")
     expected = host.edit("vfx.describe")
+    assert not expected["dirty"] and expected["asset"] != created["asset"]
     host.edit("document.reload")
     host.edit("node.select", id=expected["node"])
     restored = host.edit("vfx.describe")
     assert restored["fields"] == expected["fields"] and restored["pool"] == changed
+    assert restored["asset"] == expected["asset"] and restored["reference"] == expected["reference"]
     return dict(node=expected["node"], rate=rate, key=changed["keys"][1], gizmo=gizmo,
-                resizedPixels=resized, pausedPixels=drift, steppedPixels=moved, roundTrip=True)
+                resizedPixels=resized, pausedPixels=drift, steppedPixels=moved, roundTrip=True,
+                attach=True, disabledAttach=True, inspector=True, ping=True, previewVisible=True)
 
 
 def run(executable, root, bare):
@@ -155,11 +192,14 @@ def run(executable, root, bare):
     on, off = fixture(root/"on", True), fixture(root/"off", False)
     with EditorHost(executable, off if bare else on, root, startup_timeout=80) as host:
         if bare:
-            inspect(host, False)
+            before = inspect(host, False)
+            assert "vfx-editor" not in {row["id"] for row in host.edit("package.list")["packages"]}
             host.edit("project.open", path=str(on))
             host.frames(12)
             state = inspect(host, False)
-            assert any("Unavailable editor plugin: vfx-editor" in f["message"] for f in state["feedback"])
+            assert state["project"] == before["project"] and state["document"] == before["document"]
+            assert any(f["source"] == "project.open" and f["severity"] == "error" and f not in before["feedback"]
+                       for f in state["feedback"]), state["feedback"]
             summary = dict(empty=True, unavailable=True)
         else:
             summary = exercise(host)
@@ -170,6 +210,14 @@ def run(executable, root, bare):
             host.edit("node.select", id=summary["node"])
             assert host.edit("vfx.describe")["pool"]["keys"][1] == summary["key"]
             assert host.edit("vfx.describe")["target"] == ""
+            host.frames()
+            if host.workspace()["panels"]["vfx-editor"]["open"]:
+                host.click("tab.vfx-editor")
+            else:
+                open_plugin_panel(host, "vfx-editor")
+            host.frames()
+            reopened = inspect(host, True)
+            assert {"viewport.image", "vfx.save", "vfx.play"} <= reopened["widgets"].keys()
             summary["remount"] = True
     (root/"result.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary))

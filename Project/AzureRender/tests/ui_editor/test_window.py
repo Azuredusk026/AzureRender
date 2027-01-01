@@ -1,5 +1,6 @@
 """Driven through production editor commands and replayed window input."""
 import argparse
+import ctypes
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ import uuid
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "python"))
 import engine_paths
+from editor_test_host import EditorWindow
 from studio_window_menu import StudioHost, open_plugin_panel
 from test_editor_publish_receipt import screenshot
 from PIL import Image
@@ -41,9 +43,180 @@ def click(host, target):
     host.click(target)
 
 
+def reopen_saved(host, path):
+    # Saving can trigger the project asset watcher between the version query
+    # and the open request. Only repeat an explicitly rejected, clean reload.
+    for attempt in range(3):
+        host.frames(8)
+        saved = host.edit("ui.describe")
+        assert saved["document"] == path and not saved["dirty"], saved
+        try:
+            return host.edit("ui.open", document=path)
+        except AssertionError as error:
+            if "StaleVersion" not in str(error) or attempt == 2:
+                raise
+
+
 def capture(host, label, *, held=False):
     shot = screenshot(host, "ui-" + label + "-" + uuid.uuid4().hex[:8], keep_pointer=held)
     return dict(image=shot.name, sha256=hashlib.sha256(shot.read_bytes()).hexdigest())
+
+
+def empty_builder(host, secondary=False):
+    click(host, "tab.ui-hierarchy")
+    assert not host.edit("ui.describe")["loaded"]
+    shot = capture(host, "empty")
+    # This window docks with Hierarchy. The shared card stacks its two actions
+    # in the narrow dock, and centres them side by side on a wide one.
+    width = widgets(host)["ui.empty"][2]
+    offset = ([0, 48 if secondary else 18] if width < 264 else [75 if secondary else -50, 24])
+    host.click("ui.empty", offset=offset)
+    return shot
+
+
+def builder(host, project):
+    for panel in ("ui-palette", "ui-inspector"):
+        click(host, "tab."+panel)
+        assert "ui.empty."+panel in widgets(host)
+    click(host, "tab.viewport")
+    click(host, "tab.inspector")
+    host.edit("node.create", id="canvas")
+    shots = [empty_builder(host)]
+    fresh = host.edit("ui.describe")
+    assert fresh["node"] == "canvas" and fresh["asset"] and not fresh["dirty"], fresh
+    source = project.parent / fresh["document"].replace(":/", "/")
+    assert source.is_file() and source.with_suffix(".rml.azmeta").is_file()
+    host.edit("document.save")
+    saved = json.loads((project.parent / "assets/scene.azurelevel").read_bytes())
+    node = next(n for n in saved["nodes"] if n["id"] == "canvas")
+    assert node["components"]["azure.game-ui"]["data"]["asset"] == fresh["asset"]
+    click(host, "tab.ui-hierarchy")
+    host.click("ui.hierarchy.empty", button="right")
+    click(host, "ui.context.add")
+    shots.append(capture(host, "context"))
+    click(host, "ui.context.add.button")
+    inserted = host.edit("ui.describe")
+    assert inserted["id"] == "button-1" and inserted["dirty"]
+    host.click("ui.node."+str(inserted["key"]), button="right")
+    click(host, "ui.context.duplicate")
+    duplicate = host.edit("ui.describe")
+    assert duplicate["id"] and duplicate["id"] != inserted["id"]
+    assert len(duplicate["nodes"]) == len(inserted["nodes"]) + 1
+    host.click("ui.hierarchy.empty", button="right")
+    click(host, "ui.context.delete")
+    assert host.edit("ui.describe")["nodes"] == inserted["nodes"]
+    click(host, "ui.undo")
+    assert host.edit("ui.describe")["nodes"] == duplicate["nodes"]
+    click(host, "ui.redo")
+    click(host, "ui.save")
+    assert not host.edit("ui.describe")["dirty"] and b"button-1" in source.read_bytes()
+    shots.append(capture(host, "bound"))
+    width = widgets(host)["ui.save"][2]
+    host.click("ui.save", offset=[-width-5, 0])
+    assert host.workspace()["contentNavigation"]["selected"] == [fresh["asset"]]
+    host.edit("node.select", id="cube")
+    host.frames()
+    assert host.workspace()["activeSelection"] == "cube"
+    controls = widgets(host)
+    # The two leading fields of the shared binding bar have equal width.
+    x, _, w, _ = controls["ui.save"]
+    left = controls["panelrect.ui-hierarchy"][0]
+    bound_to = left + .75 * (x - left - w)
+    host.click("ui.save", offset=[bound_to - x - w / 2, 0])
+    assert host.workspace()["activeSelection"] == "canvas"
+    host.edit("ui.open", document="assets:/hud.rml")
+    host.frames()
+    if "component.open.azure.game-ui" not in widgets(host):
+        click(host, "tab.inspector")
+    click(host, "component.open.azure.game-ui")
+    opened = host.edit("ui.describe")
+    assert opened["asset"] == fresh["asset"] and opened["nodes"] == inserted["nodes"]
+    return dict(captures=shots, asset=opened["asset"], node=opened["node"], inspector=True, ping=True, selectObject=True)
+
+
+def picker(host, project):
+    shots = [empty_builder(host, secondary=True)]
+    choices = [k for k in widgets(host) if k.startswith("ui.document.")]
+    assert choices == ["ui.document.assets:/hud.rml"], choices
+    shots.append(capture(host, "picker"))
+    click(host, choices[0])
+    opened = host.edit("ui.describe")
+    assert opened["document"] == "assets:/hud.rml" and opened["node"] == "hud"
+
+    assets = project.parent / "assets"
+    created = {}
+    for kind, suffix in (("ui-document", ".rml"), ("audio-mixer-preset", ".azuremix")):
+        before = set(assets.glob("*"+suffix))
+        click(host, "menu.Assets")
+        click(host, "menu.assets.new")
+        shots.append(capture(host, kind+"-menu"))
+        click(host, "asset.new."+kind)
+        source, = set(assets.glob("*"+suffix)) - before
+        identity = json.loads(source.with_suffix(suffix+".azmeta").read_bytes())["id"]
+        assert host.workspace()["contentNavigation"]["selected"] == [identity]
+        for _ in range(2):
+            host.call("input", event=dict(action="click", target="asset."+identity))
+            host.frames(3)
+        host.frames()
+        created[kind] = "assets:/"+source.name
+        if kind == "ui-document":
+            doc = host.edit("ui.describe")
+            assert doc["asset"] == identity and not doc["node"] and doc["document"] == created[kind], doc
+            click(host, "ui.attach")
+            assert host.edit("ui.describe")["node"]
+        else:
+            mix = host.edit("mixer.describe")
+            assert mix["preset"] == created[kind] and not mix["dirty"], mix
+            assert "audio.preset" in widgets(host) and "audio.path" not in widgets(host)
+            shots.append(capture(host, "preset"))
+    return dict(captures=shots, created=created, doubleClick=True, attached=True)
+
+
+def compact(host, project):
+    # Keep the requested client area in physical pixels on scaled desktops.
+    ctypes.WinDLL("user32").SetProcessDPIAware()
+    window = EditorWindow(host.process.pid)
+    assert window.find() and window.resize(1100, 720)
+    host.frames(16)
+    assert tuple(window.extent()) == (1100, 720), window.extent()
+    host.edit("node.create", id="canvas")
+    shots = [empty_builder(host)]
+    doc = host.edit("ui.describe")
+    assert doc["node"] == "canvas" and doc["asset"]
+    shots.append(capture(host, "compact-document"))
+    open_plugin_panel(host, "audio-mixer")
+    controls = widgets(host)
+    assert "audio.BGM.quick" in controls and "audio.guide" in controls
+    host.click("audio.BGM.quick", button="right")
+    shots.append(capture(host, "compact-bus"))
+    click(host, "audio.BGM.context.mute")
+    assert host.edit("mixer.describe")["buses"]["BGM"]["muted"]
+    host.click("audio.BGM.quick", button="right")
+    click(host, "audio.BGM.context.reset")
+    assert not host.edit("mixer.describe")["buses"]["BGM"]["muted"]
+    # No project audio. A scene source is useful but test playback is disabled.
+    host.click("audio.guide", offset=[52, 18])
+    assert not host.edit("mixer.describe")["voices"]
+    host.click("audio.guide", offset=[-50, 18])
+    assert host.edit("mixer.describe")["routedSources"] == 0
+    shots.append(capture(host, "compact-no-clips"))
+    open_plugin_panel(host, "vfx-editor")
+    assert host.edit("vfx.describe")["canAttach"]
+    shots.append(capture(host, "compact-attach"))
+    click(host, "vfx.attach")
+    host.frames(14)
+    playing = host.edit("vfx.describe")
+    assert playing["node"] == "canvas" and playing["playing"] and playing["asset"]
+    assert "viewport.image" in widgets(host) and "vfx.pause" in widgets(host)
+    shots.append(capture(host, "compact-preview"))
+    click(host, "vfx.save")
+    data = json.loads((project.parent / "assets/scene.azurelevel").read_bytes())
+    components = next(n for n in data["nodes"] if n["id"] == "canvas")["components"]
+    assert components["azure.game-ui"]["data"]["asset"] == doc["asset"]
+    assert components["azure.audio-mix"]["data"]["meter"] and "azure.particle-emitter" in components
+    audio = components["azure.audio-source"]["data"]
+    assert not audio["asset"] and not audio["autoplay"]
+    return dict(captures=shots, size=window.extent(), components=sorted(components), previewVisible=True)
 
 
 def hierarchy(host, project):
@@ -199,8 +372,7 @@ def layout(host, project):
     host.frames()
     host.edit("history.undo")
     click(host, "ui.save")
-    assert not host.edit("ui.describe")["dirty"]
-    host.edit("ui.open", document="assets:/hud.rml")
+    reopen_saved(host, "assets:/hud.rml")
     host.edit("ui.select", id="health")
     final = measure(host)
     assert final["bounds"] == resized["end"]
@@ -212,13 +384,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=["hierarchy", "layout"], default="hierarchy")
+    cases = {"hierarchy": hierarchy, "layout": layout, "builder": builder, "picker": picker,
+             "compact": compact}
+    parser.add_argument("--case", choices=cases, default="hierarchy")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     project = fixture(output)
+    if args.case in ("builder", "picker", "compact"):
+        config = json.loads(project.read_bytes())
+        config["plugins"] = ["ui-editor", "audio-mixer"]
+        if args.case == "compact":
+            config["plugins"].append("vfx-editor")
+        project.write_text(json.dumps(config), encoding="utf-8")
     with StudioHost(args.executable.resolve(), project, output, startup_timeout=80) as host:
-        receipt = (hierarchy if args.case == "hierarchy" else layout)(host, project)
+        receipt = cases[args.case](host, project)
         assert not host.workspace()["uiErrors"]
     (output / "result.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print(args.case, {k: v for k, v in receipt.items() if k != "final"})

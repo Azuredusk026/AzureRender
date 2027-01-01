@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from test_window import EditorHost, capture, click, drag, enter, fixture, layout, measure, widgets
+from test_window import StudioHost, capture, click, drag, enter, fixture, layout, measure, reopen_saved, widgets
 from player_pixels import run_player
 
 
@@ -80,7 +80,7 @@ def hud(host, project):
     host.edit("ui.rule", href="hud.rcss", selector="#accept", styles={"background-color": "#694298"})
     host.frames()
     click(host, "ui.save")
-    host.edit("ui.open", document="assets:/hud.rml")
+    reopen_saved(host, "assets:/hud.rml")
     host.edit("ui.select", id="popup")
     host.frames()
     assert not host.edit("ui.describe")["dirty"]
@@ -95,9 +95,12 @@ def hud(host, project):
 
 def novel(host, project):
     assert set(host.workspace()["plugins"]) == {"narrative", "ui-editor"}
+    binding = host.edit("ui.open", node="director")
+    assert binding["node"] == "director" and binding["document"] == "assets:/dialog.rml" and binding["asset"], binding
     click(host, "tab.ui-hierarchy")
     click(host, "tab.ui-palette")
     click(host, "tab.ui-inspector")
+    click(host, "tab.viewport")
     rml = project.parent / "assets/dialog.rml"
     css = rml.with_suffix(".rcss")
     original = css.read_bytes()
@@ -121,7 +124,7 @@ def novel(host, project):
     assert css.read_bytes() == original.replace(b"#131736", b"#39214f").replace(b"160px", b"184px")
     source = rml.read_bytes()
     assert b"data-action='vn-save'" in source and b"class=\"save-slot\"" in source and b"data-action='vn-load'" in source
-    host.edit("ui.open", document="assets:/dialog.rml")
+    reopen_saved(host, "assets:/dialog.rml")
     host.edit("ui.select", id="vn-save")
     host.frames()
     final = measure(host)
@@ -141,10 +144,13 @@ def plugin_state(host, active):
         assert (name in panels) == active
     assert ("uiEditor" in state) == ("uiCanvas" in state) == active
     if active:
-        assert {"ui.open", "ui.patch", "ui.mock", "ui.anchor", "ui.measure"} <= set(owned)
+        assert {"ui.open", "ui.create", "ui.attach", "ui.create-and-attach", "ui.duplicate",
+                "ui.patch", "ui.mock", "ui.anchor", "ui.measure"} <= set(owned)
         assert state["uiEditor"]["loaded"] and not state["uiEditor"]["dirty"]
         assert not state["uiCanvas"]["mock"]["enabled"]
-        assert "ui.canvas" in widgets(host) and measure(host)["nodes"]
+        click(host, "tab.ui-hierarchy")
+        assert {"ui.canvas", "ui.save", "viewport.image"} <= widgets(host).keys()
+        assert measure(host)["nodes"]
     else:
         assert not owned and not any(k.startswith(("ui.", "tab.ui-", "panel.ui-")) for k in state["widgets"])
     return dict(commands=commands, panels=panels, owned=owned)
@@ -154,12 +160,14 @@ def switch(host, project, bare):
     baseline = plugin_state(host, False)
     if bare:
         original = host.workspace()
+        assert "ui-editor" not in {row["id"] for row in host.edit("package.list")["packages"]}
         host.edit("project.open", path=str(project))
         host.frames(10)
         now = host.workspace()
         assert now["project"] == original["project"] and now["document"] == original["document"]
-        failure, = [item for item in now["feedback"] if item["source"] == "project.open"]
-        assert "Unavailable editor plugin: ui-editor" in failure["message"], failure
+        failure, = [item for item in now["feedback"] if item["source"] == "project.open"
+                    and item not in original["feedback"]]
+        assert failure["severity"] == "error" and failure["message"], failure
         assert plugin_state(host, False) == baseline
         return dict(bare=True, commands=len(baseline["commands"]), unavailable=failure["message"],
                     capture=capture(host, "bare"))
@@ -197,7 +205,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     project = fixture(output, "novel" if args.case == "novel" else "hud")
     startup = fixture(output, enabled=False) if args.case in ("switch", "bare") else project
-    with EditorHost(args.executable.resolve(), startup, output / "editor", startup_timeout=80) as host:
+    with StudioHost(args.executable.resolve(), startup, output / "editor", startup_timeout=80) as host:
         if args.case in ("switch", "bare"):
             receipt = switch(host, project, args.case == "bare")
         else:

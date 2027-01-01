@@ -1,12 +1,14 @@
 add_library(AzureUiEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/ui_editor/UiEditorPlugin.cpp
     src/plugins/ui_editor/UiDocument.cpp
+    src/plugins/ui_editor/UiAssets.cpp
     src/plugins/ui_editor/UiEdits.cpp
     src/plugins/ui_editor/UiFiles.cpp
     src/plugins/ui_editor/UiDocumentModel.cpp
     src/plugins/ui_editor/Markup.cpp
     src/plugins/ui_editor/StyleSheet.cpp
     src/plugins/ui_editor/panels/Panel.cpp
+    src/plugins/ui_editor/panels/Builder.cpp
     src/plugins/ui_editor/panels/Hierarchy.cpp
     src/plugins/ui_editor/panels/Inspector.cpp
     src/plugins/ui_editor/panels/Styles.cpp

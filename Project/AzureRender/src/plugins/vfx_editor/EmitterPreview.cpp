@@ -9,6 +9,27 @@ const Emitter* emitter(const SceneNode* node) {
     return node && node->renderComponents ? node->renderComponents->get<Emitter>() : nullptr;
 }
 
+const char* Preview::attachIssue(const EditorContext& c) {
+    if (!c.isProject() || c.scenePath().extension()!=".azurelevel")
+        return "Open a project scene in Edit mode first.";
+    const auto* node = c.selectedNode();
+    if (!node || c.selectedNodes().size()!=1) return "Select one GameObject in the Hierarchy.";
+    if (emitter(node)) return "This GameObject already has a Particle System.";
+    if (node->resourceId.empty())
+        return node->instanceOf.empty() ? nullptr : "Choose a GameObject outside the Prefab to generate a particle pool.";
+    // Cache failed probes too. A regular mesh must not be reloaded on every UI frame.
+    if (incompatibleResource_!=node->resourceId || incompatibleVersion_!=c.assetBindingVersion()) {
+        try {
+            cache.inspect(c,*node);
+            return nullptr;
+        } catch (const std::exception&) {
+            incompatibleResource_ = node->resourceId;
+            incompatibleVersion_ = c.assetBindingVersion();
+        }
+    }
+    return "Select an empty GameObject or a compatible rigid particle pool. Existing meshes are preserved.";
+}
+
 void Preview::transport(const EditorContext& c, const std::string& action, double seconds) {
     const auto* node = c.selectedNode();
     if (action == "release") {
@@ -16,10 +37,10 @@ void Preview::transport(const EditorContext& c, const std::string& action, doubl
         seconds_ = 0.;
         running_ = false;
     } else {
-        if (!emitter(node)) throw EditRejection("请选择粒子发射器。");
+        if (!emitter(node)) throw EditRejection("Select a Particle System.");
         if (action!="play" && action!="pause" && action!="step" && action!="reset" && action!="seek")
-            throw EditRejection("未知的粒子预览操作。");
-        if (action=="step" && (seconds<=0 || seconds>1)) throw EditRejection("单步间隔须大于零且不超过一秒。");
+            throw EditRejection("Unknown particle preview action.");
+        if (action=="step" && (seconds<=0 || seconds>1)) throw EditRejection("Choose a step longer than zero and no longer than one second.");
         if (node->id != target_) seconds_ = 0.;
         target_ = node->id;
         running_ = action=="play";
@@ -72,12 +93,20 @@ Json Preview::describe(const EditorContext& c, bool details) {
     Json out{{"available",true},{"target",target_},{"playing",running_},{"seconds",seconds_}};
     const auto* node = c.selectedNode();
     const auto* e = emitter(node);
-    if (!e) return out;
+    if (details) {
+        const auto* issue = attachIssue(c);
+        out["canAttach"] = issue==nullptr;
+        out["attachIssue"] = issue ? issue : "";
+        out["dirty"] = c.dirty();
+    }
+    if (!e || c.selectedNodes().size()!=1) return out;
     out["node"] = node->id;
     out["shape"] = internal::vectorLength(e->direction) < 1.e-6F ? "sphere" : "box";
     if (!details) return out;
     out["fields"] = c.componentData(node->id,Emitter::kTypeId);
     const auto& pool = cache.inspect(c,*node);
+    out["asset"] = pool.asset;
+    out["reference"] = pool.reference;
     const auto capacity = unsigned(pool.roots/e->atlasFrames);
     out["capacity"] = capacity;
     if (pool.recipe) out["pool"] = pool.recipe->encode();

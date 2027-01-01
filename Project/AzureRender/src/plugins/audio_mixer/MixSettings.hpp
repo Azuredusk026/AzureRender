@@ -6,6 +6,7 @@
 
 namespace azurerender {
 class Project;
+class EditorContext;
 
 namespace audio_mixer {
 using Json = nlohmann::json;
@@ -34,7 +35,7 @@ public:
     const std::string& name() const { return name_; }
     bool dirty(const MixSettings& mix) const { return mix.encode() != saved_; }
     MixSettings load(const Project& project, const std::string& name);
-    void save(const Project& project, const std::string& name, const MixSettings& mix);
+    void save(EditorContext& context, const std::string& name, const MixSettings& mix);
 private:
     std::filesystem::path path_;
     std::string name_, bytes_;

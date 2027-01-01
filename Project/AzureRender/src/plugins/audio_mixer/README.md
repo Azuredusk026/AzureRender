@@ -1,24 +1,33 @@
 # 音频混音器
 
-在工程的 `.azureproject` 文件中，将 `"audio_mixer"` 加入 `plugins` 数组。
-重新打开工程，选择 **Audio Mixer** 并点击“展开混音器”。
+在工程的 `.azureproject` 文件中，将 `"audio-mixer"` 加入 `plugins` 数组。
+重新打开工程，选择 **Window > Audio > Audio Mixer**。点击 **Expand** 展开混音台。
 已有 CMake 缓存时，将 `AzureAudioMixerEditor` 加入 `AZURE_EDITOR_PLUGINS` 并重新配置。
+
+## 场景中的 Audio Source
+
+没有已路由的有效音源时，声部区显示接入说明。选择一条分组总线和一个 AudioClip。
+
+- 单选物体后点击 **Add Audio Source** 添加音源。没有单选物体时，**Create Audio Source** 新建物体。音源默认关闭自动播放，添加音源和写入分组参数可一并撤销。
+- 已有音源可先分配音频或启用音源，再点 **Apply to Selected…** 确认路由。保存场景后，播放器读取物体上的 `azure.audio-source` 与 `azure.audio-mix`。预设参数按应用时的值写入，后续调整总线时可再次应用。
+- **Create Test Voice** 将所选音频送入试听声部，场景保持原状。没有可用音频时，先在 Project 中导入音频文件。
 
 ## 试听流程
 
 1. 单击 BGM、Ambient、Voice、SFX、UI 或 Foley 选择分组。
-   从工程音频清单添加资产，或在层级中选中音源，点击“添加所选音源”。
+   从工程音频清单选择资产并点击 **Add Clip**，或在层级中选中音源，点击 **Add Selected**。
    同一资产可进入多个分组。一个场景文档最多同时预览 24 个声部。
-2. 点击“开始回环”。默认使用无声的 48 kHz 双声道软件回环。
-   “暂停回环”保留游标和最后一帧读数。“单步”推进 800 帧。
-   “停止”复位读数和游标。“清空声部”同时释放音频句柄。
+2. 点击 **Play**。默认使用无声的 48 kHz 双声道软件回环。
+   **Pause** 保留游标和最后一帧读数。**Step** 推进 800 帧。
+   **Stop** 复位读数和游标。**Clear Voices** 同时释放音频句柄。
 3. 拖动推子，或按住 Ctrl 单击下方的数值框。增益范围为 0 至 1。
    Master 和分组的音高倍率相乘，结果限制在 0.25 至 4。
    高低通取值为 0 至 20,000 Hz。0 表示旁路。
    两级同时生效时，低通取较低频率，高通取较高频率。
-4. Mute 将增益置零，游标继续推进。Solo 每次选中一个分组并解除该组静音。
+4. 在通道条上右键选择 **Reset Bus**、**Mute** 或 **Solo**。**Reset Bus** 只重置目标总线，**Reset All** 重置全部总线。
+   Mute 将增益置零，游标继续推进。Solo 每次选中一个分组并解除该组静音。
    对独奏组静音会结束独奏。Master 的静音优先于独奏。
-5. 如需听到声音，点击“设备试听”并确认当前默认输出设备适合试听。
+5. 如需听到声音，点击 **Monitor…**并确认当前默认输出设备适合试听。
    设备支路额外乘以 `0.08 / 已载入声部数`。面板读数取自软件回环。
    设备不可用时保留无声回环。关闭设备试听可随时返回回环。
 
@@ -41,7 +50,7 @@ Master 逐样本汇总各分组，保留相位抵消和超出满幅的读数。
 
 从场景添加音源时，回环采用其资产、音源音量、起点和循环设置。
 预览使用面板中的混音参数，场景保持原状。
-选择分组并点击“应用到所选音源”，确认后统一写入 `azure.audio-mix`。
+选择分组并点击 **Apply to Selected…**，确认后统一写入 `azure.audio-mix`。
 该操作替换所选节点的混音参数，开启包络计量并保留音源配置。
 独奏只作用于试听。批量应用可整体撤销。保存场景后，Player 直接使用原生组件。
 
@@ -51,15 +60,20 @@ Master 逐样本汇总各分组，保留相位抵消和超出满幅的读数。
 
 ## 工程预设
 
-在已有挂载目录中指定文件，例如 `assets:/Mix.azuremix`。
-“保存预设”把七条总线的参数、静音和独奏写入版本 1 的 JSON。
+在 **Assets > Create > Audio Mixer Preset** 创建默认预设。双击 `.azuremix` 或在面板顶部搜索并选择已有预设。
+**Create Preset** 将当前混音另存到项目，首选 `assets:/Mix.azuremix`。重名时自动追加序号。
+顶部显示当前文件与保存状态，**Ping** 定位项目资产，**Reload** 读取磁盘内容，**Save as New** 保存到新文件。
+重新打开当前资产会保留未保存的修改。切换预设前先保存修改，或用 **Reload** 恢复磁盘版本。
+**Save** 把七条总线的参数、静音和独奏写入版本 1 的 JSON。
 文件不含声部路径、播放游标或设备权限。其他场景可直接加载。
 打开现有文件后可以原位保存。文件在外部变化时，请重新加载或另存。
 连续拖动合并为一次编辑。修改参数、重置和加载预设均可撤销。
 
 面板与自动入口共用 `EditRegistry`。通过 `mixer.describe` 或 `audioMixer` 观察状态。
 `mixer.add`、`mixer.remove`、`mixer.transport` 和 `mixer.listen` 控制试听。
-`mixer.control`、`mixer.reset`、`mixer.save`、`mixer.load` 和 `mixer.apply` 管理混音。
+`mixer.control` 和 `mixer.reset` 管理总线。重置时可传 `bus` 指定单条总线。
+`mixer.create` 使用 `destination`，`mixer.load` 使用 `asset` 标识或 `path` 路径，`mixer.save` 可传 `copy` 另存。
+`mixer.add-source` 和 `mixer.apply` 分别用于添加带路由的音源和更新所选音源。
 
 [原生夹具](../../../tests/audio_mixer/AudioMixerTests.cpp)与[窗口回放](../../../tests/plugins/audio_window.py)
 只生成临时的正弦和脉冲信号。[验收记录](../../../tests/plugins/README.md)列出实测范围。

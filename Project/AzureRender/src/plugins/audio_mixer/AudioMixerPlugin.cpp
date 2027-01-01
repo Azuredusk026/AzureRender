@@ -8,10 +8,6 @@
 namespace azurerender::audio_mixer {
 std::unique_ptr<IEditorPanel> makePanel(EditorSession&);
 
-void MixerSession::save() {
-    preset.save(owner_.project(),presetPath,deck.settings());
-}
-
 namespace {
 MixerSession& current(EditorSession& session) { return session.documentService<MixerSession>(); }
 
@@ -19,7 +15,7 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
     using editor_commands::schema;
     const editor_commands::ParameterTypes type;
     const auto checkpoint = [&session] { return current(session).checkpoint(); };
-    const auto file = schema({{"path",type.text}},{"path"});
+    registerPresets(registry, session);
     registry.add({"mixer.describe",1,schema()},[&session](EditorContext&,const Json&) {
         return current(session).describe();
     });
@@ -29,26 +25,22 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
             state.deck.set(state.deck.settings().changed(args));
             return state.describe();
         },checkpoint,{false,true,"bus",false,"audio-mixer"});
-    registry.addSession({"mixer.reset",1,schema(),false,false,true},[&session](EditorContext&,const Json&) {
+    registry.addSession({"mixer.reset",1,schema({{"bus",type.text}}),false,false,true},[&session](EditorContext&,const Json& args) {
         auto& state = current(session);
-        state.deck.listen(false,false);
-        state.deck.set({});
-        return state.describe();
-    },checkpoint,{false,false,{},false,"audio-mixer"});
-    registry.addSession({"mixer.load",1,file,false,false,true},[&session](EditorContext& context,const Json& args) {
-        auto& state = current(session);
-        const auto mix = state.preset.load(context.project(),args.at("path"));
-        state.presetPath = state.preset.name();
+        MixSettings mix;
+        if (args.contains("bus")) {
+            const auto index = busIndex(args.at("bus"),true);
+            mix = state.deck.settings();
+            mix.channels[index] = {};
+            if (mix.solo == index) mix.solo = 0;
+        }
         state.deck.listen(false,false);
         state.deck.set(mix);
         return state.describe();
     },checkpoint,{false,false,{},false,"audio-mixer"});
-    registry.add({"mixer.save",1,file,false,false,true},[&session](EditorContext& context,const Json& args) {
-        auto& state = current(session);
-        state.preset.save(context.project(),args.at("path"),state.deck.settings());
-        state.presetPath = state.preset.name();
-        session.edits().endContinuousEdit();
-        return state.describe();
+    registry.add({"mixer.add-source",1,schema({{"bus",type.text},{"node",type.text},{"asset",type.text}},{"bus"}),
+                  true,true,true},[&session](EditorContext& candidate,const Json& args) {
+        return current(session).addSource(candidate,args);
     });
     registry.add({"mixer.apply",1,schema({{"bus",type.text}},{"bus"}),true,true,true},
         [&session](EditorContext& candidate,const Json& args) {
@@ -78,7 +70,7 @@ void registerActions(EditRegistry& registry, EditorSession& session) {
         else if (command=="stop") state.deck.stop();
         else if (command=="clear") state.deck.clear();
         else if (command=="step") state.deck.step(args.value("frames",800U));
-        else throw EditRejection("未知的回环操作");
+        else throw EditRejection("Unknown playback action.");
     });
     add("listen",schema({{"device",type.boolean},{"confirm",type.boolean}},{"device"}),
         [](MixerSession& state,const EditorContext&,const Json& args) {
@@ -93,6 +85,9 @@ public:
             return std::make_shared<MixerSession>(context);
         });
         registerActions(c.commands,c.session);
+        c.setWindowCategory("audio-mixer", "Audio");
+        c.assets.add(AssetEditorDescriptor{"audio-mixer-preset", "Audio Mixer Preset", "mixer.load",
+            "Audio Mixer Preset", "mixer.create", {".azuremix"}, {}, {}, "audio-mixer"});
         c.views.observations.add("audioMixer",[&s=c.session] { return current(s).describe(); });
         c.views.endFrame.add("audio-mixer",[this,&s=c.session] {
             auto& mixer = current(s);

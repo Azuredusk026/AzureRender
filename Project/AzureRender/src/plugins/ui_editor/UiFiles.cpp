@@ -1,6 +1,8 @@
 #include "UiFiles.hpp"
 #include "runtime/Project.hpp"
 #include "editor/commands/DocumentVersion.hpp"
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <stdexcept>
 
@@ -66,7 +68,12 @@ fs::path projectFile(const Project& project, const std::string& reference, const
         reference.find_first_of("\\\0", 0, 2) != std::string::npos)
         throw std::invalid_argument("Expected a project mount path");
     auto path = project.resolve(reference);
-    if (path.extension() != extension) throw std::invalid_argument("Expected " + std::string(extension));
+    auto actual = path.extension().u8string();
+    std::string expected(extension);
+    const auto lower = [](unsigned char ch) { return char(std::tolower(ch)); };
+    std::transform(actual.begin(), actual.end(), actual.begin(), lower);
+    std::transform(expected.begin(), expected.end(), expected.begin(), lower);
+    if (actual != expected) throw std::invalid_argument("Expected " + std::string(extension));
     return path;
 }
 

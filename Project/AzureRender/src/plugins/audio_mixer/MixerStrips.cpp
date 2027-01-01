@@ -50,10 +50,30 @@ void PanelFrame::meters(const Level& level, float height, float width) {
                        bottom-ImGui::GetTextLineHeight())},ImGui::GetColorU32(theme.muted),std::to_string(mark).c_str());
     }
     ImGui::Dummy({width,height});
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("推子后电平    左 Peak    右 RMS\n细线为衰减峰值    单位 dBFS");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",ui::tr("Post-fader peak and RMS in dBFS. The line shows peak hold."));
+}
+
+void PanelFrame::busMenu(std::size_t bus) {
+    const auto& settings = mixer.deck.settings();
+    const bool solo = bus && settings.solo==bus;
+    const bool muted = settings.channels[bus].muted;
+    const auto id = std::string(buses[bus])+".context.";
+    ImGui::TextDisabled("%s",ui::tr(buses[bus]));
+    ImGui::Separator();
+    if (ImGui::MenuItem(ui::tr("Reset Bus"))) run("mixer.reset",{{"bus",buses[bus]}});
+    observe(id+"reset");
+    if (ImGui::MenuItem(ui::tr("Mute"),nullptr,muted)) control(bus,"muted",!muted);
+    observe(id+"mute");
+    if (ImGui::MenuItem(ui::tr("Solo"),nullptr,solo,bus!=0)) control(bus,"solo",!solo);
+    observe(id+"solo");
+    ui::disabledHint(!bus,ui::tr("Solo is available on individual buses. Master controls the entire mix."));
 }
 
 void PanelFrame::strip(std::size_t bus) {
+    if (ImGui::BeginPopupContextWindow("##bus")) {
+        busMenu(bus);
+        ImGui::EndPopup();
+    }
     const auto& deck = mixer.deck;
     const auto& settings = deck.settings();
     const auto channel = settings.channels[bus];
@@ -72,10 +92,11 @@ void PanelFrame::strip(std::size_t bus) {
         if (button(buses[bus],key+"select",ui::ButtonVariant::Toolbar,false,selected,width)) state.route = bus;
     } else {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(theme.accent,"Master   /   OUT");
+        ImGui::TextColored(theme.accent,"%s",ui::tr("Master   /   OUT"));
+        observe(key+"select");
     }
     ImGui::TextColored(channel.muted ? theme.error : solo ? theme.warning : theme.muted,"%s   %u",
-        channel.muted ? "静音" : suppressed ? "未输出" : solo ? "独奏" : "活跃声部",static_cast<unsigned>(count));
+        ui::tr(channel.muted ? "Muted" : suppressed ? "Off" : solo ? "Solo" : "Voices"),static_cast<unsigned>(count));
     ImGui::SameLine();
     ImGui::TextColored(level.peak>=1 ? theme.error : theme.text,"%s dB",reading(channel.gain).c_str());
     ImGui::Separator();
@@ -84,11 +105,11 @@ void PanelFrame::strip(std::size_t bus) {
     const float indent = (width-groupWidth)*.5F;
     const float left = ImGui::GetCursorPosX()+indent;
     ImGui::SetCursorPosX(left);
-    ImGui::TextDisabled("增益");
+    ImGui::TextDisabled("%s",ui::tr("Gain"));
     ImGui::SameLine(left+fader+12*dpi);
-    ImGui::TextDisabled("Peak");
+    ImGui::TextDisabled("%s",ui::tr("Peak"));
     ImGui::SameLine(left+fader+17*dpi+(groupWidth-fader-56*dpi)*.5F);
-    ImGui::TextDisabled("RMS");
+    ImGui::TextDisabled("%s",ui::tr("RMS"));
     const float remaining = 5*(ImGui::GetFrameHeight()+gap.y)+2*ImGui::GetTextLineHeightWithSpacing()+20*dpi;
     const float h = std::clamp(ImGui::GetContentRegionAvail().y-remaining,140*dpi,440*dpi);
     ImGui::SetCursorPosX(left);
@@ -99,12 +120,12 @@ void PanelFrame::strip(std::size_t bus) {
     ImGui::PopStyleColor();
     observe(key+"fader");
     if (ImGui::IsItemDeactivatedAfterEdit()) session.edits().endContinuousEdit();
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("增益 %.3f    %s dB",gain,reading(gain).c_str());
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(ui::tr("Gain %.3f    %s dB"),gain,reading(gain).c_str());
     ImGui::SameLine(0,12*dpi);
     meters(level,h,groupWidth-fader-12*dpi);
     observe(key+"meters");
-    ImGui::TextColored(level.peak>=1 ? theme.error : theme.text,"Peak   %s dBFS",reading(level.peak).c_str());
-    ImGui::TextDisabled("RMS    %s dBFS",reading(level.rms).c_str());
+    ImGui::TextColored(level.peak>=1 ? theme.error : theme.text,ui::tr("Peak   %s dBFS"),reading(level.peak).c_str());
+    ImGui::TextDisabled(ui::tr("RMS    %s dBFS"),reading(level.rms).c_str());
     using Style = ui::ButtonVariant;
     if (button("Mute",key+"mute",channel.muted ? Style::Danger : Style::Default,false,false,half))
         control(bus,"muted",!channel.muted);
@@ -112,24 +133,24 @@ void PanelFrame::strip(std::size_t bus) {
     if (bus) {
         if (button("Solo",key+"solo",solo ? Style::Primary : Style::Default,false,false,half))
             control(bus,"solo",!solo);
-    } else if (button("清除独奏",key+"clear",Style::Default,!settings.solo,false,half))
+    } else if (button("Clear",key+"clear",Style::Default,!settings.solo,false,half))
         control(settings.solo,"solo",false);
     ImGui::Separator();
     const auto field = [&](const char* label) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(label);
-        ImGui::SameLine(46*dpi);
+        ImGui::TextUnformatted(ui::tr(label));
+        ImGui::SameLine(45*dpi);
         ImGui::SetNextItemWidth(-1);
     };
     const auto end = [&](const char* name) {
         observe(key+name);
         if (ImGui::IsItemDeactivatedAfterEdit()) session.edits().endContinuousEdit();
     };
-    field("增益");
+    field("Gain");
     if (ImGui::DragFloat("##fine",&gain,.005F,0,1,"%.3f",ImGuiSliderFlags_AlwaysClamp))
         control(bus,"gain",gain,true);
     end("gain");
-    field("音高");
+    field("Pitch");
     float pitch = channel.pitch;
     if (ImGui::DragFloat("##pitch",&pitch,.01F,.25F,4.F,"%.2f x",ImGuiSliderFlags_AlwaysClamp))
         control(bus,"pitch",pitch,true);
@@ -138,10 +159,10 @@ void PanelFrame::strip(std::size_t bus) {
         field(label);
         if (ImGui::DragInt(id,&hz,10.F,0,20000,"%d Hz",ImGuiSliderFlags_AlwaysClamp)) control(bus,id+2,hz,true);
         end(id+2);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("0 Hz 旁路，Ctrl + 单击可输入频率");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",ui::tr("0 Hz bypasses the filter. Ctrl-click to enter a frequency."));
     };
-    cutoff("低通","##lowPassHz",static_cast<int>(channel.lowPassHz));
-    cutoff("高通","##highPassHz",static_cast<int>(channel.highPassHz));
+    cutoff("LPF","##lowPassHz",static_cast<int>(channel.lowPassHz));
+    cutoff("HPF","##highPassHz",static_cast<int>(channel.highPassHz));
 }
 
 void PanelFrame::compact() {
@@ -149,17 +170,23 @@ void PanelFrame::compact() {
     ImGui::TableNextRow();
     for (std::size_t i=0; i<buses.size(); ++i) {
         ImGui::TableNextColumn();
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::BeginGroup();
         const auto& level = mixer.deck.levels()[i];
         const auto& c = mixer.deck.settings().channels[i];
-        ImGui::TextColored(c.muted ? theme.error : theme.text,"%s  %s",buses[i],reading(level.peak).c_str());
+        ImGui::TextColored(c.muted ? theme.error : theme.text,"%s  %s",ui::tr(buses[i]),reading(level.peak).c_str());
         ImGui::ProgressBar(std::clamp(1.F+db(level.rms)/60.F,0.F,1.F),{-1,8*dpi},"");
         float gain = c.gain;
-        ImGui::PushID(static_cast<int>(i));
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("##gain",&gain,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp))
             control(i,"gain",gain,true);
         observe(std::string(buses[i])+".quick");
         if (ImGui::IsItemDeactivatedAfterEdit()) session.edits().endContinuousEdit();
+        ImGui::EndGroup();
+        if (ImGui::BeginPopupContextItem("##bus")) {
+            busMenu(i);
+            ImGui::EndPopup();
+        }
         ImGui::PopID();
     }
     ImGui::EndTable();

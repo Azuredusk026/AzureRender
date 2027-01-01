@@ -1,4 +1,4 @@
-# RmlUi 界面编辑器
+# UI Builder 界面编辑器
 
 插件 `ui-editor` 由应用目录提供工厂，工程清单决定启停。
 目标 `AzureUiEditor` 使用 `AzureEditor` 的面板、命令、文档服务和视口接口。
@@ -23,18 +23,26 @@
 }
 ```
 
-省略 `config` 时可在层级面板选择项目内的文档。
+省略 `config` 时，从 **Window > UI Toolkit > UI Builder** 新建或打开项目内的文档。
+UI Builder 首次打开时停靠在左侧 Hierarchy 旁。Palette 与 UI Inspector 在未打开文档时也提供创建和打开入口。
 选择其他文档前先保存修改，或明确放弃修改。
 写入前核对挂载路径和原始内容。磁盘有外部修改时保留编辑稿并报告冲突。
 
 ## 层级和组件
 
-在 **UI Hierarchy** 选择文件或用 **File...** 新建项目挂载内的 `.rml`。
+- **Create UI Document & Attach** 在项目中创建 `.rml` 和 `.azmeta`，并将资产标识写入 **UI Document** 组件（`azure.game-ui`）。单选且物体尚未绑定文档时使用选中物体，其他情况创建名为 UI Document 的物体。撤销挂载保留磁盘资产，保存场景后绑定持久化。
+- **Open Existing…** 按路径搜索当前工程内的 `.rml`。在 **Assets > Create > UI Document** 创建的文件位于当前项目目录。双击文件打开，未绑定时可选择 **Attach to Selected Object** 或 **Attach to New GameObject**。
+- 在 Inspector 的 **UI Document** 组件中单击 **Open in UI Builder** 可进入对应文档。对于 `.azure2d`，编辑器打开其引用的 RML 覆盖层。在同一场景中启用多个界面时，运行时按场景顺序读取首个启用的界面。
+- 顶部显示文档和绑定物体。单击物体定位场景节点，**Ping** 在 Project 中定位文件。星号表示界面修改待保存。
+
+右键单击容器，使用 **Add Child Element** 插入子元素。右键单击树的空白区时，新元素插入文档根部。
+**Duplicate** 复制当前子树，分配新的元素标识并同步子树内的 `for` 引用。**Delete** 删除当前子树。
+空白区菜单的复制和删除作用于当前选中元素。根元素保留。
 选择父节点，在 **Palette** 单击组件。也可把组件拖到树中的容器。
 用 **Up** 和 **Down** 调整顺序。用 **In** 和 **Out** 逐层移动，或将节点拖到目标容器。
-**Delete** 移除整棵子树。**Undo** 和 **Redo** 使用编辑器历史。
+**Undo** 和 **Redo** 使用编辑器历史。
 
-**Save \*** 将文档和修改过的外链样式表写回原位。
+**Save** 将文档和修改过的外链样式表写回原位。
 关闭工程或场景标签前先保存界面。场景保存与界面保存各自独立。
 外链 `href` 相对于 RML 文件，需位于同一项目挂载内。
 单文件上限为 8 MiB，支持 64 个外链样式表和 256 层元素。
@@ -43,9 +51,11 @@
 
 | 操作 | 参数与结果 |
 | --- | --- |
-| `ui.open`、`ui.save` | 打开时传 `document`，可选 `create` 或 `discard`。保存使用当前路径 |
-| `ui.describe`、`ui.select` | 查询树、样式、选中项、版本和脏状态。选择使用 `key` 或 `id` |
-| `ui.insert`、`ui.move`、`ui.remove` | 插入使用 `kind`。目标容器用 `parent`，可用 `before` 指定插入位置 |
+| `ui.create`、`ui.create-and-attach` | 前者传 `destination`，创建并索引文件。后者可传 `destination` 和目标 `node`，创建后打开并挂载 |
+| `ui.attach` | 传 `asset`，可指定当前单选的 `node`，保留物体上已分配的文档 |
+| `ui.open`、`ui.save` | 打开传 `document`、`asset` 或 `node` 之一。路径方式支持 `create` 新建草稿，`discard` 显式放弃当前修改。保存使用当前路径 |
+| `ui.describe`、`ui.select` | 查询树、样式、选中项、资产、绑定物体、版本和脏状态。选择使用 `key` 或 `id` |
+| `ui.insert`、`ui.move`、`ui.duplicate`、`ui.remove` | 插入使用 `kind`，复制和删除可传 `key`。目标容器用 `parent`，可用 `before` 指定插入位置 |
 | `ui.patch` | 支持 `text`、`attributes`、`styles`。替换文本限纯文本叶节点 |
 | `ui.rule` | 按 `href` 和 `selector` 编辑外链表中的最后一条同名顶层规则，传 `styles` |
 
@@ -151,10 +161,12 @@ Release 目标为 `AzureUiEditorTests`、`AzureRender`、`AzureEditorBare` 和 `
 
 | 脚本 | `--case` | 参数 |
 | --- | --- | --- |
-| [窗口回放](../../../tests/ui_editor/test_window.py) | `hierarchy`、`layout` | `--executable` 指向编辑器，`--output` 指向新目录 |
+| [窗口回放](../../../tests/ui_editor/test_window.py) | `builder`、`picker`、`compact`、`hierarchy`、`layout` | `--executable` 指向编辑器，`--output` 指向新目录 |
 | [双端验收](../../../tests/ui_editor/test_acceptance.py) | `mock`、`switch`、`bare` | 与窗口回放相同，`bare` 使用空目录宿主 |
 | [双端验收](../../../tests/ui_editor/test_acceptance.py) | `novel`、`hud` | 另传 `--player` 指向独立 Player |
 
 每个用例把测量值和截图摘要写入 `result.json`。
+`compact` 在 1100 × 720 的窗口中同时打开三种工具，核对同一物体上的组件和资产引用。
 双端用例关闭编辑器后再启动 Player，在 1280 × 720、像素密度 1 下校验。
+矩形四边按 RmlUi 的像素对齐规则分别取整，逐项核对 Player 截图中的实际边界。
 完整项目入口见[三维 HUD](../../../tests/ui_editor/fixtures/hud/project.azureproject)和[二维对话](../../../tests/ui_editor/fixtures/novel/project.azureproject)。

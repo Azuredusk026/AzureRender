@@ -70,13 +70,14 @@ def exercise(executable, root):
         host.click("vfx.pause")
         assert set(host.edit("preview.modes")["available"]) == {"narrative", "vfx-editor"}
         open_plugin_panel(host, "audio-mixer")
-        wait_for(host, lambda ws: "audio.path" in ws["widgets"], 5)
-        host.click("audio.path")
-        for down in (True, False):
-            host.call("input", event=dict(action="key", key="A", ctrl=down, down=down))
-            host.frames(2)
-        host.call("input", event=dict(action="text", text="assets:/second.azuremix"))
-        host.frames(4)
+        panel = wait_for(host, lambda ws: "audio.copy" in ws["widgets"], 5)
+        assert "audio.path" not in panel["widgets"]
+        host.click("audio.copy")
+        assert json.loads((assets/"Mix2.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .375
+        for preset in ("assets:/Mix.azuremix", "assets:/Mix2.azuremix"):
+            host.click("audio.preset")
+            host.click("audio.preset."+preset)
+            assert host.edit("mixer.describe")["preset"] == preset
         host.edit("mixer.control", bus="BGM", gain=.5)
         host.edit("document.close")
         wait_for(host, lambda ws: "document.cancel" in ws["widgets"], 5)
@@ -88,7 +89,7 @@ def exercise(executable, root):
         host.click("document.save")
         wait_for(host, lambda ws: not ws["plugins"] and not ws["documentGuard"], 15)
         assert json.loads((assets/"Mix.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .375
-        assert json.loads((assets/"second.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .5
+        assert json.loads((assets/"Mix2.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .5
         assert not host.edit("document.dirty")["count"]
         host.edit("preview.modes", passed=False)
         host.edit("mixer.describe", passed=False)

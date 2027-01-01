@@ -18,11 +18,11 @@ void texture(Writer& out, const GenerationRequest& request, const Pool& pool) {
         const auto& bytes = request.inputs.at(0).bytes;
         const bool png = bytes.compare(0,8,"\x89PNG\r\n\x1a\n") == 0;
         if (!png && bytes.compare(0,3,"\xff\xd8\xff") != 0)
-            throw std::invalid_argument("图集需要 PNG 或 JPEG。");
+            throw std::invalid_argument("Choose a PNG or JPEG atlas.");
         out.bytes.assign(bytes.begin(),bytes.end());
         const auto decoded = decodeImageBytes(out.bytes);
         if (decoded.width%pool.columns || decoded.height%pool.rows)
-            throw std::invalid_argument("贴图宽高需要能被图集列数和行数整除。");
+            throw std::invalid_argument("The atlas width and height must be divisible by the column and row counts.");
         out.data["bufferViews"].push_back({{"buffer",0},{"byteOffset",0},{"byteLength",bytes.size()}});
         image = {{"bufferView",0},{"mimeType",png?"image/png":"image/jpeg"}};
     }

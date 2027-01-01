@@ -1,12 +1,38 @@
 #include "Panel.hpp"
 #include "editor/EditorSession.hpp"
 #include "ui/Containers.hpp"
+#include "ui/Widgets.hpp"
 #include <algorithm>
-#include <array>
 
 namespace azurerender::ui_editor {
 namespace {
 struct Drag { Key key; std::uint64_t generation; };
+void contextMenu(const PanelView& view, const UiDocumentModel& model, Key key, bool background) {
+    const auto parent = background ? model.root() : key;
+    const bool container = model.at(parent).container();
+    const bool editable = key != model.root();
+    const bool add = ImGui::BeginMenu(ui::tr("Add Child Element"), container);
+    view.ui.observe("ui.context.add");
+    ui::disabledHint(!container, ui::tr("This element cannot contain children."));
+    if (add) {
+        for (const auto& item : palette()) {
+            if (ImGui::MenuItem(ui::tr(item.title)))
+                view.run("ui.insert", {{"kind", item.kind}, {"parent", parent}});
+            view.ui.observe(std::string("ui.context.add.") + item.kind);
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::Separator();
+    if (ImGui::MenuItem(ui::tr("Duplicate"), nullptr, false, editable))
+        view.run("ui.duplicate", {{"key", key}});
+    view.ui.observe("ui.context.duplicate");
+    ui::disabledHint(!editable, ui::tr("Select an element below the document root."));
+    if (ImGui::MenuItem(ui::tr("Delete"), nullptr, false, editable))
+        view.run("ui.remove", {{"key", key}});
+    view.ui.observe("ui.context.delete");
+    ui::disabledHint(!editable, ui::tr("Select an element below the document root."));
+}
+
 void tree(const PanelView& view, const UiDocumentModel& model, Key key) {
     const auto& e = model.at(key);
     const auto id = e.get("id");
@@ -21,6 +47,12 @@ void tree(const PanelView& view, const UiDocumentModel& model, Key key) {
     const bool expanded = ImGui::TreeNodeEx("node", flags, "%s", label.c_str());
     view.ui.observe("ui.node." + std::to_string(key));
     if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) view.run("ui.select", {{"key", key}});
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && view.doc.selection() != key)
+        view.run("ui.select", {{"key", key}});
+    if (ImGui::BeginPopupContextItem("##element-actions")) {
+        contextMenu(view, model, key, false);
+        ImGui::EndPopup();
+    }
     if (key != model.root() && ImGui::BeginDragDropSource()) {
         const Drag value{key, view.doc.generation()};
         ImGui::SetDragDropPayload("AZURE_UI_ELEMENT", &value, sizeof(value), ImGuiCond_Once);
@@ -55,16 +87,16 @@ void actions(const PanelView& view) {
     const auto index = static_cast<std::size_t>(at - siblings.begin());
     const bool up = !root && index > 0;
     if (view.button("Up", "up", up)) view.run("ui.move", {{"parent", parent}, {"before", siblings[index - 1]}});
-    ImGui::SameLine();
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Down")));
     if (view.button("Down", "down", !root && index + 1 < siblings.size())) {
         Json args{{"parent", parent}};
         if (index + 2 < siblings.size()) args["before"] = siblings[index + 2];
         view.run("ui.move", args);
     }
-    ImGui::SameLine();
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("In")));
     if (view.button("In", "nest", up && model->at(siblings[index - 1]).container()))
         view.run("ui.move", {{"parent", siblings[index - 1]}});
-    ImGui::SameLine();
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Out")));
     if (view.button("Out", "unnest", !root && parent != model->root())) {
         const auto outer = model->at(parent).parent;
         const auto& list = model->at(outer).children;
@@ -73,61 +105,36 @@ void actions(const PanelView& view) {
         if (after != list.end()) args["before"] = *after;
         view.run("ui.move", args);
     }
-    ImGui::SameLine();
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Delete")));
     if (view.button("Delete", "delete", !root)) view.run("ui.remove");
 }
 
-void files(const PanelView& view) {
-    auto& doc = view.doc;
-    const auto& current = doc.files().reference;
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##document", current.empty() ? "Open a project .rml" : current.c_str())) {
-        for (const auto& [id, record] : view.session.context().assets().records()) {
-            if (record.path.extension() != ".rml") continue;
-            if (ImGui::Selectable(record.virtualPath.c_str(), current == record.virtualPath))
-                view.run("ui.open", {{"document", record.virtualPath}});
-        }
-        ImGui::EndCombo();
-    }
-    if (view.button("File...", "file")) ImGui::OpenPopup("UI file");
-    if (ImGui::BeginPopup("UI file")) {
-        ImGui::TextUnformatted("Project path");
-        ImGui::InputText("##path", doc.pathInput.data(), doc.pathInput.size());
-        if (view.button("Open", "open") && view.run("ui.open", {{"document", doc.pathInput.data()}}))
-            ImGui::CloseCurrentPopup();
-        ImGui::SameLine();
-        if (view.button("New", "new") && view.run("ui.open", {{"document", doc.pathInput.data()}, {"create", true}}))
-            ImGui::CloseCurrentPopup();
-        if (!current.empty() && view.button("Discard changes and reload", "discard") &&
-            view.run("ui.open", {{"document", current}, {"discard", true}})) ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
-    }
-    if (!doc.model()) return;
-    ImGui::SameLine();
-    if (view.button(doc.dirty() ? "Save *" : "Save", "save", doc.dirty())) view.run("ui.save");
-    ImGui::SameLine();
-    if (view.button("Undo", "undo", view.session.context().canUndo())) view.run("history.undo");
-    ImGui::SameLine();
-    if (view.button("Redo", "redo", view.session.context().canRedo())) view.run("history.redo");
-}
 } // namespace
 
 void hierarchy(const PanelView& view) {
-    files(view);
-    if (!view.doc.model()) return;
     actions(view);
     ImGui::Separator();
     const auto model = view.doc.model(); // Keep ranges alive when a drop publishes a replacement.
     ui::ChildScope area("elements", {}, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-    if (area) tree(view, *model, model->root());
+    if (!area) return;
+    tree(view, *model, model->root());
+    if (model->at(model->root()).children.empty())
+        ImGui::TextWrapped("%s", ui::tr("Right-click to add a child element or choose one from the Palette."));
+    const auto start = ImGui::GetCursorScreenPos(), space = ImGui::GetContentRegionAvail();
+    if (view.ui.observeRect && space.y > 0)
+        view.ui.observeRect("ui.hierarchy.empty", {start.x, start.y, space.x, space.y});
+    if (ImGui::BeginPopupContextWindow("##hierarchy-actions",
+            ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
+        contextMenu(view, *model, view.doc.selection(), true);
+        ImGui::EndPopup();
+    }
 }
 
 void drawPalette(const PanelView& view) {
     const auto model = view.doc.model();
-    if (!model) { ImGui::TextWrapped("Open or create a document in UI Hierarchy."); return; }
     auto parent = view.doc.selection();
     if (!model->at(parent).container()) parent = model->at(parent).parent;
-    ImGui::TextDisabled("Insert into  %s  %s", model->at(parent).tag.c_str(), model->at(parent).get("id").c_str());
+    ImGui::TextDisabled(ui::tr("Insert into  %s  %s"), model->at(parent).tag.c_str(), model->at(parent).get("id").c_str());
     const auto width = ImGui::GetContentRegionAvail().x;
     const auto columns = std::clamp(static_cast<int>(width / (118 * view.ui.dpi)), 1, 7);
     if (ImGui::BeginTable("components", columns)) {
@@ -137,7 +144,7 @@ void drawPalette(const PanelView& view) {
                 view.run("ui.insert", {{"kind", item.kind}, {"parent", parent}});
             if (ImGui::BeginDragDropSource()) {
                 ImGui::SetDragDropPayload("AZURE_UI_COMPONENT", item.kind, std::char_traits<char>::length(item.kind) + 1);
-                ImGui::TextUnformatted(item.title);
+                ImGui::TextUnformatted(ui::tr(item.title));
                 ImGui::EndDragDropSource();
             }
         }

@@ -53,7 +53,7 @@ struct StyleEditor {
             auto value = sides[(i + 1) % 4];
             ImGui::SetNextItemWidth(-1);
             if (ImGui::DragFloat(("##" + property).c_str(), &value, .5f, minimum,
-                                 8192.f, formats[i], ImGuiSliderFlags_AlwaysClamp))
+                                 8192.f, ui::tr(formats[i]), ImGuiSliderFlags_AlwaysClamp))
                 write(property, pixels(value), true);
             view.ui.observe("ui.style." + property);
             if (ImGui::IsItemDeactivatedAfterEdit()) view.session.edits().endContinuousEdit();
@@ -73,7 +73,7 @@ struct StyleEditor {
         }
         ImGui::PushID(name);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(label);
+        ImGui::TextUnformatted(ui::tr(label));
         ImGui::SameLine(88 * view.ui.dpi);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::ColorEdit4("##color", rgba, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_DisplayHex)) {
@@ -93,8 +93,8 @@ bool target(const PanelView& view, Canvas& c, const UiDocumentModel& model) {
     const auto& sheets = model.sources().sheets;
     if (sheets.empty()) { sheet.clear(); return true; }
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##destination", sheet.empty() ? "Inline  /  This element" : sheet.c_str())) {
-        if (ImGui::Selectable("Inline  /  This element", sheet.empty())) sheet.clear();
+    if (ImGui::BeginCombo("##destination", sheet.empty() ? ui::tr("Inline  /  This element") : sheet.c_str())) {
+        if (ImGui::Selectable(ui::tr("Inline  /  This element"), sheet.empty())) sheet.clear();
         for (const auto& [href, data] : sheets) {
             if (ImGui::Selectable(href.c_str(), sheet == href)) {
                 sheet = href;
@@ -106,23 +106,23 @@ bool target(const PanelView& view, Canvas& c, const UiDocumentModel& model) {
     }
     if (sheet.empty()) return true;
     input(view, "Selector", "selector", c.selector);
-    ImGui::TextColored({1, .77f, .46f, 1}, "Shared rule  /  %s", c.selector.c_str());
+    ImGui::TextColored({1, .77f, .46f, 1}, ui::tr("Shared rule  /  %s"), c.selector.c_str());
     return !c.selector.empty();
 }
 } // namespace
 
 void inspectStyles(const PanelView& view, Canvas& c, const Measurement* box, const UiDocumentModel& model) {
-    ImGui::SeparatorText("RCSS");
+    ImGui::SeparatorText(ui::tr("RCSS"));
     if (!target(view, c, model)) return;
     const StyleEditor style{view, c, box, c.sheet.empty() ? model.inlineStyle(view.doc.selection()) :
         rcss::rule(model.sources().sheets.at(c.sheet), c.selector)};
-    if (ImGui::CollapsingHeader("Appearance", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader(ui::tr("Appearance"), ImGuiTreeNodeFlags_DefaultOpen)) {
         style.color("Fill", "background-color");
         style.color("Text", "color");
         auto opacity = style.computed("opacity");
         float value = opacity.empty() ? 1.f : std::strtof(opacity.c_str(), nullptr);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Opacity");
+        ImGui::TextUnformatted(ui::tr("Opacity"));
         ImGui::SameLine(88 * view.ui.dpi);
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("##opacity", &value, 0, 1, "%.2f"))
@@ -133,11 +133,11 @@ void inspectStyles(const PanelView& view, Canvas& c, const Measurement* box, con
         style.color("Stroke", "border-color", "border-top-color");
         style.text("Radius", "border-radius", "border-top-left-radius");
     }
-    if (ImGui::CollapsingHeader("Typography")) {
+    if (ImGui::CollapsingHeader(ui::tr("Typography"))) {
         style.text("Font", "font-family");
         style.text("Size", "font-size");
         style.text("Line height", "line-height");
-        ImGui::TextUnformatted("Align");
+        ImGui::TextUnformatted(ui::tr("Align"));
         for (const auto* align : {"left", "center", "right"}) {
             ImGui::SameLine();
             if (view.button(align, std::string("align.") + align)) style.write("text-align", align);
@@ -145,7 +145,7 @@ void inspectStyles(const PanelView& view, Canvas& c, const Measurement* box, con
         style.text("Wrap", "white-space");
         style.text("Truncate", "text-overflow");
     }
-    if (ImGui::CollapsingHeader("Box model")) {
+    if (ImGui::CollapsingHeader(ui::tr("Box model"))) {
         style.text("Position", "position");
         style.text("Left", "left");
         style.text("Top", "top");
@@ -158,10 +158,10 @@ void inspectStyles(const PanelView& view, Canvas& c, const Measurement* box, con
         style.text("Overflow X", "overflow-x");
         style.text("Overflow Y", "overflow-y");
     }
-    if (!style.authored.empty() && ImGui::TreeNode("Authored declarations")) {
+    if (!style.authored.empty() && ImGui::TreeNode(ui::tr("Authored declarations"))) {
         for (const auto& [name, raw] : style.authored) {
             ImGui::PushID(name.c_str());
-            if (ImGui::SmallButton("Clear")) style.write(name, "");
+            if (ImGui::SmallButton(ui::tr("Clear"))) style.write(name, "");
             ImGui::SameLine();
             ImGui::TextWrapped("%s  %s", name.c_str(), raw.c_str());
             ImGui::PopID();
@@ -179,7 +179,7 @@ void inspectAtlas(const PanelView& view, const Element& element) {
         int crop[4]{};
         std::istringstream rect(element.get("rect"));
         for (auto& v : crop) rect >> v;
-        ImGui::TextDisabled("Crop   X  Y  W  H");
+        ImGui::TextDisabled("%s", ui::tr("Crop   X  Y  W  H"));
         ImGui::SetNextItemWidth(-1);
         if (ImGui::DragInt4("##crop", crop, 1, 0, 32768)) {
             const auto r = [&](int i) { return std::to_string(crop[i]); };
@@ -207,7 +207,7 @@ void inspectAtlas(const PanelView& view, const Element& element) {
             if (args.good()) std::getline(args >> std::ws, c.edges);
         }
     }
-    ImGui::TextDisabled("Nine-slice  /  @spritesheet");
+    ImGui::TextDisabled("%s", ui::tr("Nine-slice  /  @spritesheet"));
     input(view, "Outer", "atlas.outer", c.outer);
     input(view, "Inner", "atlas.inner", c.inner);
     input(view, "Edges", "atlas.edges", c.edges);

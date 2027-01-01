@@ -9,7 +9,7 @@ void Level::sample(const std::vector<float>& stereo) {
     peak = 0;
     double squares = 0;
     for (const auto sample : stereo) {
-        if (!std::isfinite(sample)) throw EditRejection("混音样本无效");
+        if (!std::isfinite(sample)) throw EditRejection("Invalid audio sample.");
         peak = std::max(peak,std::abs(sample));
         squares += static_cast<double>(sample)*sample;
     }
@@ -40,8 +40,8 @@ bool MixerDeck::listening() const noexcept { return device_ && device_->active()
 
 void MixerDeck::listen(bool enable, bool confirmed) {
     if (!enable) { device_.reset(); return; }
-    if (!confirmed) throw EditRejection("请先确认本次五秒设备试听");
-    if (!running_ || listening()) throw EditRejection("请先启动无声回环，等待上次试听结束");
+    if (!confirmed) throw EditRejection("Confirm the five-second device preview first.");
+    if (!running_ || listening()) throw EditRejection("Start silent playback and wait for any previous device preview to finish.");
     device_.reset();
     device_ = std::make_unique<DeviceMonitor>(*this);
 }
@@ -53,14 +53,14 @@ void MixerDeck::set(const MixSettings& mix) {
 }
 
 unsigned MixerDeck::add(Source source, std::size_t bus) {
-    if (!bus || bus>=buses.size() || tracks_.size()>=24) throw EditRejection("需要有效分组，最多同时预览 24 个声部");
+    if (!bus || bus>=buses.size() || tracks_.size()>=24) throw EditRejection("Choose a bus and use up to 24 preview voices.");
     auto& engine = engines_[bus];
     if (!engine) engine = std::make_unique<AudioRuntime>(false);
     const auto handle = engine->load(source.file,source.loop,0);
     try {
         Track track{next_,bus,std::move(source),handle,engine->description(handle)};
         if (!std::isfinite(track.source.start) || track.source.start < 0 || track.source.start >= track.format.duration)
-            throw EditRejection("声部起点必须在音频时长内");
+            throw EditRejection("The start offset must be within the AudioClip.");
         track.configure(*engine,handle,settings_);
         if (started_) engine->play(handle,track.source.start);
         tracks_.push_back(std::move(track));
@@ -74,7 +74,7 @@ unsigned MixerDeck::add(Source source, std::size_t bus) {
 
 void MixerDeck::remove(unsigned id) {
     const auto it = std::find_if(tracks_.begin(),tracks_.end(),[id](const Track& t) { return id == t.id; });
-    if (it == tracks_.end()) throw EditRejection("声部已经移除");
+    if (it == tracks_.end()) throw EditRejection("This voice has already been removed.");
     device_.reset();
     const auto bus = it->bus;
     engines_[bus]->release(it->handle);
@@ -93,7 +93,7 @@ void MixerDeck::clear() {
 }
 
 void MixerDeck::start() {
-    if (tracks_.empty()) throw EditRejection("请先添加项目音频或场景音源");
+    if (tracks_.empty()) throw EditRejection("Add an AudioClip or a scene Audio Source first.");
     if (!started_) {
         try {
             for (const auto& t : tracks_) engines_[t.bus]->play(t.handle,t.source.start);
@@ -137,7 +137,7 @@ void MixerDeck::mix(std::uint32_t frames) {
 }
 
 void MixerDeck::step(std::uint32_t frames) {
-    if (!frames || frames>12000) throw EditRejection("单步回环需要 1 至 12000 帧");
+    if (!frames || frames>12000) throw EditRejection("Choose a step of 1 to 12000 audio frames.");
     start();
     pause();
     mix(frames);

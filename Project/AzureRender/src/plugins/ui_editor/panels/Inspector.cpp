@@ -11,7 +11,7 @@ bool input(const PanelView& view, const char* label, const std::string& widget, 
     std::memcpy(buffer.data(), value.data(), value.size());
     ImGui::PushID(widget.c_str());
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
+    ImGui::TextUnformatted(ui::tr(label));
     if (!multiline) ImGui::SameLine(88 * view.ui.dpi);
     ImGui::SetNextItemWidth(-1);
     const bool enter = multiline ?
@@ -28,13 +28,13 @@ bool input(const PanelView& view, const char* label, const std::string& widget, 
 namespace {
 void toolbar(const PanelView& view, Canvas& c) {
     bool enabled = c.enabled, snap = c.snap, guides = c.guides;
-    if (ImGui::Checkbox("Preview", &enabled)) view.run("ui.canvas", {{"enabled", enabled}});
+    if (ImGui::Checkbox(ui::tr("Preview"), &enabled)) view.run("ui.canvas", {{"enabled", enabled}});
     view.ui.observe("ui.preview");
     ImGui::SameLine();
-    if (ImGui::Checkbox("Snap", &snap)) view.run("ui.canvas", {{"snap", snap}});
+    if (ImGui::Checkbox(ui::tr("Snap"), &snap)) view.run("ui.canvas", {{"snap", snap}});
     view.ui.observe("ui.snap");
     ImGui::SameLine();
-    if (ImGui::Checkbox("Guides", &guides)) view.run("ui.canvas", {{"guides", guides}});
+    if (ImGui::Checkbox(ui::tr("Guides"), &guides)) view.run("ui.canvas", {{"guides", guides}});
     view.ui.observe("ui.guides");
     struct Size { const char* name; int w, h; };
     constexpr Size sizes[] = {{"16:9", 1280, 720}, {"16:10", 1280, 800}, {"9:16", 720, 1280}};
@@ -48,8 +48,8 @@ void toolbar(const PanelView& view, Canvas& c) {
     }
     ImGui::SameLine();
     ImGui::TextDisabled("%d x %d", c.width, c.height);
-    if (!c.error.empty()) ImGui::TextWrapped("%s", c.error.c_str());
-    if (!c.frame.warnings.empty() && ImGui::TreeNode("RmlUi messages")) {
+    if (!c.error.empty()) ImGui::TextWrapped("%s", ui::tr(c.error.c_str()));
+    if (!c.frame.warnings.empty() && ImGui::TreeNode(ui::tr("RmlUi messages"))) {
         for (const auto& message : c.frame.warnings) ImGui::TextWrapped("%s", message.c_str());
         ImGui::TreePop();
     }
@@ -92,7 +92,7 @@ void placement(const PanelView& view, Canvas& c, const Measurement& box) {
         }
         ImGui::EndTable();
     }
-    ImGui::TextDisabled("Anchor  /  %s", active.name);
+    ImGui::TextDisabled(ui::tr("Anchor  /  %s"), ui::tr(active.name));
     anchorsGrid(view, active);
 }
 
@@ -117,17 +117,16 @@ void inspector(const PanelView& view) {
     auto& c = canvas(view.session);
     toolbar(view, c);
     const auto model = view.doc.model();
-    if (!model) { ImGui::TextDisabled("Open a UI document first."); return; }
     const auto key = view.doc.selection();
     const auto& element = model->at(key);
     ImGui::PushID(static_cast<int>(key));
     ImGui::SeparatorText((element.tag + "   " + element.get("id")).c_str());
     const auto* box = c.frame.find(key);
-    if (box && box->visible && key != model->root() && ImGui::CollapsingHeader("Layout", ImGuiTreeNodeFlags_DefaultOpen))
+    if (box && box->visible && key != model->root() && ImGui::CollapsingHeader(ui::tr("Layout"), ImGuiTreeNodeFlags_DefaultOpen))
         placement(view, c, *box);
-    if (ImGui::CollapsingHeader("Content & bindings", ImGuiTreeNodeFlags_DefaultOpen)) bindings(view, *model, key);
+    if (ImGui::CollapsingHeader(ui::tr("Content & bindings"), ImGuiTreeNodeFlags_DefaultOpen)) bindings(view, *model, key);
     inspectStyles(view, c, box, *model);
-    if (ImGui::CollapsingHeader("Atlas & nine-slice")) inspectAtlas(view, element);
+    if (ImGui::CollapsingHeader(ui::tr("Atlas & nine-slice"))) inspectAtlas(view, element);
     ImGui::PopID();
 }
 } // namespace azurerender::ui_editor

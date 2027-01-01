@@ -28,6 +28,7 @@ struct Pool {
 struct PoolInfo {
     std::size_t roots = 0;
     std::optional<Pool> recipe;
+    std::string asset, reference;
 };
 
 // One validated layout per document. Geometry and textures stay in the renderer.
