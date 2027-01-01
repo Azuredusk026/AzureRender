@@ -45,6 +45,7 @@ inline void transformOptions(EditorSession& session, const EditorChrome::Observe
         {"Scale step", "editor.gizmo.scaleStep"}}}) {
         float step = session.settings().get(setting).get<float>();
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6);
+        ui::FieldFrame frame;
         if (ImGui::InputFloat(ui::tr(label), &step, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
             session.edit("settings.set", {{"name", setting}, {"value", step}, {"source", "user-file"}});
         observe(setting);
@@ -56,20 +57,35 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
     const auto colors = ui::ThemeTokens::dark();
     const auto metrics = ui::UiMetrics::fromScale(dpi);
     const float width = ImGui::GetWindowWidth();
-    const float unit = std::max(1.F, std::floor(std::min(32.F * dpi, width / 24.F)));
-    const float arrow = std::ceil(unit * .56F);
-    const float height = metrics.controlHeight;
-    const float gap = std::round(2.F * dpi);
-    const float padding = metrics.padding;
+    const float unit = std::max(1.F, std::floor(std::min(36.F * dpi, width / 20.F)));
+    const float arrow = std::ceil(unit * .52F);
+    const float height = std::round(metrics.toolbarControlHeight);
+    const float gap = std::round(4.F * dpi);
+    const float padding = std::round(10.F * dpi);
+    const float radius = std::floor(height * .46F);
     const float top = std::floor((ImGui::GetWindowHeight() - height) * .5F);
     const float transport = 3 * unit + arrow;
     const float middle = std::floor((width - transport) * .5F);
+    // Fit all four shortcuts before falling back to icons. Compress the contents
+    // of the left group only, retaining the bar height and the centered transport.
+    const float leftRoom = middle - 3 * padding - 2 * gap;
+    const float toolDpi = std::clamp(leftRoom / 328.F, dpi * .625F, dpi);
+    const float snapArrow = std::min(arrow, std::ceil(19 * toolDpi));
+    const auto origin = ImGui::GetWindowPos();
+    auto* draw = ImGui::GetWindowDrawList();
+    const auto plate = [&](float x, float w, ImVec4 color, float lip = 0.F) {
+        const ImVec2 p{origin.x + x, origin.y + top};
+        draw->AddRectFilled({p.x - lip, p.y - lip}, {p.x + w + lip, p.y + height + lip},
+                            ImGui::GetColorU32(color), radius + lip);
+    };
     const auto iconButton = [&](float x, float w, const char* id, ui::Icon symbol, const std::string& hint,
                                 bool selected, const char* reason, ImVec4 tint, const char* text = nullptr,
                                 int segment = -1) {
         ImGui::SetCursorPos({x, top});
         ui::ScopedId scope(id);
         ui::ScopedDisabled disabled(reason != nullptr);
+        ui::ScopedStyle rounded;
+        rounded.variable(ImGuiStyleVar_FrameRounding, radius);
         const bool clicked = segment >= 0
             ? ui::segmentButton("##icon", segment, int(std::size(transforms)), selected, {w, height})
             : ui::button("##icon", {ui::ButtonVariant::Toolbar, selected, false, {}, {w, height}});
@@ -77,8 +93,11 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", reason ? reason : hint.c_str());
         const auto p = ImGui::GetItemRectMin();
-        const float size = std::floor(std::min(14.F * dpi, std::min(height, w) * .76F));
-        const float space = text ? ImGui::CalcTextSize(text).x + 5.F * dpi : 0.F;
+        const float glyphDpi = segment >= 0 || symbol == ui::Icon::Snap ? toolDpi : dpi;
+        const float size = std::floor(std::min((symbol == ui::Icon::Down ? 12.F : 15.F) * glyphDpi,
+                                               std::min(height, w) * .78F));
+        const float textGap = 7.F * glyphDpi;
+        const float space = text ? ImGui::CalcTextSize(text).x + textGap : 0.F;
         const bool trailing = text && symbol == ui::Icon::Down;
         const float left = std::floor(p.x + (w - size - space) * .5F);
         const ImVec2 origin{left + (trailing ? space : 0.F), std::floor(p.y + (height - size) * .5F)};
@@ -86,7 +105,7 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         else ui::drawIcon(symbol, origin, size, ImGui::GetColorU32(tint));
         if (text) {
             const auto ink = segment >= 0 && !selected && !ImGui::IsItemHovered() ? colors.muted : tint;
-            ImGui::GetWindowDrawList()->AddText({trailing ? left : left + size + 5.F*dpi,
+            draw->AddText({trailing ? left : left + size + textGap,
                 std::floor(p.y + (height - ImGui::GetFontSize()) * .5F)}, ImGui::GetColorU32(ink), text);
         }
         return clicked;
@@ -104,15 +123,28 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         session.edit("settings.set", {{"name", "editor.gizmo.snap"}, {"value", !snap}, {"source", "user-file"}});
     };
     const bool active = session.context().gizmoPivot() == EditorContext::GizmoPivot::Active;
+    if (toolDpi < dpi) {
+        ImGui::PushFont(nullptr, 14 * toolDpi / dpi);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {6 * toolDpi, ImGui::GetStyle().FramePadding.y});
+    }
     const auto toggleWidth = [&](const char* first, const char* second) {
-        return std::max(ui::buttonWidth(ui::tr(first)), ui::buttonWidth(ui::tr(second)));
+        const float margin = width < 1000*dpi ? 4*toolDpi : 10*toolDpi;
+        return std::ceil(std::max(ui::buttonWidth(ui::tr(first)), ui::buttonWidth(ui::tr(second))) + margin);
     };
     const float pivotWidth = toggleWidth("Pivot", "Center");
     const float spaceWidth = toggleWidth("Local", "Global");
-    const float toolsRoom = middle - 3 * padding - pivotWidth - spaceWidth - unit - arrow - 2 * gap;
-    const bool showKeys = toolsRoom >= 4 * 40.F * dpi;
-    const float toolWidth = showKeys ? std::floor(40 * dpi) : unit;
-    const bool collapse = toolsRoom < 4 * toolWidth;
+    // Keep the icon-to-key gap constant while the side margins compress.
+    const float keyContent = std::floor(15*toolDpi) + 7*toolDpi + ImGui::CalcTextSize("W").x;
+    const float minimumKey = std::ceil(keyContent + 8*toolDpi);
+    const float keysWidth = std::ceil(std::max(50.F*toolDpi, keyContent + 16*toolDpi));
+    const float toolsRoom = leftRoom - pivotWidth - spaceWidth - snapArrow;
+    const float snapLabelWidth = std::ceil(ImGui::CalcTextSize(ui::tr("Snap")).x + 38*toolDpi);
+    const bool showSnap = toolsRoom >= 4 * minimumKey + snapLabelWidth;
+    const float snapWidth = showSnap ? snapLabelWidth : std::min(unit, std::floor(36 * toolDpi));
+    const float perTool = std::floor((toolsRoom - snapWidth) / 4);
+    const bool showKeys = perTool >= minimumKey;
+    const float toolWidth = std::min(showKeys ? keysWidth : unit, perTool);
+    const bool collapse = toolWidth < 24*toolDpi;
     if (collapse) {
         if (iconButton(padding, unit, "toolbar.transforms", ui::Icon::Move, ui::tr("变换工具"), false, lock, colors.text))
             ImGui::OpenPopup("transforms");
@@ -142,24 +174,32 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
                             const char* property, const char* value) {
         ImGui::SetCursorPos({left, top});
         const auto label = std::string(ui::tr(current)) + "###" + id;
-        if (ui::button(label.c_str(), {ui::ButtonVariant::Toolbar, false, lock != nullptr,
+        ui::ScopedStyle rounded;
+        rounded.variable(ImGuiStyleVar_FrameRounding, radius);
+        if (ui::button(label.c_str(), {ui::ButtonVariant::Default, false, lock != nullptr,
                                       lock ? lock : ui::tr(next), {w, height}}))
             session.edit("viewport.gizmo-options", {{property, value}});
         observe(id);
         left += w + gap;
     };
     // Preserve both switches on compact displays, even when the four tools fold.
-    const float available = std::max(2.F, middle - left - unit - arrow - padding - 2 * gap);
+    const float available = std::max(2.F, middle - left - snapWidth - snapArrow - padding - 2 * gap);
     const float factor = std::min(1.F, available / (pivotWidth + spaceWidth));
     toggle("gizmo.pivot", pivotWidth*factor, active ? "Pivot" : "Center", active ? "Center" : "Pivot",
            "pivot", active ? "bounds" : "active");
     toggle("gizmo.space", spaceWidth*factor, world ? "Global" : "Local", world ? "Local" : "Global",
            "space", world ? "local" : "world");
-    if (iconButton(left, unit, "gizmo.snap", ui::Icon::Snap, ui::tr("Grid Snap"),
-                   snap, lock, snap ? colors.selectedText : colors.text)) toggleSnap();
-    if (iconButton(left + unit, arrow, "gizmo.options", ui::Icon::Down,
+    plate(left, snapWidth + snapArrow, snap ? colors.selected : colors.control);
+    if (iconButton(left, snapWidth, "gizmo.snap", ui::Icon::Snap, ui::tr("Grid Snap"),
+                   snap, lock, snap ? colors.selectedText : colors.text, showSnap ? ui::tr("Snap") : nullptr))
+        toggleSnap();
+    if (iconButton(left + snapWidth, snapArrow, "gizmo.options", ui::Icon::Down,
                    ui::tr("Grid Snap Settings"), false, lock, colors.muted))
         ImGui::OpenPopup("snap-settings");
+    if (toolDpi < dpi) {
+        ImGui::PopStyleVar();
+        ImGui::PopFont();
+    }
     if (ImGui::BeginPopup("snap-settings")) {
         transformOptions(session, observe);
         ImGui::EndPopup();
@@ -175,10 +215,8 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         else if (game->hasCamera()) inputHint = ui::tr("按 Esc 释放鼠标");
     }
     auto x = middle;
-    const auto origin = ImGui::GetWindowPos();
-    auto* draw = ImGui::GetWindowDrawList();
-    draw->AddRectFilled({origin.x + x, origin.y + top}, {origin.x + x + transport, origin.y + top + height},
-                        ImGui::GetColorU32(colors.control), height * .36F);
+    plate(x, transport, colors.toolbarEdge, std::round(2*dpi));
+    plate(x, transport, colors.control);
     for (const float offset : {unit + arrow, 2 * unit + arrow}) {
         const float split = origin.x + x + offset;
         draw->AddRectFilled({split, origin.y + top + 4*dpi}, {split + 1, origin.y + top + height - 4*dpi},
@@ -216,13 +254,14 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
     playButton("step", "单步", ui::Icon::Step, EditorCommand::Step, false, colors.text);
     const auto hint = std::string(ui::tr("Search")) + " (Ctrl+K)";
     const auto* layout = ui::tr("Layout");
-    const auto room = width - padding - x - 3*gap;
-    const auto layoutWidth = ImGui::CalcTextSize(layout).x + 38.F*dpi;
-    const auto fullSearch = ImGui::CalcTextSize(hint.c_str()).x + 38.F*dpi;
+    // Reserve the same clearance on both sides of the transport groove.
+    const auto room = width - 2*padding - x - 2*gap;
+    const auto layoutWidth = std::ceil(ImGui::CalcTextSize(layout).x + 42.F*dpi);
+    const auto minimumSearch = std::ceil(ImGui::CalcTextSize(hint.c_str()).x + 52.F*dpi);
     const bool showLayout = room >= layoutWidth + unit;
-    const bool showSearch = room >= layoutWidth + fullSearch;
+    const bool showSearch = room >= layoutWidth + minimumSearch;
     const auto layoutX = width - padding - (showLayout ? layoutWidth : unit);
-    const auto searchWidth = showSearch ? fullSearch : unit;
+    const auto searchWidth = showSearch ? std::min(room - layoutWidth, std::max(std::ceil(172.F*dpi), minimumSearch)) : unit;
     const float searchX = layoutX - gap*2 - searchWidth;
     if (running) {
         const auto* message = inputHint ? inputHint : ui::tr("Play Mode changes are temporary");
@@ -232,10 +271,32 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
             ImGui::TextUnformatted(message);
         }
     }
-    if (iconButton(searchX, searchWidth, "menu.commands", ui::Icon::Search,
-                   hint, false, actions ? nullptr : ui::tr("当前窗口不支持此操作。"), colors.text,
-                   showSearch ? hint.c_str() : nullptr))
-        actions->palette.requestOpen();
+    {
+        ImGui::SetCursorPos({searchX, top});
+        ui::ScopedDisabled disabled(!actions);
+        ui::ScopedStyle rounded;
+        rounded.variable(ImGuiStyleVar_FrameRounding, radius);
+        ui::FieldFrame frame;
+        if (ImGui::InvisibleButton("##commands", {searchWidth, height}, ImGuiButtonFlags_EnableNav))
+            actions->palette.requestOpen();
+        const auto p = ImGui::GetItemRectMin();
+        const float y = std::floor(p.y + (height - ImGui::GetFontSize()) * .5F);
+        const float size = std::round(14 * dpi);
+        plate(searchX, searchWidth, colors.recessed);
+        const auto muted = ImGui::GetColorU32(colors.muted);
+        const auto ink = ImGui::GetColorU32(ImGui::IsItemHovered() ? colors.text : colors.muted);
+        ui::drawIcon(ui::Icon::Search, {p.x + (showSearch ? 10*dpi : (searchWidth-size)*.5F),
+                                        std::floor(p.y + (height-size)*.5F)}, size, ink);
+        if (showSearch) {
+            constexpr const char* shortcut = "(Ctrl+K)";
+            draw->AddText({p.x + 31*dpi, y}, ink, ui::tr("Search"));
+            draw->AddText({p.x + searchWidth - 11*dpi - ImGui::CalcTextSize(shortcut).x, y}, muted, shortcut);
+        }
+        observe("menu.commands");
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", actions ? hint.c_str() : ui::tr("当前窗口不支持此操作。"));
+    }
+    plate(layoutX, showLayout ? layoutWidth : unit, colors.control);
     if (iconButton(layoutX, showLayout ? layoutWidth : unit, "toolbar.layout", ui::Icon::Down,
                    layout, false, nullptr, colors.text, showLayout ? layout : nullptr))
         ImGui::OpenPopup("layouts");

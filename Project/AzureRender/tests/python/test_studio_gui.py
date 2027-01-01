@@ -2,6 +2,7 @@
 import argparse
 import json
 import shutil
+import time
 import uuid
 from pathlib import Path
 
@@ -58,12 +59,20 @@ def verify_default(host):
     left = widgets['play'][0]
     right = sum(widgets['step'][::2])
     assert abs((left + right - width) / 2) <= 2, (left, right, width)
-    assert height == 22 and panels['viewport']['rect'][1] == 24 + 32
+    assert height == 24 and panels['viewport']['rect'][1] == 28 + 38
+    for key in MENUS:
+        _, top, _, h = widgets['menu.' + key]
+        assert abs(top + h / 2 - 14) <= 1, (key, top, h)
     for group in (('mode.Hand', 'mode.Move', 'mode.Rotate', 'mode.Scale'), ('play', 'play.options', 'pause', 'step')):
         for key in group:
-            assert widgets[key][1::2] == [29, 22], (key, widgets[key])
+            assert widgets[key][1::2] == [34, 26], (key, widgets[key])
         for a, b in zip(group, group[1:]):
             assert widgets[a][0] + widgets[a][2] == widgets[b][0], (a, b, widgets[a], widgets[b])
+    assert widgets['mode.Move'][2] >= 48
+    assert widgets['gizmo.pivot'][0] - sum(widgets['mode.Scale'][::2]) == 10
+    assert widgets['mode.Hand'][0] == width - sum(widgets['toolbar.layout'][::2]) == 10
+    assert sum(widgets['gizmo.options'][::2]) < left < right < widgets['menu.commands'][0]
+    assert sum(widgets['menu.commands'][::2]) < widgets['toolbar.layout'][0]
     assert 20 <= widgets['assets.search'][3] <= 22, widgets['assets.search']
     vx, vy, vw, vh = panels['viewport']['rect']
     coverage = vw * vh / (width * (y + height))
@@ -76,20 +85,104 @@ def verify_default(host):
     return dict(viewportShare=coverage, imageShare=image_share, dock=panels['viewport']['rect'], nativeTitle=title(host))
 
 
+def white_stroke(background, opacity):
+    # The editor decodes the vertex colour before blending on the sRGB swapchain.
+    # ImGui also quantizes the stroke opacity to a single byte.
+    alpha = round(opacity * 255) / 255
+    def blend(channel):
+        encoded = channel / 255
+        linear = ((encoded + .055) / 1.055) ** 2.4 if encoded > .04045 else encoded / 12.92
+        composite = alpha + (1 - alpha) * linear
+        return round(255 * (1.055 * composite ** (1 / 2.4) - .055))
+    return tuple(blend(channel) for channel in background)
+
+
 def check_colors(host, image):
     from PIL import Image
     controls = host.workspace()['widgets']
     with Image.open(image) as source:
         pixels = source.convert('RGB')
-    for key, color in [('gizmo.pivot', (30, 32, 37)), ('menu.commands', (30, 32, 37)),
-                       ('toolbar.layout', (30, 32, 37)), ('mode.Move', (43, 108, 176)),
+    assert pixels.getpixel((2, 46)) == (29, 31, 36)
+    assert pixels.getpixel((2, 65)) == (18, 20, 24)
+    assert pixels.getpixel((2, 64)) == (29, 31, 36)
+    for key, color in [('gizmo.pivot', (47, 50, 57)), ('menu.commands', (24, 26, 30)),
+                       ('toolbar.layout', (47, 50, 57)), ('mode.Move', (43, 108, 176)),
                        ('outliner.create', (47, 50, 57)), ('outliner.search', (24, 26, 30)),
                        ('assets.search', (24, 26, 30))]:
         x, y, w, h = controls[key]
-        # Check the straight edge and adjacent fill, clear of the glyphs.
+        # Sample the straight edge separately from the fill, clear of the glyphs.
         for offset in (0, 2):
+            expected = color
+            if not offset and key in ('menu.commands', 'outliner.search', 'assets.search'):
+                expected = white_stroke(color, .10)
             actual = pixels.getpixel((round(x + offset), round(y + h / 2)))
-            assert max(abs(a - b) for a, b in zip(actual, color)) <= 1, (key, offset, actual, color)
+            assert max(abs(a - b) for a, b in zip(actual, expected)) <= 1, (key, offset, actual, expected)
+
+
+def check_inspector(host):
+    from PIL import Image
+    host.click('node.asset-a')
+    shot = screenshot(host, 'studio-inspector')
+    state = require(host, 'inspector.visible', 'component.add', 'script.attach-picker')
+    widgets = state['widgets']
+    x, _, width, _ = state['panels']['inspector']['rect']
+    with Image.open(shot) as source:
+        pixels = source.convert('RGB')
+    pixels.crop((0, 0, pixels.width, 66)).save(shot.with_name('studio-toolbar.png'))
+    pixels.crop((int(x), 66, pixels.width, pixels.height - 24)).save(shot.with_name('studio-properties.png'))
+    stripes = ((196, 77, 77), (79, 163, 98), (74, 131, 196))
+    prev = widgets['component.azure.transform']
+    for name in ('translation', 'rotation', 'scale'):
+        slots = [widgets[f'axis.value.azure.transform.{name}.{i}'] for i in range(3)]
+        assert len({(y, w, h) for _, y, w, h in slots}) == 1, slots
+        assert 0 <= slots[0][1] - prev[1] - prev[3] <= 8, (slots, prev)
+        prev = slots[0]
+        assert abs(slots[0][0] - x - 14 - (width - 28) * .34) <= 2, (width, slots)
+        for slot, stripe in zip(slots, stripes):
+            sx, sy, w, h = map(round, slot)
+            assert x <= sx < sx + w <= x + width
+            row = [pixels.getpixel((sx + offset, sy + h // 2)) for offset in range(w)]
+            assert stripe in row[:6] and stripe not in row[6:], (slot, stripe, row[:6])
+            assert row[0] != (24, 26, 30) and row[-2] == (24, 26, 30), (slot, row)
+    add, script = widgets['component.add'], widgets['script.attach-picker']
+    assert add[::2] == script[::2] and script[1] == add[1] + add[3] + 12
+    assert abs(add[0] + add[2] / 2 - (x + width / 2)) <= 1
+    assert abs(add[2] / (width - 12) - .76) <= .01
+    assert pixels.getpixel((round(add[0] + 4), round(add[1] + add[3] / 2))) == (43, 108, 176)
+    search = 'inspector.search'
+    left, top, _, h = widgets[search]
+    edge = round(left), round(top + h / 2)
+    states = [pixels.getpixel(edge)]
+    host.call('input', event=dict(action='mouse', target=search, down=False))
+    host.frames()
+    with Image.open(screenshot(host, 'studio-hover', keep_pointer=True)) as hover:
+        states.append(hover.convert('RGB').getpixel(edge))
+    host.click(search)
+    with Image.open(screenshot(host, 'studio-focus', keep_pointer=True)) as focus:
+        states.append(focus.convert('RGB').getpixel(edge))
+    for actual, alpha in zip(states, (.10, .18)):
+        expected = white_stroke((24, 26, 30), alpha)
+        assert max(abs(a - b) for a, b in zip(actual, expected)) <= 1, states
+    assert states[-1] == (43, 108, 176), states
+    host.click('inspector.visible')
+    box = widgets['inspector.visible']
+    assert box[2] == box[3] and abs(box[0] - prev[0]) <= 1, box
+    assert abs(widgets['name'][0] - box[0]) <= 1, (widgets['name'], box)
+    assert abs(widgets['name'][0] + widgets['name'][2] - x - width + 15) <= 1
+    bounds = tuple(round(v) for v in (box[0], box[1], box[0] + box[2], box[1] + box[3]))
+    checked = pixels.crop(bounds)
+    assert checked.getpixel((3, 3)) == (43, 108, 176)
+    assert any(checked.getpixel((u, v)) == (255, 255, 255)
+               for u in range(checked.width) for v in range(checked.height))
+    with Image.open(screenshot(host, 'studio-unchecked')) as changed:
+        unchecked = changed.convert('RGB').crop(bounds)
+    assert unchecked.getpixel((3, 3)) == (24, 26, 30)
+    assert unchecked.getpixel((0, unchecked.height // 2)) == states[0]
+    host.edit('history.undo')
+    host.frames(2)
+    assert host.workspace()['undoCount'] == state['undoCount']
+    return dict(shot=str(shot), transformRows=3, axisStripes=9, addWidth=add[2],
+                searchEdges=states, checkboxToggle=True)
 
 
 def menus(host):
@@ -297,6 +390,20 @@ def controls(host):
     return status
 
 
+def wait_for_saved_asset(host, before):
+    # A clean title can precede the asynchronous directory refresh. Wait for
+    # its revision before submitting the next versioned command.
+    deadline = time.monotonic() + 5
+    while True:
+        current = json.loads(host.query('document.version'))
+        assert current['documentId'] == before['documentId']
+        assert current['contentHash'] == before['contentHash'], (before, current)
+        if current['revision'] > before['revision']:
+            return current['revision']
+        assert time.monotonic() < deadline, ('Asset refresh after saving UI document', before, current)
+        host.frames(3)
+
+
 def plugins(host, project, starter):
     state = host.workspace()
     groups = state['toolGroups']
@@ -307,6 +414,19 @@ def plugins(host, project, starter):
     assert all(not state['panels'][panel]['open'] for group in groups.values() for panel in group)
     labels = {panel: state['panels'][panel]['title'] for group in groups.values() for panel in group}
     assert labels['ui-inspector'].startswith('UI Inspector###'), labels
+    host.click('node.director')
+    heading, action = 'component.azure.game-ui', 'component.open.azure.game-ui'
+    card = require(host, heading, action, 'reference.combo.azure.game-ui.asset')
+    x, _, width, _ = card['panels']['inspector']['rect']
+    row = card['widgets'][heading]
+    button = card['widgets'][action]
+    assert 0 <= button[1] - row[1] - row[3] <= 6, (row, button)
+    assert abs(button[0] - x - 14) <= 1 and abs(button[2] - width + 29) <= 1, (width, button)
+    screenshot(host, 'studio-component')
+    host.click(heading)
+    assert action not in host.workspace()['widgets']
+    host.click(heading)
+    require(host, action, 'reference.combo.azure.game-ui.asset')
     host.click('menu.View')
     require(host, *('menu.window.' + item for item in
                     ('general', 'render', 'animation', 'audio', 'ui', 'narrative', 'effects', 'analysis', 'layout')))
@@ -320,6 +440,7 @@ def plugins(host, project, starter):
     hud = starter.parent / 'assets/hud.rml'
     original = hud.read_bytes()
     clean_title = title(host)
+    saved_revisions = []
     for px, command in ((5, 'menu.save-all'), (7, 'save')):
         host.edit('ui.select', id='status-bar')
         host.edit('ui.patch', styles={'border-radius': f'{px}px'})
@@ -328,15 +449,15 @@ def plugins(host, project, starter):
         assert pending['pluginCount'] == 1 and pending['sceneCount'] == 0, pending
         assert hud.read_bytes() == original
         assert title(host) == clean_title.replace(' — Azure Studio', ' • — Azure Studio')
+        before = json.loads(host.query('document.version'))
         host.click('menu.File')
         host.click(command)
         require(host, 'toast.saved-all' if command == 'menu.save-all' else 'toast.saved')
         assert not host.edit('document.dirty')['count'] and title(host) == clean_title
         changed = hud.read_bytes()
         assert changed != original and f'{px}px'.encode() in changed
+        saved_revisions.append(wait_for_saved_asset(host, before))
         original = changed
-    # Let the content watcher observe the last save before the versioned project switch.
-    host.frames(12)
     host.edit('project.open', path=str(project))
     host.frames(12)
     host.click('menu.View')
@@ -344,7 +465,8 @@ def plugins(host, project, starter):
     assert not state['toolGroups'] and not state['plugins']
     assert not any(k.startswith('menu.tools.') for k in state['widgets'])
     assert 'ui-inspector' not in state['panels']
-    return dict(groups=groups, labels=labels, pluginSave=['all', 'active'])
+    return dict(groups=groups, labels=labels, componentButton=button, pluginSave=['all', 'active'],
+                refreshedRevisions=saved_revisions)
 
 
 def panel_docks(executable, root):
@@ -444,6 +566,9 @@ def run(executable, output, only):
                 summary['controls'] = controls(host)
             if only != 'controls':
                 summary['saveAll'] = multi_save(host, project)
+    if only in (None, 'inspector'):
+        with StudioHost(executable, project, root / 'inspector', startup_timeout=90) as host:
+            summary['inspector'] = check_inspector(host)
     if only in (None, 'plugins'):
         starter = project_copy('examples/studio-starter', root / 'starter')
         with StudioHost(executable, starter, root / 'packages', startup_timeout=90) as host:
@@ -460,6 +585,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--only', choices=('menus', 'controls', 'plugins', 'docks'))
+    parser.add_argument('--only', choices=('menus', 'controls', 'plugins', 'docks', 'inspector'))
     args = parser.parse_args()
     run(args.executable.resolve(), args.output.resolve(), args.only)

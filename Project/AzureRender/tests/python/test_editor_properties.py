@@ -9,6 +9,45 @@ from editor_test_host import EditorHost
 from test_editor_workspace import launch
 
 
+def numeric_slots(executable, project, output):
+    with EditorHost(executable, project / 'project.azureproject', output) as host:
+        host.click('node.asset-a')
+        before = host.workspace()
+        xyz = before['gizmoTranslation']
+        target = 'axis.value.azure.transform.translation.1'
+        slot = before['widgets'][target]
+        host.click(target)
+        host.call('input', event=dict(action='text', text='3.125'))
+        host.frames()
+        for down in (True, False):
+            host.call('input', event=dict(action='key', key='Enter', down=down))
+            host.frames()
+        precise = host.workspace()
+        assert precise['gizmoTranslation'] == [xyz[0], 3.125, xyz[2]], precise['gizmoTranslation']
+        assert precise['undoCount'] == before['undoCount'] + 1
+        # Clicking the letter and clicking the number open the same per-axis menu.
+        host.click(target, button='right', offset=[9 - slot[2] / 2, 0])
+        popup = host.workspace()['widgets']
+        assert 'axis.reset.azure.transform.translation.1' in popup
+        host.screenshot('axis-menu')
+        host.click('field.reset.azure.transform.translation')
+        assert host.workspace()['gizmoTranslation'] == [0, 0, 0]
+        assert host.workspace()['undoCount'] == precise['undoCount'] + 1
+        host.edit('history.undo')
+        host.frames(2)
+        assert host.workspace()['gizmoTranslation'] == precise['gizmoTranslation']
+        host.edit('history.undo')
+        host.frames(2)
+        assert host.workspace()['gizmoTranslation'] == xyz
+        host.edit('history.redo')
+        host.frames(2)
+        assert host.workspace()['gizmoTranslation'] == precise['gizmoTranslation']
+        host.click('axis.value.azure.transform.scale.2', button='right')
+        host.click('field.reset.azure.transform.scale')
+        assert host.workspace()['gizmoScale'] == [1, 1, 1]
+        assert host.workspace()['uiErrors'] == []
+
+
 def reveal_node_reference(executable, project, output):
     project_file = project / 'project.azureproject'
     descriptor = json.loads(project_file.read_bytes())
@@ -61,8 +100,10 @@ def run(executable, root):
     document['nodes'][0]['components']['azure.transform']['data']['translation']=[1,2,3]
     document['nodes'][0]['components']['azure.third-person-camera']={'type':'azure.third-person-camera','version':1,'data':{'target':'observer'}}
     level.write_text(json.dumps(document,indent=2)+'\n',encoding='utf-8')
+    numeric_slots(executable, root/'game', root/'numeric-slots')
     actions=[dict(frame=25,action='click',target='node.observer'),
-             dict(frame=31,action='click',target='axis.reset.azure.transform.translation.0')]
+             dict(frame=31,action='click',target='axis.value.azure.transform.translation.0',button='right'),
+             dict(frame=36,action='click',target='axis.reset.azure.transform.translation.0')]
     data=launch(executable,root,'axis-reset',(1920,1080),1,actions)
     assert data['gizmoTranslation'][0]==0, data['gizmoTranslation']
     assert data['undoCount']==1, data['undoCount']
@@ -102,7 +143,8 @@ def run(executable, root):
         dict(frame=29,action='key',key='A',down=False,ctrl=True),
         dict(frame=31,action='click',target='node.asset-b',ctrl=True),
         dict(frame=34,action='key',key='A',down=False,ctrl=False),
-        dict(frame=39,action='click',target='axis.reset.azure.transform.translation.0')],capture=False)
+        dict(frame=39,action='click',target='axis.value.azure.transform.translation.0',button='right'),
+        dict(frame=44,action='click',target='axis.reset.azure.transform.translation.0')],capture=False)
     assert multi['selection']==['asset-a','asset-b'],multi['selection']
     assert multi['undoCount']==1,multi['undoCount']
     saved=json.loads(level.read_text(encoding='utf-8'))
@@ -115,7 +157,7 @@ def run(executable, root):
     assert playable['feedback']==[]
     reveal_node_reference(executable, root/'game', root/'locate-node-inspector')
     reveal_node_reference(executable, second/'game', root/'locate-node-exploration')
-    summary=dict(passed=True,stage='U9',axisReset=True,referencePick=True,referenceSaveReopen=True,
+    summary=dict(passed=True,stage='U9',axisReset=True,preciseClick=True,resetAll=True,referencePick=True,referenceSaveReopen=True,
         nodeReferenceLocatesInBothProjects=True,escapeCancel=True,focusCancel=True,mixedReset=True,
         secondProject=True,input='production Dear ImGui replay',physicalKeyboardMouse='not performed')
     (root/'summary.json').write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8')

@@ -6,6 +6,11 @@
 #include <string>
 #include <vector>
 namespace azurerender::ui {
+// The atlas owns both faces. A host without a title face keeps the current font.
+inline constexpr char boldFontName[] = "Azure Studio SemiBold";
+void pushBoldFont(float baseSize = 0);
+void popBoldFont();
+
 enum class ButtonVariant { Default, Toolbar, Primary, Danger };
 struct ButtonOptions { ButtonVariant variant=ButtonVariant::Default;bool selected=false,disabled=false;std::string tooltip;ImVec2 size{0,0}; };
 bool disabledHint(bool disabled, const char* reason);
@@ -24,16 +29,29 @@ bool segmentedControl(const char* id, const std::vector<const char*>& labels, in
 // A single part for icon groups with independent commands, tooltips and hit targets.
 bool segmentButton(const char* label, int index, int count, bool selected, ImVec2 size = {});
 
+// One native field per scope. Finish an open combo before leaving the scope.
+// The outline never submits a second item or changes the active navigation ID.
+class FieldFrame final {
+public:
+    FieldFrame();
+    ~FieldFrame();
+    FieldFrame(const FieldFrame&) = delete;
+    FieldFrame& operator=(const FieldFrame&) = delete;
+    bool popupOpen = false;
+};
+bool checkbox(const char* id, bool* value, bool mixed = false);
 bool combo(const char* label,int* current,const char* items);
 bool inputText(const char* label,std::string& value,ImGuiInputTextFlags flags=0);
 bool inputTextMultiline(const char* label,std::string& value,ImVec2 size);
+// Reserves the left column and leaves the cursor on the same line for the editor.
+void propertyLabel(const char* label, const UiMetrics& metrics, const char* unit = nullptr, bool mixed = false);
 void propertyRow(const char* label,const UiMetrics& metrics,const std::function<void()>& draw);
 void resultMessage(const std::string& message,bool failed);
 void sectionHeading(const char* title,const char* description="");
 void card(const char* id,const std::function<void()>& draw);
 void taskFeedback(const std::string& stage,const char* detail="");
 enum class StatusKind { Neutral, Info, Warning, Error, Success };
-bool searchField(const char* id,const char* hint,ImGuiTextFilter& filter,float width=-1);
+bool searchField(const char* id,const char* hint,ImGuiTextFilter& filter,std::optional<float> width = {});
 void nextToolbarItem(float width);
 float buttonWidth(const char* label);
 void statusText(const char* text,StatusKind kind);

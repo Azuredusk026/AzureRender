@@ -66,6 +66,42 @@ GameUiPreview* ImGuiEditorLayer::uiPreview() { return session_->plugins().previe
 
 namespace {
 
+void loadStudioFonts(ImGuiIO& io) {
+    const auto windows = environmentPath("WINDIR");
+    const auto systemFont = [&](const char* file) {
+        return windows ? *windows / "Fonts" / file : std::filesystem::path{};
+    };
+    const auto load = [&](const std::filesystem::path& path, const char* name, bool merge = false) -> ImFont* {
+        std::error_code error;
+        if (path.empty() || !std::filesystem::is_regular_file(path, error)) return nullptr;
+        ImFontConfig config;
+        config.MergeMode = merge;
+        config.Flags |= ImFontFlags_NoLoadError;
+        // Keep the 14 px line box. The platform faces reserve generous ascent
+        // and descent space, leaving small caps hard to read at desktop scale.
+        config.ExtraSizeScale = 1.15F;
+        std::snprintf(config.Name, sizeof(config.Name), "%s", name);
+        return io.Fonts->AddFontFromFileTTF(path.u8string().c_str(), 14.F, &config);
+    };
+
+    std::filesystem::path regular;
+    try {
+        regular = ResourceLocator{}.publicAsset("fonts/NotoSansCJKsc-Regular.otf");
+    } catch (const std::runtime_error&) {
+        regular = systemFont("msyh.ttc");
+    }
+    io.FontDefault = load(systemFont("segoeui.ttf"), "Azure Studio Regular");
+    auto* cjk = load(regular, "Noto Sans CJK", io.FontDefault != nullptr);
+    if (!io.FontDefault) io.FontDefault = cjk ? cjk : io.Fonts->AddFontDefault();
+
+    // Each weight owns its fallback chain. Changing languages never rebuilds the atlas.
+    auto* title = load(systemFont("seguisb.ttf"), ui::boldFontName);
+    if (!title) title = load(systemFont("segoeuib.ttf"), ui::boldFontName);
+    auto* cjkTitle = load(systemFont("msyhbd.ttc"), ui::boldFontName, title != nullptr);
+    if (!cjkTitle) cjkTitle = load(systemFont("msjhbd.ttc"), ui::boldFontName, title != nullptr);
+    if (!cjkTitle && title) load(regular, "CJK fallback", true);
+}
+
 #ifdef IMGUI_HAS_DOCK
 // The dock builder also registers closed tabs in the ini settings. A tab has
 // no order until first use. Preserve ordered tabs and explicitly floating windows.
@@ -280,8 +316,7 @@ void ImGuiEditorLayer::initialize(
     dpi_ = dpiOverride_ > 0 ? dpiOverride_ : frontend.contentScale();
     dpi_=std::clamp(dpi_*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
     EditorTheme::apply(dpi_);
-    const auto font=ResourceLocator{}.publicAsset("fonts/NotoSansCJKsc-Regular.otf");
-    if(io.Fonts->AddFontFromFileTTF(font.u8string().c_str(),14)==nullptr)throw std::runtime_error("Editor font could not be loaded");
+    loadStudioFonts(io);
     if(uiFrame_==0)if(const auto path=environmentPath("AZURERENDER_EDITOR_UI_ACTIONS")) {
         std::ifstream file(*path);file>>uiActions_;
         if(!uiActions_.is_array())throw std::invalid_argument("UI actions must be an array");
@@ -455,7 +490,10 @@ void ImGuiEditorLayer::drawPanels() {
         if (!*viewportVisibleBeforePlay_) workspace_.setVisible("viewport", false);
         viewportVisibleBeforePlay_.reset();
     }
+    // DockSpace measures and renders window titles here, before the panel bodies.
+    ui::pushBoldFont();
     drawWorkspace();
+    ui::popBoldFont();
     const bool focusHierarchy=session_->selection().consumeHierarchyFocus();
     if(focusHierarchy)workspace_.setVisible("outliner",true);
     const ImGuiIO& io = ImGui::GetIO();

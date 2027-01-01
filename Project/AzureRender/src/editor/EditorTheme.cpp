@@ -28,7 +28,8 @@ void EditorTheme::apply(float dpiScale) {
     c[ImGuiCol_Text] = t.text;
     c[ImGuiCol_TextDisabled] = t.muted;
     c[ImGuiCol_WindowBg] = c[ImGuiCol_ChildBg] = c[ImGuiCol_PopupBg] = t.surface;
-    c[ImGuiCol_Border] = c[ImGuiCol_Separator] = t.border;
+    c[ImGuiCol_Border] = t.fieldBorder;
+    c[ImGuiCol_Separator] = t.border;
     c[ImGuiCol_BorderShadow] = {0, 0, 0, 0};
     c[ImGuiCol_TitleBg] = c[ImGuiCol_TitleBgCollapsed] = c[ImGuiCol_MenuBarBg] = t.recessed;
     c[ImGuiCol_TitleBgActive] = t.recessed;
@@ -80,10 +81,14 @@ void EditorTheme::apply(float dpiScale) {
     style.WindowRounding = style.PopupRounding = 4;
     style.GrabRounding = 2;
     style.WindowBorderSize = 1;
-    style.FrameBorderSize = style.TabBorderSize = style.TabBarBorderSize = 0;
+    style.TabBorderSize = style.TabBarBorderSize = 0;
     style.FontSizeBase = 14;
     style.FontScaleDpi = metrics.scale;
     style.ScaleAllSizes(metrics.scale);
+    // Native fields outside the widget library also get a single physical pixel.
+    // Action buttons opt out locally, including toolbar and ghost variants.
+    style.FrameBorderSize = 1.F;
+    context->IO.ConfigDragClickToInputText = true;
     style.TabBarOverlineSize = std::max(1.F, metrics.scale);
     applyDensity(context, nullptr);
     for (const auto& hook : context->Hooks)

@@ -247,10 +247,11 @@ void palette() {
     checkColor(t.hover, 58, 62, 71, "Hover");
     checkColor(t.border, 20, 22, 25, "Border");
     checkColor(t.divider, 56, 60, 69, "Divider");
-    checkColor(t.toolbar, 30, 32, 37, "Toolbar");
+    checkColor(t.toolbar, 29, 31, 36, "Toolbar");
+    checkColor(t.toolbarEdge, 18, 20, 24, "Toolbar divider");
     checkColor(t.accent, 43, 108, 176, "Accent");
     checkColor(t.accentHover, 54, 124, 198, "Accent hover");
-    checkColor(t.primaryText, 244, 247, 251, "Primary text");
+    checkColor(t.primaryText, 255, 255, 255, "Primary text");
     checkColor(t.selected, 39, 67, 97, "Selection");
     checkColor(t.selectedHover, 47, 81, 117, "Selection hover");
     checkColor(t.text, 228, 231, 236, "Text");

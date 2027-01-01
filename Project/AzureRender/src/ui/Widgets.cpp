@@ -52,21 +52,105 @@ void overlayStrip(const ThemeTokens& t) {
 }
 }
 
+void pushBoldFont(float baseSize) {
+    const auto* ctx = ImGui::GetCurrentContext();
+    if (!ctx || !ctx->WithinFrameScope || !ctx->Font) return;
+    ImFont* face = nullptr;
+    for (auto* font : ctx->IO.Fonts->Fonts) {
+        if (std::strcmp(font->GetDebugName(), boldFontName) == 0) {
+            face = font;
+            break;
+        }
+    }
+    ImGui::PushFont(face, baseSize);
+}
+
+void popBoldFont() {
+    const auto* ctx = ImGui::GetCurrentContext();
+    if (ctx && ctx->WithinFrameScope && !ctx->FontStack.empty()) ImGui::PopFont();
+}
+
+namespace {
+void fieldOutline(bool popupOpen, bool square = false) {
+    if (!ImGui::IsItemVisible()) return;
+    const auto& context = *ImGui::GetCurrentContext();
+    // Native text and scalar fields exclude the label from NavRect. A checkbox
+    // also accepts a click on its label, but only the square receives a stroke.
+    auto rect = context.LastItemData.NavRect;
+    if (square) {
+        rect.Max.x = rect.Min.x + ImGui::GetFrameHeight();
+        rect.Max.y = rect.Min.y + ImGui::GetFrameHeight();
+    }
+    // ImGui assigns an implicit navigation ID even before the user focuses a field.
+    const bool focused = popupOpen || ImGui::IsItemActive() ||
+                         (context.NavCursorVisible && ImGui::IsItemFocused());
+    const auto color = ThemeTokens::dark().fieldStroke(ImGui::IsItemHovered(), focused);
+    ImGui::GetWindowDrawList()->AddRect(rect.Min, rect.Max, ImGui::GetColorU32(color),
+                                        ImGui::GetStyle().FrameRounding);
+}
+}
+
+FieldFrame::FieldFrame() {
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.F);
+}
+
+FieldFrame::~FieldFrame() {
+    ImGui::PopStyleVar();
+    fieldOutline(popupOpen);
+}
+
+bool checkbox(const char* id, bool* value, bool mixed) {
+    const auto t = ThemeTokens::dark();
+    const auto fill = *value || mixed ? t.accent : t.recessed;
+    ScopedStyle style;
+    style.color(ImGuiCol_FrameBgHovered, fill).color(ImGuiCol_FrameBgActive, fill)
+         .color(ImGuiCol_FrameBg, t.recessed).color(ImGuiCol_CheckboxSelectedBg, t.accent)
+         .color(ImGuiCol_CheckMark, t.primaryText)
+         .variable(ImGuiStyleVar_FrameBorderSize, 0.F);
+    ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, mixed);
+    const bool changed = ImGui::Checkbox(id, value);
+    ImGui::PopItemFlag();
+    fieldOutline(false, true);
+    return changed;
+}
+
+// The filter implementation in Feedback.cpp owns the input buffer and rebuild.
+bool searchField(const char*, const char*, ImGuiTextFilter&, float);
+bool searchField(const char* id, const char* hint, ImGuiTextFilter& filter, std::optional<float> width) {
+    const float requested = width.value_or(-1.F);
+    ImGui::SetNextItemWidth(requested);
+    const float available = ImGui::CalcItemWidth() - 2 * ImGui::GetStyle().FramePadding.x;
+    const bool compact = hint && ImGui::CalcTextSize(hint).x > available;
+    // Automatic keyboard focus in a popup uses the same single outline.
+    ScopedStyle style;
+    style.color(ImGuiCol_NavCursor, {0, 0, 0, 0});
+    FieldFrame frame;
+    const bool changed = searchField(id, compact ? tr("Search") : hint, filter, requested);
+    if (compact && !filter.IsActive() && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
+        ImGui::SetTooltip("%s", hint);
+    return changed;
+}
+
 bool combo(const char* label,int* current,const char* items){
     std::vector<const char*> translated;
     for(const char* item=items;*item;item+=std::strlen(item)+1)translated.push_back(tr(item));
-    return ImGui::Combo(tr(label),current,translated.data(),static_cast<int>(translated.size()));
+    FieldFrame frame;
+    const bool changed = ImGui::Combo(tr(label),current,translated.data(),static_cast<int>(translated.size()));
+    frame.popupOpen = ImGui::IsPopupOpen(ImHashStr("##ComboPopup", 0, ImGui::GetItemID()), ImGuiPopupFlags_None);
+    return changed;
 }
 bool inputText(const char* label,std::string& value,ImGuiInputTextFlags flags) {
     const auto resize=[](ImGuiInputTextCallbackData* data)->int {
         auto& text=*static_cast<std::string*>(data->UserData);text.resize(static_cast<std::size_t>(data->BufTextLen));data->Buf=text.data();return 0;
     };
+    FieldFrame frame;
     return ImGui::InputText(label,value.data(),value.capacity()+1,flags|ImGuiInputTextFlags_CallbackResize,resize,&value);
 }
 bool inputTextMultiline(const char* label,std::string& value,ImVec2 size) {
     const auto resize=[](ImGuiInputTextCallbackData* data)->int {
         auto& text=*static_cast<std::string*>(data->UserData);text.resize(static_cast<std::size_t>(data->BufTextLen));data->Buf=text.data();return 0;
     };
+    FieldFrame frame;
     return ImGui::InputTextMultiline(label,value.data(),value.capacity()+1,size,ImGuiInputTextFlags_CallbackResize,resize,&value);
 }
 bool disabledHint(bool disabled, const char* reason) {
@@ -210,8 +294,36 @@ void toolbarOverflowMenu(const char* id, const std::function<void()>& drawItems,
     }
 }
 
+void propertyLabel(const char* label, const UiMetrics& metrics, const char* unit, bool mixed) {
+    const auto start = ImGui::GetCursorScreenPos();
+    const float width = metrics.propertyLabelWidth(ImGui::GetContentRegionAvail().x);
+    const float height = ImGui::GetFrameHeight();
+    const float right = start.x + std::max(0.F, width - metrics.spacing * .5F);
+    const float y = start.y + ImGui::GetStyle().FramePadding.y;
+    const char* symbol = unit && std::strcmp(unit, "deg") == 0 ? "°" : unit;
+    const std::string caption = symbol && *symbol ? std::string(label) + " (" + symbol + ")" : label;
+    const bool shortened = ImGui::CalcTextSize(caption.c_str()).x > right - start.x;
+    ImGui::Dummy({width, height});
+    if (ImGui::IsItemVisible() && right > start.x) {
+        const auto* text = shortened ? label : caption.c_str();
+        ScopedStyle style;
+        style.color(ImGuiCol_Text, ThemeTokens::dark().muted);
+        auto* draw = ImGui::GetWindowDrawList();
+        draw->PushClipRect(start, {right, start.y + height}, true);
+        ImGui::RenderTextEllipsis(draw, {start.x, y}, {right, start.y + height}, right,
+                                  text, text + std::strlen(text), nullptr);
+        draw->PopClipRect();
+        if ((shortened || mixed) && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s%s%s", caption.c_str(), mixed ? " · " : "", mixed ? tr("多个值") : "");
+    }
+    ImGui::SameLine(0, 0);
+    ImGui::SetNextItemWidth(-1);
+}
+
 void propertyRow(const char* label,const UiMetrics& metrics,const std::function<void()>& draw) {
-    ScopedId id(label);ImGui::TextUnformatted(tr(label));ImGui::SameLine(metrics.propertyLabelWidth);ImGui::SetNextItemWidth(-1);draw();
+    ScopedId id(label);
+    propertyLabel(tr(label), metrics);
+    draw();
 }
 
 EmptyStateAction emptyStateCard(const EmptyStateCardSpec& spec) {
@@ -225,9 +337,9 @@ EmptyStateAction emptyStateCard(const EmptyStateCardSpec& spec) {
     const float padding = std::floor(std::min(22 * dpi, width * .08F));
     const float inner = std::max(1.F, width - padding * 2);
     const float titleSize = style.FontSizeBase * 1.3F;
-    ImGui::PushFont(nullptr, titleSize);
+    pushBoldFont(titleSize);
     const auto title = ImGui::CalcTextSize(spec.title.c_str(), nullptr, false, inner);
-    ImGui::PopFont();
+    popBoldFont();
     const bool described = !spec.description.empty();
     const auto description = ImGui::CalcTextSize(spec.description.c_str(), nullptr, false, inner);
     const float primaryWidth = buttonWidth(spec.primary.c_str()) + 12 * dpi;
@@ -253,15 +365,11 @@ EmptyStateAction emptyStateCard(const EmptyStateCardSpec& spec) {
         const auto center = [&](float size) {
             ImGui::SetCursorPosX(x + std::max(0.F, std::floor((space - size) * .5F)));
         };
-        ImGui::PushFont(nullptr, titleSize);
+        pushBoldFont(titleSize);
         center(title.x);
-        const auto p = ImGui::GetCursorScreenPos();
         ImGui::PushTextWrapPos(x + space);
         ImGui::TextUnformatted(spec.title.c_str());
-        // The shared atlas only requires a regular face, including for CJK.
-        ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), {p.x + 1, p.y},
-            ImGui::GetColorU32(ImGuiCol_Text, .65F), spec.title.c_str(), nullptr, space);
-        ImGui::PopFont();
+        popBoldFont();
         if (described) {
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 6 * dpi - style.ItemSpacing.y);
             center(description.x);

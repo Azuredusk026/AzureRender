@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import uuid
+from PIL import Image
 
 from create_playable_project import create
 from editor_test_host import EditorHost
@@ -42,7 +43,10 @@ def check_drag_cancel(host, workflow):
 
     drag()
     assert host.query("document.contentHash") != before, "Numeric drag must actually edit"
-    host.screenshot("drag-active-" + workflow)
+    with Image.open(host.screenshot("drag-active-" + workflow)) as image:
+        x, y, _, height = host.workspace()["widgets"][target]
+        edge = image.convert("RGB").getpixel((round(x), round(y + height / 2)))
+        assert edge == (43, 108, 176), ("Drag keeps its focus outline outside the slot", edge)
     key(host, "Escape")
     release()
     host.screenshot("drag-cancelled-" + workflow)
@@ -233,6 +237,7 @@ def run_case(executable, output, workflow):
         assert host.workspace()["selection"] == ids
         host.screenshot("mixed-values-" + workflow)
 
+        host.click("axis.value.azure.transform.translation.0", button="right")
         host.click("axis.reset.azure.transform.translation.0")
         changed_hash = host.query("document.contentHash")
         assert changed_hash != original_hash

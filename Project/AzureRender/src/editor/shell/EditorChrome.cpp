@@ -20,11 +20,19 @@ constexpr ImGuiWindowFlags barFlags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags
     |ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoSavedSettings
     |ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse;
 
+bool beginDialog(const char* title, ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize) {
+    ui::pushBoldFont();
+    const bool visible = ImGui::BeginPopupModal(ui::tr(title), nullptr, flags);
+    ui::popBoldFont();
+    return visible;
+}
+
 #ifdef IMGUI_HAS_DOCK
-// Only grow an untouched side dock. The measured row width matters for
-// tool tabs. Lighting wraps each label above its field on narrow docks,
-// so it also has a minimum row width when the controls overflow vertically.
-void fitSideTab(const char* anchor, float originalWidth, float dpi, float rowWidth = 0.F) {
+// Only grow an untouched side dock. Lighting can wrap when space runs out,
+// whereas the Inspector needs room for all three axes on the same line.
+enum class SideContent { ToolTab, WrappingRows, PropertyGrid };
+void fitSideTab(const char* anchor, float originalWidth, float dpi,
+                SideContent content = SideContent::ToolTab, float rowWidth = 0.F) {
     const auto* home = ImGui::FindWindowByName(anchor);
     auto* dock = home ? home->DockNode : nullptr;
     if (!dock || !dock->ParentNode || dock->ParentNode->SplitAxis != ImGuiAxis_X ||
@@ -32,14 +40,27 @@ void fitSideTab(const char* anchor, float originalWidth, float dpi, float rowWid
     const auto* tab = dock->VisibleWindow;
     if (!tab || !tab->Active || tab->SkipItems) return;
     float target;
-    if (rowWidth > 0) {
+    if (content == SideContent::PropertyGrid) {
+        if (tab != home) return;
+        const auto metrics = ui::UiMetrics::fromScale(dpi);
+        const float fields = 3 * 42.F * dpi + 2 * metrics.axisSpacing;
+        target = std::ceil(fields / .66F) + 2 * (metrics.componentInset + tab->WindowPadding.x)
+                 + tab->ScrollbarSizes.x;
+        // Respect the compact layout's minimum image before moving a splitter.
+        const auto* scene = ImGui::FindWindowByName("###viewport");
+        if (scene && scene->DockNode && scene->DockNode->IsCentralNode()) {
+            const float available = ImGui::GetMainViewport()->Size.x;
+            const float minimum = std::max(484.F, std::min(484.F * dpi, available * .60F));
+            target = std::min(target, dock->Size.x + scene->DockNode->Size.x - minimum);
+        }
+    } else if (content == SideContent::WrappingRows) {
         if (tab != home || tab->ScrollMax.y <= 0.F) return;
         target = rowWidth * dpi + 2.F * tab->WindowPadding.x + ImGui::GetStyle().ScrollbarSize;
     } else {
         if (tab == home) return;
-        const float content = tab->DC.CursorMaxPos.x - tab->Pos.x + tab->WindowPadding.x + tab->ScrollbarSizes.x;
-        if (content <= dock->Size.x + 2.F) return;
-        target = content + 12.F * dpi;
+        const float used = tab->DC.CursorMaxPos.x - tab->Pos.x + tab->WindowPadding.x + tab->ScrollbarSizes.x;
+        if (used <= dock->Size.x + 2.F) return;
+        target = used + 12.F * dpi;
     }
     auto* parent = dock->ParentNode;
     auto* sibling = parent->ChildNodes[parent->ChildNodes[0] == dock ? 1 : 0];
@@ -124,12 +145,14 @@ void quickStart(EditorSession& session, const EditorChrome::HelpItem& guide, flo
     const auto* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->GetWorkCenter(), ImGuiCond_Always, {.5F, .5F});
     ImGui::SetNextWindowSize({std::min(550.F*dpi, viewport->WorkSize.x*.92F), 0});
-    if (!ImGui::BeginPopupModal(ui::tr(guide.label), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) return;
+    if (!beginDialog(guide.label, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) return;
     ImGui::SetNextWindowSizeConstraints({0, 0}, {viewport->WorkSize.x, viewport->WorkSize.y*.68F});
     if (ImGui::BeginChild("##guide", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding)) {
         const auto section = [](const char* title, const char* text) {
             ImGui::Spacing();
+            ui::pushBoldFont();
             ImGui::TextColored(ui::ThemeTokens::dark().selectedText, "%s", ui::tr(title));
+            ui::popBoldFont();
             ImGui::TextWrapped("%s", ui::tr(text));
             ImGui::Spacing();
         };
@@ -163,7 +186,7 @@ void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float 
     const auto* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Appearing, {.5F, .5F});
     ImGui::SetNextWindowSize({std::min(460.F * dpi, vp->WorkSize.x * .92F), 0});
-    if (!ImGui::BeginPopupModal(ui::tr("快捷键总览"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (!beginDialog("快捷键总览")) return;
 
     const float height = std::min(17.F * ImGui::GetTextLineHeightWithSpacing(), vp->WorkSize.y * .6F);
     if (ImGui::BeginChild("##shortcuts", {0, height})) {
@@ -273,10 +296,11 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
         bar.variable(ImGuiStyleVar_WindowMinSize, {1,1})
            .variable(ImGuiStyleVar_WindowBorderSize, 0)
            .variable(ImGuiStyleVar_WindowRounding, 0)
-           .variable(ImGuiStyleVar_FramePadding, {6.F*dpi, (layout.menu-ImGui::GetFontSize())*.5F});
+           .variable(ImGuiStyleVar_FramePadding, {8.F*dpi, (layout.menu-ImGui::GetFontSize())*.5F})
+           .variable(ImGuiStyleVar_ItemSpacing, {10.F*dpi, ImGui::GetStyle().ItemSpacing.y});
         ImGui::Begin("###editor-menu", nullptr, barFlags | ImGuiWindowFlags_MenuBar);
+        studio::Menus{s, workspace, observe, actions, assets, notifications}.draw(help, packages);
     }
-    studio::Menus{s, workspace, observe, actions, assets, notifications}.draw(help, packages);
     const char* requestedPopup = packages ? ui::tr("包管理器") : nullptr;
     // The menu closes on selection. Keep dialogs scoped to its persistent host window.
     if (help) requestedPopup = ui::tr(help->label);
@@ -284,7 +308,7 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
     for (const auto& entry : helpItems)
         if (entry.filename) quickStart(s, entry, dpi, observe);
     shortcutOverview(s, workspace, dpi, observe);
-    if (ImGui::BeginPopupModal(ui::tr("无法打开本地教程"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (beginDialog("无法打开本地教程")) {
         ImGui::PushTextWrapPos(400.F * dpi);
         ImGui::TextUnformatted(ui::tr("请在日志中查看教程路径，检查安装文件和 Markdown 默认应用。"));
         ImGui::PopTextWrapPos();
@@ -297,16 +321,16 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
         observe(id);
         ImGui::EndPopup();
     };
-    if (ImGui::BeginPopupModal(ui::tr("关于 Azure Studio"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::PushFont(nullptr, 23);
+    if (beginDialog("关于 Azure Studio")) {
+        ui::pushBoldFont(23);
         ImGui::TextColored(theme.selectedText, "Azure Studio");
-        ImGui::PopFont();
+        ui::popBoldFont();
         ImGui::TextUnformatted(ui::tr("实时场景编辑器"));
         ImGui::TextDisabled("Vulkan  ·  Dear ImGui %s", ImGui::GetVersion());
         ImGui::Separator();
         closeDialog("about.close");
     }
-    if (ImGui::BeginPopupModal(ui::tr("包管理器"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (beginDialog("包管理器")) {
         ImGui::SeparatorText(ui::tr("当前项目已启用的包"));
         const auto result = s.edit("plugin.describe");
         if (result && result.value.contains("active") && !result.value.at("active").empty()) {
@@ -329,9 +353,9 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
            .color(ImGuiCol_WindowBg, s.playing() ? theme.selected : theme.toolbar);
         ImGui::Begin("###editor-toolbar", nullptr, barFlags);
     }
-    const float edge = vp->Pos.y + layout.menu + layout.toolbar;
+    const float edge = ImGui::GetWindowPos().y + ImGui::GetWindowHeight();
     ImGui::GetWindowDrawList()->AddRectFilled({vp->Pos.x, edge - 1}, {vp->Pos.x + vp->Size.x, edge},
-                                              ImGui::GetColorU32(theme.border));
+                                              ImGui::GetColorU32(theme.toolbarEdge));
     studio::drawToolbar(s, actions, notifications, sampling, dpi, observe);
     ImGui::End();
 }
@@ -344,6 +368,7 @@ void EditorChrome::status(EditorSession& s, float dpi, const Observer& observe, 
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         const auto layout = EditorWorkspace::layout(vp->Size.x, vp->Size.y, dpi, s.settings().get("editor.compact").get<bool>());
         fitBottomTab(layout, dpi);
+        fitSideTab("###inspector", layout.right, dpi, SideContent::PropertyGrid);
         if (!s.toolGroups().empty()) {
             fitSideTab("###outliner", layout.left, dpi);
             fitSideTab("###inspector", layout.right, dpi);
@@ -351,7 +376,7 @@ void EditorChrome::status(EditorSession& s, float dpi, const Observer& observe, 
         if (lighting) {
             // EnvironmentPanel uses a 117/86 dp label and requires more than 96 dp for the field.
             const float label = ui::language() == ui::Language::English ? 117.F : 86.F;
-            fitSideTab("###environment", layout.right, dpi, label + 97.F);
+            fitSideTab("###environment", layout.right, dpi, SideContent::WrappingRows, label + 97.F);
         }
     }
 #endif

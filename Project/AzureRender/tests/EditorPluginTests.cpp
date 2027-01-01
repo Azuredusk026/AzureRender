@@ -156,6 +156,10 @@ void panelInput(const fs::path& root) {
     const auto second = context->assets().idForPath("assets:/NewProbeData2.probe");
     check(browser.presentation.selectedAssets_.count(second), "Project > Create must reveal the second file");
     click("component.azure.game-ui");
+    check(!points.count("component.open.azure.game-ui") && !points.count("reference.combo.azure.game-ui.asset"),
+          "Collapsing a component hides both its editor and fields");
+    click("component.azure.game-ui");
+    check(points.count("component.open.azure.game-ui"), "Reopening a component restores its editor button");
     const auto source = points.at("asset." + document);
     const auto target = points.at("reference.combo.azure.game-ui.asset");
     io.AddMousePosEvent(source.x, source.y);
