@@ -1,0 +1,249 @@
+#include "ui/localization/Localization.hpp"
+#include "ui/Widgets.hpp"
+#include "ui/NodeGraphCanvas.hpp"
+
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace azurerender::ui;
+
+void check(bool ok, const char* message) {
+    if (!ok) throw std::runtime_error(message);
+}
+
+bool near(ImVec2 a, ImVec2 b) {
+    return std::hypot(a.x - b.x, a.y - b.y) < .01F;
+}
+
+struct Fixture {
+    ImGuiIO& io = ImGui::GetIO();
+    NodeGraphViewData data;
+    NodeGraphCanvasState state;
+    NodeGraphEditHooks hooks;
+    ImVec2 center{}, node{}, observed{};
+    std::function<void()> widgets;
+
+    Fixture() {
+        io.IniFilename = nullptr;
+        io.DisplaySize = {1200, 850};
+        io.ConfigInputTrickleEventQueue = false;
+        unsigned char* pixels;
+        int width, height;
+        io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+        io.Fonts->SetTexID(1);
+        hooks.observe = [&](GraphPart part, NodeGraphId id, NodeGraphId, ImVec2 p) {
+            if (part == GraphPart::Node && id == 42) node = p;
+            if (part == GraphPart::BackgroundContext || part == GraphPart::NodeContext) observed = p;
+        };
+        frame();
+        frame();
+    }
+
+    void frame() {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({10, 10});
+        ImGui::SetNextWindowSize({1100, 800});
+        ImGui::Begin("Fixture", nullptr, ImGuiWindowFlags_NoDecoration);
+        const auto pos = ImGui::GetCursorScreenPos();
+        center = {pos.x + 400, pos.y + 200};
+        state = NodeGraphCanvas::draw("graph", data, state, {800, 400}, hooks);
+        if (widgets) widgets();
+        ImGui::End();
+        ImGui::Render();
+        check(ImGui::GetDrawData()->TotalVtxCount > 100, "Grid and controls produce geometry");
+    }
+
+    void move(ImVec2 p) { io.AddMousePosEvent(p.x, p.y); frame(); }
+    void mouse(int button, bool down) { io.AddMouseButtonEvent(button, down); frame(); }
+    void click(ImVec2 p, int button = 1) { move(p); mouse(button, true); mouse(button, false); }
+    void key(ImGuiKey k) { io.AddKeyEvent(k, true); frame(); io.AddKeyEvent(k, false); frame(); }
+};
+
+void interactions() {
+    Fixture ui;
+    auto& state = ui.state;
+    int backgrounds = 0, nodes = 0;
+    ImVec2 world{};
+    std::vector<std::vector<NodeGraphId>> removed;
+    ui.hooks.emptyHint = "Right-click to create a node";
+    ui.hooks.drawBackgroundContext = [&](ImVec2 p) { ++backgrounds; world = p; ImGui::MenuItem("Create"); };
+    ui.hooks.drawNodeContext = [&](NodeGraphId id) {
+        check(id == 42, "Node callback receives stable ID");
+        ++nodes;
+        ImGui::MenuItem("Inspect");
+    };
+    ui.hooks.removeNodes = [&](const auto& ids) { removed.push_back(ids); };
+    ImGui::GetStyle().FontScaleDpi = 1.5F;
+    state.zoom = .5F;
+    state.panX = 24;
+    state.panY = -12;
+    const ImVec2 blank{ui.center.x + 60, ui.center.y - 48};
+    ui.click(blank);
+    check(backgrounds == 1 && state.contextKind == GraphContext::Background &&
+          near(world, {32, -40}) && near(ui.observed, blank), "Empty canvas inverts DPI, zoom and pan");
+    ui.move({120, 80});
+    check(backgrounds == 2 && near(state.contextGraphPos, world) && near(world, {32, -40}),
+          "Popup retains its logical anchor");
+    ++ui.hooks.revision;
+    ui.frame();
+    check(backgrounds == 2 && state.contextKind == GraphContext::None, "Revision expires popup");
+    ui.move(blank);
+    ui.mouse(1, true);
+    ui.move({blank.x + 45, blank.y + 30});
+    ui.mouse(1, false);
+    check(backgrounds == 2 && near({state.panX, state.panY}, {54, 8}), "Drag pans without a menu");
+    ui.mouse(1, true);
+    ui.move(blank);
+    ui.move({blank.x + 45, blank.y + 30});
+    ui.mouse(1, false);
+    check(backgrounds == 2, "Returning to press point remains a drag");
+    ui.move({19, 100});
+    ui.mouse(1, true);
+    ui.move({16, 100});
+    ui.mouse(1, false);
+    check(backgrounds == 2, "Outside release cancels click");
+
+    ImGui::GetStyle().FontScaleDpi = 1;
+    ui.data.nodes = {{42, "Mix"}, {17, "Output"}};
+    ui.frame();
+    ui.click({ui.center.x - 370, ui.center.y - 165});
+    check(backgrounds == 3, "Populated canvas background");
+    ++ui.hooks.revision;
+    ui.frame();
+    ui.click(ui.node);
+    check(nodes == 1 && state.selectedNode == 42 && state.contextNode == 42 &&
+          state.contextKind == GraphContext::Node && near(ui.observed, ImVec2{std::floor(ui.node.x), std::floor(ui.node.y)}), "Right click selects node");
+    ui.key(ImGuiKey_Delete);
+    check(removed.empty(), "Popup blocks deletion");
+    ++ui.hooks.revision;
+    ui.frame();
+    ui.key(ImGuiKey_Delete);
+    check(removed == std::vector<std::vector<NodeGraphId>>{{42}}, "Delete submits a single selection once");
+    state.selectedNode = 17;
+    state.selection = {42, 17};
+    ui.click(ui.node);
+    check(state.selection.size() == 2 && state.selectedNode == 17, "Context preserves group selection");
+    ++ui.hooks.revision;
+    ui.frame();
+    ui.key(ImGuiKey_Delete);
+    check(removed.size() == 2 && removed.back() == state.selection, "Delete submits the group together");
+
+    ImVec2 field{};
+    std::string name;
+    ui.widgets = [&] {
+        inputText("Name", name);
+        field = ImGui::GetItemRectMin();
+        field.x += 10;
+        field.y += 8;
+    };
+    ui.frame();
+    ui.click(field, 0);
+    ui.io.AddInputCharactersUTF8("AB");
+    ui.frame();
+    ui.key(ImGuiKey_Home);
+    ui.key(ImGuiKey_Delete);
+    check(name == "B" && removed.size() == 2, "Text editing owns Delete");
+    ui.widgets = [&] { ImGui::Button("Other"); };
+    ui.click(field, 0);
+    ui.key(ImGuiKey_Delete);
+    check(removed.size() == 2, "Another control in the same window owns focus");
+}
+
+void search() {
+    Fixture ui;
+    std::string filter;
+    const std::vector<NodeCreateEntry> entries{{"float", "Number", "Input"}, {"lerp", "Blend", "Math"},
+                                               {"texture", "Sample", "Input"}};
+    std::optional<std::string> picked;
+    ImVec2 result{};
+    ui.hooks.drawBackgroundContext = [&](ImVec2) {
+        if (auto id = nodeCreateMenu("create", entries, filter)) picked = id;
+        const auto end = ImGui::GetItemRectMax();
+        result = {end.x - 80, end.y - ImGui::GetTextLineHeight() * .5F};
+    };
+    ui.click(ui.center);
+    ui.frame();
+    ui.frame();
+    ui.io.AddInputCharactersUTF8("bLe");
+    ui.frame();
+    ui.frame();
+    ui.frame();
+    check(filter == "bLe", "Popup focuses the search input automatically");
+    ui.click(result, 0);
+    check(picked == "lerp", "Case-insensitive filtering returns the stable type ID");
+    check(ui.state.contextKind == GraphContext::None, "Choosing a type closes the host");
+}
+
+void controls() {
+    Fixture ui;
+    setLanguage(Language::English);
+    int selected = 0;
+    AssetBindingBarSpec asset{"Example.graph", "Player", true, [&] { ++selected; }};
+    EmptyStateCardSpec card{"Graph", "Assign this asset to a component.", "Create", "Open"};
+    AssetBindingAction binding = AssetBindingAction::None;
+    EmptyStateAction choice = EmptyStateAction::None;
+    ImVec2 object{}, ping{}, save{}, primary{}, secondary{};
+    ui.widgets = [&] {
+        const auto origin = ImGui::GetCursorScreenPos();
+        const auto area = ImGui::GetContentRegionAvail();
+        const auto& style = ImGui::GetStyle();
+        const auto action = assetBindingBar(asset);
+        if (action != AssetBindingAction::None) binding = action;
+        const float y = origin.y + ImGui::GetFrameHeight() * .5F;
+        const float end = origin.x + area.x;
+        object = {origin.x + area.x * .65F, y};
+        ping = {end - buttonWidth("Save") - style.ItemSpacing.x - buttonWidth("Ping") * .5F, y};
+        save = {end - buttonWidth("Save") * .5F, y};
+        check(std::abs(ImGui::GetItemRectMin().y - origin.y) < 1, "Binding stays on one line");
+
+        const auto top = ImGui::GetCursorScreenPos();
+        const auto avail = ImGui::GetContentRegionAvail();
+        const auto mid = ImVec2{top.x + avail.x * .5F, top.y + avail.y * .5F};
+        primary = {mid.x - (buttonWidth("Open") + style.ItemSpacing.x) * .5F,
+                   mid.y + ImGui::GetTextLineHeightWithSpacing()};
+        secondary = {mid.x + (buttonWidth("Create") + style.ItemSpacing.x) * .5F, primary.y};
+        const auto result = emptyStateCard(card);
+        if (result != EmptyStateAction::None) choice = result;
+    };
+    ui.frame();
+    ui.frame();
+    ui.click(object, 0);
+    check(binding == AssetBindingAction::SelectObject && selected == 1, "Select bound object once");
+    asset.boundTo.clear();
+    binding = AssetBindingAction::None;
+    ui.click(object, 0);
+    check(binding == AssetBindingAction::None && selected == 1, "Unbound has no select action");
+    ui.click(ping, 0);
+    check(binding == AssetBindingAction::Ping, "Ping action");
+    ui.click(save, 0);
+    check(binding == AssetBindingAction::Save, "Save action");
+    card.primaryDisabled = true;
+    card.primaryTooltip = "Read only";
+    ui.click(primary, 0);
+    check(choice == EmptyStateAction::None, "Disabled primary is inert");
+    card.primaryDisabled = false;
+    ui.click(primary, 0);
+    check(choice == EmptyStateAction::Primary, "Primary action");
+    ui.click(secondary, 0);
+    check(choice == EmptyStateAction::Secondary, "Secondary action");
+}
+
+void run(void (*test)()) {
+    ImGui::CreateContext();
+    test();
+    ImGui::DestroyContext();
+}
+}
+
+int main() {
+    try {
+        run(interactions);
+        run(search);
+        run(controls);
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

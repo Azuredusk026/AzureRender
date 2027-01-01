@@ -19,7 +19,8 @@ enum class GraphTone { Accent, Violet, Amber, Rose, Neutral };
 enum class GraphEdgeStyle { Explicit, RAW, WAR, WAW, Subpass, LocalRead };
 enum class GraphFocus { None, FitAll, Selected, Search };
 enum class GraphPortKind { Generic, Flow, Number, Color, UV };
-enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect };
+enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect, BackgroundContext, NodeContext, EdgeContext };
+enum class GraphContext { None, Background, Node, Edge };
 const char* graphPartName(GraphPart part);
 ImVec4 graphColor(GraphTone tone);
 
@@ -81,6 +82,9 @@ struct NodeGraphCanvasState {
     NodeGraphDrag drag;
     NodeGraphId contextEdge = noGraphId;
     std::uint64_t contextRevision = 0;
+    GraphContext contextKind = GraphContext::None;
+    NodeGraphId contextNode = noGraphId;
+    ImVec2 contextGraphPos{};
     bool selected(NodeGraphId id) const;
 
     bool operator==(const NodeGraphCanvasState& other) const;
@@ -125,6 +129,11 @@ struct NodeGraphEditHooks {
     std::function<void(GraphPart, NodeGraphId, NodeGraphId, ImVec2)> observe;
     // Paged owners can resolve connections whose other endpoint is off-screen.
     std::function<void(NodeGraphId node, NodeGraphId pin, bool output)> disconnectPort;
+    // Popup contents run every open frame. Positions use the same logical space as node.position.
+    std::function<void(ImVec2 graphPos)> drawBackgroundContext;
+    std::function<void(NodeGraphId nodeId)> drawNodeContext;
+    std::function<void(const std::vector<NodeGraphId>& nodeIds)> removeNodes;
+    std::string emptyHint; // Empty uses the localized default.
 };
 
 class NodeGraphCanvas final {
