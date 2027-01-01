@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from test_window import StudioHost, capture, click, drag, enter, fixture, layout, measure, reopen_saved, widgets
+from test_window import StudioHost, capture, click, drag, enter, fixture, layout, measure, reopen_saved, save_from_canvas, widgets
 from player_pixels import run_player
 
 
@@ -12,6 +12,15 @@ def find(frame, name):
 
 
 def mock(host, project):
+    def capture_preview(label):
+        # Mock data lives in Palette. The rendered document is on its sibling Scene tab.
+        click(host, "tab.viewport")
+        assert {"ui.canvas", "viewport.image"} <= widgets(host).keys()
+        shot = capture(host, label)
+        click(host, "tab.ui-palette")
+        assert "ui.mock.load" in widgets(host)
+        return shot
+
     rml = project.parent / "assets/hud.rml"
     raw = rml.read_bytes()
     before = host.edit("ui.describe")
@@ -37,7 +46,7 @@ def mock(host, project):
     assert short["mock"]["language"] == "zh" and not find(short, "message")["clipped"]
     assert find(short, "message")["text"] == "是否继续？"
     assert find(short, "accept")["text"] == "确定"
-    zh = capture(host, "zh")
+    zh = capture_preview("zh")
     click(host, "ui.mock.length.long")
     click(host, "ui.mock.state.disabled")
     frame = measure(host)
@@ -45,7 +54,7 @@ def mock(host, project):
     assert label["overflowX"] and label["clipped"], label
     click(host, "ui.issue." + str(label["key"]))
     assert host.edit("ui.describe")["id"] == "message"
-    shot = capture(host, "clipped")
+    shot = capture_preview("clipped")
     click(host, "ui.mock.language.en")
     assert find(measure(host), "message")["clipped"]
     click(host, "ui.mock.length.normal")
@@ -79,7 +88,7 @@ def hud(host, project):
         result[name] = motion
     host.edit("ui.rule", href="hud.rcss", selector="#accept", styles={"background-color": "#694298"})
     host.frames()
-    click(host, "ui.save")
+    save_from_canvas(host)
     reopen_saved(host, "assets:/hud.rml")
     host.edit("ui.select", id="popup")
     host.frames()
@@ -119,7 +128,7 @@ def novel(host, project):
     slots = drag(host, "ui.selection", [-60, 24])
     assert css.read_bytes() == original
     before = measure(host)
-    click(host, "ui.save")
+    save_from_canvas(host)
     assert not host.edit("ui.describe")["dirty"]
     assert css.read_bytes() == original.replace(b"#131736", b"#39214f").replace(b"160px", b"184px")
     source = rml.read_bytes()
@@ -149,7 +158,9 @@ def plugin_state(host, active):
         assert state["uiEditor"]["loaded"] and not state["uiEditor"]["dirty"]
         assert not state["uiCanvas"]["mock"]["enabled"]
         click(host, "tab.ui-hierarchy")
-        assert {"ui.canvas", "ui.save", "viewport.image"} <= widgets(host).keys()
+        assert "ui.save" in widgets(host)
+        click(host, "tab.viewport")
+        assert {"ui.canvas", "viewport.image"} <= widgets(host).keys()
         assert measure(host)["nodes"]
     else:
         assert not owned and not any(k.startswith(("ui.", "tab.ui-", "panel.ui-")) for k in state["widgets"])

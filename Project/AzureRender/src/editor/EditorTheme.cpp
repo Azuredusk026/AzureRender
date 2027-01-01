@@ -1,35 +1,97 @@
 #include "EditorTheme.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
-#include <imgui.h>
-#include <algorithm>
 #include "ui/ThemeTokens.hpp"
 #include "ui/UiMetrics.hpp"
+#include <imgui_internal.h>
+#include <algorithm>
+
 namespace azurerender {
+namespace {
+// Apply the same density before ImGui measures dock tabs, including compact
+// windows and project toolbars. A host can change these three values per frame.
+void applyDensity(ImGuiContext* context, ImGuiContextHook*) {
+    auto& style = context->Style;
+    const float scale = style.FontScaleDpi;
+    style.FramePadding = {6 * scale, 3 * scale};
+    style.WindowPadding = {6 * scale, 6 * scale};
+    style.ScrollbarSize = 11 * scale;
+}
+}
+
 void EditorTheme::apply(float dpiScale) {
-    auto& style=ImGui::GetStyle();style=ImGuiStyle{};
-    ImGui::StyleColorsDark(&style);
-    const auto tokens=ui::ThemeTokens::dark();const auto metrics=ui::UiMetrics::fromScale(std::clamp(dpiScale,.75F,3.F));
-    auto& c=style.Colors;
-    c[ImGuiCol_Text]=tokens.text;c[ImGuiCol_TextDisabled]=tokens.muted;
-    c[ImGuiCol_WindowBg]=tokens.surface;c[ImGuiCol_ChildBg]=tokens.recessed;
-    c[ImGuiCol_PopupBg]=tokens.surface;c[ImGuiCol_Border]=tokens.border;
-    c[ImGuiCol_FrameBg]=tokens.control;c[ImGuiCol_FrameBgHovered]=tokens.hover;
-    c[ImGuiCol_FrameBgActive]=tokens.selected;c[ImGuiCol_CheckMark]=tokens.accent;
-    c[ImGuiCol_Button]=tokens.control;c[ImGuiCol_ButtonHovered]=tokens.hover;
-    c[ImGuiCol_ButtonActive]=tokens.selected;c[ImGuiCol_Header]=tokens.control;
-    c[ImGuiCol_HeaderHovered]=tokens.hover;c[ImGuiCol_HeaderActive]=tokens.selected;
-    c[ImGuiCol_TitleBg]=tokens.recessed;c[ImGuiCol_TitleBgActive]=tokens.control;
-    c[ImGuiCol_MenuBarBg]=tokens.recessed;c[ImGuiCol_Tab]=tokens.surface;
-    c[ImGuiCol_TabSelected]=tokens.selected;c[ImGuiCol_TabHovered]=tokens.hover;
-    c[ImGuiCol_TabDimmed]=tokens.surface;c[ImGuiCol_TabDimmedSelected]=tokens.control;
-    c[ImGuiCol_TabSelectedOverline]=tokens.accent;c[ImGuiCol_TabDimmedSelectedOverline]=tokens.muted;
-    c[ImGuiCol_NavCursor]=tokens.accent;c[ImGuiCol_Separator]=tokens.border;
-    c[ImGuiCol_DockingEmptyBg]=tokens.recessed;
-    style.WindowPadding={8,8};style.FramePadding={8,7};style.ItemSpacing={8,4};
-    style.WindowRounding=6;style.FrameRounding=4;style.PopupRounding=6;
-    style.WindowBorderSize=1;style.FrameBorderSize=1;style.TabBorderSize=0;
-    style.FontSizeBase=14;style.FontScaleDpi=metrics.scale;
-    style.ScaleAllSizes(style.FontScaleDpi);
+    auto* context = ImGui::GetCurrentContext();
+    auto& style = context->Style;
+    style = ImGuiStyle{};
+    const auto t = ui::ThemeTokens::dark();
+    const auto metrics = ui::UiMetrics::fromScale(std::clamp(dpiScale, .75F, 3.F));
+    auto* c = style.Colors;
+    c[ImGuiCol_Text] = t.text;
+    c[ImGuiCol_TextDisabled] = t.muted;
+    c[ImGuiCol_WindowBg] = c[ImGuiCol_ChildBg] = c[ImGuiCol_PopupBg] = t.surface;
+    c[ImGuiCol_Border] = c[ImGuiCol_Separator] = t.border;
+    c[ImGuiCol_BorderShadow] = {0, 0, 0, 0};
+    c[ImGuiCol_TitleBg] = c[ImGuiCol_TitleBgCollapsed] = c[ImGuiCol_MenuBarBg] = t.recessed;
+    c[ImGuiCol_TitleBgActive] = t.recessed;
+    c[ImGuiCol_DockingEmptyBg] = t.recessed;
+    c[ImGuiCol_DockingPreview] = t.accent;
+    c[ImGuiCol_DockingPreview].w = .55F;
+
+    c[ImGuiCol_FrameBg] = t.recessed;
+    c[ImGuiCol_FrameBgHovered] = t.hover;
+    c[ImGuiCol_FrameBgActive] = t.selected;
+    c[ImGuiCol_CheckboxSelectedBg] = t.accent;
+    c[ImGuiCol_CheckMark] = c[ImGuiCol_InputTextCursor] = t.primaryText;
+    c[ImGuiCol_SliderGrabActive] = t.accentHover;
+    c[ImGuiCol_SliderGrab] = t.accent;
+    c[ImGuiCol_Button] = c[ImGuiCol_Header] = t.control;
+    c[ImGuiCol_ButtonHovered] = c[ImGuiCol_HeaderHovered] = t.hover;
+    c[ImGuiCol_ButtonActive] = c[ImGuiCol_HeaderActive] = t.selected;
+    c[ImGuiCol_TextSelectedBg] = t.selectedHover;
+    c[ImGuiCol_TextLink] = t.selectedText;
+    c[ImGuiCol_TreeLines] = t.divider;
+    c[ImGuiCol_UnsavedMarker] = t.warning;
+    c[ImGuiCol_DragDropTarget] = t.accentHover;
+    c[ImGuiCol_DragDropTargetBg] = t.selected;
+    c[ImGuiCol_DragDropTargetBg].w = .35F;
+    c[ImGuiCol_NavCursor] = t.accentHover;
+    c[ImGuiCol_SeparatorHovered] = c[ImGuiCol_ResizeGripHovered] = t.accent;
+    c[ImGuiCol_SeparatorActive] = c[ImGuiCol_ResizeGripActive] = t.accentHover;
+    c[ImGuiCol_ResizeGrip] = {0, 0, 0, 0};
+    c[ImGuiCol_ScrollbarBg] = t.recessed;
+    c[ImGuiCol_ScrollbarGrab] = t.hover;
+    c[ImGuiCol_ScrollbarGrabHovered] = t.muted;
+    c[ImGuiCol_ScrollbarGrabActive] = t.accentHover;
+    c[ImGuiCol_TableHeaderBg] = t.control;
+    c[ImGuiCol_TableBorderStrong] = t.border;
+    c[ImGuiCol_TableBorderLight] = t.divider;
+    c[ImGuiCol_TableRowBg] = {0, 0, 0, 0};
+    c[ImGuiCol_TableRowBgAlt] = t.control;
+    c[ImGuiCol_TableRowBgAlt].w = .40F;
+
+    c[ImGuiCol_Tab] = c[ImGuiCol_TabDimmed] = t.recessed;
+    c[ImGuiCol_TabSelected] = c[ImGuiCol_TabDimmedSelected] = t.surface;
+    c[ImGuiCol_TabHovered] = t.hover;
+    c[ImGuiCol_TabSelectedOverline] = t.accent;
+    c[ImGuiCol_TabDimmedSelectedOverline] = t.selected;
+
+    style.ItemSpacing = {6, 4};
+    style.ItemInnerSpacing = {4, 4};
+    style.FrameRounding = style.TabRounding = 3;
+    style.WindowRounding = style.PopupRounding = 4;
+    style.GrabRounding = 2;
+    style.WindowBorderSize = 1;
+    style.FrameBorderSize = style.TabBorderSize = style.TabBarBorderSize = 0;
+    style.FontSizeBase = 14;
+    style.FontScaleDpi = metrics.scale;
+    style.ScaleAllSizes(metrics.scale);
+    style.TabBarOverlineSize = std::max(1.F, metrics.scale);
+    applyDensity(context, nullptr);
+    for (const auto& hook : context->Hooks)
+        if (hook.Callback == applyDensity) return;
+    ImGuiContextHook hook;
+    hook.Type = ImGuiContextHookType_NewFramePre;
+    hook.Callback = applyDensity;
+    ImGui::AddContextHook(context, &hook);
 }
 }
 #else

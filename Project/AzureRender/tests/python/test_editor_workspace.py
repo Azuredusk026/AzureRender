@@ -139,7 +139,7 @@ def check_dpi(executable, root, cases):
             from PIL import Image
             rect=results[name]['panels']['outliner']['rect']
             color=Image.open(root/name/'capture/frame_000015.png').convert('RGB').getpixel((round(rect[0]+12),round(rect[1]+rect[3]-20)))
-            assert max(abs(a-b) for a,b in zip(color,(22,24,28)))<=2,color
+            assert max(abs(a-b) for a,b in zip(color,(36,38,43)))<=2,color
     return hitErrors
 
 

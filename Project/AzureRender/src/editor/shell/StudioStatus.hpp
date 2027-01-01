@@ -1,6 +1,8 @@
 #pragma once
 #include "editor/console/ConsoleLogModel.hpp"
 #include "ui/Icons.hpp"
+#include "ui/Widgets.hpp"
+#include "ui/UiScopes.hpp"
 #include "ui/localization/Localization.hpp"
 #include <cmath>
 #include <string>
@@ -40,12 +42,9 @@ inline bool logButton(const LogSummary& log, ImVec2 size, float dpi) {
     const auto theme = ui::ThemeTokens::dark();
     const auto p = ImGui::GetWindowPos();
     ImGui::SetCursorScreenPos(p);
-    ImGui::PushStyleColor(ImGuiCol_Button, theme.recessed);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.F);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.F);
-    const bool pressed = ImGui::Button("##console-link", size);
-    ImGui::PopStyleVar(2);
-    ImGui::PopStyleColor();
+    ui::ScopedStyle bar;
+    bar.variable(ImGuiStyleVar_FrameRounding, 0.F);
+    const bool pressed = ui::button("##console-link", {ui::ButtonVariant::Toolbar, false, false, {}, size});
     const auto iconSize = 14.F * dpi;
     const float center = p.y + size.y * .5F;
     const float iconY = center - iconSize * .5F;
@@ -53,14 +52,12 @@ inline bool logButton(const LogSummary& log, ImVec2 size, float dpi) {
     const auto levelIcon = log.level == DiagnosticLevel::Error ? ui::Icon::Error :
         log.level == DiagnosticLevel::Warning ? ui::Icon::Warning : ui::Icon::Info;
     const auto levelColor = log.level == DiagnosticLevel::Error ? theme.error :
-        log.level == DiagnosticLevel::Warning ? theme.warning : theme.accent;
+        log.level == DiagnosticLevel::Warning ? theme.warning : theme.selectedText;
     auto* list = ImGui::GetWindowDrawList();
     auto right = p.x + size.x - 8.F*dpi;
     const auto badge = [&](ui::Icon icon, unsigned count, ImVec4 color) {
         const auto value = std::to_string(count);
         const auto width = ImGui::CalcTextSize(value.c_str()).x + iconSize + 16.F*dpi;
-        list->AddRectFilled({right - width, p.y + 2*dpi}, {right, p.y + size.y - 2*dpi},
-                            ImGui::GetColorU32(theme.control), 4*dpi);
         const auto tint = ImGui::GetColorU32(count ? color : theme.muted);
         ui::drawIcon(icon, {right - width + 5.F*dpi, iconY}, iconSize, tint);
         list->AddText({right - width + iconSize + 10.F*dpi, baseline}, tint, value.c_str());

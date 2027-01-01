@@ -143,6 +143,13 @@ std::filesystem::path EditorWorkspace::configDirectory() {
     if(const auto path=environmentPath("HOME"))return *path/".config/AzureRender/editor";
     return std::filesystem::temp_directory_path()/"AzureRender/editor";
 }
+std::string_view EditorWorkspace::defaultDockAnchor(std::string_view panel) {
+    // UI Builder is registered under the original hierarchy panel ID.
+    if (panel == "story-writing" || panel == "animator-graph" || panel == "material-graph" ||
+        panel == "ui-builder" || panel == "ui-hierarchy") return "viewport";
+    if (panel == "audio-mixer" || panel == "animation") return "assets";
+    return {};
+}
 EditorWorkspaceLayout EditorWorkspace::layout(float width,float height,float dpi,bool compact) {
     if(!std::isfinite(dpi)||dpi<=0)throw std::invalid_argument("Invalid DPI");
     dpi=std::clamp(dpi,.75F,3.F);
@@ -150,17 +157,13 @@ EditorWorkspaceLayout EditorWorkspace::layout(float width,float height,float dpi
     EditorWorkspaceLayout r;r.menu=metrics.menuHeight;r.toolbar=metrics.toolbarHeight;r.status=metrics.statusHeight;
     r.compact = compact || width/dpi < 1280 || height/dpi < 720;
     const bool shortWindow = compact || height/dpi <= 800;
-    if (shortWindow) {
-        r.menu = 22*dpi;
-        r.toolbar = 34*dpi;
-    }
     // Budget the central dock against the whole client, including both bars.
     // At extreme scale, keep one readable row in each dock and a usable image.
     const auto host = std::max(1.F, height - r.menu - r.toolbar - r.status);
     r.bottom = std::min(host * .38F, std::clamp(height * (shortWindow ? .12F : .126F), 88.F * dpi, 172.F * dpi));
     const auto viewHeight = std::max(1.F, host - r.bottom - 2.F);
     // The viewport tab also has a height. Count only the image when the sidebars fit.
-    const float imageHeight = std::max(1.F, viewHeight - (shortWindow ? 20*dpi : metrics.controlHeight));
+    const float imageHeight = std::max(1.F, viewHeight - metrics.controlHeight);
     const float sideBudget = width - .603F * width * height / imageHeight - 4.F;
     const float minimum = height/dpi < 720 || width/dpi < 1120 ? std::min(width*.40F, 310.F*dpi) : width*.18F;
     const float sides = std::min(560.F*dpi, std::clamp(sideBudget, minimum, width*.40F));

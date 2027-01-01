@@ -66,12 +66,22 @@ def empty_builder(host, secondary=False):
     click(host, "tab.ui-hierarchy")
     assert not host.edit("ui.describe")["loaded"]
     shot = capture(host, "empty")
-    # This window docks with Hierarchy. The shared card stacks its two actions
-    # in the narrow dock, and centres them side by side on a wide one.
+    panels = host.workspace()["panels"]
+    assert panels["ui-hierarchy"]["rect"] == panels["viewport"]["rect"]
     width = widgets(host)["ui.empty"][2]
     offset = ([0, 48 if secondary else 18] if width < 264 else [75 if secondary else -50, 24])
     host.click("ui.empty", offset=offset)
     return shot
+
+
+def save_from_canvas(host):
+    # Scene owns the interactive preview. Save belongs to its sibling Builder tab.
+    assert {"ui.canvas", "viewport.image"} <= widgets(host).keys()
+    click(host, "tab.ui-hierarchy")
+    click(host, "ui.save")
+    assert not host.edit("ui.describe")["dirty"]
+    click(host, "tab.viewport")
+    assert {"ui.canvas", "viewport.image"} <= widgets(host).keys()
 
 
 def builder(host, project):
@@ -185,8 +195,11 @@ def compact(host, project):
     assert doc["node"] == "canvas" and doc["asset"]
     shots.append(capture(host, "compact-document"))
     open_plugin_panel(host, "audio-mixer")
+    host.frames()
     controls = widgets(host)
-    assert "audio.BGM.quick" in controls and "audio.guide" in controls
+    shots.append(capture(host, "compact-mixer"))
+    assert "audio.BGM.quick" in controls and "audio.guide" in controls, (
+        host.workspace()["panels"]["audio-mixer"], sorted(k for k in controls if k.startswith("audio.")))
     host.click("audio.BGM.quick", button="right")
     shots.append(capture(host, "compact-bus"))
     click(host, "audio.BGM.context.mute")
@@ -371,7 +384,7 @@ def layout(host, project):
     host.edit("ui.patch", attributes={"class": "bar"}, styles={"border-radius": "5px"})
     host.frames()
     host.edit("history.undo")
-    click(host, "ui.save")
+    save_from_canvas(host)
     reopen_saved(host, "assets:/hud.rml")
     host.edit("ui.select", id="health")
     final = measure(host)

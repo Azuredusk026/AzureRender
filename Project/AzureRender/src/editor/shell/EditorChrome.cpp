@@ -51,6 +51,49 @@ void fitSideTab(const char* anchor, float originalWidth, float dpi, float rowWid
     sibling->SizeRef.x = sibling->Size.x - extra;
     ImGui::MarkIniSettingsDirty();
 }
+
+// A short Project list and the authoring tools share one bottom node. Adjust
+// only the stock split. Once the user drags it, leave their height untouched.
+void fitBottomTab(const EditorWorkspaceLayout& layout, float dpi) {
+    auto* home = ImGui::FindWindowByName("###assets");
+    auto* dock = home ? home->DockNode : nullptr;
+    auto* parent = dock ? dock->ParentNode : nullptr;
+    if (!parent || parent->SplitAxis != ImGuiAxis_Y || parent->ChildNodes[1] != dock ||
+        !parent->ChildNodes[0]->IsCentralNode() || !dock->VisibleWindow) return;
+
+    const float normal = std::round(layout.bottom);
+    const float splitter = ImGui::GetStyle().DockingSeparatorSize;
+    auto* scene = parent->ChildNodes[0];
+    // Keep the viewport image at its 270 px minimum. A sibling tool tab can
+    // instead use the compact authoring height, leaving room for a second row.
+    const float center = scene->VisibleWindow == ImGui::FindWindowByName("###viewport") ?
+        270.F : std::min(270.F, 240.F * dpi);
+    const float capacity = parent->Size.y - center - ImGui::GetFrameHeight() - splitter;
+    const auto height = [&](float preferred) {
+        return std::round(std::max(normal, std::min(capacity, preferred * dpi)));
+    };
+    const float mixer = height(400), animation = height(240);
+    const auto matches = [&](float value) { return std::abs(value - dock->Size.y) <= 2; };
+    const auto key = ImHashStr("##automaticBottomHeight");
+    const auto previous = home->StateStorage.GetFloat(key, 0);
+    if (!matches(normal) && !matches(previous)) {
+        // Resizing the client can recreate the ImGui context. SizeRef keeps
+        // the split's original dimensions even when the new host is shorter.
+        const float original = scene->SizeRef.y + dock->SizeRef.y + splitter +
+                               layout.menu + layout.toolbar + layout.status;
+        if (previous != 0 || (!matches(mixer) && !matches(animation) &&
+            !matches(EditorWorkspace::layout(parent->Size.x, original, dpi).bottom))) return;
+    }
+
+    const auto* active = dock->VisibleWindow;
+    const float target = active == ImGui::FindWindowByName("###audio-mixer") ? mixer :
+                         active == ImGui::FindWindowByName("###animation") ? animation : normal;
+    home->StateStorage.SetFloat(key, target);
+    if (matches(target)) return;
+    scene->SizeRef.y = scene->Size.y + dock->Size.y - target;
+    dock->SizeRef.y = target;
+    ImGui::MarkIniSettingsDirty();
+}
 #endif
 
 bool openTutorial(EditorSession& session, const char* filename) {
@@ -86,7 +129,7 @@ void quickStart(EditorSession& session, const EditorChrome::HelpItem& guide, flo
     if (ImGui::BeginChild("##guide", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding)) {
         const auto section = [](const char* title, const char* text) {
             ImGui::Spacing();
-            ImGui::TextColored(ui::ThemeTokens::dark().accent, "%s", ui::tr(title));
+            ImGui::TextColored(ui::ThemeTokens::dark().selectedText, "%s", ui::tr(title));
             ImGui::TextWrapped("%s", ui::tr(text));
             ImGui::Spacing();
         };
@@ -222,18 +265,18 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
     const auto layout = EditorWorkspace::layout(vp->Size.x, vp->Size.y, dpi, s.settings().get("editor.compact").get<bool>());
     const auto* help = actions ? actions->consumeHelp() : nullptr;
     bool packages = false;
+    const auto theme = ui::ThemeTokens::dark();
     ImGui::SetNextWindowPos(vp->Pos);
     ImGui::SetNextWindowSize({vp->Size.x, layout.menu});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1,1});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {7.F*dpi, (layout.menu-ImGui::GetFontSize())*.5F});
-    ImGui::Begin("###editor-menu", nullptr, barFlags | ImGuiWindowFlags_MenuBar);
-    ImGui::PopStyleVar(3);
     {
-        ui::ScopedStyle menuStyle;
-        menuStyle.variable(ImGuiStyleVar_ItemSpacing, {8.F*dpi, 7.F*dpi});
-        studio::Menus{s, workspace, observe, actions, assets, notifications}.draw(help, packages);
+        ui::ScopedStyle bar;
+        bar.variable(ImGuiStyleVar_WindowMinSize, {1,1})
+           .variable(ImGuiStyleVar_WindowBorderSize, 0)
+           .variable(ImGuiStyleVar_WindowRounding, 0)
+           .variable(ImGuiStyleVar_FramePadding, {6.F*dpi, (layout.menu-ImGui::GetFontSize())*.5F});
+        ImGui::Begin("###editor-menu", nullptr, barFlags | ImGuiWindowFlags_MenuBar);
     }
+    studio::Menus{s, workspace, observe, actions, assets, notifications}.draw(help, packages);
     const char* requestedPopup = packages ? ui::tr("包管理器") : nullptr;
     // The menu closes on selection. Keep dialogs scoped to its persistent host window.
     if (help) requestedPopup = ui::tr(help->label);
@@ -256,7 +299,7 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
     };
     if (ImGui::BeginPopupModal(ui::tr("关于 Azure Studio"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::PushFont(nullptr, 23);
-        ImGui::TextColored(ui::ThemeTokens::dark().accent, "Azure Studio");
+        ImGui::TextColored(theme.selectedText, "Azure Studio");
         ImGui::PopFont();
         ImGui::TextUnformatted(ui::tr("实时场景编辑器"));
         ImGui::TextDisabled("Vulkan  ·  Dear ImGui %s", ImGui::GetVersion());
@@ -277,12 +320,18 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
 
     ImGui::SetNextWindowPos({vp->Pos.x, vp->Pos.y + layout.menu});
     ImGui::SetNextWindowSize({vp->Size.x, layout.toolbar});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1,1});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
-    if (s.playing()) ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{.14F, .21F, .30F, 1.F});
-    ImGui::Begin("###editor-toolbar", nullptr, barFlags);
-    if (s.playing()) ImGui::PopStyleColor();
-    ImGui::PopStyleVar(2);
+    {
+        ui::ScopedStyle bar;
+        bar.variable(ImGuiStyleVar_WindowMinSize, {1,1})
+           .variable(ImGuiStyleVar_WindowPadding, {0,0})
+           .variable(ImGuiStyleVar_WindowBorderSize, 0)
+           .variable(ImGuiStyleVar_WindowRounding, 0)
+           .color(ImGuiCol_WindowBg, s.playing() ? theme.selected : theme.toolbar);
+        ImGui::Begin("###editor-toolbar", nullptr, barFlags);
+    }
+    const float edge = vp->Pos.y + layout.menu + layout.toolbar;
+    ImGui::GetWindowDrawList()->AddRectFilled({vp->Pos.x, edge - 1}, {vp->Pos.x + vp->Size.x, edge},
+                                              ImGui::GetColorU32(theme.border));
     studio::drawToolbar(s, actions, notifications, sampling, dpi, observe);
     ImGui::End();
 }
@@ -292,8 +341,9 @@ void EditorChrome::status(EditorSession& s, float dpi, const Observer& observe, 
     const auto* vp = ImGui::GetMainViewport();
 #ifdef IMGUI_HAS_DOCK
     const bool lighting = s.workspace().visible("environment");
-    if ((lighting || !s.toolGroups().empty()) && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         const auto layout = EditorWorkspace::layout(vp->Size.x, vp->Size.y, dpi, s.settings().get("editor.compact").get<bool>());
+        fitBottomTab(layout, dpi);
         if (!s.toolGroups().empty()) {
             fitSideTab("###outliner", layout.left, dpi);
             fitSideTab("###inspector", layout.right, dpi);
@@ -311,8 +361,11 @@ void EditorChrome::status(EditorSession& s, float dpi, const Observer& observe, 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0,0});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1,1});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::ThemeTokens::dark().recessed);
     ImGui::Begin("###editor-status", nullptr, barFlags);
-    ImGui::PopStyleVar(3);
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(4);
     const auto tasks = s.tasks().report();
     if (notifications) notifications->tasks(tasks);
     const auto log = studio::LogSummary::current();

@@ -137,6 +137,15 @@ def exercise(executable, root):
         identity = json.loads((assets/"Mix.azuremix.azmeta").read_bytes())["id"]
         assert host.workspace()["contentNavigation"]["selected"] == [identity]
         assert not status()["dirty"] and saved["buses"]["BGM"]["gain"] == level["gain"]
+        # Ping reveals the asset on the Project tab of the same bottom dock.
+        panels = host.workspace()["panels"]
+        assert panels["assets"]["selected"] and panels["assets"]["rect"] == panels["audio-mixer"]["rect"]
+        suspended = status()
+        assert suspended["paused"] and not suspended["running"]
+        host.click("tab.audio-mixer")
+        assert status()["frames"] == suspended["frames"]
+        click("play")
+        assert status()["running"]
         click("reset")
         assert status()["dirty"] and status()["buses"]["Foley"]["pitch"] == 1
         click("load")

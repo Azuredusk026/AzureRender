@@ -66,7 +66,61 @@ GameUiPreview* ImGuiEditorLayer::uiPreview() { return session_->plugins().previe
 
 namespace {
 
-#ifndef IMGUI_HAS_DOCK
+#ifdef IMGUI_HAS_DOCK
+// The dock builder also registers closed tabs in the ini settings. A tab has
+// no order until first use. Preserve ordered tabs and explicitly floating windows.
+ImGuiID dockSlot(std::string_view id) {
+    const auto key = ImHashStr(("###" + std::string(id)).c_str());
+    if (const auto* window = ImGui::FindWindowByID(key)) return window->DockId;
+    const auto* settings = ImGui::FindWindowSettingsByID(key);
+    return settings ? settings->DockId : 0;
+}
+
+struct InitialPanelDock {
+    std::string name;
+    ImGuiID target = 0;
+    ImVec2 left{}, right{};
+
+    explicit InitialPanelDock(std::string_view panel) {
+        const auto anchor = EditorWorkspace::defaultDockAnchor(panel);
+        if (anchor.empty() || ImGui::GetCurrentContext()->MovingWindow) return;
+        name = "###" + std::string(panel);
+        const auto* window = ImGui::FindWindowByName(name.c_str());
+        if (window && (window->DockId == 0 || (window->WasActive && window->DockOrder >= 0))) return;
+        const auto* saved = ImGui::FindWindowSettingsByID(ImHashStr(name.c_str()));
+        if (window && window->DockOrder >= 0) target = window->DockId;
+        else if (!window && saved && (saved->DockOrder >= 0 || saved->DockId == 0)) target = saved->DockId;
+        else {
+            target = dockSlot(anchor);
+            if (!target && anchor == "assets") target = dockSlot("console");
+            if (!target) return;
+        }
+        if (target && !ImGui::DockBuilderGetNode(target)) return;
+        if (const auto* node = ImGui::DockBuilderGetNode(dockSlot("outliner"))) left = node->Size;
+        if (const auto* node = ImGui::DockBuilderGetNode(dockSlot("inspector"))) right = node->Size;
+        ImGui::SetNextWindowDockID(target);
+        pending = true;
+    }
+
+    // A panel may supply its own first-use dock and resize the suggested
+    // column during draw(). Keep the host's slot and the user's column width.
+    void finish(EditorWorkspace& workspace, const std::string& id) const {
+        if (!pending) return;
+        auto* window = ImGui::FindWindowByName(name.c_str());
+        if (!window || window->DockId == target) return;
+        const auto side = window->DockId;
+        const auto size = side == dockSlot("outliner") ? left : side == dockSlot("inspector") ? right : ImVec2{};
+        if (size.x > 0 && size.y > 0 && window->DockNode && window->DockNode->Size.x != size.x)
+            ImGui::DockBuilderSetNodeSize(side, size);
+        // DockBuilderDockWindow clears the order of an already restored tab.
+        // Move this existing window without discarding its saved position.
+        ImGui::SetWindowDock(window, target, ImGuiCond_Always);
+        workspace.requestPanelFocus(id);
+    }
+private:
+    bool pending = false;
+};
+#else
 void setFallbackPanelRect(
     const float x,
     const float y,
@@ -421,6 +475,9 @@ void ImGuiEditorLayer::drawPanels() {
             return;
         }
         if(!workspace_.visible(std::string(panel->id())))return;
+#ifdef IMGUI_HAS_DOCK
+        const InitialPanelDock dock(panel->id());
+#endif
         if (actions_->consumeFocus(panel->id()) || (focusHierarchy && panel->id()=="outliner")) ImGui::SetNextWindowFocus();
         const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
         const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" ||
@@ -434,6 +491,9 @@ void ImGuiEditorLayer::drawPanels() {
             panel->draw(panelContext);
         }
         const std::string id(panel->id());
+#ifdef IMGUI_HAS_DOCK
+        dock.finish(workspace_, id);
+#endif
         if (!workspace_.visible(id)) {
             // ImGui writes the close request into the window's open flag.
             workspace_.setVisible(id, true);

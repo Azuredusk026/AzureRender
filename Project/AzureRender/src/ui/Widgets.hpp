@@ -10,6 +10,20 @@ enum class ButtonVariant { Default, Toolbar, Primary, Danger };
 struct ButtonOptions { ButtonVariant variant=ButtonVariant::Default;bool selected=false,disabled=false;std::string tooltip;ImVec2 size{0,0}; };
 bool disabledHint(bool disabled, const char* reason);
 bool button(const char* label,const ButtonOptions& options={});
+
+// Pair every begin with end, even when clipped. Explicit heights are in screen pixels.
+// Use SameLine between tools. A separator supplies spacing on both sides itself.
+bool beginToolbarStrip(const char* id, float height = 0);
+void endToolbarStrip();
+void toolbarSeparator();
+void toolbarOverflowMenu(const char* id, const std::function<void()>& drawItems,
+                         const char* tooltip = "More options");
+
+// Returns true only for a changed selection. The caller owns the index.
+bool segmentedControl(const char* id, const std::vector<const char*>& labels, int& current);
+// A single part for icon groups with independent commands, tooltips and hit targets.
+bool segmentButton(const char* label, int index, int count, bool selected, ImVec2 size = {});
+
 bool combo(const char* label,int* current,const char* items);
 bool inputText(const char* label,std::string& value,ImGuiInputTextFlags flags=0);
 bool inputTextMultiline(const char* label,std::string& value,ImVec2 size);
@@ -42,6 +56,7 @@ struct AssetBindingBarSpec {
     std::function<void()> selectObject;
 };
 // SelectObject also invokes selectObject when supplied. The owner handles Ping and Save.
+// Save remains the last item for panels that observe its hit rectangle.
 AssetBindingAction assetBindingBar(const AssetBindingBarSpec& spec);
 
 struct NodeCreateEntry {

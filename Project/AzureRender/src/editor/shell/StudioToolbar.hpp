@@ -4,6 +4,7 @@
 #include "runtime/GameRuntime.hpp"
 #include "ui/Icons.hpp"
 #include "ui/UiScopes.hpp"
+#include "ui/Widgets.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -53,36 +54,41 @@ inline void transformOptions(EditorSession& session, const EditorChrome::Observe
 inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNotifications* notifications,
                         bool sampling, float dpi, const EditorChrome::Observer& observe) {
     const auto colors = ui::ThemeTokens::dark();
-    const auto width = ImGui::GetWindowWidth();
-    const auto unit = std::min(34.F * dpi, width / 25.F);
-    const float height = 29.F * dpi;
-    const float gap = 2.F * dpi;
-    const float padding = 9.F * dpi;
+    const auto metrics = ui::UiMetrics::fromScale(dpi);
+    const float width = ImGui::GetWindowWidth();
+    const float unit = std::max(1.F, std::floor(std::min(32.F * dpi, width / 24.F)));
+    const float arrow = std::ceil(unit * .56F);
+    const float height = metrics.controlHeight;
+    const float gap = std::round(2.F * dpi);
+    const float padding = metrics.padding;
     const float top = std::floor((ImGui::GetWindowHeight() - height) * .5F);
-    const float middle = std::floor((width - (3.62F * unit + 3 * gap)) * .5F);
+    const float transport = 3 * unit + arrow;
+    const float middle = std::floor((width - transport) * .5F);
     const auto iconButton = [&](float x, float w, const char* id, ui::Icon symbol, const std::string& hint,
-                                bool selected, const char* reason, ImVec4 tint, const char* text = nullptr) {
+                                bool selected, const char* reason, ImVec4 tint, const char* text = nullptr,
+                                int segment = -1) {
         ImGui::SetCursorPos({x, top});
-        ImGui::PushID(id);
-        ImGui::BeginDisabled(reason != nullptr);
-        ImGui::PushStyleColor(ImGuiCol_Button, selected ? colors.selected : colors.control);
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, selected ? colors.selectedHover : colors.hover);
-        const bool clicked = ImGui::Button("##icon", {w, height});
-        ImGui::PopStyleColor(2);
+        ui::ScopedId scope(id);
+        ui::ScopedDisabled disabled(reason != nullptr);
+        const bool clicked = segment >= 0
+            ? ui::segmentButton("##icon", segment, int(std::size(transforms)), selected, {w, height})
+            : ui::button("##icon", {ui::ButtonVariant::Toolbar, selected, false, {}, {w, height}});
         observe(id);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", reason ? reason : hint.c_str());
         const auto p = ImGui::GetItemRectMin();
-        const float size = std::min(16.F * dpi, std::min(height, w) * .76F);
-        const float space = text ? ImGui::CalcTextSize(text).x + 6.F * dpi : 0.F;
-        const auto left = p.x + (w - size - space) * .5F;
-        const ImVec2 origin{left, p.y + (height - size) * .5F};
+        const float size = std::floor(std::min(14.F * dpi, std::min(height, w) * .76F));
+        const float space = text ? ImGui::CalcTextSize(text).x + 5.F * dpi : 0.F;
+        const bool trailing = text && symbol == ui::Icon::Down;
+        const float left = std::floor(p.x + (w - size - space) * .5F);
+        const ImVec2 origin{left + (trailing ? space : 0.F), std::floor(p.y + (height - size) * .5F)};
         if (symbol == ui::Icon::Select) drawHand(origin, size, ImGui::GetColorU32(tint));
         else ui::drawIcon(symbol, origin, size, ImGui::GetColorU32(tint));
-        if (text) ImGui::GetWindowDrawList()->AddText({left + size + 6.F*dpi, p.y + (height - ImGui::GetFontSize()) * .5F},
-                                                      ImGui::GetColorU32(tint), text);
-        ImGui::EndDisabled();
-        ImGui::PopID();
+        if (text) {
+            const auto ink = segment >= 0 && !selected && !ImGui::IsItemHovered() ? colors.muted : tint;
+            ImGui::GetWindowDrawList()->AddText({trailing ? left : left + size + 5.F*dpi,
+                std::floor(p.y + (height - ImGui::GetFontSize()) * .5F)}, ImGui::GetColorU32(ink), text);
+        }
         return clicked;
     };
 
@@ -99,11 +105,14 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
     };
     const bool active = session.context().gizmoPivot() == EditorContext::GizmoPivot::Active;
     const auto toggleWidth = [&](const char* first, const char* second) {
-        return std::max(ImGui::CalcTextSize(ui::tr(first)).x, ImGui::CalcTextSize(ui::tr(second)).x) + 16.F*dpi;
+        return std::max(ui::buttonWidth(ui::tr(first)), ui::buttonWidth(ui::tr(second)));
     };
     const float pivotWidth = toggleWidth("Pivot", "Center");
     const float spaceWidth = toggleWidth("Local", "Global");
-    const bool collapse = padding + 5.62F*unit + 9*gap + pivotWidth + spaceWidth > middle;
+    const float toolsRoom = middle - 3 * padding - pivotWidth - spaceWidth - unit - arrow - 2 * gap;
+    const bool showKeys = toolsRoom >= 4 * 40.F * dpi;
+    const float toolWidth = showKeys ? std::floor(40 * dpi) : unit;
+    const bool collapse = toolsRoom < 4 * toolWidth;
     if (collapse) {
         if (iconButton(padding, unit, "toolbar.transforms", ui::Icon::Move, ui::tr("变换工具"), false, lock, colors.text))
             ImGui::OpenPopup("transforms");
@@ -117,40 +126,38 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
             ImGui::EndPopup();
         }
     } else {
-        auto x = padding;
-        for (const auto& tool : transforms) {
-            auto hint = std::string(ui::tr(tool.label)) + " (" + session.settings().get(tool.binding).get<std::string>() + ")";
+        for (int i = 0; i < int(std::size(transforms)); ++i) {
+            const auto& tool = transforms[i];
+            const auto key = session.settings().get(tool.binding).get<std::string>();
+            auto hint = std::string(ui::tr(tool.label)) + " (" + key + ")";
             if (tool.mode == Mode::Select) hint += std::string("\n") + ui::tr("Drag to pan. Click to select a GameObject.");
             const bool selected = session.context().gizmoMode() == tool.mode;
-            if (iconButton(x, unit, tool.id, tool.icon, hint, selected, lock, selected ? colors.accent : colors.text))
+            if (iconButton(padding + i * toolWidth, toolWidth, tool.id, tool.icon, hint, selected, lock,
+                           selected ? colors.primaryText : colors.text, showKeys && key.size() == 1 ? key.c_str() : nullptr, i))
                 setMode(tool.mode);
-            x += unit + gap;
         }
     }
-    float left = padding + (collapse ? 1 : 4) * (unit + gap);
+    float left = 2 * padding + (collapse ? unit : 4 * toolWidth);
     const auto toggle = [&](const char* id, float w, const char* current, const char* next,
                             const char* property, const char* value) {
         ImGui::SetCursorPos({left, top});
-        ImGui::BeginDisabled(lock != nullptr);
         const auto label = std::string(ui::tr(current)) + "###" + id;
-        if (ImGui::Button(label.c_str(), {w, height}))
+        if (ui::button(label.c_str(), {ui::ButtonVariant::Toolbar, false, lock != nullptr,
+                                      lock ? lock : ui::tr(next), {w, height}}))
             session.edit("viewport.gizmo-options", {{property, value}});
         observe(id);
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("%s", lock ? lock : ui::tr(next));
-        ImGui::EndDisabled();
         left += w + gap;
     };
     // Preserve both switches on compact displays, even when the four tools fold.
-    const float available = std::max(2.F, middle - left - 1.62F*unit - 5*gap);
+    const float available = std::max(2.F, middle - left - unit - arrow - padding - 2 * gap);
     const float factor = std::min(1.F, available / (pivotWidth + spaceWidth));
     toggle("gizmo.pivot", pivotWidth*factor, active ? "Pivot" : "Center", active ? "Center" : "Pivot",
            "pivot", active ? "bounds" : "active");
     toggle("gizmo.space", spaceWidth*factor, world ? "Global" : "Local", world ? "Local" : "Global",
            "space", world ? "local" : "world");
     if (iconButton(left, unit, "gizmo.snap", ui::Icon::Snap, ui::tr("Grid Snap"),
-                   snap, lock, snap ? colors.accent : colors.text)) toggleSnap();
-    if (iconButton(left + unit + gap, unit*.62F, "gizmo.options", ui::Icon::Down,
+                   snap, lock, snap ? colors.selectedText : colors.text)) toggleSnap();
+    if (iconButton(left + unit, arrow, "gizmo.options", ui::Icon::Down,
                    ui::tr("Grid Snap Settings"), false, lock, colors.muted))
         ImGui::OpenPopup("snap-settings");
     if (ImGui::BeginPopup("snap-settings")) {
@@ -168,6 +175,15 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         else if (game->hasCamera()) inputHint = ui::tr("按 Esc 释放鼠标");
     }
     auto x = middle;
+    const auto origin = ImGui::GetWindowPos();
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled({origin.x + x, origin.y + top}, {origin.x + x + transport, origin.y + top + height},
+                        ImGui::GetColorU32(colors.control), height * .36F);
+    for (const float offset : {unit + arrow, 2 * unit + arrow}) {
+        const float split = origin.x + x + offset;
+        draw->AddRectFilled({split, origin.y + top + 4*dpi}, {split + 1, origin.y + top + height - 4*dpi},
+                            ImGui::GetColorU32(colors.toolbar));
+    }
     const auto execute = [&](EditorCommand command) {
         if (notifications) notifications->execute(session, command);
         else static_cast<void>(session.execute(command));
@@ -181,12 +197,12 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         }
         if (iconButton(x, unit, id, icon, hint, selected, EditorChrome::disabledReason(session, command), tint))
             execute(command);
-        x += unit + gap;
+        x += unit;
     };
     if (running) playButton("stop", "Stop", ui::Icon::Stop, EditorCommand::Stop, true, colors.error);
-    else playButton("play", "Play", ui::Icon::Play, EditorCommand::Play, false, colors.accent);
+    else playButton("play", "Play", ui::Icon::Play, EditorCommand::Play, false, colors.primaryText);
     const auto* reason = EditorChrome::disabledReason(session, EditorCommand::Simulate);
-    if (iconButton(x, unit*.62F, "play.options", ui::Icon::Down, ui::tr("预览模式"), false, reason, colors.muted))
+    if (iconButton(x, arrow, "play.options", ui::Icon::Down, ui::tr("预览模式"), false, reason, colors.muted))
         ImGui::OpenPopup("play-options");
     if (ImGui::BeginPopup("play-options")) {
         if (ImGui::MenuItem(ui::tr("模拟"), nullptr, false, !reason)) execute(EditorCommand::Simulate);
@@ -194,8 +210,8 @@ inline void drawToolbar(EditorSession& session, EditorActions* actions, EditorNo
         ui::disabledHint(reason != nullptr, reason);
         ImGui::EndPopup();
     }
-    x += unit*.62F + gap;
-    if (paused) playButton("resume", "继续", ui::Icon::Play, EditorCommand::Resume, true, colors.accent);
+    x += arrow;
+    if (paused) playButton("resume", "继续", ui::Icon::Play, EditorCommand::Resume, true, colors.selectedText);
     else playButton("pause", "暂停", ui::Icon::Pause, EditorCommand::Pause, false, colors.text);
     playButton("step", "单步", ui::Icon::Step, EditorCommand::Step, false, colors.text);
     const auto hint = std::string(ui::tr("Search")) + " (Ctrl+K)";

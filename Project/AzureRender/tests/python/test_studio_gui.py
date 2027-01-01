@@ -7,7 +7,8 @@ from pathlib import Path
 
 import engine_paths
 from editor_test_host import EditorWindow
-from studio_window_menu import StudioHost
+from studio_window_menu import StudioHost, open_plugin_panel
+from test_editor_publish_receipt import screenshot
 from test_editor_experience import native_key, press
 
 MENUS = ('File', 'Edit', 'Assets', 'GameObject', 'Component', 'View', 'Help')
@@ -57,6 +58,13 @@ def verify_default(host):
     left = widgets['play'][0]
     right = sum(widgets['step'][::2])
     assert abs((left + right - width) / 2) <= 2, (left, right, width)
+    assert height == 22 and panels['viewport']['rect'][1] == 24 + 32
+    for group in (('mode.Hand', 'mode.Move', 'mode.Rotate', 'mode.Scale'), ('play', 'play.options', 'pause', 'step')):
+        for key in group:
+            assert widgets[key][1::2] == [29, 22], (key, widgets[key])
+        for a, b in zip(group, group[1:]):
+            assert widgets[a][0] + widgets[a][2] == widgets[b][0], (a, b, widgets[a], widgets[b])
+    assert 20 <= widgets['assets.search'][3] <= 22, widgets['assets.search']
     vx, vy, vw, vh = panels['viewport']['rect']
     coverage = vw * vh / (width * (y + height))
     assert coverage >= .60, (coverage, panels)
@@ -68,10 +76,26 @@ def verify_default(host):
     return dict(viewportShare=coverage, imageShare=image_share, dock=panels['viewport']['rect'], nativeTitle=title(host))
 
 
+def check_colors(host, image):
+    from PIL import Image
+    controls = host.workspace()['widgets']
+    with Image.open(image) as source:
+        pixels = source.convert('RGB')
+    for key, color in [('gizmo.pivot', (30, 32, 37)), ('menu.commands', (30, 32, 37)),
+                       ('toolbar.layout', (30, 32, 37)), ('mode.Move', (43, 108, 176)),
+                       ('outliner.create', (47, 50, 57)), ('outliner.search', (24, 26, 30)),
+                       ('assets.search', (24, 26, 30))]:
+        x, y, w, h = controls[key]
+        # Check the straight edge and adjacent fill, clear of the glyphs.
+        for offset in (0, 2):
+            actual = pixels.getpixel((round(x + offset), round(y + h / 2)))
+            assert max(abs(a - b) for a, b in zip(actual, color)) <= 1, (key, offset, actual, color)
+
+
 def menus(host):
     normal = verify_default(host)
     assert normal['nativeTitle'] == 'Scene Inspector - inspection — Azure Studio'
-    host.screenshot('studio-default')
+    check_colors(host, screenshot(host, 'studio-default'))
     host.click('assets.expand')
     require(host, 'assets.collapse', 'assets.grid', 'directory.assets:/')
     host.click('assets.collapse')
@@ -311,6 +335,8 @@ def plugins(host, project, starter):
         changed = hud.read_bytes()
         assert changed != original and f'{px}px'.encode() in changed
         original = changed
+    # Let the content watcher observe the last save before the versioned project switch.
+    host.frames(12)
     host.edit('project.open', path=str(project))
     host.frames(12)
     host.click('menu.View')
@@ -319,6 +345,91 @@ def plugins(host, project, starter):
     assert not any(k.startswith('menu.tools.') for k in state['widgets'])
     assert 'ui-inspector' not in state['panels']
     return dict(groups=groups, labels=labels, pluginSave=['all', 'active'])
+
+
+def panel_docks(executable, root):
+    project = project_copy('examples/empty-3d', root / 'dock-project')
+    manifest = json.loads(project.read_bytes())
+    manifest['plugins'] = ['narrative', 'ui-editor', 'animator-graph', 'material-graph', 'audio-mixer']
+    project.write_text(json.dumps(manifest), encoding='utf-8')
+    slots = {}
+
+    def check_slot(host, panel, anchor):
+        state = require(host, 'tab.' + panel, 'tab.' + anchor)
+        tab, neighbor = (state['panels'][key] for key in (panel, anchor))
+        assert tab['open'] and tab['docked'] and tab['selected'], (panel, tab)
+        assert tab['rect'] == neighbor['rect'], (panel, tab, neighbor)
+        assert not neighbor['selected'], (panel, anchor)
+        return tab['rect']
+
+    with StudioHost(executable, project, root / 'docks', startup_timeout=90) as host:
+        from PIL import Image
+        initial = host.workspace()['panels']
+        scene = initial['viewport']['rect']
+        project_rect = initial['assets']['rect']
+        for panel in ('story-writing', 'animator-graph', 'material-graph', 'ui-hierarchy', 'audio-mixer', 'animation'):
+            bottom = panel in ('audio-mixer', 'animation')
+            if panel == 'animation':
+                host.click('menu.View')
+                host.click('menu.window.animation')
+                host.click('panel.animation')
+            else:
+                open_plugin_panel(host, panel)
+            host.frames()
+            shot = screenshot(host, 'dock-' + panel)
+            rect = check_slot(host, panel, 'assets' if bottom else 'viewport')
+            state = host.workspace()
+            x, y, w, h = map(round, state['widgets']['tab.' + panel])
+            with Image.open(shot) as image:
+                pixels = image.convert('RGB')
+                # The one-pixel highlight sits between the recessed rail and the panel surface.
+                strip = [pixels.getpixel((x + w // 2, y + offset)) for offset in (0, 1, 2)]
+                assert strip == [(24, 26, 30), (43, 108, 176), (36, 38, 43)], (panel, strip)
+            if bottom:
+                assert rect == state['panels']['console']['rect'] and rect[3] > project_rect[3]
+                if panel == 'audio-mixer':
+                    require(host, 'audio.BGM.quick', 'audio.guide')
+            else:
+                assert rect == scene, (panel, rect, scene)
+            slots[panel] = rect
+
+        host.click('tab.assets')
+        host.frames()
+        assert check_slot(host, 'assets', 'console') == project_rect
+        # Changing the splitter by hand opts out of automatic tool heights.
+        for dy, down in [(0, False), (0, True), (-40, True), (-40, False)]:
+            height = host.workspace()['panels']['assets']['rect'][3]
+            host.call('input', event=dict(action='mouse', target='panelrect.assets',
+                                         offset=[0, -height / 2 - 1 + dy], down=down))
+            host.frames(4)
+        resized = check_slot(host, 'assets', 'console')
+        assert resized[3] >= project_rect[3] + 35, (project_rect, resized)
+        host.click('tab.audio-mixer')
+        assert check_slot(host, 'audio-mixer', 'assets') == resized
+        host.click('tab.assets')
+
+        # A user drag must take priority over the default on the following frames and on restart.
+        host.click('tab.ui-hierarchy')
+        for target, down in [('tab.ui-hierarchy', False), ('tab.ui-hierarchy', True),
+                             ('panelrect.inspector', True), ('panelrect.inspector', True), ('panelrect.inspector', False)]:
+            host.call('input', event=dict(action='mouse', target=target, down=down))
+            host.frames(4)
+        check_slot(host, 'ui-hierarchy', 'inspector')
+    shutil.copytree(root / 'docks/config', root / 'restored/config')
+    with StudioHost(executable, project, root / 'restored', startup_timeout=90) as host:
+        host.frames(12)
+        host.click('tab.ui-hierarchy')
+        check_slot(host, 'ui-hierarchy', 'inspector')
+        host.click('tab.audio-mixer')
+        assert check_slot(host, 'audio-mixer', 'assets') == resized
+        host.click('toolbar.layout')
+        host.click('menu.Reset Layout')
+        host.frames(12)
+        open_plugin_panel(host, 'ui-hierarchy')
+        check_slot(host, 'ui-hierarchy', 'viewport')
+        open_plugin_panel(host, 'audio-mixer')
+        check_slot(host, 'audio-mixer', 'assets')
+    return slots
 
 
 def run(executable, output, only):
@@ -337,6 +448,8 @@ def run(executable, output, only):
         starter = project_copy('examples/studio-starter', root / 'starter')
         with StudioHost(executable, starter, root / 'packages', startup_timeout=90) as host:
             summary['plugins'] = plugins(host, project, starter)
+    if only in (None, 'docks'):
+        summary['docks'] = panel_docks(executable, root)
     report = json.dumps(summary, indent=2, ensure_ascii=False)
     (root / 'summary.json').write_text(report, encoding='utf-8')
     (output / 'latest.json').write_text(report, encoding='utf-8')
@@ -347,6 +460,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--only', choices=('menus', 'controls', 'plugins'))
+    parser.add_argument('--only', choices=('menus', 'controls', 'plugins', 'docks'))
     args = parser.parse_args()
     run(args.executable.resolve(), args.output.resolve(), args.only)

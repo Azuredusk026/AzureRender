@@ -13,7 +13,7 @@ namespace azurerender {
 enum class EditorSettingsPage { Preferences, Project, Diagnostics, Content, SceneRendering, Count };
 struct EditorPanelState { std::string id, title; bool visible = true; };
 struct EditorWorkspaceLayout {
-    float menu = 24, toolbar = 40, status = 24, left = 220, right = 320, bottom = 220;
+    float menu = 24, toolbar = 32, status = 22, left = 220, right = 320, bottom = 220;
     float viewportWidth = 0, viewportHeight = 0;
     bool compact = false;
 };
@@ -43,6 +43,8 @@ public:
     void save(const std::filesystem::path& directory) const;
     static std::filesystem::path configDirectory();
     static EditorWorkspaceLayout layout(float width, float height, float dpi, bool compact=false);
+    // Stable panel ID of the preferred tab group. Empty leaves the layout's own placement intact.
+    static std::string_view defaultDockAnchor(std::string_view panel);
     static std::array<float,2> ndcToScreen(float x, float y) { return {(x+1)*.5F,(y+1)*.5F}; }
     nlohmann::json snapshot() const;
     std::string diagnostic;

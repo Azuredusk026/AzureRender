@@ -127,8 +127,12 @@ def animator(host, folder, shots):
     assert runtime.read_bytes() == source.read_bytes()
     host.edit("node.select", id="node-21")
     host.frames()
-    bar = canvas.widgets()["animator.binding"]
-    host.click("animator.binding", offset=[bar[2] * .16, 0])
+    controls = canvas.widgets()
+    bar, save = controls["animator.binding"], controls["animator.save"]
+    # The binding pill is centred in the second column, before Ping and Save.
+    # A fixed fraction of the entire expanded window lands in its left margin.
+    chip = bar[0] + .75 * (save[0] - bar[0] - save[2])
+    host.click("animator.binding", offset=[chip - bar[0] - bar[2] / 2, 0])
     assert host.workspace()["selection"] == ["mesh-51"]
     ping(host, "animator.save", json.loads(source.with_name(source.name + ".azmeta").read_bytes())["id"])
     identity, path = create_asset(host, folder, "animator-controller", ".azureanim")

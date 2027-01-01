@@ -1,12 +1,56 @@
-#include "ui/localization/Localization.hpp"
-#include <cstring>
-#include <vector>
 #include "Widgets.hpp"
 #include "UiScopes.hpp"
+#include "ui/localization/Localization.hpp"
+#include <imgui_internal.h>
 #include <algorithm>
-#include <map>
 #include <cctype>
+#include <cmath>
+#include <cstring>
+#include <map>
+
 namespace azurerender::ui {
+namespace {
+float scale() { return ImGui::GetStyle().FontScaleDpi; }
+
+// Keep the tools aligned with the content column. At the top of a panel
+// extend only the strip background into the horizontal window padding.
+ImRect stripRect(float height) {
+    const auto* window = ImGui::GetCurrentWindow();
+    const auto start = ImGui::GetCursorScreenPos();
+    const float width = std::max(1.F, ImGui::GetContentRegionAvail().x);
+    const bool first = !ImGui::GetCurrentTable() && start.y == window->DC.CursorStartPos.y &&
+                       start.x == window->DC.CursorStartPos.x;
+    const float y = first ? start.y - window->WindowPadding.y : start.y;
+    height = std::max(height, ImGui::GetFrameHeight() + 1.F);
+    const ImRect row(start.x, y, start.x + width, y + height);
+    const float inset = first ? window->WindowPadding.x : 0.F;
+    const auto t = ThemeTokens::dark();
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled({row.Min.x - inset, y}, {row.Max.x + inset, row.Max.y}, ImGui::GetColorU32(t.toolbar));
+    draw->AddRectFilled({row.Min.x - inset, row.Max.y - 1}, {row.Max.x + inset, row.Max.y},
+                        ImGui::GetColorU32(t.divider));
+    return row;
+}
+
+float toolTop(const ImRect& row) {
+    return std::floor(row.Min.y + (row.GetHeight() - ImGui::GetFrameHeight()) * .5F);
+}
+
+// Transparent, auto-sized tool rows can sit over arbitrary scene colours.
+// Give the row a single backing plate while keeping each tool transparent.
+void overlayStrip(const ThemeTokens& t) {
+    auto* window = ImGui::GetCurrentWindow();
+    if (window->SkipItems || !(window->Flags & ImGuiWindowFlags_NoBackground) ||
+        !(window->ChildFlags & ImGuiChildFlags_AutoResizeX) ||
+        window->Size.y > ImGui::GetFrameHeight() + 1 ||
+        window->DC.CursorPos.x != window->DC.CursorStartPos.x ||
+        window->DC.CursorPos.y != window->DC.CursorStartPos.y) return;
+    auto background = t.toolbar;
+    background.w = .92F;
+    window->DrawList->AddRectFilled(window->InnerRect.Min, window->InnerRect.Max,
+                                    ImGui::GetColorU32(background), ImGui::GetStyle().FrameRounding);
+}
+}
 
 bool combo(const char* label,int* current,const char* items){
     std::vector<const char*> translated;
@@ -32,96 +76,275 @@ bool disabledHint(bool disabled, const char* reason) {
     return true;
 }
 bool button(const char* label,const ButtonOptions& options) {
-    const auto theme=ThemeTokens::dark();ScopedStyle style;
-    const bool filled=!options.selected&&(options.variant==ButtonVariant::Primary||options.variant==ButtonVariant::Danger);
-    style.color(ImGuiCol_Button,options.selected?theme.selected:options.variant==ButtonVariant::Primary?theme.accent:options.variant==ButtonVariant::Danger?theme.error:theme.control)
-        .color(ImGuiCol_ButtonHovered,options.selected?theme.selectedHover:filled?theme.accent:theme.hover)
-        .color(ImGuiCol_ButtonActive,filled?theme.accent:theme.selected);
-    if(options.selected)style.color(ImGuiCol_Border,theme.accent);
-    if(filled)style.color(ImGuiCol_Text,theme.recessed);
-    ScopedDisabled disabled(options.disabled);const auto clicked=ImGui::Button(label,options.size);
+    const auto t = ThemeTokens::dark();
+    if (options.variant == ButtonVariant::Toolbar) overlayStrip(t);
+    ScopedStyle style;
+    style.variable(ImGuiStyleVar_FrameBorderSize, 0.F);
+    if (options.variant == ButtonVariant::Primary || options.variant == ButtonVariant::Danger) {
+        const bool danger = options.variant == ButtonVariant::Danger;
+        style.color(ImGuiCol_Button, danger ? t.danger : t.accent)
+             .color(ImGuiCol_ButtonHovered, danger ? t.dangerHover : t.accentHover)
+             .color(ImGuiCol_ButtonActive, danger ? t.danger : t.accent)
+             .color(ImGuiCol_Text, t.primaryText);
+    } else if (options.selected) {
+        style.color(ImGuiCol_Button, t.selected)
+             .color(ImGuiCol_ButtonHovered, t.selectedHover)
+             .color(ImGuiCol_ButtonActive, t.selected)
+             .color(ImGuiCol_Text, t.selectedText);
+    } else {
+        style.color(ImGuiCol_Button, options.variant == ButtonVariant::Toolbar ? ImVec4(0, 0, 0, 0) : t.control)
+             .color(ImGuiCol_ButtonHovered, t.hover)
+             .color(ImGuiCol_ButtonActive, t.selected);
+    }
+    ScopedDisabled disabled(options.disabled);
+    const bool clicked = ImGui::Button(label, options.size);
     if (const auto* reason = ScopedDisabled::reason()) disabledHint(true, reason);
     else if (!options.tooltip.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("%s", options.tooltip.c_str());
     return clicked;
 }
+
+bool beginToolbarStrip(const char* id, float height) {
+    const auto row = stripRect(height > 0 ? height : 28.F * scale());
+    ImGui::PushID(id);
+    ImGui::SetCursorScreenPos(row.Min);
+    ImGui::BeginGroup();
+    ImGui::Dummy(row.GetSize());
+    const bool visible = ImGui::IsItemVisible();
+    ImGui::PushClipRect(row.Min, {row.Max.x, row.Max.y - 1}, true);
+    ImGui::SetCursorScreenPos({row.Min.x, toolTop(row)});
+    ImGui::AlignTextToFramePadding();
+    return visible;
+}
+
+void endToolbarStrip() {
+    ImGui::PopClipRect();
+    ImGui::EndGroup();
+    ImGui::PopID();
+}
+
+void toolbarSeparator() {
+    ImGui::SameLine();
+    const auto p = ImGui::GetCursorScreenPos();
+    const float height = ImGui::GetFrameHeight();
+    const float inset = std::floor(height * .15F);
+    ImGui::GetWindowDrawList()->AddRectFilled({p.x, p.y + inset}, {p.x + 1, p.y + height - inset},
+        ImGui::GetColorU32(ThemeTokens::dark().divider));
+    ImGui::Dummy({1, height});
+    ImGui::SameLine();
+}
+
+bool segmentButton(const char* label, int index, int count, bool selected, ImVec2 size) {
+    ScopedId part(index);
+    const auto& style = ImGui::GetStyle();
+    const auto* end = ImGui::FindRenderedTextEnd(label);
+    const auto text = ImGui::CalcTextSize(label, end);
+    if (size.x == 0) size.x = std::max(ImGui::GetFrameHeight(), text.x + 2 * style.FramePadding.x);
+    if (size.y == 0) size.y = ImGui::GetFrameHeight();
+    const bool pressed = ImGui::InvisibleButton("##part", size, ImGuiButtonFlags_EnableNav);
+    if (!ImGui::IsItemVisible()) return pressed;
+
+    const bool hover = ImGui::IsItemHovered();
+    const auto t = ThemeTokens::dark();
+    const auto fill = selected ? (hover ? t.accentHover : t.accent) :
+                      ImGui::IsItemActive() ? t.selected : hover ? t.hover : t.control;
+    const auto ink = selected ? t.primaryText : hover ? t.text : t.muted;
+    ImDrawFlags corners = 0;
+    if (index == 0) corners |= ImDrawFlags_RoundCornersLeft;
+    if (index == count - 1) corners |= ImDrawFlags_RoundCornersRight;
+    const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(a, b, ImGui::GetColorU32(fill), style.FrameRounding,
+                        corners ? corners : ImDrawFlags_RoundCornersNone);
+    if (end != label) {
+        draw->PushClipRect(a, b, true);
+        draw->AddText({std::floor((a.x + b.x - text.x) * .5F), std::floor((a.y + b.y - text.y) * .5F)},
+                      ImGui::GetColorU32(ink), label, end);
+        draw->PopClipRect();
+    }
+    if (const auto* reason = ScopedDisabled::reason()) disabledHint(true, reason);
+    return pressed;
+}
+
+bool segmentedControl(const char* id, const std::vector<const char*>& labels, int& current) {
+    if (labels.empty()) return false;
+    ScopedId group(id);
+    const int count = static_cast<int>(labels.size());
+    const int previous = current;
+    ImGui::BeginGroup();
+    {
+        ScopedStyle style;
+        style.variable(ImGuiStyleVar_ItemSpacing, {0, ImGui::GetStyle().ItemSpacing.y});
+        for (int i = 0; i < count; ++i) {
+            if (i) ImGui::SameLine();
+            if (segmentButton(labels[i], i, count, previous == i)) current = i;
+        }
+    }
+    ImGui::EndGroup();
+    return current != previous;
+}
+
+void toolbarOverflowMenu(const char* id, const std::function<void()>& drawItems, const char* tooltip) {
+    ScopedId scope(id);
+    const float height = ImGui::GetFrameHeight();
+    const bool clicked = button("##more", {ButtonVariant::Toolbar, false, !drawItems,
+                                            tooltip ? tr(tooltip) : "", {height * 1.2F, height}});
+    const auto a = ImGui::GetItemRectMin();
+    const auto b = ImGui::GetItemRectMax();
+    const auto color = ImGui::GetColorU32(drawItems ? ThemeTokens::dark().text : ThemeTokens::dark().muted);
+    for (int i = -1; i <= 1; ++i)
+        ImGui::GetWindowDrawList()->AddCircleFilled({(a.x + b.x) * .5F + i * height * .24F,
+                                                      a.y + height * .5F}, height * .072F, color);
+    if (clicked) ImGui::OpenPopup("##options");
+    if (!ImGui::IsPopupOpen("##options")) return;
+    const auto* viewport = ImGui::GetWindowViewport();
+    const bool alignRight = a.x > viewport->GetWorkCenter().x;
+    const bool above = b.y + 6 * height > viewport->WorkPos.y + viewport->WorkSize.y &&
+                       a.y > viewport->GetWorkCenter().y;
+    ImGui::SetNextWindowPos({alignRight ? b.x : a.x, above ? a.y - 2 * scale() : b.y + 2 * scale()},
+                            ImGuiCond_Appearing, {alignRight ? 1.F : 0.F, above ? 1.F : 0.F});
+    if (ImGui::BeginPopup("##options")) {
+        if (drawItems) drawItems();
+        else ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
 void propertyRow(const char* label,const UiMetrics& metrics,const std::function<void()>& draw) {
     ScopedId id(label);ImGui::TextUnformatted(tr(label));ImGui::SameLine(metrics.propertyLabelWidth);ImGui::SetNextItemWidth(-1);draw();
 }
 
 EmptyStateAction emptyStateCard(const EmptyStateCardSpec& spec) {
-    const auto avail = ImGui::GetContentRegionAvail();
-    const auto start = ImGui::GetCursorPos();
+    const auto area = ImGui::GetContentRegionAvail();
+    if (area.x <= 0 || area.y <= 0) return EmptyStateAction::None;
+    const auto start = ImGui::GetCursorScreenPos();
+    const auto t = ThemeTokens::dark();
     const auto& style = ImGui::GetStyle();
-    const float font = ImGui::GetFontSize();
-    const float width = std::max(1.F, std::min(avail.x, 32 * font));
-    const float inner = std::max(1.F, width - 2 * style.WindowPadding.x - 2);
+    const float dpi = scale();
+    const float width = std::floor(std::min(area.x, 40 * ImGui::GetFontSize()));
+    const float padding = std::floor(std::min(22 * dpi, width * .08F));
+    const float inner = std::max(1.F, width - padding * 2);
+    const float titleSize = style.FontSizeBase * 1.3F;
+    ImGui::PushFont(nullptr, titleSize);
+    const auto title = ImGui::CalcTextSize(spec.title.c_str(), nullptr, false, inner);
+    ImGui::PopFont();
+    const bool described = !spec.description.empty();
+    const auto description = ImGui::CalcTextSize(spec.description.c_str(), nullptr, false, inner);
+    const float primaryWidth = buttonWidth(spec.primary.c_str()) + 12 * dpi;
     const bool secondary = !spec.secondary.empty();
-    const auto primaryWidth = buttonWidth(spec.primary.c_str());
-    const auto secondaryWidth = secondary ? buttonWidth(spec.secondary.c_str()) + style.ItemSpacing.x : 0.F;
-    const bool stack = secondary && primaryWidth + secondaryWidth > inner;
-    const auto textHeight = [&](const std::string& text) {
-        return ImGui::CalcTextSize(text.c_str(), nullptr, false, inner).y + style.ItemSpacing.y;
-    };
-    const float height = std::max(1.F, std::min(avail.y, 2 * style.WindowPadding.y + 4 +
-        textHeight(spec.title) + textHeight(spec.description) + ImGui::GetFrameHeight() +
-        (stack ? ImGui::GetFrameHeightWithSpacing() : 0.F)));
-    ImGui::SetCursorPos({start.x + std::max(0.F, (avail.x - width) * .5F),
-                         start.y + std::max(0.F, (avail.y - height) * .5F)});
+    const float secondaryWidth = secondary ? buttonWidth(spec.secondary.c_str()) + 12 * dpi : 0;
+    const float total = primaryWidth + (secondary ? style.ItemSpacing.x + secondaryWidth : 0);
+    const bool stack = secondary && total > inner;
+    const float actionHeight = std::max(22 * dpi, ImGui::GetFrameHeight());
+    const float content = title.y + (described ? 6 * dpi + description.y : 0) + 10 * dpi +
+                          actionHeight + (stack ? actionHeight + style.ItemSpacing.y : 0.F);
+    const float padY = std::clamp(std::floor((area.y - content) * .5F), 4 * dpi, 20 * dpi);
+    const float height = std::min(area.y, std::ceil(content + 2 * padY));
+    ImGui::SetCursorScreenPos({std::floor(start.x + (area.x - width) * .5F),
+                                std::floor(start.y + (area.y - height) * .5F)});
     EmptyStateAction action = EmptyStateAction::None;
-    ScopedStyle colors;
-    colors.color(ImGuiCol_ChildBg, ThemeTokens::dark().recessed);
-    if (ImGui::BeginChild("##empty-state", {width, height}, ImGuiChildFlags_Borders)) {
-        ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted(spec.title.c_str());
-        ImGui::TextDisabled("%s", spec.description.c_str());
-        ImGui::PopTextWrapPos();
+    ScopedStyle card;
+    card.color(ImGuiCol_ChildBg, t.recessed)
+        .variable(ImGuiStyleVar_ChildRounding, 6 * dpi)
+        .variable(ImGuiStyleVar_WindowPadding, {padding, padY});
+    if (ImGui::BeginChild("##empty-state", {width, height}, ImGuiChildFlags_AlwaysUseWindowPadding)) {
         const float space = ImGui::GetContentRegionAvail().x;
-        if (!stack) ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
-            std::max(0.F, (space - primaryWidth - secondaryWidth) * .5F));
-        const ImVec2 size{stack || primaryWidth > space ? -1.F : 0.F, 0};
-        if (button(spec.primary.c_str(), {ButtonVariant::Primary, false, spec.primaryDisabled, spec.primaryTooltip, size}))
+        const float x = ImGui::GetCursorPosX();
+        const auto center = [&](float size) {
+            ImGui::SetCursorPosX(x + std::max(0.F, std::floor((space - size) * .5F)));
+        };
+        ImGui::PushFont(nullptr, titleSize);
+        center(title.x);
+        const auto p = ImGui::GetCursorScreenPos();
+        ImGui::PushTextWrapPos(x + space);
+        ImGui::TextUnformatted(spec.title.c_str());
+        // The shared atlas only requires a regular face, including for CJK.
+        ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), {p.x + 1, p.y},
+            ImGui::GetColorU32(ImGuiCol_Text, .65F), spec.title.c_str(), nullptr, space);
+        ImGui::PopFont();
+        if (described) {
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 6 * dpi - style.ItemSpacing.y);
+            center(description.x);
+            ImGui::TextDisabled("%s", spec.description.c_str());
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 10 * dpi - style.ItemSpacing.y);
+        const bool vertical = secondary && total > space;
+        center(vertical ? space : total);
+        const auto size = [&](float w) { return ImVec2{vertical ? space : std::min(space, w), actionHeight}; };
+        if (button(spec.primary.c_str(), {ButtonVariant::Primary, false, spec.primaryDisabled,
+                                          spec.primaryTooltip, size(primaryWidth)}))
             action = EmptyStateAction::Primary;
         if (secondary) {
-            if (!stack) ImGui::SameLine();
+            if (!vertical) ImGui::SameLine();
             ScopedId second(1);
-            if (button(spec.secondary.c_str(), {ButtonVariant::Default, false, spec.secondaryDisabled, spec.secondaryTooltip, size}))
+            if (button(spec.secondary.c_str(), {ButtonVariant::Default, false, spec.secondaryDisabled,
+                                                spec.secondaryTooltip, size(secondaryWidth)}))
                 action = EmptyStateAction::Secondary;
         }
     }
     ImGui::EndChild();
-    ImGui::SetCursorPosY(start.y + std::max(0.F, avail.y));
+    ImGui::SetCursorScreenPos({start.x, start.y + area.y});
     ImGui::Dummy({0, 0});
     return action;
 }
 
 AssetBindingAction assetBindingBar(const AssetBindingBarSpec& spec) {
     ScopedId scope("##asset-binding");
+    const auto t = ThemeTokens::dark();
     const bool zh = language() == Language::Chinese;
-    const auto asset = std::string(zh ? "资产: " : "Asset: ") + spec.asset + (spec.dirty ? " *" : "");
-    const auto binding = std::string(zh ? "绑定至: " : "Bound to: ") +
-        (spec.boundTo.empty() ? (zh ? "未绑定" : "Unbound") : spec.boundTo);
-    const char* ping = zh ? "定位" : "Ping";
-    const char* save = zh ? "保存" : "Save";
-    const float space = ImGui::GetContentRegionAvail().x - buttonWidth(ping) - buttonWidth(save) -
-                        3 * ImGui::GetStyle().ItemSpacing.x;
-    const float width = std::max(1.F, space * .5F);
-    AssetBindingAction action = AssetBindingAction::None;
-    const auto pos = ImGui::GetCursorScreenPos();
+    const bool tw = language() == Language::TraditionalChinese;
+    const auto asset = std::string(tw ? "資產: " : zh ? "资产: " : "Asset: ") + (spec.dirty ? "* " : "") + spec.asset;
+    const auto binding = std::string(tw ? "綁定至: " : zh ? "绑定至: " : "Bound to: ") +
+        (spec.boundTo.empty() ? (tw ? "未綁定" : zh ? "未绑定" : "Unbound") : spec.boundTo);
+    const char* ping = zh || tw ? "定位" : "Ping";
+    const char* save = tr("Save");
+    const auto row = stripRect(26 * scale());
+    const auto& style = ImGui::GetStyle();
+    const float gap = style.ItemSpacing.x;
+    const float space = std::max(2.F, row.GetWidth() - buttonWidth(ping) - buttonWidth(save) - 3 * gap);
+    const float width = std::floor(space * .5F);
+    const float top = toolTop(row);
     const float height = ImGui::GetFrameHeight();
-    ImGui::Dummy({width, height});
-    auto& draw = *ImGui::GetWindowDrawList();
-    draw.PushClipRect(pos, {pos.x + width, pos.y + height}, true);
-    draw.AddText({pos.x, pos.y + ImGui::GetStyle().FramePadding.y}, ImGui::GetColorU32(ImGuiCol_Text), asset.c_str());
-    draw.PopClipRect();
+    AssetBindingAction action = AssetBindingAction::None;
+
+    // Reserve the full row on the leading label so Save remains the last item.
+    ImGui::SetCursorScreenPos(row.Min);
+    ImGui::Dummy({width, row.GetHeight()});
+    const float textY = top + style.FramePadding.y;
+    const float right = row.Min.x + width;
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->PushClipRect(row.Min, {right, row.Max.y}, true);
+    ImGui::RenderTextEllipsis(draw, {row.Min.x, textY}, {right, row.Max.y}, right, asset.data(),
+                             asset.data() + asset.size(), nullptr);
+    draw->PopClipRect();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", asset.c_str());
-    ImGui::SameLine();
-    if (button(binding.c_str(), {ButtonVariant::Toolbar, false, spec.boundTo.empty(), binding, {width, 0}}))
-        action = AssetBindingAction::SelectObject;
-    ImGui::SameLine();
-    if (button(ping, {ButtonVariant::Toolbar, false, spec.asset.empty()})) action = AssetBindingAction::Ping;
-    ImGui::SameLine();
-    if (button(save, {ButtonVariant::Toolbar, false, spec.asset.empty()})) action = AssetBindingAction::Save;
+    const auto next = [&](float x = 0) {
+        ImGui::SameLine();
+        ImGui::SetCursorScreenPos({x ? x : ImGui::GetCursorScreenPos().x, top});
+    };
+    const float chipWidth = std::min(space - width, std::max(132.F * scale(),
+        ImGui::CalcTextSize(binding.c_str()).x + 24.F * scale()));
+    next(right + gap + std::floor((space - width - chipWidth) * .5F));
+    {
+        ScopedStyle chip;
+        chip.variable(ImGuiStyleVar_FrameRounding, height * .5F)
+            .color(ImGuiCol_Button, t.recessed)
+            .color(ImGuiCol_ButtonHovered, t.hover)
+            .color(ImGuiCol_ButtonActive, t.selected)
+            .color(ImGuiCol_Text, spec.boundTo.empty() ? t.muted : t.text)
+            .variable(ImGuiStyleVar_FrameBorderSize, 0.F);
+        if (spec.boundTo.empty()) chip.variable(ImGuiStyleVar_DisabledAlpha, 1.F);
+        ScopedDisabled disabled(spec.boundTo.empty());
+        if (ImGui::Button((binding + "###binding").c_str(), {chipWidth, height}))
+            action = AssetBindingAction::SelectObject;
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", ScopedDisabled::reason() ? ScopedDisabled::reason() : binding.c_str());
+    }
+    next(row.Min.x + space + 2 * gap);
+    if (button(ping, {ButtonVariant::Toolbar, false, spec.asset.empty(), ping})) action = AssetBindingAction::Ping;
+    next();
+    if (button(save, {ButtonVariant::Toolbar, false, spec.asset.empty(), save})) action = AssetBindingAction::Save;
     if (action == AssetBindingAction::SelectObject && spec.selectObject) spec.selectObject();
     return action;
 }

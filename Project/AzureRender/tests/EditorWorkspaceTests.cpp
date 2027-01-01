@@ -48,6 +48,12 @@ int main(){try{
   }
  }
  EditorWorkspace workspace;
+ for (const auto* id : {"story-writing","animator-graph","material-graph","ui-builder","ui-hierarchy"})
+  check(EditorWorkspace::defaultDockAnchor(id)=="viewport","Wide panels share the Scene dock");
+ for (const auto* id : {"animation","audio-mixer"})
+  check(EditorWorkspace::defaultDockAnchor(id)=="assets","Mixer and timeline share the Project dock");
+ for (const auto* id : {"inspector","ui-inspector","ui-palette","outliner","custom-panel"})
+  check(EditorWorkspace::defaultDockAnchor(id).empty(),"Existing slots are independent of authoring defaults");
  check(!workspace.offered("npr-study") && workspace.offered("settings"), "Menu and palette share project visibility");
  check(workspace.panels().size()==14,"Standard panels and workbench tools registered");
  check(!workspace.visible("render-graph") && !workspace.visible("workbench-presets"),
@@ -77,6 +83,8 @@ int main(){try{
   }
   for (auto size : {std::array<float,2>{1280,720}, {1600,900}, {1920,1080}, {2560,1440}}) {
    const auto layout = EditorWorkspace::layout(size[0], size[1], 1);
+   check(layout.menu == 24 && layout.toolbar == 32 && layout.status == 22,
+         "Short windows use the same compact Studio bars");
    check(layout.viewportWidth*layout.viewportHeight >= .6F*size[0]*size[1], "Default viewport area");
   }
  }
@@ -84,6 +92,7 @@ int main(){try{
  workspace.setVisible("settings",true);
  for(float dpi:{1.F,1.5F,2.F})for(auto size:{std::array<float,2>{1920,1080},std::array<float,2>{1280,720}}){
   auto layout=EditorWorkspace::layout(size[0],size[1],dpi);
+  check(layout.menu==24*dpi && layout.toolbar==32*dpi && layout.status==22*dpi,"Scaled dock reservations");
   check(layout.viewportWidth>=480 && layout.viewportHeight>=270,"Physical viewport budget");
   check(layout.bottom>=88*dpi,"Content browser must reserve a filter row and visible asset rows");
  }
