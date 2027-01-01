@@ -1,7 +1,6 @@
 #include "GraphDocument.hpp"
 #include "GraphFiles.hpp"
 #include "editor/EditorSession.hpp"
-#include <set>
 
 namespace azurerender::material_graph {
 namespace {
@@ -31,16 +30,9 @@ void ShaderWorkspace::restore(EditorSession& session) {
         file_ = workspaceFile(c);
         if (!active()) return;
         last_ = baseline;
-        const auto dir = files::child(c.project().file.parent_path(),"MaterialGraphs");
-        if (!fs::is_directory(dir)) return;
         Hooks hooks;
-        std::set<std::string> assets;
-        for (const auto& entry:fs::directory_iterator(dir)) {
-            if (entry.path().extension()!=".azmatgraph") continue;
-            const auto id = entry.path().stem().u8string();
-            if (c.assets().records().count(id)) assets.insert(id);
-        }
-        for (const auto& id:assets) {
+        for (const auto& path:Source::choices(c)) {
+            const auto id=c.assets().idForPath(path);
             try {
                 const auto source = Source::locate(session,id,false);
                 const auto p = Program::compile(source.read());
@@ -49,7 +41,7 @@ void ShaderWorkspace::restore(EditorSession& session) {
                     report(session,Failure("Budget",0,"已恢复 16 个动态材质，其余材质显示参考姿态。"),id);
                     break;
                 }
-                hooks[id]=p.hook();
+                hooks[source.asset]=p.hook();
             } catch (const std::exception& e) { report(session,e,id); }
         }
         install(std::move(hooks));

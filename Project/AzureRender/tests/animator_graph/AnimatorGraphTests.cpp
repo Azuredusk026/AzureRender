@@ -2,6 +2,9 @@
 #include "plugins/animator_graph/GraphCanvas.hpp"
 #include "plugins/animator_graph/GraphDocument.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
+#include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -168,6 +171,82 @@ void exercise(const fs::path& root) {
     edit("animator.open",{{"asset","assets:/new.azureanim"},{"create",true},{"discard",true}});
     edit("animator.save");
     check(fs::exists(dir/"assets/new.azureanim"),"New graph not written");
+
+    const auto* editor=session.assetEditors().forComponent("azure.animator");
+    check(editor && editor->createMenuLabel=="Animator Controller" && editor->openButtonLabel=="Open in Animator" &&
+          editor->panelId=="animator-graph" && session.plugins().panels().front()->title()=="Animator" &&
+          session.plugins().windowGroups().at("Animation")==std::vector<std::string>{"animator-graph"},
+          "Missing Animator menu or Inspector registration");
+    fs::create_directory(dir/"assets"/"Controllers");
+    const auto [id,path]=asset_creation::createRegistered(session,*editor,"assets:/Controllers");
+    const auto [second,other]=asset_creation::createRegistered(session,*editor,"assets:/Controllers");
+    check(id!=second && path!=other && fs::path(path).extension()==".azureanim" &&
+          session.assetEditors().find("unknown",path)==editor,"Controller extension or name collision");
+    const auto originalFile=bytes(context->assets().resolve(id));
+    check(!session.edit(editor->createOperation,{{"destination",path}}) &&
+          bytes(context->assets().resolve(id))==originalFile,"Create overwrote a controller");
+    asset_editor::activate(session,*editor,{{"asset",id}});
+    check(session.workspace().consumePanelFocus("animator-graph") && graph()==Json::parse(originalFile),
+          "Opening an indexed controller did not activate Animator");
+    for (const auto name:{"A","B","C"})
+        edit("animator.state.add",{{"fields",{{"name",name}}},{"position",{-31,45}}});
+    edit("animator.state.entry",{{"index",2}});
+    const auto beforeBatch=snapshot();
+    const auto erase=[&](Json indices) {
+        return session.edit("animator.state.remove-many",{{"revision",beforeBatch.at("revision")},{"indices",indices}});
+    };
+    check(!erase({1,5}) && !erase({0,1,2,3}) && snapshot().at("positions")==beforeBatch.at("positions") &&
+          graph()==beforeBatch.at("graph"),"Invalid batch partially removed states");
+    check(erase({1,2}) && graph()["states"].size()==2 && graph()["initial"]=="Idle" &&
+          graph()["states"][1]["name"]=="C" && snapshot()["positions"]["base"]["3"]==Json::array({-31,45}),
+          "Removing the default state broke entry or layout");
+    check(!erase({1}),"Stale state index accepted");
+    edit("history.undo");
+    check(graph()==beforeBatch.at("graph") && snapshot()["positions"]==beforeBatch.at("positions"),
+          "Batch undo missed state positions or default");
+    edit("history.redo");
+    edit("animator.save");
+    check(Json::parse(bytes(context->assets().resolve(id)))==graph(),"Saved the wrong controller");
+    edit("node.create",{{"id","empty-object"}});
+    const auto savedController=bytes(context->assets().resolve(id));
+    check(!session.edit("animator.attach",{{"node","empty-object"},{"revision",snapshot().at("revision")}}) &&
+          !fs::exists(context->project().resolve(path+".json")) && bytes(context->assets().resolve(id))==savedController &&
+          context->componentData("empty-object","azure.animator").is_null(),
+          "Attaching to a missing model changed the controller or object");
+    const auto attached=edit("animator.create",{{"node","empty-object"},{"destination","assets:/Empty.azureanim"}});
+    const auto controller=attached.at("asset").get<std::string>();
+    check(context->componentData("empty-object","azure.animator").value("asset","").empty() &&
+          fs::is_regular_file(context->assets().resolve(controller)),"Non-animated object received an invalid clip");
+    edit("history.undo");
+    check(context->componentData("empty-object","azure.animator").is_null() &&
+          fs::is_regular_file(context->assets().resolve(controller)),"Undo attachment deleted the controller");
+    edit("history.redo");
+    asset_editor::activate(session,*editor,{{"node","empty-object"}});
+    check(!snapshot()["opened"] && session.workspace().consumePanelFocus("animator-graph"),
+          "Unbound Inspector button did not open the empty Animator");
+    check(!session.edit("animator.create",{{"node","missing"},{"destination","assets:/Rejected.azureanim"}}) &&
+          !fs::exists(dir/"assets/Rejected.azureanim"),"Stale selection left a partial controller");
+
+    auto linked=Json::parse(original);
+    linked["editorRuntimeCopy"]=true;
+    const auto source=dir/"assets/Linked.azureanim", companion=dir/"assets/Linked.azureanim.json";
+    std::ofstream(source,std::ios::binary) << linked.dump();
+    std::ofstream(companion,std::ios::binary) << linked.dump();
+    context->assets().refresh();
+    check(session.assetEditors().find("animation","Linked.azureanim.json")==editor &&
+          session.assetEditors().find("animation","other.json")!=editor,"Unexpected JSON editor override");
+    asset_editor::activate(session,*editor,{{"asset",context->assets().idForPath("assets:/Linked.azureanim.json")}});
+    check(snapshot().at("asset")=="assets:/Linked.azureanim","Runtime copy opened as an independent asset");
+    edit("animator.state.add",{{"fields",{{"name","Run"}}}});
+    std::ofstream(companion,std::ios::binary) << linked.dump()+"\n";
+    check(!session.edit("animator.save") && bytes(source)==linked.dump() && bytes(companion)==linked.dump()+"\n" &&
+          snapshot().at("dirty"),"Changed runtime copy was overwritten or source was partially saved");
+    std::ofstream(companion,std::ios::binary) << linked.dump();
+    edit("animator.save");
+    check(bytes(companion)==bytes(source) && Json::parse(bytes(source))==graph(),"Paired save lost edits");
+    edit("animator.save",{{"copy","assets:/Detached.azureanim"}});
+    edit("animator.open",{{"asset","assets:/Detached.azureanim"}});
+    check(!graph().contains("editorRuntimeCopy") && graph().at("states").size()==2,"Export needs the original pair");
 }
 }
 int main() try {

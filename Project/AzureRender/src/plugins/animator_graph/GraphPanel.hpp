@@ -33,6 +33,10 @@ struct GraphPanel {
     bool change(const std::string& action, Json args, const std::string& merge = {});
     bool patch(const std::string& kind, std::size_t index, Json fields, const std::string& merge = {});
     void draw();
+    void bindingBar();
+    void empty();
+    void create(bool attach);
+    bool browse(bool folder);
     void toolbar();
     void source();
     void layers();

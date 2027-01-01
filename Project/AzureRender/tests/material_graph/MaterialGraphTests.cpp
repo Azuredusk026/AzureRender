@@ -5,6 +5,8 @@
 #include "assets/image/ImageEncoder.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPlugins.hpp"
+#include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include <iostream>
 
 using namespace azurerender;
@@ -192,11 +194,50 @@ void exercise(const fs::path& root) {
     check(volumeAt(*context,"box")->halfExtents[0]==2,"Volume reload");
     auto sphere=box; sphere.shape=Volume::Shape::Sphere;
     check(bounds(sphere,"sphere").size()==192,"Sphere and falloff");
+    const auto* editor=session.assetEditors().find("unknown","Graph.azmatgraph");
+    check(editor && editor->createMenuLabel=="Shader Graph" && editor->panelId=="material-graph" &&
+          session.plugins().panels().front()->title()=="Shader Graph" &&
+          session.plugins().windowGroups().at("Rendering")==std::vector<std::string>{"material-graph"} &&
+          session.assetEditors().find("material","Graph.azurematerial")->openOperation=="material.describe",
+          "Shader Graph registration displaced the material inspector");
+    fs::create_directory(root/"on"/"assets"/"Shaders");
+    const auto [id,path]=asset_creation::createRegistered(session,*editor,"assets:/Shaders");
+    const auto [second,secondPath]=asset_creation::createRegistered(session,*editor,"assets:/Shaders");
+    check(id!=second && path!=secondPath && fs::path(path).extension()==".azmatgraph","Graph name collision");
+    const auto originalFile=files::read(session.context().assets().resolve(id));
+    check(!session.edit(editor->createOperation,{{"destination",path}}) &&
+          files::read(session.context().assets().resolve(id))==originalFile,"Create overwrote a graph");
+    asset_editor::activate(session,*editor,{{"asset",id}});
+    const auto opened=edit("mg.describe");
+    check(session.workspace().consumePanelFocus("material-graph") && opened["sourceAsset"]==id &&
+          opened["sourcePath"]==path && opened["graph"]==Graph::initial().encode() &&
+          opened["asset"]!=id,"Source activation lost the generated material");
+    const auto placed=edit("mg.add",{{"kind","Scalar"},{"position",{-125,47}},{"revision",opened["revision"]}});
+    check(placed["positions"]["3"]==Json::array({-125,47}),"Lost graph-space position");
+    edit("history.undo");
+    check(edit("mg.describe")["graph"]==opened["graph"] && edit("mg.describe")["positions"].empty(),
+          "Node creation and placement must undo together");
+    edit("history.redo");
+    const auto version=edit("mg.describe").at("revision");
+    const auto erase=[&](Json nodes) {
+        return session.edit("mg.remove-many",{{"nodes",nodes},{"revision",version}});
+    };
+    check(!erase({1,99}) && !erase({1,2}) && edit("mg.describe")["graph"]==placed["graph"],
+          "Invalid selection deleted nodes or Surface");
+    check(erase({1,3}) && edit("mg.describe")["positions"].empty() &&
+          edit("mg.describe")["graph"]["links"].empty(),"Batch removal left wires or layout");
+    edit("history.undo");
+    check(!erase({1}),"Stale selection removed a restored node");
+    const auto restored=edit("mg.save");
+    check(restored["graph"]==placed["graph"] && restored["positions"]==placed["positions"],
+          "Batch undo missed wires or positions");
+    edit("mg.open",{{"asset",second}});
+    check(edit("mg.open",{{"asset",path}})["graph"]==placed["graph"],"Source round trip");
     session.requestProject(EditorContext::openProject(project(root/"off",false)));
     session.pollTasks();
     check(!session.viewportOverlays().contains("post-process-volume") &&
         !session.viewportOverlays().contains("camera-stack") && !session.edits().registry().find("mg.open") &&
-        session.plugins().panels().empty(),"Plugin unload");
+        !session.assetEditors().find("unknown",path) && session.plugins().panels().empty(),"Plugin unload");
 }
 }
 

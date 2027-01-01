@@ -1,4 +1,5 @@
 #include "GraphPanel.hpp"
+#include "ui/localization/Localization.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -7,15 +8,15 @@ using Id = ui::NodeGraphId;
 using Tone = ui::GraphTone;
 namespace {
 ui::NodeGraphNode startNode(Id id, const char* name, const char* label, Tone tone) {
-    ui::NodeGraphNode result{id,name,label,"",tone};
-    result.outputs.push_back({id*2+1,"连出",ui::GraphPortKind::Flow});
+    ui::NodeGraphNode result{id,ui::tr(name),label,"",tone};
+    result.outputs.push_back({id*2+1,ui::tr("Out"),ui::GraphPortKind::Flow});
     return result;
 }
 }
 
 GraphCanvas::GraphCanvas(const Json& graph, const LayerClock* clock, const Json& positions) : edges(visibleEdges(graph)) {
-    data.nodes.push_back(startNode(0,"Entry","默认入口",Tone::Accent));
-    data.nodes.push_back(startNode(1,"Any State","任意状态",Tone::Violet));
+    data.nodes.push_back(startNode(0,"Entry",ui::tr("Default State"),Tone::Accent));
+    data.nodes.push_back(startNode(1,"Any State",ui::tr("All States"),Tone::Violet));
     std::map<std::string,Id> ids, groups;
     // Use a total order on contracted blocks, then on members. This always
     // yields a DAG for forward layout, including interleaved sub-state paths.
@@ -41,11 +42,11 @@ GraphCanvas::GraphCanvas(const Json& graph, const LayerClock* clock, const Json&
         const bool initial = graph.at("initial") == name;
         if (playing) active = id;
         const auto badge = playing ? (clock->blend < 1 ? std::to_string(std::lround(clock->blend*100))+"%" :
-                                      std::string("活跃")) : initial ? "默认" : "";
+                                      std::string(ui::tr("Active"))) : initial ? ui::tr("Default") : "";
         data.nodes.push_back({id,title,"Clip "+std::to_string(state.at("clip").get<unsigned>())+
-            (state.value("loop",true) ? "   循环" : "   单次"),badge,
+            "   "+ui::tr(state.value("loop",true) ? "Loop" : "Once"),badge,
             playing ? Tone::Amber : initial ? Tone::Accent : Tone::Neutral,
-            {{id*2,"进入",ui::GraphPortKind::Flow}},{{id*2+1,"过渡",ui::GraphPortKind::Flow}}});
+            {{id*2,ui::tr("In"),ui::GraphPortKind::Flow}},{{id*2+1,ui::tr("Transition"),ui::GraphPortKind::Flow}}});
     }
     for (auto& node:data.nodes)
         if (const auto p=positions.find(std::to_string(node.id));p!=positions.end())
@@ -66,7 +67,7 @@ void GraphPanel::rigPreview() {
     if (!doc.model() || doc.preview()->live || doc.model()->jointNodes.empty()) return;
     const auto& model = *doc.model();
     const auto& pose = doc.preview()->pose();
-    ImGui::SeparatorText("骨骼试播");
+    ImGui::SeparatorText(ui::tr("Rig Preview"));
     const auto lo = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x, height = 158*ui.dpi;
     ImGui::Dummy({width,height});
@@ -98,7 +99,7 @@ void GraphPanel::rigPreview() {
     }
     draw.PopClipRect();
     const auto& first = pose.at(model.jointNodes.front());
-    ImGui::TextDisabled("%zu 关节    %.2f   %.2f   %.2f",model.jointNodes.size(),first[12],first[13],first[14]);
+    ImGui::TextDisabled(ui::tr("Joints  %zu    %.2f   %.2f   %.2f"),model.jointNodes.size(),first[12],first[13],first[14]);
 }
 
 void GraphCanvas::draw(const EditorPanelUi& view, ui::NodeGraphCanvasState& state,

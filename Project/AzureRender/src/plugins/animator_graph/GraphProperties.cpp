@@ -1,4 +1,5 @@
 #include "GraphPanel.hpp"
+#include "ui/localization/Localization.hpp"
 #include "editor/EditorSession.hpp"
 #include <algorithm>
 #include <set>
@@ -39,7 +40,7 @@ bool GraphPanel::input(const char* label, const std::string& key, const std::str
         changed = ImGui::DragFloat(label,&v,.01F);
         if (changed) value = v;
     } else {
-        changed = ui::button("触发");
+        changed = ui::button(ui::tr("Trigger"));
         if (changed) value = true;
     }
     observe(key);
@@ -47,9 +48,9 @@ bool GraphPanel::input(const char* label, const std::string& key, const std::str
 }
 
 void GraphPanel::layers() {
-    ImGui::TextUnformatted("动画层");
+    ImGui::TextUnformatted(ui::tr("Layers"));
     ImGui::SameLine();
-    if (button("+ 层","layer.add",Style::Toolbar,layerCount(*root) >= 8)) {
+    if (button("+ Layer","layer.add",Style::Toolbar,layerCount(*root) >= 8)) {
         std::string name;
         for (int i=1; ; ++i) {
             name = "Layer "+std::to_string(i);
@@ -76,7 +77,7 @@ void GraphPanel::layers() {
 void GraphPanel::parameters() {
     if (revision != doc.revision()) return;
     ImGui::Spacing();
-    ImGui::SeparatorText("参数  /  预览输入");
+    ImGui::SeparatorText(ui::tr("Parameters  /  Preview"));
     const auto& parameters = root->at("parameters");
     for (std::size_t i=0; i<parameters.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
@@ -105,7 +106,7 @@ void GraphPanel::parameters() {
     ui::combo("##type",&w.newType,typeLabels);
     observe("parameter.type");
     ImGui::SameLine();
-    if (button("+ 参数","parameter.add",Style::Default,w.newParameter.empty())) {
+    if (button("+ Parameter","parameter.add",Style::Default,w.newParameter.empty())) {
         if (change("parameter.add",{{"fields",{{"name",w.newParameter},{"type",types[w.newType]}}}})) {
             w.newParameter.clear();
             w.inspector = Inspector::Parameter;
@@ -113,13 +114,13 @@ void GraphPanel::parameters() {
             w.newCondition = static_cast<int>(w.parameter);
         }
     }
-    ImGui::TextDisabled("输入参数名，选择类型后添加");
+    ImGui::TextDisabled("%s",ui::tr("Enter a name and choose a type."));
     ImGui::Spacing();
-    ImGui::SeparatorText("状态");
+    ImGui::SeparatorText(ui::tr("States"));
     ImGui::SetNextItemWidth(-1);
     ui::inputText("##state",w.newState);
     observe("state.name");
-    if (button("+ 状态","state.add",Style::Default,w.newState.empty())) {
+    if (button("+ State","state.add",Style::Default,w.newState.empty())) {
         const auto count = graphAt(*root,w.layer).at("states").size();
         if (change("state.add",{{"fields",{{"name",w.newState}}}})) {
             w.newState.clear();
@@ -129,7 +130,7 @@ void GraphPanel::parameters() {
             w.inspector = Inspector::State;
         }
     }
-    ImGui::TextDisabled("使用 组名/状态名 创建子状态");
+    ImGui::TextDisabled("%s",ui::tr("Use Group/State to group states."));
 }
 
 void GraphPanel::inspector(const GraphCanvas& diagram) {
@@ -146,8 +147,8 @@ void GraphPanel::inspector(const GraphCanvas& diagram) {
     ImGui::PopItemWidth();
 
     ImGui::Spacing();
-    ImGui::SeparatorText("过渡清单");
-    if (diagram.edges.empty()) ImGui::TextDisabled("从一个状态的输出拖动到目标输入");
+    ImGui::SeparatorText(ui::tr("Transitions"));
+    if (diagram.edges.empty()) ImGui::TextDisabled("%s",ui::tr("Drag from an output to a state input."));
     for (std::size_t i=0; i<diagram.edges.size(); ++i) {
         const auto& ref = diagram.edges[i];
         const auto& row = graph.at(ref.table).at(ref.index);
@@ -165,63 +166,63 @@ void GraphPanel::inspector(const GraphCanvas& diagram) {
 }
 
 void GraphPanel::parameterInspector() {
-    ImGui::SeparatorText("参数定义");
+    ImGui::SeparatorText(ui::tr("Parameter"));
     const auto& row = root->at("parameters").at(w.parameter);
     auto name = row.at("name").get<std::string>();
     const auto type = row.at("type").get<std::string>();
-    if (renameField("名称",name)) patch("parameter",w.parameter,{{"name",name}});
+    if (renameField(ui::tr("Name"),name)) patch("parameter",w.parameter,{{"name",name}});
     observe("parameter.rename");
     int kind = static_cast<int>(std::find(std::begin(types),std::end(types),type)-std::begin(types));
-    if (ui::combo("类型",&kind,typeLabels)) patch("parameter",w.parameter,{{"type",types[kind]}});
+    if (ui::combo(ui::tr("Type"),&kind,typeLabels)) patch("parameter",w.parameter,{{"type",types[kind]}});
     observe("parameter.kind");
     if (type != "trigger") {
         auto value = row.at("default");
-        if (input("默认值","parameter.default",type,value)) patch("parameter",w.parameter,{{"default",value}},"default");
+        if (input(ui::tr("Default"),"parameter.default",type,value)) patch("parameter",w.parameter,{{"default",value}},"default");
         endGesture();
-    } else ImGui::TextDisabled("触发器由命中的过渡消耗");
-    if (button("删除参数","parameter.remove",Style::Danger))
+    } else ImGui::TextDisabled("%s",ui::tr("A transition consumes the trigger."));
+    if (button("Delete Parameter","parameter.remove",Style::Danger))
         change("parameter.remove",{{"index",w.parameter}});
 }
 
 void GraphPanel::layerInspector() {
-    ImGui::SeparatorText("层属性");
+    ImGui::SeparatorText(ui::tr("Layer Properties"));
     if (!w.layer) {
-        ImGui::TextUnformatted("Base   /   基础层");
-        ImGui::TextDisabled("基础层输出完整姿势。选择其他层设置混合与遮罩。");
-        ImGui::Text("状态  %zu     层数  %zu",root->at("states").size(),layerCount(*root));
+        ImGui::TextUnformatted(ui::tr("Base Layer"));
+        ImGui::TextDisabled("%s",ui::tr("Select another layer to adjust blending and masks."));
+        ImGui::Text(ui::tr("States  %zu     Layers  %zu"),root->at("states").size(),layerCount(*root));
         if (doc.model()) {
-            ImGui::Text("骨骼关节  %zu     片段  %zu",doc.model()->jointNodes.size(),doc.model()->animations.size());
+            ImGui::Text(ui::tr("Joints  %zu     Clips  %zu"),doc.model()->jointNodes.size(),doc.model()->animations.size());
             ImGui::TextDisabled("%s",doc.node().c_str());
         }
         return;
     }
     const auto& row = root->at("graphLayers").at(w.layer-1);
     auto name = layerName(*root,w.layer);
-    if (renameField("层名",name)) patch("layer",0,{{"id",name}});
+    if (renameField(ui::tr("Layer Name"),name)) patch("layer",0,{{"id",name}});
     observe("layer.rename");
     float weight = row.value("weight",1.F);
-    if (scalar("权重","layer.weight",weight,0,1)) patch("layer",0,{{"weight",weight}},"weight");
+    if (scalar(ui::tr("Weight"),"layer.weight",weight,0,1)) patch("layer",0,{{"weight",weight}},"weight");
     endGesture();
     int mode = row.value("blendMode","override") == "additive" ? 1 : 0;
-    if (ui::combo("混合",&mode,"覆盖 Override\0叠加 Additive\0"))
+    if (ui::combo(ui::tr("Blending"),&mode,"Override\0Additive\0"))
         patch("layer",0,{{"blendMode",mode ? "additive" : "override"}});
     observe("layer.mode");
     if (mode) {
         float ref = row.value("referenceSeconds",0.F);
-        if (scalar("参考帧 (秒)","layer.reference",ref,0,600)) patch("layer",0,{{"referenceSeconds",ref}},"reference");
+        if (scalar(ui::tr("Reference (s)"),"layer.reference",ref,0,600)) patch("layer",0,{{"referenceSeconds",ref}},"reference");
         endGesture();
     }
-    if (button("上移","layer.up",Style::Default,w.layer == 1) && change("layer.move",{{"index",w.layer-1}}))
+    if (button("Move Up","layer.up",Style::Default,w.layer == 1) && change("layer.move",{{"index",w.layer-1}}))
         w.selectLayer(w.layer-1);
     ImGui::SameLine();
-    if (button("下移","layer.down",Style::Default,w.layer+1 == layerCount(*root)) &&
+    if (button("Move Down","layer.down",Style::Default,w.layer+1 == layerCount(*root)) &&
         change("layer.move",{{"index",w.layer+1}})) w.selectLayer(w.layer+1);
     ImGui::SameLine();
-    if (button("删除层","layer.remove",Style::Danger) && change("layer.remove",Json::object())) w.selectLayer(0);
+    if (button("Delete Layer","layer.remove",Style::Danger) && change("layer.remove",Json::object())) w.selectLayer(0);
 
-    ImGui::SeparatorText("骨骼遮罩");
+    ImGui::SeparatorText(ui::tr("Avatar Mask"));
     auto mask = row.value("mask",Json::array());
-    if (mask.empty()) ImGui::TextDisabled("全身");
+    if (mask.empty()) ImGui::TextDisabled("%s",ui::tr("Full Body"));
     for (std::size_t i=0; i<mask.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
         ImGui::TextWrapped("%s",mask[i].at("path").get_ref<const std::string&>().c_str());
@@ -233,7 +234,7 @@ void GraphPanel::layerInspector() {
         }
         endGesture();
         ImGui::SameLine();
-        if (button("移除","mask.remove."+key)) {
+        if (button("Remove","mask.remove."+key)) {
             mask.erase(i);
             patch("layer",0,{{"mask",mask.empty() ? Json(nullptr) : mask}});
             ImGui::PopID();
@@ -247,9 +248,9 @@ void GraphPanel::layerInspector() {
     if (assigned.count(w.maskPath) || std::find(paths.begin(),paths.end(),w.maskPath)==paths.end())
         w.maskPath.clear();
     const bool available=std::any_of(paths.begin(),paths.end(),[&](const auto& path){return !assigned.count(path);});
-    const auto hint=paths.empty() ? "请绑定带骨骼的模型" : available ? "选择骨骼…" : "全部骨骼已加入";
+    const auto hint=paths.empty() ? ui::tr("Bind a rigged model first") : available ? ui::tr("Select Bone…") : ui::tr("All bones added");
     ImGui::BeginDisabled(!available);
-    if (ImGui::BeginCombo("骨骼路径",w.maskPath.empty() ? hint : w.maskPath.c_str())) {
+    if (ImGui::BeginCombo(ui::tr("Bone Path"),w.maskPath.empty() ? hint : w.maskPath.c_str())) {
         for (std::size_t i=0;i<paths.size();++i) {
             if (assigned.count(paths[i])) continue;
             ImGui::PushID(static_cast<int>(i));
@@ -261,7 +262,7 @@ void GraphPanel::layerInspector() {
     }
     observe("mask.path");
     ImGui::EndDisabled();
-    if (button("加入遮罩","mask.add",Style::Default,w.maskPath.empty())) {
+    if (button("Add to Mask","mask.add",Style::Default,w.maskPath.empty())) {
         mask.push_back({{"path",w.maskPath},{"weight",1.}});
         if (patch("layer",0,{{"mask",mask}})) w.maskPath.clear();
     }

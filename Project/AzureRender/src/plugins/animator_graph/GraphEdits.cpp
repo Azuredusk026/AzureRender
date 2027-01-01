@@ -89,6 +89,28 @@ void editLayer(Json& document, const std::string& action, std::size_t layer,
     }
 }
 
+void removeStates(Json& graph, const Json& indices) {
+    auto& states = graph.at("states");
+    std::set<std::string> names;
+    for (const auto& index : indices)
+        require(names.insert(states.at(index.get<std::size_t>()).at("name").get<std::string>()).second,
+                "请勿重复删除同一状态");
+    require(!names.empty() && names.size() < states.size(), "每层至少需要一个状态");
+    const auto removed = [&](const Json& name) { return names.count(name.get_ref<const std::string&>()) != 0; };
+    states.erase(std::remove_if(states.begin(),states.end(),[&](const Json& row) {
+        return removed(row.at("name"));
+    }),states.end());
+    if (removed(graph.at("initial"))) graph["initial"] = states.front().at("name");
+    for (const std::string key : {"transitions","timeline","branches"}) {
+        if (!graph.contains(key)) continue;
+        auto& rows = graph.at(key);
+        rows.erase(std::remove_if(rows.begin(),rows.end(),[&](const Json& edge) {
+            return removed(edge.at("from")) || removed(edge.at("to"));
+        }),rows.end());
+        if (key != "transitions" && rows.empty()) graph.erase(key);
+    }
+}
+
 void editState(Json& graph, const std::string& action, std::size_t index, const Json& fields) {
     auto& states = graph.at("states");
     auto& edges = graph.at("transitions");
@@ -112,28 +134,14 @@ void editState(Json& graph, const std::string& action, std::size_t index, const 
     auto& row = states.at(index);
     const auto before = row.at("name").get<std::string>();
     if (action == "state.entry") { graph["initial"] = before; return; }
-    const bool remove = action == "state.remove";
-    if (remove) {
-        require(states.size() > 1, "每层至少需要一个状态");
-        states.erase(index);
-        if (graph.at("initial") == before) graph["initial"] = states.front().at("name");
-    } else {
-        patch(row, fields, {"name","clip","loop","editorPlaybackRate"});
-        if (row.at("name") == before) return;
-        rename(graph, "initial", before, row.at("name"));
-    }
+    patch(row, fields, {"name","clip","loop","editorPlaybackRate"});
+    if (row.at("name") == before) return;
+    rename(graph, "initial", before, row.at("name"));
     for (const auto key : {"transitions","timeline","branches"}) {
         if (!graph.contains(key)) continue;
-        auto& rows = graph.at(key);
-        if (remove) {
-            rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const Json& edge) {
-                return edge.at("from") == before || edge.at("to") == before;
-            }), rows.end());
-        } else {
-            for (auto& edge : rows) {
-                rename(edge, "from", before, row.at("name"));
-                rename(edge, "to", before, row.at("name"));
-            }
+        for (auto& edge : graph.at(key)) {
+            rename(edge, "from", before, row.at("name"));
+            rename(edge, "to", before, row.at("name"));
         }
     }
 }
@@ -247,7 +255,9 @@ void applyGraphEdit(Json& root, const std::string& action, const Json& args) {
     else if (action.rfind("parameter.",0) == 0) editParameter(root, action, index, fields);
     else {
         auto& graph = graphAt(root, layer);
-        if (action.rfind("state.",0) == 0) editState(graph, action, index, fields);
+        if (action == "state.remove") removeStates(graph,Json::array({index}));
+        else if (action == "state.remove-many") removeStates(graph,args.at("indices"));
+        else if (action.rfind("state.",0) == 0) editState(graph, action, index, fields);
         else if (action.rfind("transition.",0) == 0)
             editTransition(graph, action, index, fields, args.value("any",false));
         else if (action=="disconnect") disconnect(graph,args.at("edges"));

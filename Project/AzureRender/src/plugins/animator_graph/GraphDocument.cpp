@@ -1,8 +1,12 @@
 #include "GraphDocument.hpp"
 #include "animation/LayerPathCache.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/commands/EditTransaction.hpp"
+#include "editor/shell/AssetCreation.hpp"
 #include "runtime/PresentationRuntime.hpp"
+#include "ui/FileName.hpp"
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <set>
 
@@ -32,16 +36,24 @@ std::string mounted(const EditorContext& context,const fs::path& file) {
     throw EditRejection("动画图须位于本工程的挂载目录");
 }
 
+std::string extension(const fs::path& file) {
+    auto result=file.extension().u8string();
+    std::transform(result.begin(),result.end(),result.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+    return result;
+}
+
 fs::path resolve(const EditorContext& context, const std::string& reference) {
     const auto input = fs::u8path(reference);
     const auto file = fs::weakly_canonical(input.is_absolute() ? input :
         reference.find(":/") != std::string::npos ? context.project().resolve(reference) :
         context.assets().resolveReference(reference));
-    if (file.extension() != ".azureanim" && file.extension() != ".json")
+    if (extension(file) != ".azureanim" && extension(file) != ".json")
         throw EditRejection("请选择 .azureanim 或 .json 动画图");
     mounted(context,file);
     return file;
 }
+
+fs::path runtimeCopy(fs::path file) { return file += ".json"; }
 
 Json parseSource(const std::string& bytes) {
     // Reject ambiguous sources before normal JSON object parsing can lose a key.
@@ -54,6 +66,15 @@ Json parseSource(const std::string& bytes) {
         if (event == E::object_end) objects.pop_back();
         return true;
     });
+}
+
+// The animation component accepts .json only. Follow a generated runtime
+// companion back to its controller, leaving unrelated JSON assets alone.
+fs::path controllerFile(const EditorContext& context, fs::path file) {
+    if (extension(file)==".json" && extension(file.stem())==".azureanim" &&
+        fs::is_regular_file(file) && parseSource(read(file)).value("editorRuntimeCopy",false))
+        return resolve(context,file.replace_extension().u8string());
+    return file;
 }
 
 void checkState(const Json& data, const std::string& binding) {
@@ -90,7 +111,7 @@ std::vector<std::string> GraphDocument::assetChoices() const {
     if (!context_.isProject()) return {};
     // JSON is shared by many asset types. Only offer known controllers.
     for (const auto& [id,record] : context_.assets().records())
-        if (record.path.extension()==".azureanim") options.insert(record.virtualPath);
+        if (extension(record.path)==".azureanim") options.insert(record.virtualPath);
     for (const auto& node : context_.scene().nodes) {
         const auto data=context_.componentData(node.id,"azure.animator");
         if (!data.is_object() || data.value("asset","").empty()) continue;
@@ -103,7 +124,7 @@ std::vector<std::string> GraphDocument::assetChoices() const {
 
 std::string GraphDocument::selectedFile(const fs::path& file) const {
     if (!context_.isProject() || !fs::is_regular_file(file)) throw EditRejection("请选择已有的工程动画图");
-    return mounted(context_,resolve(context_,file.u8string()));
+    return mounted(context_,controllerFile(context_,resolve(context_,file.u8string())));
 }
 
 std::string GraphDocument::unusedFile(const fs::path& directory,bool copy) const {
@@ -116,9 +137,97 @@ std::string GraphDocument::unusedFile(const fs::path& directory,bool copy) const
         const auto suffix=n==1 ? std::string{} : "-"+std::to_string(n);
         const auto file=folder/("Motion"+suffix+(copy ? ".json" : ".azureanim"));
         const auto reference=mounted(context_,file);
-        if (!fs::exists(fs::symlink_status(file)) && file!=file_) return reference;
+        if (!asset_creation::occupied(file) && (copy || !asset_creation::occupied(runtimeCopy(file))) &&
+            file!=file_) return reference;
     }
     throw EditRejection("目录中的同名动画图过多，请选择其他目录");
+}
+
+std::string GraphDocument::node() const {
+    if (node_.empty()) return {};
+    const auto component=context_.componentData(node_,"azure.animator");
+    return component.is_object() && component.value("asset","")==binding_ ? node_ : std::string{};
+}
+
+Json GraphDocument::create(EditorSession& session, EditorContext& context, const std::string& destination,
+                           const std::string& node) {
+    const auto slash=destination.rfind('/');
+    if (slash==std::string::npos || !ui::safeFileName(destination.substr(slash+1),".azureanim") ||
+        destination.find("/./")!=std::string::npos || destination.find("//")!=std::string::npos)
+        throw EditRejection("资源路径无效。");
+    if (const auto* reason=asset_creation::unavailable(session,destination.substr(0,slash+1)))
+        throw EditRejection(reason);
+    const auto path=context.project().resolve(destination);
+    if (asset_creation::occupied(path))
+        throw EditRejection("请选择新的 .azureanim 文件。");
+    GraphDocument draft(context);
+    draft.open({{"asset",destination},{"create",true}});
+    return draft.publishController(session,node);
+}
+
+bool GraphDocument::canAttach() const {
+    return saved_ && extension(file_)==".azureanim" && node().empty();
+}
+
+Json GraphDocument::attach(EditorSession& session,const std::string& target) {
+    if (target.empty() || !canAttach() || dirty())
+        throw EditRejection("请先保存未绑定的控制器并选择场景对象。");
+    if (const auto* reason=asset_creation::unavailable(session,assetPath_.substr(0,assetPath_.rfind('/')+1)))
+        throw EditRejection(reason);
+    // The draft owns any provisional pairing marker until both the component
+    // and its runtime resource pass validation.
+    GraphDocument draft(context_);
+    draft.open({{"asset",assetPath_}});
+    if (draft.file_!=file_ || draft.bytes_!=bytes_ || !draft.node().empty())
+        throw EditRejection("控制器或绑定已变化，请重新打开。");
+    auto result=draft.publishController(session,target);
+    open({{"node",target}});
+    session.edits().discardSessionHistory("animator-graph");
+    return result;
+}
+
+Json GraphDocument::publishController(EditorSession& session,const std::string& node) {
+    if (!node.empty()) {
+        const auto* selected=context_.selectedNode();
+        if (!selected || selected->id!=node) throw EditRejection("场景选择已变化。");
+        const auto model=loadModel(context_,selected->resourceId);
+        if (!model || model->animations.empty()) {
+            if (saved_) throw EditRejection("请选择带动画片段的模型。");
+        } else {
+            if (saved_) static_cast<void>(GraphPreview(*data_,model.get()));
+            if (runtimeFile_.empty()) {
+                runtimeFile_=runtimeCopy(file_);
+                if (asset_creation::occupied(runtimeFile_)) throw EditRejection("运行时动画图文件名已占用。");
+                auto linked=std::make_shared<Json>(*data_);
+                (*linked)["editorRuntimeCopy"]=true;
+                data_=std::move(linked);
+            }
+        }
+    }
+    session.contentDirectories().cancelRefresh();
+    Json result;
+    const auto bind=[&](const std::string&) {
+        if (node.empty()) result["asset"]=asset_creation::indexSource(context_,assetPath_);
+        else {
+            // Adding and assigning the component share one scene undo entry.
+            EditTransaction transaction(context_);
+            auto& candidate=transaction.candidate();
+            result["asset"]=asset_creation::indexSource(candidate,assetPath_);
+            if (!candidate.componentData(node,"azure.animator").is_object())
+                candidate.addGameplayComponent("azure.animator");
+            if (!runtimeFile_.empty()) {
+                const auto runtime=assetPath_+".json";
+                candidate.setComponentFields("azure.animator",{{"asset",runtime},{"state",data_->at("initial")}});
+                result["runtimeAsset"]=runtime;
+                result["node"]=node;
+            }
+            transaction.commit({});
+        }
+    };
+    if (dirty()) publish({},bind);
+    else bind(bytes_);
+    session.contentDirectories().reset();
+    return result;
 }
 
 void GraphDocument::open(const Json& args) {
@@ -126,22 +235,41 @@ void GraphDocument::open(const Json& args) {
     if (dirty() && !args.value("discard",false)) throw EditRejection("动画图尚未保存，请先保存或明确放弃修改");
     const bool create = args.value("create",false);
     std::string reference = args.value("asset",""), node = args.value("node","");
-    std::string resource, bound;
+    std::string resource, bound, binding;
     fs::path file;
-    if (!reference.empty()) file = resolve(context_,reference);
+    if (!reference.empty()) {
+        file = resolve(context_,reference);
+        const auto source=controllerFile(context_,file);
+        if (source!=file) reference=mounted(context_,source);
+        file=source;
+    }
     if (!create) {
         for (const auto& item : context_.scene().nodes) {
             if (!node.empty() && node != item.id) continue;
             const auto component = context_.componentData(item.id,"azure.animator");
-            if (!component.is_object() || component.value("asset","").empty()) continue;
+            if (!component.is_object()) continue;
+            if (component.value("asset","").empty()) {
+                if (!node.empty() && reference.empty()) {
+                    // The Inspector can also focus Animator before a controller is assigned.
+                    data_.reset(); saved_.reset(); model_.reset(); preview_.reset();
+                    paths_.clear(); reference_.clear(); assetPath_.clear(); node_.clear(); binding_.clear();
+                    file_.clear(); runtimeFile_.clear(); bytes_.clear(); error.clear();
+                    positions_=Json::object(); view=Json::object();
+                    ++revision_;
+                    return;
+                }
+                continue;
+            }
             const auto current = component.at("asset").get<std::string>();
             if (!file.empty() && reference != current) {
-                try { if (resolve(context_,current) != file) continue; }
+                try { if (controllerFile(context_,resolve(context_,current)) != file) continue; }
                 catch (const std::exception&) { continue; }
             }
             node = item.id;
-            reference = current;
-            file = resolve(context_,reference);
+            binding = current;
+            const auto runtime=resolve(context_,current);
+            file=controllerFile(context_,runtime);
+            reference = file==runtime ? current : mounted(context_,file);
             resource = item.resourceId;
             bound = component.value("state","");
             break;
@@ -149,20 +277,28 @@ void GraphDocument::open(const Json& args) {
         if (!node.empty() && bound.empty()) throw EditRejection("节点没有匹配的动画器");
     }
     if (file.empty()) throw EditRejection("请选择工程动画图或带动画器的场景节点");
-    if (create && (!node.empty() || file.extension() != ".azureanim" || fs::exists(file) ||
+    if (create && (!node.empty() || !ui::safeFileName(file.filename().u8string(),".azureanim") || asset_creation::occupied(file) ||
                    !fs::is_directory(file.parent_path())))
         throw EditRejection("请为新图选择已有目录中的新 .azureanim 文件");
     auto bytes = create ? std::string{} : read(file);
     auto data = std::make_shared<Json>(create ? simpleGraph("Idle",0) : parseSource(bytes));
     if (create) (*data)["parameters"] = Json::array();
+    fs::path runtime;
+    if (extension(file)==".azureanim" && data->value("editorRuntimeCopy",false)) {
+        runtime=runtimeCopy(file);
+        if (!fs::is_regular_file(fs::symlink_status(runtime)) || read(runtime)!=bytes)
+            throw EditRejection("运行时动画图与控制器不一致，请核对同目录的 .azureanim.json 文件。");
+    }
     checkState(*data,bound);
     auto model = loadModel(context_,resource);
     auto preview = std::make_unique<GraphPreview>(*data,model.get());
     auto paths = model ? animationLayerPaths(*model) : std::vector<std::string>{};
+    assetPath_ = mounted(context_,file);
     file_ = std::move(file);
+    runtimeFile_ = std::move(runtime);
     reference_ = std::move(reference);
     node_ = std::move(node);
-    boundState_ = std::move(bound);
+    binding_ = std::move(binding);
     bytes_ = std::move(bytes);
     data_ = std::move(data);
     saved_ = create ? nullptr : data_;
@@ -176,12 +312,33 @@ void GraphDocument::open(const Json& args) {
 }
 
 void GraphDocument::save(const std::string& copy) {
+    publish(copy,[&](const std::string& bytes) {
+        auto candidate=context_.assets();
+        candidate.refresh();
+        const auto verify=[&](const fs::path& path) {
+            const auto id=candidate.idForPath(mounted(context_,path));
+            if (candidate.readSource(id)!=bytes) throw EditRejection("动画图索引与写入内容不一致。");
+        };
+        verify(copy.empty() ? file_ : resolve(context_,copy));
+        if (copy.empty() && !runtimeFile_.empty()) verify(runtimeFile_);
+        context_.assets()=std::move(candidate);
+    });
+}
+
+void GraphDocument::publish(const std::string& copy, const std::function<void(const std::string&)>& index) {
     if (!data_) throw EditRejection("尚未打开动画图");
     const auto& ref = copy.empty() ? reference_ : copy;
     const auto target = copy.empty() ? file_ : resolve(context_,copy);
+    if (!copy.empty() && !ui::safeFileName(target.filename().u8string())) throw EditRejection("资源路径无效。");
     const bool replace = copy.empty() && saved_;
+    const bool paired = copy.empty() && !runtimeFile_.empty();
+    const bool replaceRuntime = paired && replace && saved_->value("editorRuntimeCopy",false);
     const auto validate = [&] {
-        if (resolve(context_,ref) != target || (replace ? read(target) != bytes_ : fs::exists(target)))
+        const auto changed = [&](const fs::path& path,bool existing) {
+            return existing ? !fs::is_regular_file(fs::symlink_status(path)) || read(path)!=bytes_ :
+                              asset_creation::occupied(path);
+        };
+        if (resolve(context_,ref)!=target || changed(target,replace) || (paired && changed(runtimeFile_,replaceRuntime)))
             throw EditRejection("磁盘上的动画图已变化，请先核对文件");
     };
     validate();
@@ -190,31 +347,67 @@ void GraphDocument::save(const std::string& copy) {
     using Ordered = nlohmann::ordered_json;
     auto output = saved_ ? Ordered::parse(bytes_).patch(Ordered::parse(Json::diff(*saved_,*data_).dump())) :
                            Ordered::parse(data_->dump());
-    auto bytes = dirty() ? output.dump(2)+"\n" : bytes_;
-    if (bytes.size() > maxBytes || parseSource(bytes) != *data_)
+    // An exported controller is independent of the original scene binding.
+    const bool standalone=!copy.empty() && !runtimeFile_.empty();
+    if (standalone) output.erase("editorRuntimeCopy");
+    auto bytes = dirty() || standalone ? output.dump(2)+"\n" : bytes_;
+    if (bytes.size()>maxBytes) throw EditRejection("动画图大小超过 32 MiB");
+    auto verified=parseSource(bytes);
+    if (standalone) verified["editorRuntimeCopy"]=true;
+    if (verified != *data_)
         throw EditRejection("动画图写回核对失败");
     const auto stage = target.parent_path()/(".animator-"+newDocumentIdentity());
     if (!fs::create_directory(stage)) throw EditRejection("不能建立动画图暂存目录");
-    const auto temporary = stage/"payload";
+    const auto temporary=stage/"payload.tmp", companion=stage/"runtime.tmp";
+    const auto previous=stage/"previous.tmp", previousRuntime=stage/"previous-runtime.tmp";
     std::error_code ec;
+    const auto cleanup=[&] {
+        fs::remove(temporary,ec);
+        fs::remove(companion,ec);
+        fs::remove(previous,ec);
+        fs::remove(previousRuntime,ec);
+        fs::remove(stage,ec);
+    };
+    bool published=false, publishedRuntime=false;
     try {
         std::ofstream out(temporary,std::ios::binary);
         out.exceptions(std::ios::badbit|std::ios::failbit);
         out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));
         out.close();
+        if (replace) fs::create_hard_link(target,previous);
+        if (paired) {
+            fs::copy_file(temporary,companion);
+            if (replaceRuntime) fs::create_hard_link(runtimeFile_,previousRuntime);
+        }
         validate();
         if (replace) fs::rename(temporary,target);
-        else {
-            // Atomic no-clobber publication of a new file on the same volume.
-            fs::create_hard_link(temporary,target);
-            fs::remove(temporary,ec);
+        else fs::create_hard_link(temporary,target);
+        published=true;
+        if (paired) {
+            if (replaceRuntime) fs::rename(companion,runtimeFile_);
+            else fs::create_hard_link(companion,runtimeFile_);
+            publishedRuntime=true;
         }
+        index(bytes);
     } catch (...) {
-        fs::remove(temporary,ec);
-        fs::remove(stage,ec);
+        const auto restore=[&](const fs::path& path,const fs::path& backup,bool existing) {
+            if (!fs::is_regular_file(fs::symlink_status(path)) || read(path)!=bytes) return false;
+            if (existing) fs::rename(backup,path,ec);
+            else if (fs::remove(path,ec)) {
+                auto meta=path;
+                meta+=".azmeta";
+                fs::remove(meta,ec);
+            }
+            return !ec;
+        };
+        const bool sourceOk=!published || restore(target,previous,replace);
+        const bool runtimeOk=!publishedRuntime || restore(runtimeFile_,previousRuntime,replaceRuntime);
+        if (!sourceOk || !runtimeOk)
+            throw EditRejection("动画图回滚失败，请保留并核对暂存目录 "+stage.u8string());
+        cleanup();
         throw;
     }
-    fs::remove(stage,ec);
+    cleanup();
     if (copy.empty()) {
         bytes_.swap(bytes);
         saved_ = data_;
@@ -224,7 +417,7 @@ void GraphDocument::save(const std::string& copy) {
 
 void GraphDocument::assign(std::shared_ptr<const Json> graph) {
     if (graph == data_) return;
-    checkState(*graph,boundState_);
+    if (!node().empty()) checkState(*graph,context_.componentData(node_,"azure.animator").value("state",""));
     auto candidate = std::make_unique<GraphPreview>(*graph,model_.get());
     data_ = std::move(graph);
     preview_ = std::move(candidate);
@@ -266,17 +459,26 @@ void GraphDocument::edit(const std::string& action, const Json& args) {
     applyGraphEdit(*candidate,action,args);
     if (*candidate == *data_) throw EditRejection("动画图没有变化");
     auto positions=positions_;
-    if (action=="layer.remove" || action=="layer.patch" || action=="state.remove") {
+    if (action=="state.add" && args.contains("position")) {
+        const auto id=graphAt(*data_,layer).at("states").size()+2;
+        positions[layoutKey(*data_,layer)][std::to_string(id)]=args.at("position");
+    }
+    if (action=="layer.remove" || action=="layer.patch" || action=="state.remove" || action=="state.remove-many") {
         const auto key=layoutKey(*data_,layer);
         if (positions.contains(key)) {
             auto old=std::move(positions.at(key));
             positions.erase(key);
             if (action=="layer.patch") positions[layoutKey(*candidate,layer)]=std::move(old);
-            if (action=="state.remove") {
-                const auto removed=args.at("index").get<std::size_t>()+2;
+            if (action=="state.remove" || action=="state.remove-many") {
+                std::vector<std::size_t> removed;
+                if (action=="state.remove") removed.push_back(args.at("index").get<std::size_t>()+2);
+                else for (const auto& index:args.at("indices")) removed.push_back(index.get<std::size_t>()+2);
+                std::sort(removed.begin(),removed.end());
                 for (const auto& [id,p]:old.items()) {
                     const auto index=std::stoul(id);
-                    if (index!=removed) positions[key][std::to_string(index-(index>removed))]=p;
+                    const auto it=std::lower_bound(removed.begin(),removed.end(),index);
+                    if (it==removed.end() || *it!=index)
+                        positions[key][std::to_string(index-static_cast<std::size_t>(it-removed.begin()))]=p;
                 }
             }
         }
@@ -311,17 +513,17 @@ void GraphDocument::inputs(EditorSession& session, const Json& values) {
     if (!session.playing()) { preview_->setInputs(values); return; }
     auto* runtime = session.runtime();
     auto* presentation = session.presentation();
-    if (!runtime || !presentation || node_.empty() || dirty()) throw EditRejection("需要已保存并绑定的播放图");
+    if (!runtime || !presentation || node().empty() || dirty()) throw EditRejection("需要已保存并绑定的播放图");
     const auto entity = runtime->entity(node_);
     const auto* animator = runtime->world().tryGet<game::Animator>(entity);
-    if (!animator || animator->asset != reference_) throw EditRejection("播放对象已变化");
+    if (!animator || animator->asset != binding_) throw EditRejection("播放对象已变化");
     presentation->setAnimationParameters(entity,values);
 }
 
 void GraphDocument::tick(EditorSession& session, double delta) {
     if (!preview_) return;
     try {
-        preview_->observePlay(session,node_,reference_);
+        preview_->observePlay(session,session.playing() ? node() : std::string{},binding_);
         if (preview_->running && !session.playing())
             preview_->advance(std::clamp(delta,0.,.1),model_.get());
     } catch (const std::exception& failure) {
@@ -335,7 +537,7 @@ Json GraphDocument::describe(bool detail) const {
     Json clocks = Json::array();
     for (const auto& layer : preview_->clocks())
         clocks.push_back({{"state",layer.state},{"time",layer.time},{"blend",layer.blend},{"weight",layer.weight}});
-    Json result{{"opened",true},{"asset",reference_},{"node",node_},{"revision",revision_},{"dirty",dirty()},
+    Json result{{"opened",true},{"asset",reference_},{"node",node()},{"revision",revision_},{"dirty",dirty()},
                 {"layers",layerCount(*data_)},{"running",preview_->running},{"live",preview_->live},
                 {"clocks",std::move(clocks)},{"joints",model_ ? model_->jointNodes.size() : 0},
                 {"clips",model_ ? model_->animations.size() : 0},{"sampledNodes",preview_->pose().size()},{"error",error}};

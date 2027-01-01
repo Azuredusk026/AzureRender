@@ -1,6 +1,7 @@
 #include "GraphDocument.hpp"
 #include "editor/EditorSession.hpp"
 #include <algorithm>
+#include <utility>
 
 namespace azurerender::material_graph {
 void report(EditorSession& session,const std::exception& e,const std::string& asset) {
@@ -34,6 +35,7 @@ void GraphDocument::open(EditorSession& session,const Json& args) {
     positions_ = Json::object();
     publishedKey_ = program.key;
     ++revision_;
+    ++openVersion_;
     error.clear();
     failed_ = false;
     session.edits().discardSessionHistory("material-graph");
@@ -74,8 +76,12 @@ void GraphDocument::change(const EditorContext& c,const std::string& action,cons
     // Validate synchronously. A rejected edge never enters the undo stack or
     // reaches the asynchronous bake queue.
     validate(c,*graph);
+    if (action=="add" && args.contains("position"))
+        positions_[std::to_string(current_->next)]=args.at("position");
     assign(std::move(graph));
     if (action=="remove") positions_.erase(std::to_string(args.at("node").get<Id>()));
+    if (action=="remove-many")
+        for (const auto& id:args.at("nodes")) positions_.erase(std::to_string(id.get<Id>()));
 }
 
 EditRegistry::Restore GraphDocument::checkpoint() {
@@ -109,6 +115,9 @@ void GraphDocument::save(EditorSession& session) {
 }
 
 void GraphDocument::tick(EditorSession& session) {
+    // Publishing advances the document version. Keep one undo entry even
+    // when the user pauses for longer than the bake delay during a drag.
+    if (std::exchange(editingField_,false)) return;
     if (session.playing() || session.building() || session.context().importing() || !current_) return;
     try {
         if (job_.valid()) {
@@ -135,6 +144,7 @@ void GraphDocument::tick(EditorSession& session) {
 
 Json GraphDocument::describe(bool includeGraph) const {
     Json result{{"asset",source_.asset},{"path",source_.reference},{"revision",revision_},
+        {"sourceAsset",source_.displayAsset()},{"sourcePath",source_.displayPath()},
         {"pending",pending()},{"program",publishedKey_},{"error",error},{"shaderProfile",workspace_.active()},
         {"shaderDiagnostic",workspace_.diagnostic()}};
     if (current_ && includeGraph) {

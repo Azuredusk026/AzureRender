@@ -3,7 +3,7 @@ import json
 import subprocess
 import time
 
-from window_host import activate, capture, crop, diff, launch, wait
+from window_host import activate, capture, crop, diff, launch, show, wait
 from prepare_reload import BASELINE
 
 
@@ -26,7 +26,7 @@ def reopen_test(exe, project, profile, output, settled):
         # Animation must also work before manually reopening the authoring graph.
         host.click("simulate")
         host.frames(16)
-        x, y, w, h = host.workspace()["widgets"]["viewport.image"]
+        x, y, w, h = show(host, "viewport.image")
         scene = [x+w/2-110, y+h/2-110, 220, 220]
         a = crop(capture(host, "restored-a"), scene)
         host.frames(11)
@@ -35,6 +35,7 @@ def reopen_test(exe, project, profile, output, settled):
         assert motion > 500, motion
         host.edit("preview.stop")
         host.frames(10)
+        show(host, "mg.new")
         doc = host.edit("mg.open", asset="assets:/Graph.azurematerial")
         assert doc["graph"]["nodes"][1]["kind"] == "StylizedToon"
         settled(host)
@@ -102,21 +103,24 @@ def check_output(host, project, profile, settled, before, label, operation, args
     # the same clock for the scene and its preview views.
     host.click("simulate")
     host.frames(16)
-    widgets = host.workspace()["widgets"]
-    x, y, w, h = widgets["viewport.image"]
-    scene = [x+w/2-110, y+h/2-110, 220, 220]
-    sphere = widgets["mg.sphere"]
-    a = capture(host, label+"-moving-a")
-    host.frames(11)
-    b = capture(host, label+"-moving-b")
-    viewport = diff(crop(a, scene), crop(b, scene))
-    ball = diff(crop(a, sphere, 8), crop(b, sphere, 8))
+
+    def motion(widget, phase):
+        rect = show(host, widget)
+        margin = 8
+        if widget == "viewport.image":
+            x, y, w, h = rect
+            rect, margin = [x+w/2-110, y+h/2-110, 220, 220], 0
+        name = "-".join((label, widget.replace(".", "-"), phase))
+        a = crop(capture(host, name+"-a"), rect, margin)
+        host.frames(11)
+        b = crop(capture(host, name+"-b"), rect, margin)
+        return diff(a, b)
+
+    viewport = motion("viewport.image", "moving")
+    ball = motion("mg.sphere", "moving")
     host.edit("preview.pause")
     host.frames(12)
-    paused = capture(host, label+"-paused")
-    host.frames(11)
-    frozen = capture(host, label+"-frozen")
-    drift = diff(crop(paused, scene), crop(frozen, scene))+diff(crop(paused, sphere, 8), crop(frozen, sphere, 8))
+    drift = motion("viewport.image", "paused")+motion("mg.sphere", "paused")
     assert drift < 20, drift
     host.edit("preview.stop")
     host.frames(8)

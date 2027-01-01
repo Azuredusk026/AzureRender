@@ -28,7 +28,7 @@ inline void check(const fs::path& file,const std::string& expected) {
         throw EditRejection("检测到外部修改，已保留原文件。请重新打开 "+file.filename().u8string());
 }
 
-inline void replace(const fs::path& file,const std::string& data) {
+inline void replace(const fs::path& file,const std::string& data,bool createOnly=false) {
     auto temp = file;
     temp += "."+newDocumentIdentity()+".tmp";
     fs::create_directories(file.parent_path());
@@ -37,7 +37,12 @@ inline void replace(const fs::path& file,const std::string& data) {
         out.write(data.data(),static_cast<std::streamsize>(data.size()));
         out.close();
         if (!out) throw EditRejection("材质图文件写入失败。");
-        fs::rename(temp,file);
+        if (createOnly) {
+            std::error_code ec;
+            fs::create_hard_link(temp,file,ec);
+            if (ec) fs::copy_file(temp,file,fs::copy_options::none);
+            fs::remove(temp,ec);
+        } else fs::rename(temp,file);
     } catch (...) {
         std::error_code ec;
         fs::remove(temp,ec);
@@ -54,7 +59,7 @@ struct Replacement {
     Replacement(const fs::path& path,std::string& old,std::string next)
         : file(path),previous(old),data(std::move(next)) {
         check(file,previous);
-        if (previous!=data) { replace(file,data); applied = true; }
+        if (previous!=data) { replace(file,data,previous.empty()); applied = true; }
     }
     void accept() noexcept { previous.swap(data); applied = false; }
     ~Replacement() {

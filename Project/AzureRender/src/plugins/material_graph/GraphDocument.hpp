@@ -11,11 +11,15 @@ namespace azurerender::material_graph {
 namespace fs = std::filesystem;
 struct Source {
     std::string asset, reference;
+    std::string sourceAsset, sourcePath;
     fs::path material, graph, shader;
     std::string materialBytes, graphBytes, shaderBytes;
     static std::vector<std::string> choices(const EditorContext&);
-    static std::string unusedFile(const EditorContext&,const fs::path& directory);
+    static std::string create(EditorSession&,const std::string& destination);
+    static std::string unusedFile(const EditorContext&,const fs::path& directory,bool graphSource=false);
     static Source locate(EditorSession&,const std::string& reference,bool create);
+    const std::string& displayPath() const { return sourcePath.empty() ? reference : sourcePath; }
+    const std::string& displayAsset() const { return sourceAsset.empty() ? asset : sourceAsset; }
     Graph read() const;
     void publish(EditorSession&,const Graph&,const Program&,const Bake&);
 };
@@ -46,6 +50,7 @@ public:
     void open(EditorSession&,const Json& args);
     void change(const EditorContext&,const std::string& action,const Json&);
     void save(EditorSession&);
+    void deferPublishForFrame() { editingField_=true; }
     void tick(EditorSession&);
     EditRegistry::Restore checkpoint();
     Json describe(bool includeGraph=false) const;
@@ -53,6 +58,7 @@ public:
     const Source& source() const { return source_; }
     bool pending() const { return current_!=published_; }
     std::uint64_t revision() const { return revision_; }
+    std::uint64_t openVersion() const { return openVersion_; }
     const Json& positions() const { return positions_; }
     void validate(const EditorContext&, const Graph&) const;
     std::string error;
@@ -66,10 +72,12 @@ private:
     Snapshot current_, published_, working_;
     Json positions_ = Json::object(); // Per open graph, outside the shader source.
     std::uint64_t revision_=0;
+    std::uint64_t openVersion_=0;
     std::uint64_t workingVersion_=0;
     Clock::time_point due_{};
     Program program_;
     std::future<Bake> job_;
+    bool editingField_=false;
     bool failed_=false;
     std::string publishedKey_;
 };

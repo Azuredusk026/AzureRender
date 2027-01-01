@@ -1,4 +1,5 @@
 #include "GraphPanel.hpp"
+#include "ui/localization/Localization.hpp"
 #include <algorithm>
 
 namespace azurerender::animator_graph {
@@ -31,14 +32,14 @@ const Json& parameterNamed(const Json& parameters, const std::string& name) {
 void GraphPanel::connect(Id from, Id to) {
     const auto& graph = graphAt(*root,w.layer);
     const auto& states = graph.at("states");
-    if (to < GraphCanvas::firstState || from == to) { w.error = "请选择不同的目标状态"; return; }
+    if (to < GraphCanvas::firstState || from == to) { w.error = ui::tr("Choose another destination state."); return; }
     const auto index = to-GraphCanvas::firstState;
     if (!from) {
         if (graph.at("initial") != states.at(index).at("name")) change("state.entry",{{"index",index}});
         return;
     }
     const auto& parameters = root->at("parameters");
-    if (parameters.empty()) { w.error = "请先添加过渡参数"; return; }
+    if (parameters.empty()) { w.error = ui::tr("Add a parameter first."); return; }
     const auto condition = static_cast<std::size_t>(w.newCondition) < parameters.size() ?
         static_cast<std::size_t>(w.newCondition) : 0;
     Json edge{{"to",states.at(index).at("name")},{"blendSeconds",.2},
@@ -57,7 +58,7 @@ void GraphPanel::connect(Id from, Id to) {
 }
 
 void GraphPanel::disconnect(const EdgeRef& ref) {
-    if (ref.table != "transitions") { w.error = "时间线和信号边保留原有路由"; return; }
+    if (ref.table != "transitions") { w.error = ui::tr("Timeline and signal routes are read-only."); return; }
     if (change("transition.remove",{{"index",ref.index}})) {
         w.canvas.selectedEdge = ui::noGraphId;
         w.inspector = Inspector::Layer;
@@ -67,18 +68,18 @@ void GraphPanel::disconnect(const EdgeRef& ref) {
 void GraphPanel::stateInspector(const Json& graph, std::size_t node) {
     const auto& states = graph.at("states");
     const bool any = node == 1;
-    ImGui::SeparatorText(any ? "Any State" : "状态属性");
+    ImGui::SeparatorText(ui::tr(any ? "Any State" : "State Properties"));
     if (!any) {
         const auto index = node-GraphCanvas::firstState;
         const auto& row = states.at(index);
         auto name = row.at("name").get<std::string>();
-        if (ui::inputText("名称",name,ImGuiInputTextFlags_EnterReturnsTrue)) patch("state",index,{{"name",name}});
+        if (ui::inputText(ui::tr("Name"),name,ImGuiInputTextFlags_EnterReturnsTrue)) patch("state",index,{{"name",name}});
         observe("state.rename");
         int clip = row.at("clip").get<int>();
         if (doc.model()) {
             const auto& clips = doc.model()->animations;
             const auto title = std::to_string(clip)+"  "+clips.at(static_cast<std::size_t>(clip)).name;
-            if (ImGui::BeginCombo("片段",title.c_str())) {
+            if (ImGui::BeginCombo(ui::tr("Motion"),title.c_str())) {
                 for (std::size_t i=0; i<clips.size(); ++i) {
                     const auto label = std::to_string(i)+"  "+clips[i].name;
                     if (ImGui::Selectable(label.c_str(),static_cast<std::size_t>(clip) == i))
@@ -87,30 +88,30 @@ void GraphPanel::stateInspector(const Json& graph, std::size_t node) {
                 }
                 ImGui::EndCombo();
             }
-        } else if (ImGui::InputInt("片段",&clip)) patch("state",index,{{"clip",clip}});
+        } else if (ImGui::InputInt(ui::tr("Motion"),&clip)) patch("state",index,{{"clip",clip}});
         observe("state.clip");
         float speed = row.value("editorPlaybackRate",1.F);
-        if (scalar("预览速度","state.rate",speed,.05F,4.F)) patch("state",index,{{"editorPlaybackRate",speed}},"rate");
+        if (scalar(ui::tr("Preview Speed"),"state.rate",speed,.05F,4.F)) patch("state",index,{{"editorPlaybackRate",speed}},"rate");
         endGesture();
         bool loop = row.value("loop",true);
-        if (ImGui::Checkbox("循环",&loop)) patch("state",index,{{"loop",loop}});
+        if (ImGui::Checkbox(ui::tr("Loop"),&loop)) patch("state",index,{{"loop",loop}});
         observe("state.loop");
-        if (row.at("name")==graph.at("initial")) ImGui::TextDisabled("默认入口");
-        if (button("删除状态","state.remove",Style::Danger,states.size()<2) &&
+        if (row.at("name")==graph.at("initial")) ImGui::TextDisabled("%s",ui::tr("Default State"));
+        if (button("Delete State","state.remove",Style::Danger,states.size()<2) &&
             change("state.remove",{{"index",index}})) {
             w.canvas = {};
             w.inspector = Inspector::Layer;
         }
-    } else ImGui::TextWrapped("在每个来源状态检查同一组条件。目标自身不触发。");
+    } else ImGui::TextWrapped("%s",ui::tr("Any State checks these conditions on every state except the destination."));
 
-    ImGui::SeparatorText("过渡");
-    ImGui::TextDisabled("从输出端口拖到目标状态的输入端口。");
-    if (states.size() < 2) { ImGui::TextDisabled("请先添加第二个状态"); return; }
+    ImGui::SeparatorText(ui::tr("Transition"));
+    ImGui::TextDisabled("%s",ui::tr("Drag an output to the destination state input."));
+    if (states.size() < 2) { ImGui::TextDisabled("%s",ui::tr("Add another state first.")); return; }
     const auto& params = root->at("parameters");
-    if (params.empty()) { ImGui::TextDisabled("请先在左栏添加参数"); return; }
+    if (params.empty()) { ImGui::TextDisabled("%s",ui::tr("Add a parameter first.")); return; }
     if (static_cast<std::size_t>(w.newCondition) >= params.size()) w.newCondition = 0;
     auto param = params.at(w.newCondition).at("name").get<std::string>();
-    if (choose("新过渡条件",params,param))
+    if (choose(ui::tr("Condition"),params,param))
         for (std::size_t i=0; i<params.size(); ++i) if (params[i].at("name") == param) w.newCondition = static_cast<int>(i);
     observe("new.condition");
 }
@@ -123,29 +124,29 @@ void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
         else change("timing.patch",{{"index",ref.index},{"fields",fields},{"branch",ref.table == "branches"}},
                     gesture.empty() ? "" : ref.table+std::to_string(ref.index)+gesture);
     };
-    ImGui::SeparatorText(rule ? "过渡属性" : ref.table == "timeline" ? "时间线" : "信号分支");
+    ImGui::SeparatorText(rule ? ui::tr("Transition Properties") : ref.table == "timeline" ? ui::tr("Timeline") : ui::tr("Signal Branch"));
     const auto from = anyGroup(edge).empty() ? edge.at("from").get<std::string>() : "Any State";
     ImGui::TextWrapped("%s  ->  %s",from.c_str(),edge.at("to").get_ref<const std::string&>().c_str());
     observe("transition.route");
     float duration = edge.value("blendSeconds",0.F), exitTime = edge.value("afterSeconds",0.F);
-    if (scalar("混合 (秒)","transition.blend",duration,0,10)) apply({{"blendSeconds",duration}},"blend");
+    if (scalar(ui::tr("Duration (s)"),"transition.blend",duration,0,10)) apply({{"blendSeconds",duration}},"blend");
     endGesture();
-    if (scalar("退出 (秒)","transition.exit",exitTime,0,600)) apply({{"afterSeconds",exitTime}},"exit");
+    if (scalar(ui::tr("Exit Time (s)"),"transition.exit",exitTime,0,600)) apply({{"afterSeconds",exitTime}},"exit");
     endGesture();
     if (!rule) return;
 
     const auto& params = root->at("parameters");
     auto conditions = edge.at("conditions");
-    ImGui::SeparatorText("条件");
+    ImGui::SeparatorText(ui::tr("Conditions"));
     int match = edge.value("match","all") == "all" ? 0 : 1;
-    if (ui::combo("匹配",&match,"全部成立\0任意成立\0")) apply({{"match",match ? "any" : "all"}});
+    if (ui::combo(ui::tr("Match"),&match,"All\0Any\0")) apply({{"match",match ? "any" : "all"}});
     observe("transition.match");
     for (std::size_t i = 0; i < conditions.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
         auto& condition = conditions[i];
         const auto id = "condition."+std::to_string(i);
         auto name = condition.at("parameter").get<std::string>();
-        if (choose("参数",params,name)) {
+        if (choose(ui::tr("Parameter"),params,name)) {
             condition.update(firstCondition(parameterNamed(params,name)));
             apply({{"conditions",conditions}});
         }
@@ -155,19 +156,19 @@ void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
             const std::string ops[] = {"==","!=",">",">=","<","<="};
             const auto op = condition.value("op","==");
             int index = static_cast<int>(std::find(std::begin(ops),std::end(ops),op)-std::begin(ops));
-            if (ui::combo("比较",&index,type == "bool" ? "==\0!=\0" : "==\0!=\0>\0>=\0<\0<=\0")) {
+            if (ui::combo(ui::tr("Operator"),&index,type == "bool" ? "==\0!=\0" : "==\0!=\0>\0>=\0<\0<=\0")) {
                 condition["op"] = ops[index];
                 apply({{"conditions",conditions}});
             }
             observe(id+".op");
             auto value = condition.at("value");
-            if (input("值",id+".value",type,value)) {
+            if (input(ui::tr("Value"),id+".value",type,value)) {
                 condition["value"] = value;
                 apply({{"conditions",conditions}},id);
             }
             endGesture();
-        } else ImGui::TextDisabled("Trigger   /   消耗一次");
-        if (button("移除条件",id+".remove",Style::Default,conditions.size() == 1)) {
+        } else ImGui::TextDisabled("%s",ui::tr("Trigger  /  Consume once"));
+        if (button("Remove Condition",id+".remove",Style::Default,conditions.size() == 1)) {
             conditions.erase(i);
             apply({{"conditions",conditions}});
             ImGui::PopID();
@@ -176,7 +177,7 @@ void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
         ImGui::Separator();
         ImGui::PopID();
     }
-    if (button("+ 条件","condition.add",Style::Default,conditions.size() >= 32)) {
+    if (button("+ Condition","condition.add",Style::Default,conditions.size() >= 32)) {
         const auto unused = std::find_if(params.begin(),params.end(),[&](const Json& p) {
             return std::none_of(conditions.begin(),conditions.end(),[&](const Json& c) {
                 return c.at("parameter") == p.at("name");
@@ -186,6 +187,6 @@ void GraphPanel::transitionInspector(const Json& graph, const EdgeRef& ref) {
         apply({{"conditions",conditions}});
     }
     ImGui::SameLine();
-    if (button("删除过渡","transition.remove",Style::Danger)) disconnect(ref);
+    if (button("Delete Transition","transition.remove",Style::Danger)) disconnect(ref);
 }
 }

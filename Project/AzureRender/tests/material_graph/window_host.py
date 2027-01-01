@@ -120,6 +120,14 @@ def activate(host, paired=False):
     open_panel(host, "material-graph", "mg.new")
 
 
+def show(host, widget):
+    """Select the visible tab before interacting with its projected controls."""
+    if widget not in host.workspace()["widgets"]:
+        host.click("tab.viewport" if widget == "viewport.image" else "tab.material-graph")
+        host.frames(8)
+    return host.workspace()["widgets"][widget]
+
+
 def wait(host, check, seconds=20):
     end = time.monotonic()+seconds
     while True:
@@ -147,7 +155,7 @@ def diff(a, b, minimum=12):
     return sum(ImageChops.difference(a, b).convert("L").histogram()[minimum:])
 
 
-def drag(host, anchor, start, target=None, delta=(0, 0), offset=(0, 0)):
+def drag(host, anchor, start, target=None, delta=(0, 0), offset=(0, 0), hold=None):
     widgets = host.workspace()["widgets"]
     def center(widget):
         x, y, w, h = widgets[widget]
@@ -159,3 +167,5 @@ def drag(host, anchor, start, target=None, delta=(0, 0), offset=(0, 0)):
         host.call("input", event=dict(action="mouse", target=anchor, down=down,
             offset=[a-x+offset[0]+(u-a+delta[0])*t, b-y+offset[1]+(v-b+delta[1])*t]))
         host.frames(3)
+        if t == .45 and hold:
+            hold()

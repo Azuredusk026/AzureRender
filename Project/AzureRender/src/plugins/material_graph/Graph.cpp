@@ -110,6 +110,17 @@ Graph Graph::changed(const std::string& action,const Json& args) const {
         auto n = make(copy.next++,args.at("kind").get<std::string>());
         if (args.contains("fields")) n.fields.update(args.at("fields"));
         copy.nodes.push_back(std::move(n));
+    } else if (action=="remove" || action=="remove-many") {
+        const auto ids=action=="remove" ? Json::array({args.at("node")}) : args.at("nodes");
+        std::set<Id> removed;
+        for (const auto& value:ids) {
+            const auto id=number(value);
+            if (node(id).type().output==Type::Surface) throw Failure("Output",id,"材质图须保留主输出节点。");
+            if (!removed.insert(id).second) throw Failure("Identity",id,"节点编号重复。");
+        }
+        copy.nodes.erase(std::remove_if(copy.nodes.begin(),copy.nodes.end(),
+            [&](const auto& n){return removed.count(n.id);}),copy.nodes.end());
+        erase([&](const Wire& w){return removed.count(w.target) || removed.count(w.source);});
     } else if (action=="disconnect-many") {
         std::set<std::size_t> indices;
         for (const auto& id:args.at("edges")) {
@@ -139,10 +150,7 @@ Graph Graph::changed(const std::string& action,const Json& args) const {
         const auto& before = node(id);
         auto it = copy.nodes.begin()+(&before-nodes.data());
         if (action=="patch") it->fields.update(args.at("fields"));
-        else if (action=="remove") {
-            copy.nodes.erase(it);
-            erase([&](const Wire& w){return w.target==id || w.source==id;});
-        } else throw Failure("Operation",id,"未知材质图操作。");
+        else throw Failure("Operation",id,"未知材质图操作。");
     }
     copy.sequence();
     if (copy.encode()==encode()) throw Failure("Unchanged",0,"材质图未发生变化。");

@@ -1,5 +1,6 @@
 #include "GraphPanel.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
+#include "ui/localization/Localization.hpp"
 #include <algorithm>
 
 namespace azurerender::material_graph {
@@ -21,16 +22,17 @@ ui::NodeGraphViewData diagramFor(const Graph& graph,const Json& positions) {
         const auto out = type.output;
         const auto tone = out==Type::Surface ? Tone::Amber : out==Type::UV ? Tone::Violet :
                           out==Type::Number ? Tone::Neutral : Tone::Accent;
-        ui::NodeGraphNode node{n.id,n.kind,label(out),"#"+std::to_string(n.id),tone};
+        ui::NodeGraphNode node{n.id,ui::tr(type.name.c_str()),ui::tr(label(out)),"#"+std::to_string(n.id),tone};
         if (n.kind=="Constant") {
             const auto rgb = n.fields.at("color").get<Value>();
             node.tint = {rgb[0],rgb[1],rgb[2],1};
         }
         if (const auto p=positions.find(std::to_string(n.id));p!=positions.end())
             node.position=ImVec2{p->at(0).get<float>(),p->at(1).get<float>()};
-        if (out!=Type::Surface) node.outputs.push_back({n.id*4,label(out),portType(out)});
+        if (out!=Type::Surface) node.outputs.push_back({n.id*4,ui::tr(label(out)),portType(out)});
         for (const auto& pin:type.inputs)
-            node.inputs.push_back({n.id*4+Id(node.inputs.size()+1),pin.name+"  "+label(pin.type),portType(pin.type)});
+            node.inputs.push_back({n.id*4+Id(node.inputs.size()+1),
+                std::string(ui::tr(pin.name.c_str()))+"  "+ui::tr(label(pin.type)),portType(pin.type)});
         data.nodes.push_back(std::move(node));
     }
     for (const auto& w:graph.wires) {
@@ -53,10 +55,6 @@ void GraphPanel::disconnect(const Graph& graph,std::size_t edge) {
 }
 
 void GraphPanel::diagram(const EditorPanelUi& ui,bool wide) {
-    if (!doc().graph()) {
-        ImGui::TextWrapped("新建图材质，或从工程列表选择已保存的图材质并打开。");
-        return;
-    }
     const auto& graph = *doc().graph();
     const auto data = diagramFor(graph,doc().positions());
     ui::NodeGraphEditHooks hooks;
@@ -72,6 +70,46 @@ void GraphPanel::diagram(const EditorPanelUi& ui,bool wide) {
     };
     std::string action;
     Json args;
+    hooks.emptyHint=ui::tr("Right-click to create a node.");
+    hooks.drawBackgroundContext=[&](ImVec2 graphPos) {
+        if (ImGui::IsWindowAppearing()) nodeFilter_.clear();
+        std::vector<ui::NodeCreateEntry> entries;
+        for (const auto& type:types()) {
+            if (type.output==Type::Surface) continue;
+            entries.push_back({type.name,ui::tr(type.name.c_str()),ui::tr(label(type.output))});
+        }
+        if (const auto kind=ui::nodeCreateMenu("##shader-nodes",entries,nodeFilter_)) {
+            action="mg.add";
+            args={{"kind",*kind},{"position",{graphPos.x,graphPos.y}},{"revision",hooks.revision}};
+        }
+        ui.observe("mg.context.entries");
+        // NodeGraphCanvas appends Frame All (F) to the background menu.
+    };
+    hooks.removeNodes=[&](const std::vector<Id>& ids) {
+        std::vector<Id> removed;
+        for (auto id:ids) if (graph.node(id).type().output!=Type::Surface) removed.push_back(id);
+        if (removed.empty()) return;
+        action="mg.remove-many";
+        args={{"nodes",removed},{"revision",hooks.revision}};
+    };
+    hooks.drawNodeContext=[&](Id id) {
+        const auto& node=graph.node(id);
+        if (node.type().output==Type::Surface) { ImGui::CloseCurrentPopup(); return; }
+        if (ImGui::MenuItem(ui::tr("Duplicate"))) {
+            const auto layout=ui::NodeGraphCanvas::layout(data);
+            const auto p=layout.nodes.at(&node-graph.nodes.data()).min;
+            action="mg.add";
+            args={{"kind",node.kind},{"fields",node.fields},{"position",{p.x+32,p.y+32}},
+                  {"revision",hooks.revision}};
+        }
+        ui.observe("mg.context.duplicate");
+        std::vector<Id> edges;
+        for (const auto& edge:data.edges) if (edge.from==id || edge.to==id) edges.push_back(edge.id);
+        if (ImGui::MenuItem(ui::tr("Disconnect All"),nullptr,false,!edges.empty())) hooks.disconnectMany(edges);
+        ui.observe("mg.context.disconnect");
+        if (ImGui::MenuItem(ui::tr("Delete"),"Del")) hooks.removeNodes({id});
+        ui.observe("mg.context.delete");
+    };
     hooks.connect=[&](Id from,Id,Id to,Id port) {
         action="mg.connect";
         args=request(from,to,port);
@@ -93,8 +131,13 @@ void GraphPanel::diagram(const EditorPanelUi& ui,bool wide) {
     };
     canvas_=ui::NodeGraphCanvas::draw("##material-graph",data,canvas_,{0,wide?0:280*ui.dpi},hooks);
     ui.observe("mg.canvas");
+    const auto next=graph.next;
     if (!action.empty() && run(action,std::move(args)) && action!="mg.arrange") {
         canvas_.selectedEdge=ui::noGraphId;
+        if (action=="mg.add" || action=="mg.remove-many") {
+            canvas_.selection.clear();
+            canvas_.selectedNode=action=="mg.add" ? next : ui::noGraphId;
+        }
         if (doc().positions().empty()) canvas_.focus=ui::GraphFocus::FitAll;
     }
 }
@@ -106,14 +149,14 @@ void GraphPanel::properties(const EditorPanelUi& ui) {
         return n.id==canvas_.selectedNode;
     });
     if (it==graph.nodes.end()) {
-        ImGui::TextWrapped("点击节点编辑参数。拖动输出到输入连线，按住 Alt 点击连线断开。");
+        ImGui::TextWrapped("%s",ui::tr("Select a node to edit it. Drag between ports to connect. Alt-click to disconnect."));
         return;
     }
     const Node node = *it;
-    ImGui::Text("%s  #%u",node.kind.c_str(),node.id);
+    ImGui::Text("%s  #%u",ui::tr(node.type().name.c_str()),node.id);
     if (node.type().output==Type::Surface) {
         const bool toon=node.kind=="StylizedToon";
-        if (ui::button(toon?"切换为 PBR":"切换为 StylizedToon")) {
+        if (ui::button(ui::tr(toon?"Switch to PBR":"Switch to StylizedToon"))) {
             if (run("mg.output",{{"kind",toon?"PBR":"StylizedToon"}})) canvas_.focus=ui::GraphFocus::FitAll;
             return;
         }
@@ -123,19 +166,19 @@ void GraphPanel::properties(const EditorPanelUi& ui) {
     for (const auto& [key,v]:node.fields.items()) {
         // A continuous patch can replace the current snapshot mid-draw.
         const auto input=doc().graph()->input(node.id,key);
+        const char* title=ui::tr(key.c_str());
         if (input) {
-            ImGui::TextDisabled("%s  <-  #%u",key.c_str(),input);
+            ImGui::TextDisabled("%s  <-  #%u",title,input);
             continue;
         }
         ImGui::SetNextItemWidth(-std::min(105.F*ui.dpi,ImGui::GetContentRegionAvail().x*.38F));
-        const char* title=key.c_str();
         Json value;
         if (key=="asset") {
             const auto& assets=session_.context().assets();
             const auto name=v.get<std::string>();
             const auto found=assets.records().find(name);
             const auto text=found==assets.records().end()?name:found->second.virtualPath;
-            if (ImGui::BeginCombo("图像",text.empty()?"选择纹理":text.c_str())) {
+            if (ImGui::BeginCombo(ui::tr("Image"),text.empty()?ui::tr("Select Texture"):text.c_str())) {
                 for (const auto& [id,record]:assets.records()) {
                     if (!assetTypeRegistry().matches(record.path,{"image"}) ||
                         record.virtualPath.find(":/Generated/MaterialGraphs/")!=std::string::npos) continue;
@@ -146,9 +189,9 @@ void GraphPanel::properties(const EditorPanelUi& ui) {
             }
         } else if (key=="op") {
             static const char* names[]{"add","subtract","multiply","divide","min","max"};
-            if (ImGui::BeginCombo(title,v.get_ref<const std::string&>().c_str())) {
+            if (ImGui::BeginCombo(title,ui::tr(v.get_ref<const std::string&>().c_str()))) {
                 for (const auto* name:names)
-                    if (ImGui::Selectable(name,v==name)) value=name;
+                    if (ImGui::Selectable(ui::tr(name),v==name)) value=name;
                 ImGui::EndCombo();
             }
         } else if (v.is_array() && v.size()==3) {
@@ -165,6 +208,7 @@ void GraphPanel::properties(const EditorPanelUi& ui) {
         }
         const auto field="mg.field."+key;
         ui.observe(field);
+        if (ImGui::IsItemActive()) doc().deferPublishForFrame();
         if (!value.is_null() && value!=v)
             run("mg.patch",{{"node",node.id},{"fields",{{key,value}}},{"revision",doc().revision()}},
                 field+std::to_string(node.id));

@@ -7,7 +7,7 @@ import time
 from PIL import Image, ImageChops, ImageStat
 
 from window_host import (activate, capture, crop, diff, drag, engine_paths, fixture,
-                         inspect, launch, prepare, wait)
+                         inspect, launch, prepare, show, wait)
 
 
 def settled(host, deadline=20):
@@ -29,16 +29,10 @@ def settled(host, deadline=20):
 
 def graph_test(host, project, off):
     def scene_pixels(label):
-        separate = "viewport.image" not in host.workspace()["widgets"]
-        if separate:
-            host.click("tab.viewport")
-            host.frames(8)
-        x, y, w, h = host.workspace()["widgets"]["viewport.image"]
+        x, y, w, h = show(host, "viewport.image")
         area = [x+w/2-105, y+h/2-105, 210, 210]
         result = crop(capture(host, label+"-viewport"), area)
-        if separate:
-            host.click("tab.material-graph")
-            host.frames(8)
+        show(host, "mg.sphere")
         return result
 
     activate(host)
@@ -55,7 +49,21 @@ def graph_test(host, project, off):
     assert sphere[2] >= 80 and sphere[3] >= 80
     host.click("mg.node.1")
     color = host.workspace()["widgets"]["mg.field.color"]
-    drag(host, "mg.field.color", "mg.field.color", delta=(-58, 0), offset=(-color[2]/2+14, 0))
+    source = project.parent / "assets" / "Graph.azmatgraph"
+    saved = source.read_bytes()
+
+    def hold_color():
+        # Keep the pointer down past the automatic bake delay. An intermediate
+        # publication here would split this gesture into two undo records.
+        deadline = time.monotonic()+.25
+        while time.monotonic() < deadline:
+            host.frames(4)
+        host.frames(5)
+        state = host.workspace()["materialGraph"]
+        assert state["pending"] and state["revision"] > first["revision"], state
+        assert source.read_bytes() == saved
+
+    drag(host, "mg.field.color", "mg.field.color", delta=(-58, 0), offset=(-color[2]/2+14, 0), hold=hold_color)
     changed = host.edit("mg.describe")["graph"]
     assert changed != first["graph"], changed
     host.click("mg.undo")
@@ -118,8 +126,13 @@ def graph_test(host, project, off):
 
 
 def views_test(host, project, off):
+    def control(key):
+        show(host, key)
+        host.click(key)
+        show(host, "viewport.image")
+
     activate(host, True)
-    host.click("mg.cameras")
+    control("mg.cameras")
     host.edit("node.select", id="volume")
     host.frames(12)
     original = capture(host, "box")
@@ -137,18 +150,19 @@ def views_test(host, project, off):
     drag(host, "viewport.image", "mg.volume.xp", delta=(44, 0))
     moved = position()
     assert moved > x+25, (x, moved)
-    host.click("mg.undo")
+    control("mg.undo")
     assert abs(position()-x) < 2
-    host.click("mg.redo")
+    control("mg.redo")
     assert abs(position()-moved) < 2
     drag(host, "viewport.image", "mg.volume.falloff.xp", delta=(34, 0))
-    host.click("mg.save-scene")
+    control("mg.save-scene")
     capture(host, "resized")
     level = json.loads((project.parent/"assets/test.azurelevel").read_text(encoding="utf-8"))
     volume = next(n for n in level["nodes"] if n["id"] == "volume")["components"]["azure.post-process"]["data"]
     assert volume["halfExtents"][0] > 1.2 and volume["blendDistance"] > .55, volume
     host.edit("document.reload")
     host.edit("node.select", id="volume")
+    show(host, "viewport.image")
     host.frames(8)
     assert abs(position()-moved) < 2
     host.edit("mg.volume", node="volume", blendDistance=0)
@@ -158,16 +172,16 @@ def views_test(host, project, off):
     assert 16 < falloff_offset() < 25
     drag(host, "viewport.image", "mg.volume.falloff.xp", delta=(35, 0))
     assert falloff_offset() > 28
-    host.click("mg.undo")
+    control("mg.undo")
     assert 16 < falloff_offset() < 25
-    host.click("mg.undo")
+    control("mg.undo")
     assert falloff_offset() > 60
     host.edit("node.select", id="sample")
     host.frames(5)
     cameras = host.edit("mg.cameras")["order"]
     assert [c["type"] for c in cameras] == ["TargetTexture", "Base", "Overlay"], cameras
     def view(mode):
-        host.click("mg.camera."+mode)
+        control("mg.camera."+mode)
         state = wait(host, lambda: (lambda m: m if m["ready"] else None)(host.edit("mg.cameras")))
         assert (mode == "stack" and state["mode"] == "stack") or state["camera"] == mode, state
         handles = state["views"]
@@ -191,12 +205,12 @@ def views_test(host, project, off):
         rect = host.workspace()["widgets"]["mg.camera.image"]
         shot = crop(capture(host, "opacity-"+str(opacity)), rect, 6)
         assert diff(shot, expected) < 25
-    host.click("mg.camera.off")
+    control("mg.camera.off")
     assert not host.edit("mg.cameras")["views"]
     assert not host.edit("developer.describe")["views"]
     assert "mg.camera.image" not in inspect(host, True, True)["widgets"]
     # Switch projects with a live Vulkan preview still in flight.
-    host.click("mg.camera.base")
+    control("mg.camera.base")
     wait(host, lambda: host.edit("mg.cameras")["ready"])
     host.edit("project.open", path=str(off))
     host.frames(14)
@@ -214,11 +228,16 @@ def run(exe, output, part):
     profile = prepare(project, exe.parent/"shader-reload.json") if part == "shader" else None
     with launch(exe, off if part == "bare" else project, output, profile) as host:
         if part == "bare":
-            inspect(host, False)
+            before = inspect(host, False)
+            assert "material-graph" not in {p["id"] for p in host.edit("package.list")["packages"]}
             host.edit("project.open", path=str(project))
             host.frames(14)
             state = inspect(host, False)
-            assert any("Unavailable editor plugin: material-graph" in f["message"] for f in state["feedback"])
+            # The shell localizes its project error. Verify the missing package,
+            # the failed open and the retained document independently.
+            assert state["document"] == before["document"] and Path(state["project"]["path"]) == off
+            assert any(f["source"] == "project.open" and f["severity"] == "error" and f not in before["feedback"]
+                       for f in state["feedback"]), state["feedback"]
             result = dict(empty=True, unavailable=True)
         elif part == "views":
             result = views_test(host, project, off)

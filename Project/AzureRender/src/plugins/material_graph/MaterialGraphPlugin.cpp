@@ -14,6 +14,12 @@ void registerCommands(EditRegistry& commands,EditorSession& s) {
     commands.add({"mg.describe",1,schema()},[&s](EditorContext&,const Json&){
         return current(s).describe(true);
     });
+    commands.add({"mg.create",1,schema({{"destination",t.text}},{"destination"}),false,false,true},
+        [&s](EditorContext&,const Json& args) {
+            const auto path=args.at("destination").get<std::string>();
+            try { return Json{{"asset",Source::create(s,path)}}; }
+            catch (const std::exception& e) { report(s,e,path); throw EditRejection(e.what()); }
+        });
     const auto dispatch = [&s](const std::string& action) {
         return [&s,action](EditorContext& c,const Json& args) {
             auto& doc = current(s);
@@ -37,14 +43,16 @@ void registerCommands(EditRegistry& commands,EditorSession& s) {
         commands.addSession({"mg."+name,1,schema(props,required),false,false,true},dispatch(name),
             [&s]{return current(s).checkpoint();},{false,name=="patch","",false,"material-graph"});
     };
-    edit("add",{{"kind",t.text},{"fields",object}},{"kind"});
+    const Json axis{{"type","number"},{"minimum",-ui::NodeGraphCanvas::maxPan},{"maximum",ui::NodeGraphCanvas::maxPan}};
+    const Json point{{"type","array"},{"minItems",2},{"maxItems",2},{"items",axis}};
+    edit("add",{{"kind",t.text},{"fields",object},{"position",point}},{"kind"});
     edit("remove",{{"node",t.integer}},{"node"});
+    const Json nodes{{"type","array"},{"minItems",1},{"maxItems",64},{"items",t.integer}};
+    edit("remove-many",{{"nodes",nodes}},{"nodes","revision"});
     edit("output",{{"kind",t.text}},{"kind"});
     edit("patch",{{"node",t.integer},{"fields",object}},{"node","fields"});
     edit("connect",{{"from",t.integer},{"to",t.integer},{"pin",t.text}},{"from","to","pin"});
     edit("disconnect",{{"to",t.integer},{"pin",t.text}},{"to","pin"});
-    const Json axis{{"type","number"},{"minimum",-ui::NodeGraphCanvas::maxPan},{"maximum",ui::NodeGraphCanvas::maxPan}};
-    const Json point{{"type","array"},{"minItems",2},{"maxItems",2},{"items",axis}};
     edit("arrange",{{"positions",{{"type","object"},{"additionalProperties",point}}}},{"positions","revision"});
     const Json indices{{"type","array"},{"minItems",1},{"maxItems",128},{"items",t.integer}};
     edit("disconnect-many",{{"edges",indices}},{"edges","revision"});
@@ -58,6 +66,9 @@ public:
             return std::make_shared<GraphDocument>(workspace_);
         });
         registerCommands(c.commands,c.session);
+        c.setWindowCategory("material-graph","Rendering");
+        c.assets.add(AssetEditorDescriptor{"shader-graph","Shader Graph","mg.open",
+            "Shader Graph","mg.create",{".azmatgraph"},{},{},"material-graph"});
         registerVolume(c.overlays,c.commands,c.session);
         cameras_.install(c.overlays,c.commands,c.session,textures_);
         c.views.observations.add("materialGraph",[this,&s=c.session] {
