@@ -2,6 +2,7 @@
 
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include "plugins/narrative/preview/StorySequencePreview.hpp"
+#include "editor/plugins/IDirtyDocument.hpp"
 #include <memory>
 
 namespace azurerender {
@@ -10,11 +11,13 @@ class EditRegistry;
 struct EditorPanelUi;
 
 namespace narrative {
-struct Document : std::enable_shared_from_this<Document> {
+struct Document : IDirtyDocument, std::enable_shared_from_this<Document> {
     Document(EditorContext& context, EditService& edits, std::shared_ptr<const AuthoringBindings> catalogBindings)
         : source(context, edits, sequence, std::move(catalogBindings)) {}
     StorySequencePreview sequence;
     story::StorySourceSession source;
+    bool dirty() const override { return source.dirty(); }
+    void save() override { source.save(); }
 };
 
 // A gesture may outlive the active tab. It must neither keep a closed

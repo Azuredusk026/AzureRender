@@ -1,3 +1,4 @@
+#include "StoryLabels.hpp"
 #include "StoryCanvasTools.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
@@ -100,21 +101,21 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
         ctx.error.clear();
     };
     ImGui::BeginDisabled(s.drag >= 0 || rows.size() >= 256);
-    if (ui::button("Draw new", {s.create ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default})) begin(false);
+    if (ui::button(story::label("Draw new","繪製新熱點"), {s.create ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default})) begin(false);
     ctx.ui.observe("story.hotspot.add");
     ImGui::SameLine();
     ImGui::BeginDisabled(s.draft.is_null());
-    if (ui::button("Draw copy", {ui::ButtonVariant::Default})) begin(true);
+    if (ui::button(story::label("Draw copy","繪製副本"), {ui::ButtonVariant::Default})) begin(true);
     ctx.ui.observe("story.hotspot.copy");
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     if (s.create) {
         ImGui::SameLine();
-        if (ui::button("Cancel", {ui::ButtonVariant::Default})) { s.create = false; s.drag = -1; }
-        ImGui::TextWrapped("Drag a rectangle in the viewport. Escape cancels.");
+        if (ui::button(story::label("Cancel","取消"), {ui::ButtonVariant::Default})) { s.create = false; s.drag = -1; }
+        ImGui::TextWrapped(story::label("Drag a rectangle in the viewport. Escape cancels.","在視口拖曳矩形。按 Esc 取消。"));
         return;
     }
-    if (s.draft.is_null()) { ImGui::TextDisabled("No hotspots on this node."); return; }
+    if (s.draft.is_null()) { ImGui::TextDisabled(story::label("No hotspots on this node.","這個節點沒有熱點。")); return; }
     const float width = ImGui::GetContentRegionAvail().x;
     if (width > 435*ctx.ui.dpi) ImGui::SameLine();
     ImGui::SetNextItemWidth(std::min(176*ctx.ui.dpi, ImGui::GetContentRegionAvail().x));
@@ -133,24 +134,24 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     ctx.ui.observe("story.hotspot.selector");
     if (width > 605*ctx.ui.dpi) ImGui::SameLine();
     ImGui::BeginDisabled(s.original == s.draft);
-    const bool apply = ui::button("Apply", {ui::ButtonVariant::Primary});
+    const bool apply = ui::button(story::label("Apply","套用"), {ui::ButtonVariant::Primary});
     ctx.ui.observe("story.hotspot.apply");
     ImGui::SameLine();
-    if (ui::button("Reset", {ui::ButtonVariant::Default})) s.draft = s.original;
+    if (ui::button(story::label("Reset","重設"), {ui::ButtonVariant::Default})) s.draft = s.original;
     ImGui::EndDisabled();
     ImGui::SameLine();
-    const bool remove = ui::button("Delete", {ui::ButtonVariant::Danger});
+    const bool remove = ui::button(story::label("Delete","刪除"), {ui::ButtonVariant::Danger});
     ctx.ui.observe("story.hotspot.remove");
     if (width > 906*ctx.ui.dpi) {
         ImGui::SameLine();
-        ImGui::TextDisabled("Drag to move. Pull a corner to resize.");
+        ImGui::TextDisabled(story::label("Drag to move. Pull a corner to resize.","拖曳即可移動。拖曳角落可調整大小。"));
     }
     if (apply || remove) {
         commit(ctx,remove ? "remove" : "set", s.draft);
         return;
     }
 
-    // Fit the docked Story Writing pane. With a narrow dock the same groups
+    // Fit the docked Story Graph pane. With a narrow dock the same groups
     // wrap onto separate rows, while the edit controls stay above the fold.
     const int columns = width >= 900*ctx.ui.dpi ? 4 : width >= 480*ctx.ui.dpi ? 2 : 1;
     if (!ImGui::BeginTable("story.hotspot.properties", columns,
@@ -163,16 +164,16 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     };
     fieldWidth();
     auto label = s.draft.value("label", "");
-    if (ui::inputText("Caption", label)) s.draft["label"] = label;
-    ImGui::TextDisabled("%s  →  %s",s.draft.value("source","Any node").c_str(),s.draft.value("node","未连接").c_str());
-    ImGui::TextDisabled("在叙事图拖动热点出口改向");
+    if (ui::inputText(story::label("Caption","標題"), label)) s.draft["label"] = label;
+    ImGui::TextDisabled("%s  →  %s",s.draft.value("source",story::label("Any node","任何節點")).c_str(),s.draft.value("node",story::label("Not connected","未連線")).c_str());
+    ImGui::TextDisabled(story::label("Drag the hotspot output in Story Graph to reroute.","在故事圖中拖曳熱點輸出以改變連線。"));
     ImGui::PopItemWidth();
     ImGui::TableNextColumn();
     fieldWidth();
-    selectProperty("Follow", s.draft, "layer", layers, "Canvas");
+    selectProperty(story::label("Follow","跟隨"), s.draft, "layer", layers, story::label("Canvas","畫布"));
     auto r = s.draft.at("rect").get<Rect>();
-    const bool repositioned = ImGui::DragFloat2("Origin", r.data(), .25F, 0, 0, "%.2f");
-    if (ImGui::DragFloat2("Size", r.data()+2, .25F, 0, 0, "%.2f") || repositioned) {
+    const bool repositioned = ImGui::DragFloat2(story::label("Origin","原點"), r.data(), .25F, 0, 0, "%.2f");
+    if (ImGui::DragFloat2(story::label("Size","大小"), r.data()+2, .25F, 0, 0, "%.2f") || repositioned) {
         for (unsigned i = 0; i < 2; ++i) {
             r[i] = std::clamp(r[i], 0.F, scene.size[i]-1);
             r[i+2] = std::clamp(r[i+2], 1.F, scene.size[i]-r[i]);
@@ -183,10 +184,10 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     const auto vars = document.value("variables", Json::object());
     const auto observe = [&](const std::string& name) { ctx.ui.observe(name); };
     ImGui::TableNextColumn();
-    ImGui::TextDisabled("CONDITIONS");
+    ImGui::TextDisabled(story::label("Conditions","條件"));
     story::editExpressions(ctx.session.context(),s.draft, vars, true, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::TableNextColumn();
-    ImGui::TextDisabled("ON CLICK");
+    ImGui::TextDisabled(story::label("On Click","按一下時"));
     story::editExpressions(ctx.session.context(),s.draft, vars, false, ctx.ui.dpi, "story.hotspot.", observe);
     ImGui::EndTable();
 }
@@ -287,7 +288,7 @@ void story::HotspotTool::overlay(const NodeEdit& ctx,const Json& document,const 
         const auto [lo, hi, visible] = bounds(row);
         if (hi.x < corner.x || hi.y < corner.y || lo.x > corner.x + canvas.image[2] ||
             lo.y > corner.y + canvas.image[3]) return;
-        const auto caption = id + "  >  " + row.value("node","未连接") + (visible ? "" : "  [hidden]");
+        const auto caption = id + "  >  " + row.value("node",story::label("Not connected","未連線")) + (visible ? "" : story::label("  [hidden]","  [隱藏]"));
         const auto size = ImGui::CalcTextSize(caption.c_str());
         const float width = size.x + 10*ctx.ui.dpi, height = size.y + 4*ctx.ui.dpi;
         const float x = std::max(corner.x, std::min(lo.x, corner.x + canvas.image[2]-width));

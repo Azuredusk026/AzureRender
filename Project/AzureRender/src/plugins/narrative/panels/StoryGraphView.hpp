@@ -21,7 +21,8 @@ public:
         std::string label;
     };
     using Catalog=std::shared_ptr<const narrative::NarrativeCommandRegistry>;
-    explicit GraphView(const Json& snapshot, Catalog catalog = {}, Json positions=Json::object());
+    explicit GraphView(const Json& snapshot, Catalog catalog = {}, Json positions=Json::object(), bool standalone=false);
+    bool standalone() const { return standalone_; }
     const Catalog& catalog() const { return catalog_; }
     const std::vector<narrative::Port>& inputs(const Json& node) const;
     // Prefix sums index schema inputs in reading order.
@@ -54,7 +55,7 @@ public:
     std::vector<Id> hits;
     ui::NodeGraphCanvasState review;
     int issue=-1, filter=0;
-    std::string search, routeFilter;
+    std::string search, routeFilter, createFilter;
 private:
     Id targetPort(const Json& destination, const Json& route) const;
     struct Section {
@@ -63,6 +64,7 @@ private:
     };
     Catalog catalog_;
     Json positions_;
+    bool standalone_ = false;
     std::vector<std::string> hotspots_;
     std::map<std::string,std::string> resumes_;
     std::map<std::string,std::vector<std::string>> activities_;

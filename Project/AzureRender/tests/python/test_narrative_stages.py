@@ -9,9 +9,22 @@ import uuid
 from PIL import Image
 from fixtures.player_session import playing
 from test_editor_plugins import copy_project
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import digest, screenshot
 from test_story_source_reload import changed_pixels, wait_source
+
+
+def settle_writes(host):
+    # A timeline edit and its inverse both publish a source file. Let the
+    # 300 ms content poll finish before submitting a versioned cursor edit.
+    start = time.monotonic()
+    while True:
+        host.frames(4)
+        stats = host.workspace()["contentNavigation"]["statistics"]
+        elapsed = time.monotonic() - start
+        if elapsed >= .35 and not stats["refreshing"]:
+            return
+        assert elapsed < 10, "Content refresh did not finish"
 
 
 def pixels(path, box):
@@ -62,8 +75,8 @@ def edit(binary, project, mode, out, receipt):
     level = project.parent / "assets" / (mode + ".azurelevel")
     authored = digest(level)
     label = "stage-" + uuid.uuid4().hex[:10]
-    with EditorHost(binary, project, out / "editor", startup_timeout=73) as host:
-        host.click("tab.story-writing")
+    with GraphHost(binary, project, out / "editor", startup_timeout=73) as host:
+        open_panel(host, "story-writing", "story.mode.timeline")
         status = host.edit("story.source.status")
         assert status["bound"] and not status["diagnostic"], status
         report = host.edit("story.check")
@@ -132,6 +145,7 @@ def edit(binary, project, mode, out, receipt):
                     receipt["drag"] = cursor["seconds"]
         moved = json.loads(source.read_bytes())["value"]["nodes"][1]["cues"][2]
         assert moved == dict(command, time=receipt["drag"]), moved
+        settle_writes(host)
         assert len(seek("close", .75)["actions"]) == 2
         inspector = host.workspace()["storyTimeline"]
         assert inspector["lane"] == "cue:Play" and inspector["seconds"] == .75, inspector
@@ -148,6 +162,7 @@ def edit(binary, project, mode, out, receipt):
         host.click("menu.Edit")
         host.click("menu.Undo")
         assert source.read_bytes() == original and digest(level) == authored
+        settle_writes(host)
         assert seek("close", .75) == last
         restored = snap("restored")
         receipt.update(motion=changed_pixels(detail, retimed), drift=changed_pixels(detail, restored))
@@ -277,8 +292,8 @@ def tabs(binary, project, mode, out, receipt):
     levels = {name: source.parent / (name + ".azurelevel") for name in (mode, other)}
     baseline = {name: digest(file) for name, file in levels.items()}
     label = "stage-" + uuid.uuid4().hex[:10]
-    with EditorHost(binary, project, out / "editor", startup_timeout=73) as host:
-        host.click("tab.story-writing")
+    with GraphHost(binary, project, out / "editor", startup_timeout=73) as host:
+        open_panel(host, "story-writing", "story.mode.timeline")
         host.click("story.mode.timeline")
 
         def sample(name, seconds):

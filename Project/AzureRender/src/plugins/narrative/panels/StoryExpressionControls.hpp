@@ -1,6 +1,7 @@
 #pragma once
 #ifdef AZURERENDER_HAS_IMGUI
 #include "StoryCommandWidgets.hpp"
+#include "StoryLabels.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/localization/Localization.hpp"
 #include <nlohmann/json.hpp>
@@ -16,10 +17,9 @@ void editExpressions(const EditorContext& context,nlohmann::json& row, const nlo
                      bool condition, float dpi, const char* prefix, Observe observe,
                      const std::string& search={}) {
     using Json = nlohmann::json;
-    const bool zh = ui::language()==ui::Language::Chinese;
     const auto* field = condition ? "when" : "set";
     ImGui::PushID(field);
-    if (variables.empty()) ImGui::TextDisabled("%s", zh ? "先在写作面板声明变量。" : "Declare a variable in Writing.");
+    if (variables.empty()) ImGui::TextDisabled("%s", label("Declare a variable in Story Graph.","請先在故事圖中宣告變數。"));
     for (const auto& [name, value] : variables.items()) {
         if (!search.empty() && name.find(search)==std::string::npos) continue;
         ImGui::PushID(name.c_str());
@@ -65,7 +65,7 @@ void editExpressions(const EditorContext& context,nlohmann::json& row, const nlo
             ImGui::SetNextItemWidth(std::max(60*dpi, ImGui::GetContentRegionAvail().x - 3*dpi));
             if (operand.is_boolean()) {
                 auto b = operand.get<bool>();
-                if (ImGui::Checkbox(zh ? (b ? "真###bool" : "假###bool") : (b ? "True###bool" : "False###bool"), &b)) operand = b;
+                if (ImGui::Checkbox(b ? label("True###bool","真###bool") : label("False###bool","假###bool"), &b)) operand = b;
             } else if (operand.is_number()) {
                 auto x = operand.get<double>();
                 if (ImGui::InputDouble("##amount", &x, 0, 0, "%.17g") && std::isfinite(x)) operand = x;

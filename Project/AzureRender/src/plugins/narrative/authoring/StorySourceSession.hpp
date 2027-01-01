@@ -34,6 +34,16 @@ public:
     std::shared_ptr<const Layered2DScene> bindView(const std::filesystem::path& scene);
     nlohmann::json describe();
     nlohmann::json status() const;
+    // A Project selection can be unbound. An Inspector selection follows the
+    // component as its reference changes. Both share the same per-tab graph.
+    void openAsset(const std::string& asset, const std::string& director = {});
+    void followScene();
+    void synchronize();
+    const std::string& asset() const noexcept;
+    const std::string& director() const noexcept;
+    bool dirty() const;
+    void save();
+    void revert();
     std::uint64_t generation() const noexcept;
     const std::string& diagnostic() const noexcept;
     const nlohmann::json& document();

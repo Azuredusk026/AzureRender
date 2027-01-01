@@ -14,12 +14,14 @@ namespace source { struct Files; }
 
 // A check examines a separate source snapshot. It never publishes an
 // invalid candidate, executes project Lua or mutates the editing history.
-nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings);
+nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings,
+                            const std::string& asset = {}, const nlohmann::json* working = nullptr);
 
 // Return a bounded page of source and locale references, using the same
 // syntax and module ownership as the static checker. No Lua is evaluated.
 nlohmann::json variableReferences(const EditorContext&, const nlohmann::json& document,
-                                  const std::string& name={}, std::size_t offset=0);
+                                  const std::string& name={}, std::size_t offset=0,
+                                  const std::string& asset={});
 
 namespace diagnostics {
 using Json=nlohmann::json;

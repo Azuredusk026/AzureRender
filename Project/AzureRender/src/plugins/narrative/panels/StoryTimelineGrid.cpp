@@ -1,3 +1,4 @@
+#include "StoryLabels.hpp"
 #include "StoryTimelineFrame.hpp"
 #include "plugins/narrative/document/StoryTimeline.hpp"
 #include "ui/Widgets.hpp"
@@ -42,7 +43,7 @@ Page choosePage(const Frame& frame) {
     if (pages>1) {
         ui::nextToolbarItem(168*dpi);
         ImGui::SetNextItemWidth(160*dpi);
-        const auto label="Tracks "+std::to_string(state.lanePage+1)+" / "+std::to_string(pages);
+        const auto label=story::label("Tracks ","軌道 ")+std::to_string(state.lanePage+1)+" / "+std::to_string(pages);
         if (ImGui::BeginCombo("##lanePage",label.c_str())) {
             for (int page=0;page<pages;++page) {
                 const auto name=std::to_string(page+1)+"   "+lanes[page*pageSize].title;
@@ -101,7 +102,7 @@ void Grid::ruler(Page page) const {
     const auto [first,count]=page;
     draw->PushClipRect(origin, {x+w, y+H}, true);
     draw->AddRectFilled(origin, {x+w, y+H}, IM_COL32(26, 29, 37, 255), 4);
-    draw->AddText({x+9*dpi, y+row*.5F-center}, IM_COL32(167, 176, 195, 255), "TRACKS");
+    draw->AddText({x+9*dpi, y+row*.5F-center}, IM_COL32(167, 176, 195, 255), story::label("Tracks","軌道"));
     for (int i = 0; i < count; ++i) {
         const float top = y + (i+1)*row;
         if ((i&1) == 0) draw->AddRectFilled({x,top}, {x+w,top+row}, IM_COL32(34, 38, 48, 255));
@@ -168,7 +169,7 @@ void Grid::drawRow(const TimelineLane& lane,int i,Change& change) {
         draw->AddLine({plus-4*dpi,cy},{plus+4*dpi,cy},IM_COL32_WHITE,1.5F);
         draw->AddLine({plus,cy-4*dpi},{plus,cy+4*dpi},IM_COL32_WHITE,1.5F);
         if (addHover) {
-            ImGui::SetTooltip("Add %s key at %.3f s", name.c_str(), state.time);
+            ImGui::SetTooltip(story::label("Add %s key at %.3f s","新增 %s 關鍵影格至 %.3f 秒"), lane.title.c_str(), state.time);
             if (down) { beginAdd(name); consumed = true; }
         }
     }
@@ -239,7 +240,7 @@ void Grid::drawRow(const TimelineLane& lane,int i,Change& change) {
         if (chosen) selected = key;
         if ((hot || resize) && !state.drag) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-            if (resize) ImGui::SetTooltip("End  %.3f s   /   Duration  %.3f s",end,end-at);
+            if (resize) ImGui::SetTooltip(story::label("End  %.3f s   /   Duration  %.3f s","結束  %.3f 秒   /   持續  %.3f 秒"),end,end-at);
             else ImGui::SetTooltip("%s   %.3f s   %s", lane.title.c_str(), at, lane.label(key).c_str());
             if (down && !consumed) {
                 consumed = true;

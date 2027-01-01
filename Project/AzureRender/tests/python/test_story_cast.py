@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import shutil
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 from test_story_variables import read, write
 
@@ -69,7 +69,7 @@ def exercise(host, home, proof, stock, instance):
         click("face")
         click("face." + key)
 
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.graph.search")
     fill(host, "story.graph.search", "call")
     assert host.edit("workbench.sequence")["node"] == "call"
     plan = host.edit("story.cast.plan", source="lin")
@@ -203,7 +203,7 @@ def main():
     seed_pipeline_cache(home, args.pipeline_cache)
     proof = dict(editor=digest(editor), actions=[], pictures={}, passed=False, physicalInput=False)
     try:
-        with EditorHost(editor, home/"project.azureproject", output, startup_timeout=65) as host:
+        with GraphHost(editor, home/"project.azureproject", output, startup_timeout=65) as host:
             try:
                 exercise(host, home, proof, args.stock, args.instance)
             except Exception:
@@ -211,8 +211,8 @@ def main():
                     screenshot(host, "cast-failure")
                 raise
         if args.instance:
-            with EditorHost(editor, home/"project.azureproject", output/"reopened", startup_timeout=65) as host:
-                host.click("tab.story-writing")
+            with GraphHost(editor, home/"project.azureproject", output/"reopened", startup_timeout=65) as host:
+                open_panel(host, "story-writing", "story.graph.search")
                 fill(host, "story.graph.search", "call")
                 assert host.edit("workbench.sequence")["node"] == "call"
                 doc = host.edit("story.describe")["document"]

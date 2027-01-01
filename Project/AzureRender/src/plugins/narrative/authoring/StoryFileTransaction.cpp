@@ -83,6 +83,32 @@ void clean(const std::vector<Change>& edits) {
 }
 }
 
+void publishNew(const fs::path& file, std::string bytes, const std::function<void()>& finish) {
+    const auto path = nativeFilePath(file);
+    const auto pending = path.parent_path()/(".story-"+newDocumentIdentity()+".tmp");
+    const Change change{path,pending,{},nullptr,std::make_shared<const std::string>(std::move(bytes))};
+    auto metadata = path;
+    metadata += ".azmeta";
+    checkCurrent(metadata,{});
+    std::error_code ignored;
+    bool published = false;
+    try {
+        stage(pending,*change.after);
+        publish(change);
+        published = true;
+        fs::remove(pending,ignored);
+        finish();
+    } catch (...) {
+        fs::remove(pending,ignored);
+        if (published) {
+            checkCurrent(path,change.after);
+            fs::remove(path);
+            fs::remove(metadata,ignored);
+        }
+        throw;
+    }
+}
+
 // Stage all changed destinations, compare the complete source set again,
 // then publish in dependency order. Undo uses this same path in reverse.
 void replace(const EditorContext& context, const Files& expected, const Files& next, bool removingLayers) {

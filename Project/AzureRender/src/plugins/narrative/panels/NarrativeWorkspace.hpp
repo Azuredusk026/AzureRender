@@ -2,6 +2,7 @@
 
 #include "extensions/IEditorPanel.hpp"
 #include "StoryCanvasTools.hpp"
+#include "StoryAssetBar.hpp"
 #include "StoryLineInspector.hpp"
 #include "StoryCommandPanel.hpp"
 #include "StoryWritingTools.hpp"
@@ -14,16 +15,21 @@ class NarrativeWorkspace final : public IEditorPanel {
 public:
     explicit NarrativeWorkspace(EditorSession& session) : session_(&session) {}
     std::string_view id() const noexcept override { return "story-writing"; }
-    std::string_view title() const noexcept override { return "Story Writing"; }
+    std::string_view title() const noexcept override { return "Story Graph"; }
     void draw(PanelContext&) override;
     void drawCanvas(const EditorViewportCanvas&);
     void endFrame();
     nlohmann::json timelineObservation() const;
+    nlohmann::json graphObservation() const;
     GameUiPreview* uiPreview();
 
 private:
     EditorSession* session_;
-    bool expanded_ = false;
+    bool expanded_ = false, placedStageTools_ = false;
+    story::AssetBar assets_;
+    std::string storyAsset_;
+    int storyLanguage_ = -1;
+    float graphDpi_ = 0.F;
     nlohmann::json storySnapshot_;
     std::uint64_t storySnapshotRevision_=0;
     std::string storyDraftNode_, locateNode_, pinnedNode_;

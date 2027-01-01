@@ -54,7 +54,7 @@ Incoming incoming(Json& doc, const std::string& id, bool excludeSelf) {
         line(row);
         if (row.contains("choices")) for (auto& edge : row.at("choices")) line(edge);
         if (row.contains("command")) for (auto& edge : row.at("command").at("routes"))
-            if (edge.at("next")==id) edges.commands.push_back(&edge);
+            if (edge.value("next","")==id) edges.commands.push_back(&edge);
     }
     entry(doc,"start");
     if (doc.contains("links")) for (auto& link : doc.at("links")) entry(link,"resume");
@@ -115,16 +115,16 @@ void parameters(EditorSession& host, Json& doc, const Json& args) {
 
 template<class Document>
 auto& hotspot(Document& doc, const Json& args) {
-    check(!args.contains("output") && !args.contains("choice"),"热点仅有一个出口");
+    check(!args.contains("output") && !args.contains("choice"),"A hotspot has only one output.");
     for (auto& area : doc.at("hotspots"))
         if (area.at("id")==args.at("hotspot") && (!area.contains("source") || area.at("source")==args.at("node")))
             return area;
-    throw std::invalid_argument("热点已变化");
+    throw std::invalid_argument("The hotspot has changed.");
 }
 
 void route(EditorSession& host, Json& doc, const Json& args) {
     const auto& catalog = narrative::source(host).commands();
-    const auto problem=routeProblem(doc,args,catalog);
+    const auto problem=routeProblem(doc,args,catalog,!narrative::source(host).asset().empty());
     if (!problem.empty()) throw std::invalid_argument(problem);
     if (args.contains("hotspot")) {
         auto& area=hotspot(doc,args);
@@ -134,7 +134,6 @@ void route(EditorSession& host, Json& doc, const Json& args) {
     }
     auto& node = nodeById(doc,args.at("node"));
     auto& edge = outlet(node,args,catalog);
-    check(!edge.value("ending",false),"An ending cannot have an outgoing connection");
     if (args.contains("expected")) {
         const auto& expected = args.at("expected");
         check(edge.value("next","") == expected.at("next") && edge.value("input","") == expected.at("input"),
@@ -162,11 +161,11 @@ void disconnect(EditorSession& host, Json& doc, const Json& args) {
         auto& node=nodeById(doc,item.at("node"));
         onlyChoices=onlyChoices && item.contains("choice");
         if (item.contains("hotspot")) {
-            check(hotspot(doc,item).erase("node")!=0,"热点已经断开");
+            check(hotspot(doc,item).erase("node")!=0,"The hotspot is already disconnected.");
         } else {
-            check(!node.contains("command") || item.contains("output"),"请选择命令出口");
+            check(!node.contains("command") || item.contains("output"),"Select a command output.");
             auto& edge=outlet(node,item,catalog);
-            check(edge.contains("next") || edge.contains("link"),"出口已经断开");
+            check(edge.contains("next") || edge.contains("link"),"This output is already disconnected.");
             edge.erase("next");
             edge.erase("input");
             edge.erase("link");
@@ -175,9 +174,10 @@ void disconnect(EditorSession& host, Json& doc, const Json& args) {
     if (!onlyChoices) doc["revision"]=doc.value("revision",0u)+1;
 }
 
-void addChoice(EditorSession&, Json& doc, const Json& args) {
+void addChoice(EditorSession& host, Json& doc, const Json& args) {
     auto& node=nodeById(doc,args.at("node"));
-    check(!node.contains("command") && !node.value("ending",false),"此节点不能添加选项");
+    check(!node.contains("command") && (!node.value("ending",false) || !narrative::source(host).asset().empty()),
+          "This node cannot have choices.");
     editChoice(doc,node,{{"action","add"},{"index",args.at("index")},{"value",args.at("value")}});
 }
 bool closesCycle(const Json& doc, const std::string& from, const std::string& to) {
@@ -215,36 +215,36 @@ bool closesCycle(const Json& doc, const std::string& from, const std::string& to
 void checkNewRoute(const Json& doc, const std::string& from, const Json& edge) {
     if (!edge.contains("next") && !edge.contains("link")) return;
     const auto& to=edge.contains("next") ? edge.at("next") : doc.at("links").at(edge.at("link")).at("resume");
-    check(!closesCycle(doc,from,to),"连线会形成回路");
+    check(!closesCycle(doc,from,to),"This connection would create a cycle.");
 }
 
-std::string routeProblem(const Json& doc, const Json& args, const Registry& catalog) {
+std::string routeProblem(const Json& doc, const Json& args, const Registry& catalog, bool extendEnding) {
     const std::string from=args.at("node"), to=args.at("next");
-    if (from==to) return "不能连接自身";
+    if (from==to) return "A node cannot connect to itself.";
     const Json* target=nullptr;
     const Json* source=nullptr;
     for (const auto& node : doc.at("nodes")) {
         if (node.at("id")==to) target=&node;
         if (node.at("id")==from) source=&node;
     }
-    if (!target || !source) return "找不到节点";
+    if (!target || !source) return "The node no longer exists.";
     const auto first=narrative::defaultInput(*target,catalog);
     if (args.contains("link")) {
-        if (source->contains("command") || args.contains("hotspot")) return "只有对话或选项可以触发活动";
+        if (source->contains("command") || args.contains("hotspot")) return "Only dialogue and choices can start an activity.";
         if (args.at("input")!=first || doc.at("links").at(args.at("link")).at("resume")!=to)
-            return "活动返回端口已变化";
+            return "The return port has changed.";
     }
     if (args.contains("hotspot")) {
-        if (args.at("input")!=first) return "热点只能连接默认输入";
-        if (hotspot(doc,args).value("node","")==to) return "热点已经连接此目标";
+        if (args.at("input")!=first) return "Connect a hotspot to the default input.";
+        if (hotspot(doc,args).value("node","")==to) return "The hotspot is already connected to this node.";
     } else {
-        if (source->value("ending",false)) return "结局节点没有出口";
+        if (!extendEnding && source->value("ending",false)) return "An ending cannot have an outgoing connection.";
         const auto& edge=outlet(*source,args,catalog);
         if (args.contains("link") ? edge.value("link","")==args.at("link") :
             edge.value("next","")==to && edge.value("input",first)==args.at("input"))
-            return "出口已经连接此输入";
+            return "This connection already exists.";
     }
-    return closesCycle(doc,from,to) ? "连线会形成回路" : "";
+    return closesCycle(doc,from,to) ? "This connection would create a cycle." : "";
 }
 
 void bypassNode(Json& doc, const Json& node, const Registry& catalog) {
@@ -319,7 +319,7 @@ void registerCommandEdits(EditRegistry& registry, EditorSession& session) {
         registry.addSession({arrange ? "story.graph.arrange" : "story.graph.discard",1,schema,false,false,true},
             [&session,arrange](EditorContext&,const Json& args) {
                 auto& source=narrative::source(session);
-                check(args.at("generation")==source.generation(),"画布已变化，请重新操作");
+                check(args.at("generation")==source.generation(),"Story Graph changed. Try again.");
                 if (arrange) source.arrange(args.at("positions"));
                 else source.discardRoutes();
                 return Json{{"generation",source.generation()}};

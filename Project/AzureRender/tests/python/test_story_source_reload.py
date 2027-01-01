@@ -12,7 +12,7 @@ import uuid
 
 from PIL import Image, ImageChops
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import screenshot, seed_pipeline_cache
 
 
@@ -109,7 +109,7 @@ def exercise(host, table, layers, receipt):
     node = next(n for n in document["document"]["nodes"] if n.get("timeline", {}).get("camera"))
     key = next(row for row in node["timeline"]["camera"] if 0 < row["offset"][0] < 10)
     second, ident = key["time"], node["id"]
-    host.click("tab.story-writing")
+    open_panel(host, "story-writing", "story.source.watch")
     host.edit("workbench.sequence.seek", node=ident, seconds=second,
               origin=document["document"]["start"], originTime=.5, mesh=True, particles=True)
     host.frames()
@@ -178,9 +178,23 @@ def exercise(host, table, layers, receipt):
     click(host, "story.source.watch")
     disabled = host.edit("story.source.status")
     require(not disabled["watching"], disabled)
+    # Project also watches directory timestamps. Cross one complete index
+    # rebuild to prove that it cannot override a disabled source watcher.
+    previous = host.workspace()["contentNavigation"]["statistics"]["catalogBuilds"]
     replace(layers, original_layers)
     host.frames(10)
-    require(host.edit("story.source.status")["checks"] == disabled["checks"], "Watch remained active")
+    until = time.monotonic() + 10
+    while True:
+        stats = host.workspace()["contentNavigation"]["statistics"]
+        if stats["catalogBuilds"] > previous and not stats["refreshing"]:
+            break
+        require(time.monotonic() < until, stats)
+        host.frames(5)
+    current = host.edit("story.source.status")
+    require(current["checks"] == disabled["checks"] and current["generation"] == disabled["generation"],
+            "Watch remained active")
+    changed["watchOff"] = changed_pixels(dark, capture(host, receipt, "watch-off"))
+    require(changed["watchOff"] == 0, changed)
     click(host, "story.source.reload")
     require(host.edit("workbench.sequence") == position and sample(host) == camera, "Manual reload")
     changed["manualRestore"] = changed_pixels(shifted, capture(host, receipt, "manual"))
@@ -212,6 +226,7 @@ def exercise(host, table, layers, receipt):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", type=Path, required=True)
+    parser.add_argument("--source", type=Path, help="Standalone visual-novel example for a template-only install")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pipeline-cache", type=Path)
     parser.add_argument("--startup-timeout", type=float, default=45)
@@ -219,8 +234,8 @@ def main():
     ctypes.WinDLL("user32").SetProcessDPIAware()
     install, output = args.install.resolve(strict=True), args.output.resolve()
     executable = install / "bin/AzureRender.exe"
-    source = install / "share/AzureRender/examples/visual-novel"
-    require(not output.is_relative_to(install) and not output.exists(), output)
+    source = (args.source or install / "share/AzureRender/examples/visual-novel").resolve(strict=True)
+    require(not output.is_relative_to(install) and not output.is_relative_to(source) and not output.exists(), output)
     project = output / "热更新 测试"
     shutil.copytree(source, project, ignore=shutil.ignore_patterns(".azure", "__pycache__"))
     seed_pipeline_cache(project, args.pipeline_cache)
@@ -232,7 +247,7 @@ def main():
                    original={"story": fingerprint(table), "scene": fingerprint(layers)},
                    executable=fingerprint(executable), physicalInput=False)
     try:
-        with EditorHost(executable, project / "project.azureproject", output,
+        with GraphHost(executable, project / "project.azureproject", output,
                         startup_timeout=args.startup_timeout) as host:
             exercise(host, table, layers, receipt)
         receipt["passed"] = True

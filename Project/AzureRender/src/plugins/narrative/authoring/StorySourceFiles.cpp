@@ -5,8 +5,9 @@
 #include "foundation/NativeFilePath.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
+#include "plugins/narrative/stages/StoryAsset.hpp"
+
 #include <algorithm>
-#include <fstream>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -15,22 +16,6 @@ namespace azurerender::story::source {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-
-Bytes readBytes(const fs::path& file, std::size_t limit, const Bytes& previous = {}) {
-    const auto path = nativeFilePath(file);
-    if (fs::is_symlink(path) || !fs::is_regular_file(path))
-        throw std::invalid_argument("Expected a regular project file: " + file.filename().u8string());
-    std::ifstream input(path, std::ios::binary | std::ios::ate);
-    const std::streamoff size = input.tellg();
-    if (size < 0 || static_cast<std::uintmax_t>(size) > limit)
-        throw std::invalid_argument("Missing or oversized story asset: " + file.filename().u8string());
-    std::string bytes(static_cast<std::size_t>(size), '\0');
-    input.seekg(0);
-    if (!input.read(bytes.data(), size) || input.peek() != std::ifstream::traits_type::eof() || input.bad())
-        throw std::invalid_argument("Story asset changed while reading: " + file.filename().u8string());
-    if (previous && *previous == bytes) return previous;
-    return std::make_shared<const std::string>(std::move(bytes));
-}
 
 fs::path mounted(const EditorContext& context, const std::string& reference) {
     if (reference.empty() || reference.find(":/") == std::string::npos)
@@ -50,9 +35,16 @@ bool Files::operator==(const Files& other) const noexcept {
            std::equal(modules.begin(),modules.end(),other.modules.begin(),same);
 }
 
-Binding resolve(const EditorContext& context) {
+Binding resolve(const EditorContext& context, const std::string& asset) {
     Binding result;
     if (!context.isProject()) return result;
+    if (!asset.empty()) {
+        const auto& record = storyRecord(context.assets(), asset);
+        result.asset = record.id;
+        result.reference = record.virtualPath;
+        result.table = record.path;
+        return result;
+    }
     for (const auto& node : context.scene().nodes) {
         if (result.view.empty()) {
             const auto ui = context.componentData(node.id, "azure.game-ui");
@@ -73,7 +65,7 @@ Binding resolve(const EditorContext& context) {
         if (manifest.empty()) continue;
         const auto path = mounted(context, manifest);
         if (path.extension() != kLuaLibrarySetExtension) throw std::invalid_argument("Invalid library set extension");
-        const auto set = parseLuaLibrarySet(Json::parse(*readBytes(path, 1024 * 1024)));
+        const auto set = parseLuaLibrarySet(Json::parse(*readStoryBytes(path, 1024 * 1024)));
         for (const auto& table : set.tables) {
             if (table.name != "story") continue;
             result.manifest = {manifest,path};
@@ -109,29 +101,31 @@ Files read(Binding binding, const Files* previous) {
     Files result{std::move(binding)};
     if (previous && !(previous->binding == result.binding)) previous = nullptr;
     if (!result.binding.table.empty()) {
-        result.manifest = readBytes(result.binding.manifest.path,1024*1024,previous ? previous->manifest : nullptr);
-        result.table = readBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
+        if (!result.binding.manifest.path.empty())
+            result.manifest = readStoryBytes(result.binding.manifest.path,1024*1024,previous ? previous->manifest : nullptr);
+        result.table = readStoryBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
         if (!result.binding.stage.path.empty())
-            result.stage = readBytes(result.binding.stage.path,1024*1024,previous ? previous->stage : nullptr);
+            result.stage = readStoryBytes(result.binding.stage.path,1024*1024,previous ? previous->stage : nullptr);
         if (!result.binding.gameplay.path.empty())
-            result.gameplay = readBytes(result.binding.gameplay.path,1024*1024,previous ? previous->gameplay : nullptr);
+            result.gameplay = readStoryBytes(result.binding.gameplay.path,1024*1024,previous ? previous->gameplay : nullptr);
         if (!result.binding.commands.path.empty())
-            result.commands = readBytes(result.binding.commands.path,1024*1024,previous ? previous->commands : nullptr);
+            result.commands = readStoryBytes(result.binding.commands.path,1024*1024,previous ? previous->commands : nullptr);
         std::size_t remaining = lua_data::moduleBudget;
         for (const auto& module : result.binding.modules) {
             const auto index=result.modules.size();
-            auto bytes=readBytes(module.path,(std::min)(remaining,lua_data::dataBudget),
+            auto bytes=readStoryBytes(module.path,(std::min)(remaining,lua_data::dataBudget),
                                  previous ? previous->modules.at(index) : nullptr);
             remaining-=bytes->size();
             result.modules.push_back(std::move(bytes));
         }
     }
     if (!result.binding.layers.empty())
-        result.layers = readBytes(result.binding.layers, sceneByteLimit, previous ? previous->layers : nullptr);
+        result.layers = readStoryBytes(result.binding.layers, sceneByteLimit, previous ? previous->layers : nullptr);
     return result;
 }
 
 std::shared_ptr<const narrative::NarrativeCommandRegistry> commandCatalog(const Files& files) {
+    if (!files.binding.asset.empty()) return assetCommands();
     if (!files.commands) return {};
     try {
         return std::make_shared<const narrative::NarrativeCommandRegistry>(parse(*files.commands));
@@ -149,11 +143,11 @@ Bytes readSkin(const fs::path& directory, const std::string& name) {
     const auto relative=parent.lexically_relative(base);
     if (relative.empty() || *relative.begin()=="..")
         throw std::invalid_argument("Expected a skin inside the scene directory");
-    return readBytes(path,4*1024*1024);
+    return readStoryBytes(path,4*1024*1024);
 }
 
 Bytes readTable(const EditorContext& context, const std::string& reference) {
-    return readBytes(mounted(context,reference),lua_data::dataBudget);
+    return readStoryBytes(mounted(context,reference),lua_data::dataBudget);
 }
 
 Json parse(const std::string& dataset) {
@@ -169,7 +163,7 @@ std::string encode(Json document, bool formatted) {
 }
 
 void verify(const EditorContext& context, const Files& expected) {
-    if (!(resolve(context) == expected.binding))
+    if (!(resolve(context, expected.binding.asset) == expected.binding))
         throw std::invalid_argument("Story binding changed. Reload the project source.");
     if (!(read(expected.binding, &expected) == expected))
         throw std::invalid_argument("Story changed outside this edit. Restore the original bytes or reload the source.");

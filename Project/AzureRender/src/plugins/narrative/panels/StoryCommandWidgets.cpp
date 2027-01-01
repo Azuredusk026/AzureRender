@@ -1,4 +1,5 @@
 #include "StoryCommandWidgets.hpp"
+#include "StoryLabels.hpp"
 #include "editor/EditorContext.hpp"
 #include "gameplay/contracts/TypedFields.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
@@ -85,7 +86,7 @@ bool resourceChoice(const EditorContext& context,const std::string& name,const s
                     std::string& text,const ObserveField& observe,const Field* field) {
     const bool file=pathValue(initial) || pathValue(text);
     if (!file && !fileField(name) && (!field || !fileField(field->label))) return false;
-    if (!ImGui::BeginCombo("##reference",text.empty() ? "选择资源…" : text.c_str())) {
+    if (!ImGui::BeginCombo("##reference",text.empty() ? story::label("Select Asset…","選擇資產…") : text.c_str())) {
         if (!text.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s",text.c_str());
         return true;
     }
@@ -114,8 +115,8 @@ bool resourceChoice(const EditorContext& context,const std::string& name,const s
             option(asset.virtualPath,byId ? id : asset.virtualPath);
         }
     }
-    if (!index) ImGui::TextDisabled("工程中没有匹配的资源");
-    if (initial.empty() && !text.empty()) option("清除引用","");
+    if (!index) ImGui::TextDisabled(story::label("No matching assets.","找不到相符的資產。"));
+    if (initial.empty() && !text.empty()) option(story::label("Clear Reference","清除參照"),"");
     ImGui::EndCombo();
     return true;
 }
@@ -130,7 +131,7 @@ bool commandFields(const EditorContext& context,const gameplay::TypedFields& fie
     bool valid=true;
     for (const auto& field : fields.entries()) {
         ImGui::PushID(field.id.c_str());
-        ImGui::TextUnformatted(field.label.c_str());
+        ImGui::TextUnformatted(field.label=="Seconds" ? label("Seconds","秒數") : field.label.c_str());
         if (field.minimum || field.maximum) {
             ImGui::SameLine();
             if (field.minimum && field.maximum) ImGui::TextDisabled("[%g, %g]",*field.minimum,*field.maximum);

@@ -21,8 +21,9 @@ class LineInspector {
 public:
     using Json = nlohmann::json;
     LayeredLineInspector layers;
-    void draw(const NodeEdit&, const Json& document, const Json& line, const GraphView&, bool layered);
+    void draw(const NodeEdit&, const Json& document, const Json& line, const GraphView&, bool layered, bool dialogueOnly = false);
 private:
+    void dialogue(const NodeEdit&);
     std::string id_, text_, speaker_;
     std::uint64_t revision_ = 0;
 };

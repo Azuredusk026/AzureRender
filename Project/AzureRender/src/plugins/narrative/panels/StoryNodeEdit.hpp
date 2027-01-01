@@ -16,7 +16,7 @@ class GraphView;
 struct NodeEdit {
     EditorSession& session;
     const EditorPanelUi& ui;
-    const std::string& id;
+    std::string& id;
     std::string& error;
     std::uint64_t& revision;
     std::string* locate=nullptr;

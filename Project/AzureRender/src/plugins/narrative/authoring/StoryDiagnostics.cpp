@@ -139,12 +139,12 @@ Json Report::result() {
 } // namespace diagnostics
 
 nlohmann::json variableReferences(const EditorContext& context, const nlohmann::json& document,
-                                  const std::string& name, std::size_t offset) {
+                                  const std::string& name, std::size_t offset, const std::string& asset) {
     using Json=nlohmann::json;
     if (name.empty() && offset) throw std::invalid_argument("Select a variable before paging its references.");
-    const auto files=source::read(source::resolve(context));
+    const auto files=source::read(source::resolve(context,asset));
     lua_data::ModuleBudget budget;
-    if (source::assemble(files,&budget)!=document)
+    if (asset.empty() && source::assemble(files,&budget)!=document)
         throw std::invalid_argument("Story changed on disk. Refresh it before inspecting variables.");
     diagnostics::Report report;
     report.offset=offset;
@@ -162,16 +162,17 @@ nlohmann::json variableReferences(const EditorContext& context, const nlohmann::
     return result;
 }
 
-nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings) {
+nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings,
+                            const std::string& asset, const nlohmann::json* working) {
     using Json=nlohmann::json;
     diagnostics::Report report;
     try {
-        auto binding=source::resolve(context);
+        auto binding=source::resolve(context,asset);
         report.root=binding.reference;
         if (binding.table.empty()) throw std::invalid_argument("No story binding in this level.");
         const auto files=source::read(std::move(binding));
         lua_data::ModuleBudget budget;
-        auto story=source::assemble(files,&budget);
+        auto story=working ? *working : source::assemble(files,&budget);
         report.inspect(story,files);
         diagnostics::flow(report,story);
         diagnostics::resources(report,context,files,story,budget);
@@ -191,13 +192,16 @@ nlohmann::json checkSources(const EditorContext& context, const narrative::Autho
         for (const auto& item : issues)
             report.add("error","command",item.node,item.field,item.message);
         if (issues.empty()) {
-            const auto stage=files.stage ? catalogBindings.stages.readers().projection(source::parse(*files.stage),story,scene)
+            const auto stage=!asset.empty() ? StoryStage{programProjection} :
+                             files.stage ? catalogBindings.stages.readers().projection(source::parse(*files.stage),story,scene)
                                          : layeredStory(scene);
             StoryDocument validated(std::move(story),stage,std::move(catalog));
+            if (!asset.empty() || files.stage) {
+                for (const auto& issue : narrative::inspectAutomaticFlow(*validated.projection().program()))
+                    report.add("error","automatic-flow",issue.node,issue.field,issue.message);
+            }
             if (files.stage) {
                 const auto& program=*validated.projection().program();
-                for (const auto& issue : narrative::inspectAutomaticFlow(program))
-                    report.add("error","automatic-flow",issue.node,issue.field,issue.message);
                 auto view=catalogBindings.stages.create(context,source::parse(*files.stage),scene);
                 narrative::validateStage(program,view->adapter());
                 try {

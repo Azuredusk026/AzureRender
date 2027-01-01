@@ -48,9 +48,9 @@ void StorySequencePreview::reload(Json value,const Cursor& position) {
     // Validate the replacement and resample the active branch off to the side.
     // A rejected drag must leave the last good frame and its cursor intact.
     StorySequencePreview next;
-    if (view_) {
+    if (programProjection_) {
         next.loadProgram(scene_,std::move(value),story_->catalog(),programProjection_);
-        next.bind(view_);
+        if (view_) next.bind(view_);
     } else next.load(scene_, std::move(value), story_->catalog());
     next.resample(position);
     *this = std::move(next);
@@ -70,11 +70,11 @@ void StorySequencePreview::seek(const Cursor& position) {
     if (position.id.empty()) { cursor_ = {}; frame_.reset(); sceneFrame_ = {}; camera_.clear(); return; }
     if (!story_) throw std::invalid_argument("No sequence is bound");
     if (const auto* program=story_->projection().program()) {
-        if (!view_) throw std::logic_error("No preview stage is bound");
+
         narrative::Cursor cursor;
         cursor.position = program->entry(position.id);
         cursor.seconds = position.seconds;
-        auto frame = view_->capture(narrative::sampleStage(*program,cursor),*story_);
+        auto frame = view_ ? view_->capture(narrative::sampleStage(*program,cursor),*story_) : narrative::ViewFrame{};
         cursor_ = position;
         frame_ = std::move(frame.layers);
         sceneFrame_ = std::move(frame.view);

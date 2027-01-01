@@ -4,6 +4,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/panels/NarrativeWorkspace.cpp
     src/plugins/narrative/panels/NarrativeCanvas.cpp
     src/plugins/narrative/preview/SequenceOperations.cpp
+    src/plugins/narrative/preview/DirectorPreview.cpp
     src/plugins/narrative/preview/SequenceWorkbench.cpp
     src/plugins/narrative/preview/StorySequencePreview.cpp
     src/plugins/narrative/preview/LayeredSequencePreview.cpp
@@ -11,6 +12,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/authoring/StoryLayoutPreview.cpp
     src/plugins/narrative/authoring/TimelineAudition.cpp
     src/plugins/narrative/authoring/StoryAuthoring.cpp
+    src/plugins/narrative/authoring/StoryAssets.cpp
     src/plugins/narrative/authoring/StoryLineEdits.cpp
     src/plugins/narrative/authoring/StoryChoices.cpp
     src/plugins/narrative/authoring/StoryCast.cpp
@@ -26,6 +28,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/authoring/StorySkinCheck.cpp
     src/plugins/narrative/authoring/StoryOperations.cpp
     src/plugins/narrative/authoring/StoryCommandEdits.cpp
+    src/plugins/narrative/authoring/StoryGraphEdits.cpp
     src/plugins/narrative/panels/StoryCommandPanel.cpp
     src/plugins/narrative/panels/StoryCommandWidgets.cpp
     src/plugins/narrative/panels/StoryGraphView.cpp
@@ -34,6 +37,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/panels/StoryVariablePanel.cpp
     src/plugins/narrative/panels/StoryCastPanel.cpp
     src/plugins/narrative/panels/StoryWritingPanel.cpp
+    src/plugins/narrative/panels/StoryAssetBar.cpp
     src/plugins/narrative/panels/StoryWritingTools.cpp
     src/plugins/narrative/panels/StoryLineInspector.cpp
     src/plugins/narrative/panels/StoryNodeEdit.cpp

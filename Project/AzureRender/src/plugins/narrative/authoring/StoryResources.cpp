@@ -164,6 +164,7 @@ void resources(Report& report, const EditorContext& context, const source::Files
         if (!fs::is_regular_file(nativeFilePath(files.binding.view),error))
             report.add("error","missing-asset","","ui","Missing overlay document.");
     }
+    if (!files.manifest) return;
     const auto manifest=parseLuaLibrarySet(Json::parse(*files.manifest));
     for (const auto& library : manifest.libraries) asset(library,"","libraries");
     tables(report,context,files,manifest,story,budget);

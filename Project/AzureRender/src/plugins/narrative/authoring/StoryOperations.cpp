@@ -5,6 +5,7 @@
 #include "editor/commands/EditRegistry.hpp"
 #include "plugins/narrative/authoring/StoryAuthoring.hpp"
 #include "StoryCommandEdits.hpp"
+#include "plugins/narrative/preview/DirectorPreview.hpp"
 #include "plugins/narrative/authoring/StoryCast.hpp"
 #include "plugins/narrative/authoring/StoryDiagnostics.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -30,8 +31,10 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             {"id",text(64)},{"offset",{{"type","integer"},{"minimum",0},{"maximum",4294967295u}}}}),
             false,false,false},
         [&session](EditorContext& context,const Json& args) {
-            return story::variableReferences(context,narrative::source(session).document(),
-                                             args.value("id",""),args.value("offset",std::size_t{0}));
+            auto& source=narrative::source(session);
+            const auto& document=source.document();
+            return story::variableReferences(context,document,args.value("id",""),
+                                             args.value("offset",std::size_t{0}),source.asset());
         });
 
     registry.add({"story.cast.plan", 1, object({{"source", text(64)}}, {"source"}), false, false, false},
@@ -48,18 +51,26 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.add({"story.locale.export", 1, object({{"byChapter", {{"type","boolean"}}}, {"locale", text(64)}}),
                   false, false, true},
         [&session](EditorContext& context, const Json& args) {
-            return story::exportStrings(context, narrative::source(session).document(),
+            auto& source=narrative::source(session);
+            const auto& document=source.document();
+            if (!source.asset().empty()) throw std::invalid_argument("String export requires a project language table.");
+            return story::exportStrings(context, document,
                                         args.value("byChapter", false), args.value("locale", ""));
         });
 
     const auto checkpoint = [&session] { return narrative::source(session).checkpoint(); };
-    // The checkpoint restores a guarded story file and cursor, not an in-memory
-    // model. Saving the level refreshes the asset index but leaves this file bound.
+    // Checkpoints retain the graph, pending connections, layout and cursor.
+    // The source session owns publication and checks the disk snapshot.
     const SessionHistoryPolicy nodeHistory{false, true, "node", false, story::historyScope};
     story::registerCommandEdits(registry,session);
+    story::registerGraphEdits(registry,session);
     const Json seconds = {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}};
     registry.add({"story.source.status", 1, object(), false, false, false},
-        [&session](EditorContext&, const Json&) { return narrative::source(session).status(); });
+        [&session](EditorContext&, const Json&) {
+            auto& source = narrative::source(session);
+            source.synchronize();
+            return source.status();
+        });
     registry.addSession({"story.source.split",1,object(),false,false,true},
         [&session](EditorContext&, const Json&) {
             auto& source=narrative::source(session);
@@ -83,7 +94,10 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         [&session](EditorContext&, const Json& args) {
             const auto node = args.at("node").get<std::string>();
             const auto at = args.value("seconds", 0.);
-            session.playDataset(narrative::source(session).preview(node, at));
+            auto& source = narrative::source(session);
+            source.synchronize();
+            if (source.asset().empty()) session.playDataset(source.preview(node, at));
+            else narrative::playDirectorFrom(session, node, at);
             return Json{{"node", node}, {"seconds", at}};
         });
 

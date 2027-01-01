@@ -94,7 +94,8 @@ class Graph {
             name=links.at(name).value("resume","");
         }
         const auto found=nodes_.find(name);
-        if (found==nodes_.end()) report_.add("error","missing-target",id,field+key,"Unknown node '"+name+"'.");
+        if (found==nodes_.end()) report_.add("error","missing-target",id,field+key,
+            name.empty() ? "Connect this output to a node." : "Unknown node '"+name+"'.");
         else edges.push_back({&row,found->second,route,field+key});
     }
 

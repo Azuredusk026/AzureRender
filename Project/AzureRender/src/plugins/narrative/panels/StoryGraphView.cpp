@@ -2,6 +2,7 @@
 
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "StoryCommandWidgets.hpp"
+#include "StoryLabels.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -31,6 +32,20 @@ std::string graphSpeaker(const Json& document, const Json& node) {
 }
 
 namespace {
+std::string expressionSummary(const Json& terms,const char* scalar) {
+    std::string result;
+    for (const auto& [name,term] : terms.items()) {
+        if (!result.empty()) result+=", ";
+        const auto& value=term.is_object() ? term.at("value") : term;
+        const auto op=term.is_object() ? term.at("op").get<std::string>() : std::string(scalar);
+        result+=name+" "+op+" ";
+        if (value.is_boolean()) result+=value.get<bool>() ? label("True","真") : label("False","假");
+        else if (value.is_string()) result+=value.get_ref<const std::string&>();
+        else result+=value.dump();
+    }
+    return result;
+}
+
 constexpr ui::NodeGraphId firstCommandPort=2000;
 constexpr ui::NodeGraphId firstChoicePort=100;
 const narrative::CommandSchema* command(const Json& node, const GraphView::Catalog& catalog) {
@@ -85,7 +100,7 @@ Json GraphView::connect(const Json& nodes, Id from, Id output, Id to, Id input) 
     } else if (output>=firstChoicePort && source.contains("choices") &&
                output-firstChoicePort<source.at("choices").size()) {
         request["choice"]=output-firstChoicePort;
-    } else if (source.value("ending",false) || output!=(source.contains("link") ? 2u : 1u)) return {};
+    } else if ((!standalone_ && source.value("ending",false)) || output!=(source.contains("link") ? 2u : 1u)) return {};
     return request;
 }
 
@@ -105,10 +120,14 @@ GraphView::Json GraphView::incident(const Json& document, Id node, Id port, bool
     const auto& nodes=document.at("nodes");
     const auto& selected=nodes.at(node-1);
     auto result=Json::array();
+    const bool all=port==ui::noGraphId;
     const auto visit=[&](Id from,Id pin,const Json& edge,bool hotspot=false) {
-        if (output && (from!=node || port!=pin)) return;
+        if (!all && output && (from!=node || port!=pin)) return;
         const auto dest=find(hotspot ? edge.value("node","") : destination(edge));
-        if (dest==ui::noGraphId || (!output && (dest!=node || targetPort(selected,edge)!=port))) return;
+        if (dest==ui::noGraphId) return;
+        if (all) {
+            if (dest!=node && (from!=node || (hotspot && !edge.contains("source")))) return;
+        } else if (!output && (dest!=node || targetPort(selected,edge)!=port)) return;
         auto request=connect(nodes,from,pin,dest,1);
         if (request.empty()) return;
         request.erase("next");
@@ -116,7 +135,7 @@ GraphView::Json GraphView::incident(const Json& document, Id node, Id port, bool
         result.push_back(std::move(request));
     };
     for (auto id : order_) {
-        if (output && id!=node) continue;
+        if (!all && output && id!=node) continue;
         const auto& row=nodes.at(id-1);
         if (const auto* schema=command(row,catalog_)) {
             Id pin=firstCommandPort;
@@ -132,8 +151,8 @@ GraphView::Json GraphView::incident(const Json& document, Id node, Id port, bool
     return result;
 }
 
-GraphView::GraphView(const Json& document, Catalog catalog, Json positions)
-    : catalog_(std::move(catalog)), positions_(std::move(positions)) {
+GraphView::GraphView(const Json& document, Catalog catalog, Json positions, bool standalone)
+    : catalog_(std::move(catalog)), positions_(std::move(positions)), standalone_(standalone) {
     if (!document.contains("nodes") || !document.contains("chapters")) return;
     if (document.contains("hotspots")) for (const auto& area : document.at("hotspots"))
         hotspots_.push_back(area.at("id"));
@@ -287,20 +306,29 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected, 
         }
         card.type=section(id);
         card.badge=graphSpeaker(document,node);
+        if (standalone_ && !node.contains("command")) {
+            const auto& line=node.at("text").get_ref<const std::string&>();
+            auto count=std::min<std::size_t>(96,line.find_first_of("\r\n"));
+            while (count && count<line.size() && (line[count]&0xc0)==0x80) --count;
+            if (count && !line.empty()) card.type=line.substr(0,count);
+        }
         card.tone=node.contains("choices") ? ui::GraphTone::Amber : ui::GraphTone::Accent;
-        if (node.value("ending",false)) { card.badge="END"; card.tone=ui::GraphTone::Violet; }
+        if (node.value("ending",false)) { card.badge=label("End","結束"); card.tone=ui::GraphTone::Violet; }
         const auto* schema=command(node,catalog_);
         if (schema) {
-            card.title=schema->title;
-            card.type=schema->category;
+            card.title=standalone_ ? label("Wait","等待") : schema->title;
+            card.type=standalone_ ? label("Timing","時間") : schema->category;
             card.badge=node.at("id");
             card.tint=commandTint(schema->rgb);
         }
+        if (document.contains("start") && document.at("start")==node.at("id"))
+            card.badge=label("Entry","起點");
         Id inputIndex=1;
-        for (const auto& input : inputs(node)) card.inputs.push_back({inputIndex++,input.label,ui::GraphPortKind::Flow});
+        for (const auto& input : inputs(node))
+            card.inputs.push_back({inputIndex++, !schema || standalone_ ? label("In","輸入") : input.label,ui::GraphPortKind::Flow});
         if (const auto it=activities_.find(node.at("id")); it!=activities_.end())
             for (const auto& activity : it->second)
-                card.inputs.push_back({inputIndex++,"活动 / "+activity,ui::GraphPortKind::Flow});
+                card.inputs.push_back({inputIndex++,label("Activity / ","活動 / ")+activity,ui::GraphPortKind::Flow});
         if (tones_.count(id)) { card.tone=tones_.at(id); card.tint={}; }
         const auto add=[&](const Json& route, Id port, std::string label, const char* key="next") {
             auto target=route.value(key,"");
@@ -325,15 +353,18 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected, 
             Id port=firstCommandPort;
             const auto& routes=node.at("command").at("routes");
             for (const auto& output : schema->outputs)
-                add(routes.at(output.id),port++,output.label);
-        } else if (!node.value("ending",false))
-            add(node,node.contains("link") ? 2 : 1,node.contains("link") ? "activity" : node.contains("next") ? "next" : "+ next");
+                add(routes.at(output.id),port++,standalone_ ? label("Done","完成") : output.label);
+        } else if (standalone_ || !node.value("ending",false))
+            add(node,node.contains("link") ? 2 : 1,node.contains("link") ? label("Activity","活動") :
+                node.contains("next") ? label("Next","下一句") : label("+ Next","+ 下一句"));
         if (node.contains("choices")) {
             Id port=firstChoicePort;
             for (const auto& choice : node.at("choices")) {
                 auto label=choice.at("text").get<std::string>();
-                if (choice.contains("when")) label+="  if "+choice.at("when").dump();
-                if (choice.contains("set")) label+="  set "+choice.at("set").dump();
+                if (choice.contains("when") && !choice.at("when").empty())
+                    label+=story::label("  if ","  條件 ")+expressionSummary(choice.at("when"),"==");
+                if (choice.contains("set") && !choice.at("set").empty())
+                    label+=story::label("  set ","  設定 ")+expressionSummary(choice.at("set"),"=");
                 add(choice,port++,std::move(label));
             }
         }

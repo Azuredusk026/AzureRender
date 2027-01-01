@@ -334,6 +334,26 @@ void exercise(const fs::path& root) {
         auto& sequence=narrative::sequence(session);
         const auto calls=run("story.command.list").at("commands");
         require(calls.size()>=3 && source.watching(),"Catalog not mounted");
+        // Graph actions use the project's declarations when editing a library
+        // set. Switching to a scene director and back must preserve that set.
+        const auto beforeDirector=source.document();
+        const auto pending=run("story.graph.create",{{"kind","command"},{"type","GiveItem"},
+            {"generation",source.generation()},{"x",64},{"y",-23}});
+        require(source.pendingRoutes() && source.editing().at("nodes")[1].at("command").at("type")=="GiveItem" &&
+                bytes(table)==original,"Context menu ignored the project's command list");
+        run("story.graph.discard",{{"generation",pending.at("generation")}});
+        const auto director=run("story.create",{{"attachToScene",true}});
+        require(run("story.describe").at("asset")==director.at("asset") &&
+                source.director()==director.at("node") && bytes(table)==original,
+                "Standalone asset replaced a project binding");
+        run("history.undo");
+        require(run("story.describe").at("asset")=="" && source.document()==beforeDirector &&
+                run("story.command.list").at("commands")==calls && bytes(table)==original,
+                "Detaching the scene director did not restore the project binding");
+        run("story.open",{{"asset",director.at("asset")}});
+        require(source.director().empty() && run("story.scene").at("asset")=="" &&
+                source.document()==beforeDirector && bytes(table)==original,
+                "Follow Scene did not restore the original project table");
         run("story.command.insert",{{"type","GiveItem"},{"node","start"},{"id","award"}});
         auto doc=source.document();
         auto& give=doc["nodes"][1]["command"];
@@ -433,6 +453,14 @@ void exercise(const fs::path& root) {
         extra["handler"]="project.handler";
         file["value"]["commands"].push_back(extra);
         std::ofstream(catalog)<<file;
+        // A Project rescan changes the index before the source watcher has
+        // validated two identical reads. The view must keep its live graph.
+        const auto probes=source.status().at("checks");
+        session.context().assets().refresh();
+        session.context().notifyAssetVersionChanged();
+        source.bindView(root/"assets"/"board.azure2d");
+        require(source.generation()==generation && source.status().at("checks")==probes &&
+                source.document()==current,"Project rescan bypassed source validation");
         require(!session.edit("story.command.insert",{{"type","GiveItem"},{"node","start"},{"id","other"}}) &&
                 bytes(table)==before,"External schema change was overwritten");
         run("story.source.reload");

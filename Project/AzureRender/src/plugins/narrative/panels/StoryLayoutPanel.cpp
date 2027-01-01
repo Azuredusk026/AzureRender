@@ -1,4 +1,5 @@
 #include "StoryCanvasTools.hpp"
+#include "StoryLabels.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
@@ -17,8 +18,8 @@ namespace azurerender {
 namespace {
 using L=story::StoryLayout;
 using Json=nlohmann::json;
-const char* label(const char* zh,const char* en) {
-    return ui::language()==ui::Language::Chinese ? zh : en;
+const char* layoutLabel(const char* zh,const char* en) {
+    return story::label(en,zh);
 }
 }
 
@@ -58,7 +59,7 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
     const auto& sequence=narrative::sequence(ctx.session);
     if (!sequence.graph() || !sequence.frame() || sequence.cursor().id.empty()) {
         preview_.reset();
-        ImGui::TextDisabled("%s",label("请选择预览节点。","Select a preview node."));
+        ImGui::TextDisabled("%s",layoutLabel("請選擇預覽節點。","Select a preview node."));
         return;
     }
     if (!preview_) preview_=std::make_shared<story::LayoutPreview>(sequence);
@@ -66,14 +67,14 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
     s.sync(sequence);
     if (!s.error().empty()) {
         ui::statusText(s.error().c_str(),ui::StatusKind::Error);
-        if (ui::button(label("重新载入皮肤","Retry skin"))) s.retry();
+        if (ui::button(layoutLabel("重新載入皮膚","Retry skin"))) s.retry();
         ctx.ui.observe("story.layout.retry");
         return;
     }
     if (s.editing() && ImGui::IsKeyPressed(ImGuiKey_Escape)) s.cancel();
 
-    const char* names[]={label("对话框","Dialogue"),label("立绘区","Cast"),label("选项框","Choices"),
-                         label("存档按钮","Save"),label("读档按钮","Load")};
+    const char* names[]={layoutLabel("對話框","Dialogue"),layoutLabel("立繪區","Cast"),layoutLabel("選項框","Choices"),
+                         layoutLabel("存檔按鈕","Save"),layoutLabel("讀檔按鈕","Load")};
     ImGui::Separator();
     for (unsigned i=0; i<L::Count; ++i) {
         if (i) ui::nextToolbarItem(ui::buttonWidth(names[i]));
@@ -87,24 +88,24 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
         ctx.ui.observe(std::string("story.layout.select.")+L::roles[i].name);
     }
     ui::nextToolbarItem(110*ctx.ui.dpi);
-    if (ImGui::Checkbox(label("显示边框","Guides"),&s.guides)) s.cancel();
+    if (ImGui::Checkbox(layoutLabel("顯示邊框","Guides"),&s.guides)) s.cancel();
     ctx.ui.observe("story.layout.guides");
     ui::nextToolbarItem(100*ctx.ui.dpi);
-    ImGui::Checkbox(label("吸附对齐","Snap"),&s.snap);
+    ImGui::Checkbox(layoutLabel("吸附對齊","Snap"),&s.snap);
     ctx.ui.observe("story.layout.snap");
     if (!s.choiceNode().empty()) {
         ui::nextToolbarItem(112*ctx.ui.dpi);
         bool show=s.choices();
-        if (ImGui::Checkbox(label("显示选项","Show choices"),&show)) s.toggleChoices();
+        if (ImGui::Checkbox(layoutLabel("顯示選項","Show choices"),&show)) s.toggleChoices();
         ctx.ui.observe("story.layout.choices");
         if (s.choices() && s.choiceNode()!=s.node()) {
             ui::nextToolbarItem(150*ctx.ui.dpi);
-            ImGui::TextDisabled(label("选项取自 %s","Choices from %s"),s.choiceNode().c_str());
+            ImGui::TextDisabled(layoutLabel("選項取自 %s","Choices from %s"),s.choiceNode().c_str());
         }
     }
 
     const auto role=s.selected;
-    const char* keys[]={label("左","Left"),label("上","Top"),label("宽","Width"),label("高","Height")};
+    const char* keys[]={layoutLabel("左","Left"),layoutLabel("上","Top"),layoutLabel("寬","Width"),layoutLabel("高","Height")};
     for (unsigned i=0; i<4; ++i) {
         if (i) ui::nextToolbarItem(143*ctx.ui.dpi);
         const auto current=s.box(role);
@@ -123,7 +124,7 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
         if (ImGui::IsItemDeactivated() && s.gesture && s.gesture->handle==-1) commit(ctx,document);
     }
     ui::nextToolbarItem(110*ctx.ui.dpi);
-    if (ui::button(label("水平居中","Center X"))) {
+    if (ui::button(layoutLabel("水平居中","Center X"))) {
         auto next=s.box(role);
         s.begin(-1,{});
         next[0]=(1-next[2])*.5F;
@@ -132,12 +133,12 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
     }
     ctx.ui.observe("story.layout.center");
     ui::nextToolbarItem(135*ctx.ui.dpi);
-    if (ui::button(label("恢复皮肤默认值","Clear override"),{ui::ButtonVariant::Default,false,!s.layout().authored[role]}))
+    if (ui::button(layoutLabel("恢復皮膚預設值","Clear override"),{ui::ButtonVariant::Default,false,!s.layout().authored[role]}))
         commit(ctx,document,true);
     ctx.ui.observe("story.layout.reset");
     ui::nextToolbarItem(220*ctx.ui.dpi);
     ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s   /   %s",names[role],
-                       role==L::Actors ? label("场景画布","Stage canvas") : s.layout().targets[role].c_str());
+                       role==L::Actors ? layoutLabel("場景畫布","Stage canvas") : s.layout().targets[role].c_str());
     const auto factor=[&](const char* caption,const char* field,double original,float low,float high) {
         ui::nextToolbarItem(192*ctx.ui.dpi);
         ImGui::SetNextItemWidth(104*ctx.ui.dpi);
@@ -159,13 +160,13 @@ void story::LayoutTool::draw(const NodeEdit& ctx,const Json& document) {
         if (!result) ctx.error=ctx.session.lastError();
         else { ctx.revision=0; ctx.error.clear(); s.sync(sequence); }
     };
-    factor(label("正文字号倍率","Text scale"),"fontScale",s.layout().fontScale,.25F,4.F);
-    factor(label("底色不透明度","Panel alpha"),"panelOpacity",s.layout().panelOpacity,0.F,1.F);
-    ImGui::TextDisabled("%s",label("拖动区域或边框手柄。松开写入样式，Esc 取消，Alt 暂停吸附。每次操作可独立撤销。",
+    factor(layoutLabel("正文字號倍率","Text scale"),"fontScale",s.layout().fontScale,.25F,4.F);
+    factor(layoutLabel("底色不透明度","Panel alpha"),"panelOpacity",s.layout().panelOpacity,0.F,1.F);
+    ImGui::TextDisabled("%s",layoutLabel("拖動區域或邊框手柄。松開寫入樣式，Esc 取消，Alt 暫停吸附。每次操作可獨立復原。",
                                     "Drag a box or a handle. Release to save, Esc to cancel, Alt to bypass snapping. One undo per gesture."));
-    if (s.editing()) ImGui::TextDisabled("%s",label("正在预览，尚未写入文件。","Preview in progress. No file written."));
-    else ImGui::TextDisabled("%s   /   skin.layout.boxes.%s",
-                             document.at("skin").at("ui").get_ref<const std::string&>().c_str(),L::roles[role].name);
+    if (s.editing()) ImGui::TextDisabled("%s",layoutLabel("正在預覽，尚未寫入檔案。","Preview in progress. No file written."));
+    else ImGui::TextDisabled("%s   /   %s",document.at("skin").at("ui").get_ref<const std::string&>().c_str(),
+                             names[role]);
 }
 } // namespace azurerender
 #else

@@ -1,5 +1,6 @@
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 #include "editor/EditorContext.hpp"
+#include "plugins/narrative/stages/StoryAsset.hpp"
 #include "runtime/IScriptRuntime.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
@@ -44,8 +45,10 @@ void validatePart(const Json& part) {
 }
 }
 
-Json assemble(const Files& files, lua_data::ModuleBudget* sharedBudget) {
+Json assemble(const Files& files, lua_data::ModuleBudget* sharedBudget, Json* positions) {
+    if (!files.table) throw std::invalid_argument("Open a Story Asset first.");
     auto result=parse(*files.table);
+    if (!files.binding.asset.empty()) return unpackAsset(std::move(result),positions);
     if (files.modules.empty()) return result;
     if (result.contains("nodes") || result.contains("chapters"))
         throw std::invalid_argument("A modular story stores its outline and nodes in the chapter files");
@@ -98,7 +101,7 @@ Files distribute(const Files& base, Json document) {
 }
 
 Files split(const EditorContext& context, const Files& base, const Json& document) {
-    if (document.value("storyVersion",1)!=2 || !base.modules.empty())
+    if (!base.manifest || document.value("storyVersion",1)!=2 || !base.modules.empty())
         throw std::invalid_argument("Split requires a single-file Story Document v2");
     auto result=base;
     auto manifest=Json::parse(*base.manifest);

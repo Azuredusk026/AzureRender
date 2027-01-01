@@ -1,4 +1,5 @@
 #include "StoryCanvasTools.hpp"
+#include "StoryLabels.hpp"
 #include "runtime/GameUi.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
@@ -112,8 +113,8 @@ void story::LayoutTool::overlay(const NodeEdit& ctx,const nlohmann::json& docume
     const auto theme=ui::ThemeTokens::dark();
     const auto font=ImGui::GetFontSize(), radius=5*ctx.ui.dpi;
     const auto dark=IM_COL32(13,21,38,240);
-    const bool zh=ui::language()==ui::Language::Chinese;
-    const char* labels[]={"对话框","立绘区","选项框","存档按钮","读档按钮"};
+    const char* labels[]={story::label("Dialogue","對話框"),story::label("Cast","立繪區"),
+                          story::label("Choices","選項框"),story::label("Save","存檔按鈕"),story::label("Load","讀檔按鈕")};
     const bool hasCast=!document.at("cast").empty();
     auto* draw=ImGui::GetWindowDrawList();
     draw->PushClipRect(a,b,true);
@@ -131,7 +132,7 @@ void story::LayoutTool::overlay(const NodeEdit& ctx,const nlohmann::json& docume
         ctx.ui.observeRect(id,r);
         draw->AddRect(lo,hi,dark,0,0,selected ? 4*ctx.ui.dpi : 2*ctx.ui.dpi);
         draw->AddRect(lo,hi,color,0,0,selected ? 2*ctx.ui.dpi : ctx.ui.dpi);
-        const auto* title=zh ? labels[role] : L::roles[role].name;
+        const auto* title=labels[role];
         const auto w=ImGui::CalcTextSize(title).x+12*ctx.ui.dpi;
         const auto h=font+7*ctx.ui.dpi;
         const float x=std::max(a.x,std::min(lo.x+8*ctx.ui.dpi,b.x-w));

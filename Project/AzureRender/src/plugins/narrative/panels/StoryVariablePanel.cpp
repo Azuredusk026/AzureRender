@@ -1,4 +1,5 @@
 #include "StoryWritingTools.hpp"
+#include "StoryLabels.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/panels/StoryExpressionControls.hpp"
@@ -76,10 +77,10 @@ using Draft=story::VariableDraft;
 using Json=nlohmann::json;
 using Kind=ui::ButtonVariant;
 const char* tr(const char* zh,const char* en) {
-    return ui::language()==ui::Language::Chinese ? zh : en;
+    return story::label(en,zh);
 }
 const char* kind(const Json& v) {
-    return v.is_number() ? tr("数值","Number") : v.is_boolean() ? tr("布尔值","Boolean") : tr("文字","Text");
+    return v.is_number() ? tr("數值","Number") : v.is_boolean() ? tr("布爾值","Boolean") : tr("文字","Text");
 }
 std::string summary(const Json& v) {
     if (v.is_string()) return v.get<std::string>();
@@ -91,27 +92,27 @@ template<class Observe>
 void drawCatalog(Draft& s,const Json& vars,float dpi,Observe observe) {
     ImGui::BeginDisabled(s.pending());
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.64F);
-    const bool changed=ui::inputText(tr("查找变量","Find"),s.search);
+    const bool changed=ui::inputText(tr("查找變數","Find"),s.search);
     observe("search");
     if (changed) {
         s.filter(vars);
         ImGui::SetNextWindowScroll({0,0});
     }
     ImGui::BeginChild("catalog",{0,std::max(50*dpi,ImGui::GetContentRegionAvail().y-44*dpi)},ImGuiChildFlags_Borders);
-    if (s.visible.empty()) ImGui::TextDisabled("%s",tr("没有匹配的变量","No matching variables"));
+    if (s.visible.empty()) ImGui::TextDisabled("%s",tr("沒有匹配的變數","No matching variables"));
     ImGuiListClipper clip;
     clip.Begin(static_cast<int>(s.visible.size()),story::itemPitch(dpi));
     while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
         const auto& name=s.visible[i];
         const auto& value=vars.at(name);
         const auto n=s.catalog.at("variables").at(name).at("total").dump();
-        const auto label=std::string(kind(value))+"    "+n+tr(" 处引用"," references");
+        const auto label=std::string(kind(value))+"    "+n+tr(" 處引用"," references");
         if (story::listItem(i,!s.creating && s.name==name,name+"   =   "+summary(value),label,dpi))
             s.select(vars,name);
         observe("row."+name);
     }
     ImGui::EndChild();
-    if (ui::button(tr("新增变量","Add variable"),{Kind::Default,false,vars.size()>=256})) {
+    if (ui::button(tr("新增變數","Add variable"),{Kind::Default,false,vars.size()>=256})) {
         s.select(vars,"");
         s.creating=true;
         s.value=0;
@@ -126,9 +127,9 @@ template<class Observe>
 void editInitial(const EditorContext& context,Draft& s,float dpi,Observe observe) {
     if (s.creating) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.65F);
-        ui::inputText(tr("变量名","Name"),s.name);
+        ui::inputText(tr("變數名","Name"),s.name);
         observe("name");
-        ImGui::TextDisabled("%s",tr("使用英文字母、数字、下划线或连字符，最多 64 字节。",
+        ImGui::TextDisabled("%s",tr("使用英文字母、數字、下劃線或連字符，最多 64 字節。",
                                      "Letters A-Z or a-z, digits, _ and - only. Up to 64 bytes."));
         const auto choose=[&](const char* id,Json initial) {
             const bool selected=s.value.type()==initial.type() || (s.value.is_number() && initial.is_number());
@@ -146,12 +147,12 @@ void editInitial(const EditorContext& context,Draft& s,float dpi,Observe observe
         ImGui::SameLine();
         const bool used=info.at("total")!=0;
         const auto hint=used ? tr("先移除所有引用。","Remove all references first.") : "";
-        if (ui::button(tr("删除变量","Remove"),{Kind::Danger,false,
+        if (ui::button(tr("刪除變數","Remove"),{Kind::Danger,false,
                       s.pending() || used || !s.catalog.at("complete").get<bool>(),hint})) s.removing=true;
         observe("remove");
     }
     ImGui::BeginDisabled(s.removing);
-    ImGui::TextUnformatted(tr("开局初值","Initial value"));
+    ImGui::TextUnformatted(tr("開局初值","Initial value"));
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x,370*dpi));
     if (s.value.is_number()) {
         double number=s.value.get<double>();
@@ -181,16 +182,16 @@ std::string describeField(const std::string& field) {
             const auto parsed=std::from_chars(field.data()+8,field.data()+end,index);
             if (parsed.ec==std::errc{} && parsed.ptr==field.data()+end) {
                 const auto first=end+2;
-                const auto* label=field.compare(first,5,"when.")==0 ? tr("条件","Condition") :
-                                  field.compare(first,4,"set.")==0 ? tr("赋值","Assignment") :
+                const auto* label=field.compare(first,5,"when.")==0 ? tr("條件","Condition") :
+                                  field.compare(first,4,"set.")==0 ? tr("賦值","Assignment") :
                                                                   tr("正文","Text");
-                return std::string(tr("选项 ","Choice "))+std::to_string(index+1)+"    "+label;
+                return std::string(tr("選項 ","Choice "))+std::to_string(index+1)+"    "+label;
             }
         }
     }
     if (field.compare(0,5,"line/")==0 || field.compare(0,7,"choice/")==0)
-        return std::string(tr("译文    ","Translation    "))+field;
-    if (field.compare(0,4,"set.")==0) return tr("进入本句时赋值","On entry");
+        return std::string(tr("譯文    ","Translation    "))+field;
+    if (field.compare(0,4,"set.")==0) return tr("進入本句時賦值","On entry");
     return field;
 }
 
@@ -200,10 +201,10 @@ std::string drawSites(Draft& s,EditorSession& session,const story::GraphView& gr
     const auto total=info.at("total").get<std::size_t>();
     ImGui::Spacing();
     ImGui::SeparatorText(tr("引用位置","References"));
-    ImGui::Text(tr("共 %zu 处    读取 %zu    写入 %zu","%zu sites    %zu reads    %zu writes"),
+    ImGui::Text(tr("共 %zu 處    讀取 %zu    寫入 %zu","%zu sites    %zu reads    %zu writes"),
                 total,info.at("reads").get<std::size_t>(),info.at("writes").get<std::size_t>());
     if (!total) {
-        ImGui::TextDisabled("%s",tr("剧本和已挂载译文中未发现引用。","No references found in this story and its translations."));
+        ImGui::TextDisabled("%s",tr("劇本和已掛載譯文中未發現引用。","No references found in this story and its translations."));
         return {};
     }
     std::string target;
@@ -211,12 +212,12 @@ std::string drawSites(Draft& s,EditorSession& session,const story::GraphView& gr
     auto offset=s.offset;
     if (total>s.pageSize) {
         ui::nextToolbarItem(202*dpi);
-        if (ui::button(tr("上一页","Previous"),{Kind::Default,false,!offset})) offset-=s.pageSize;
+        if (ui::button(tr("上一頁","Previous"),{Kind::Default,false,!offset})) offset-=s.pageSize;
         observe("prev");
         ImGui::SameLine();
         ImGui::TextDisabled("%zu / %zu",s.offset/s.pageSize+1,(total+s.pageSize-1)/s.pageSize);
         ImGui::SameLine();
-        if (ui::button(tr("下一页","Next"),{Kind::Default,false,s.offset+s.pageSize>=total})) offset+=s.pageSize;
+        if (ui::button(tr("下一頁","Next"),{Kind::Default,false,s.offset+s.pageSize>=total})) offset+=s.pageSize;
         observe("next");
     }
     if (offset!=s.offset) {
@@ -226,7 +227,7 @@ std::string drawSites(Draft& s,EditorSession& session,const story::GraphView& gr
             if (!result) s.message=session.lastError();
             else if (!result.value.at("complete").get<bool>() ||
                      result.value.at("variables").at(s.name).at("total")!=total)
-                s.message=tr("引用已变化，请重新打开变量窗口。","References changed. Reopen this window.");
+                s.message=tr("引用已變化，請重新打開變數窗口。","References changed. Reopen this window.");
             else {
                 s.page=std::move(result.value.at("variables").at(s.name).at("sites"));
                 s.offset=offset;
@@ -241,7 +242,7 @@ std::string drawSites(Draft& s,EditorSession& session,const story::GraphView& gr
         const auto& node=site.at("node").get_ref<const std::string&>();
         const auto& file=site.at("file").get_ref<const std::string&>();
         const bool read=site.at("read"),write=site.at("write");
-        const auto* mode=read && write ? tr("读写","Read/write") : write ? tr("写入","Write") : tr("读取","Read");
+        const auto* mode=read && write ? tr("讀寫","Read/write") : write ? tr("寫入","Write") : tr("讀取","Read");
         const auto location=node.empty() ? tr("全局","Global") : node;
         const auto& field=site.at("field").get_ref<const std::string&>();
         const auto label=std::string(mode)+"    "+location+"    /    "+describeField(field);
@@ -251,7 +252,7 @@ std::string drawSites(Draft& s,EditorSession& session,const story::GraphView& gr
         if (story::listItem(static_cast<int>(index),false,label,detail,dpi)) target=node;
         observe("site."+std::to_string(index));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s\n%s",field.c_str(),file.c_str(),
-                                                      tr("点击定位到这句。","Click to go to this line."));
+                                                      tr("按一下定位到這句。","Click to go to this line."));
         ImGui::EndDisabled();
     }
     ImGui::EndChild();
@@ -263,12 +264,12 @@ const char* invalidValue(const Draft& s,const Json& vars) {
     if (s.assigning || s.removing || !s.pending()) return nullptr;
     if (s.creating && (s.name.empty() || s.name.size()>64 ||
         s.name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=std::string::npos))
-        return tr("请输入有效的变量名。","Enter a valid variable name.");
-    if (s.creating && vars.contains(s.name)) return tr("该名称已被使用。","This name is already in use.");
+        return tr("請輸入有效的變數名。","Enter a valid variable name.");
+    if (s.creating && vars.contains(s.name)) return tr("該名稱已被使用。","This name is already in use.");
     if (s.value.is_string() && s.value.get_ref<const std::string&>().size()>4096)
-        return tr("初值最多为 4,096 字节。","Initial text cannot exceed 4,096 bytes.");
+        return tr("初值最多為 4,096 字節。","Initial text cannot exceed 4,096 bytes.");
     if (s.value.is_number() && std::abs(s.value.get<double>())>9007199254740991.)
-        return tr("数值过大，无法精确保存。","Value exceeds the supported range.");
+        return tr("數值過大，無法精確儲存。","Value exceeds the supported range.");
     return nullptr;
 }
 } // namespace
@@ -277,8 +278,8 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
                                  const Json& doc,const Json& node,bool idle) {
     static const auto empty=Json::object();
     const auto& vars=doc.contains("variables") ? doc.at("variables") : empty;
-    const auto* label=tr("剧本变量","Variables");
-    const auto* title=tr("剧本变量与赋值###Variables","Variables and assignments###Variables");
+    const auto* label=tr("劇本變數","Variables");
+    const auto* title=tr("劇本變數與賦值###Variables","Variables and assignments###Variables");
     const auto observe=[&](const std::string& key){ ctx.ui.observe("story.variable."+key); };
     ui::nextToolbarItem(ui::buttonWidth(label));
     if (ui::button(label,{Kind::Default,false,!idle})) {
@@ -305,8 +306,8 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
     ImGui::SetNextWindowPos({size.x*.5F,size.y*.5F},ImGuiCond_Appearing,{.5F,.5F});
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return {};
     if (s.generation!=ctx.revision || s.source!=ctx.id) {
-        ImGui::TextWrapped("%s",tr("剧本已经更新。关闭后重新选择。","Story changed. Reopen this window."));
-        if (ui::button(tr("关闭","Close"))) ImGui::CloseCurrentPopup();
+        ImGui::TextWrapped("%s",tr("劇本已經更新。關閉後重新選擇。","Story changed. Reopen this window."));
+        if (ui::button(tr("關閉","Close"))) ImGui::CloseCurrentPopup();
         observe("cancel");
         ImGui::EndPopup();
         return {};
@@ -317,7 +318,7 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
         s.assigning=false;
     observe("defaults");
     ImGui::SameLine();
-    if (ui::button(tr("进入本句时赋值","On entry"),{Kind::Toolbar,s.assigning,s.pending() || vars.empty()}))
+    if (ui::button(tr("進入本句時賦值","On entry"),{Kind::Toolbar,s.assigning,s.pending() || vars.empty()}))
         s.assigning=true;
     observe("entry");
     ui::nextToolbarItem(225*ctx.ui.dpi);
@@ -331,10 +332,10 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
         ImGui::BeginChild("line",{0,50*ctx.ui.dpi});
         ImGui::TextWrapped("%s",node.value("text",std::string{}).c_str());
         ImGui::EndChild();
-        ImGui::TextColored(theme.accent,"%s",tr("每次进入时执行一次。回退和读档恢复原值。",
+        ImGui::TextColored(theme.accent,"%s",tr("每次進入時執行一次。回退和讀檔恢復原值。",
                                               "Run once on entry. Returning or loading restores saved values."));
         ImGui::SetNextItemWidth(std::min(310*ctx.ui.dpi,room.x*.65F));
-        ui::inputText(tr("查找变量","Find"),s.entrySearch);
+        ui::inputText(tr("查找變數","Find"),s.entrySearch);
         observe("entry.search");
         ImGui::Separator();
         story::editExpressions(ctx.session.context(),s.entry,vars,false,ctx.ui.dpi,"",observe,s.entrySearch);
@@ -349,7 +350,7 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
         if (s.creating || !s.name.empty()) {
             editInitial(ctx.session.context(),s,ctx.ui.dpi,observe);
             if (!s.creating) located=drawSites(s,ctx.session,graph,ctx.ui.dpi,observe);
-        } else ImGui::TextDisabled("%s",tr("查找变量或新建声明。","Find a variable or create one."));
+        } else ImGui::TextDisabled("%s",tr("查找變數或新建聲明。","Find a variable or create one."));
         ImGui::PopID();
         ImGui::EndChild();
     }
@@ -358,18 +359,18 @@ std::string story::drawVariables(const NodeEdit& ctx,std::shared_ptr<VariableDra
     if (!s.message.empty()) ImGui::TextColored(theme.error,"%s",s.message.c_str());
     else if (warning) ImGui::TextColored(theme.warning,"%s",warning);
     else if (!s.catalog.at("complete").get<bool>())
-        ImGui::TextColored(theme.error,"%s",tr("引用不完整。请检查剧本和译文后再删除。","Check the script and translations before removing variables."));
+        ImGui::TextColored(theme.error,"%s",tr("引用不完整。請檢查劇本和譯文後再刪除。","Check the script and translations before removing variables."));
     else if (s.removing)
-        ImGui::TextColored(theme.warning,tr("确认删除 %s 并更新剧本修订号？","Remove %s and update the save revision?"),s.name.c_str());
+        ImGui::TextColored(theme.warning,tr("確認刪除 %s 并更新劇本修訂號？","Remove %s and update the save revision?"),s.name.c_str());
     else if (s.assigning)
-        ImGui::TextDisabled("%s",tr("勾选要写入的变量。取消勾选可移除赋值。","Enable a variable to assign it. Uncheck to remove its assignment."));
+        ImGui::TextDisabled("%s",tr("勾選要寫入的變數。取消勾選可移除賦值。","Enable a variable to assign it. Uncheck to remove its assignment."));
     else if (s.pending())
-        ImGui::TextColored(theme.warning,"%s",tr("修改声明或初值会更新剧本修订号。旧版本的存档将无法读取。",
+        ImGui::TextColored(theme.warning,"%s",tr("修改聲明或初值會更新劇本修訂號。舊版本的存檔將無法讀取。",
                                               "Changing declarations or defaults updates the save revision. Older saves will no longer load."));
-    else ImGui::TextDisabled("%s",tr("点击引用可定位到对应节点。删除前还需核对外部脚本。",
+    else ImGui::TextDisabled("%s",tr("按一下引用可定位到對應節點。刪除前還需核對外部腳本。",
                                       "Click a reference to jump. Check external scripts before deleting."));
-    const auto* submit=s.removing ? tr("确认删除","Confirm removal") : s.creating ? tr("创建变量","Create") :
-                       s.assigning ? tr("应用赋值","Apply assignments") : tr("应用初值","Apply value");
+    const auto* submit=s.removing ? tr("確認刪除","Confirm removal") : s.creating ? tr("創建變數","Create") :
+                       s.assigning ? tr("應用賦值","Apply assignments") : tr("應用初值","Apply value");
     if (ui::button(submit,{s.removing ? Kind::Danger : Kind::Primary,false,!idle || !s.pending() || warning}) &&
         s.submit(ctx.session)) {
         ctx.revision=0;

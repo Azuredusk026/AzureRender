@@ -1,4 +1,6 @@
 add_library(AzureNarrativeStages STATIC EXCLUDE_FROM_ALL
+    src/plugins/narrative/stages/StoryAsset.cpp
+    src/plugins/narrative/stages/StoryDirectorPlayback.cpp
     src/plugins/narrative/stages/LayeredStory.cpp
     src/plugins/narrative/stages/LayeredProgram.cpp
     src/plugins/narrative/stages/LayeredStoryRules.cpp

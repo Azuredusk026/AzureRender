@@ -2,6 +2,7 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/RenderComponentRegistration.hpp"
+#include "runtime/StoryDirector.hpp"
 #include "runtime/VolumeComponents.hpp"
 #include "runtime/camera/GameCameraService.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
@@ -14,6 +15,24 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     registerGeneratedComponents(result);
     registerRenderComponents(result);
     registerBuiltinVolumes(result);
+    using Director = game::StoryDirector;
+    result.registerComponent<Director>(reflection::reflectedType<Director>(Director::type, 1, {
+        reflection::withReference(reflection::property("storyAsset", "Story Asset", &Director::storyAsset, 0, 0),
+                                  "asset", {"lua-data"}),
+        reflection::property("playOnAwake", "Play On Awake", &Director::playOnAwake, 0, 1),
+        reflection::withMetadata(reflection::property("entryNode", "Entry Node", &Director::entryNode, 0, 0),
+                                 "Narrative", "Leave blank to use the story's entry node.", false, true),
+        reflection::property("enabled", "Enabled", &Director::enabled, 0, 1)
+    }));
+    result.setPresentation(Director::type, {"Story Director", "Narrative"});
+    result.addValidation(Director::type, [](const Json& data) {
+        const auto entry = data.value("entryNode", "");
+        const auto asset = data.value("storyAsset", "");
+        if (entry.size() > 256 || entry.find('\0') != entry.npos ||
+            asset.size() > 4096 || asset.find('\0') != asset.npos ||
+            (asset.find(":/") != asset.npos && asset.rfind("assets:/", 0) != 0))
+            throw std::invalid_argument("Invalid Story Director asset or entry node");
+    });
     result.setPresentation("azure.transform", {"Transform", "General", {}, {}, false});
     result.setPresentation("azure.renderable", {"Mesh Renderer", "Rendering", {}, {}, false});
     result.setPresentation("azure.object-shadow", {"Object Shadow", "Rendering"});

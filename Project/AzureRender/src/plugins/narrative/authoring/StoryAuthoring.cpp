@@ -223,7 +223,7 @@ void castDelete(Json& document, const Json& parameters) {
     bumpRevision(document);
 }
 
-void editVariable(const EditorContext& context, Json& document, const Json& parameters, bool remove) {
+void editVariable(EditorSession& host, Json& document, const Json& parameters, bool remove) {
     const auto id=parameters.at("id").get<std::string>();
     const bool exists=document.contains("variables") && document.at("variables").contains(id);
     const bool guarded=parameters.contains("expected");
@@ -232,7 +232,7 @@ void editVariable(const EditorContext& context, Json& document, const Json& para
     if (guarded && (!exists || document.at("variables").at(id)!=parameters.at("expected")))
         throw std::invalid_argument("The variable has changed. Refresh its initial value.");
     if (remove) {
-        const auto result=variableReferences(context,document,id);
+        const auto result=variableReferences(host.context(),document,id,0,narrative::source(host).asset());
         const auto& sites=result.at("variables").at(id).at("sites");
         if (!sites.empty()) {
             const auto& first=sites.front();
@@ -283,10 +283,11 @@ EditRegistry::Handler authoredEdit(EditorSession& session, std::string operation
     return [&session, operation=std::move(operation), mutate=std::move(mutate)](EditorContext&, const Json& args) {
         auto& source = narrative::source(session);
         if (args.contains("generation") && args.at("generation")!=source.generation())
-            throw std::invalid_argument("画布已变化，请重新操作");
+            throw std::invalid_argument("Story Graph changed. Try again.");
         const bool graph=operation.rfind("story.graph.",0)==0 || operation=="hotspot" ||
-                         (operation=="choice" && source.pendingRoutes());
-        if (!graph && source.pendingRoutes()) throw std::invalid_argument("请先接齐出口或放弃待连线草稿");
+                         (source.pendingRoutes() && (operation=="choice" || operation=="patch" ||
+                                                    operation=="story.command.params" || operation=="assign"));
+        if (!graph && source.pendingRoutes()) throw std::invalid_argument("Connect the remaining outputs or discard the draft first.");
         auto candidate = source.editing();
         mutate(session,candidate,args);
         const auto revision = candidate.value("revision",0);
@@ -341,10 +342,10 @@ EditRegistry::Handler authoringHandler(EditorSession& session, const std::string
             bumpRevision(doc);
         }},
         {"variable-set",[](EditorSession& host,Json& doc,const Json& args) {
-            editVariable(host.context(),doc,args,false);
+            editVariable(host,doc,args,false);
         }},
         {"variable-remove",[](EditorSession& host,Json& doc,const Json& args) {
-            editVariable(host.context(),doc,args,true);
+            editVariable(host,doc,args,true);
         }},
         {"pose",[](EditorSession&,Json& doc,const Json& args) {
             auto request=args;

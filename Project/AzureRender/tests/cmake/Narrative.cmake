@@ -7,6 +7,16 @@ target_link_libraries(AzureNarrativeAuthoringTests PRIVATE AzureNarrativeEditor)
 add_test(NAME AzureNarrative.Authoring COMMAND AzureNarrativeAuthoringTests
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/narrative")
 
+add_executable(AzureStoryDirectorTests tests/narrative/StoryDirectorTests.cpp)
+target_link_libraries(AzureStoryDirectorTests PRIVATE AzureNarrativeEditor)
+add_test(NAME AzureNarrative.StoryDirector COMMAND AzureStoryDirectorTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/empty-3d")
+if(WIN32 AND "AzureNarrativeEditor" IN_LIST AZURE_EDITOR_PLUGINS)
+    add_test(NAME AzureEditor.StoryDirectorGpu COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_story_director.py" --executable "$<TARGET_FILE:AzureRender>")
+    set_tests_properties(AzureEditor.StoryDirectorGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+endif()
+
 add_executable(AzureNarrativeDocumentTests tests/narrative/NarrativeDocumentTests.cpp)
 target_link_libraries(AzureNarrativeDocumentTests PRIVATE AzureNarrativeDocuments)
 add_test(NAME AzureNarrative.Documents COMMAND AzureNarrativeDocumentTests)

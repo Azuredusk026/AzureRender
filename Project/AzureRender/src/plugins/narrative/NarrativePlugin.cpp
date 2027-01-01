@@ -3,8 +3,10 @@
 #include "AuthoringBindings.hpp"
 #include "authoring/StoryDiagnostics.hpp"
 #include "authoring/StoryOperations.hpp"
+#include "authoring/StoryAssets.hpp"
 #include "panels/LayeredPreviewControls.hpp"
 #include "panels/NarrativeWorkspace.hpp"
+#include "preview/DirectorPreview.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginContext.hpp"
 #include "editor/plugins/EditorPreview.hpp"
@@ -32,11 +34,16 @@ public:
     explicit NarrativePlugin(std::shared_ptr<const AuthoringBindings> catalog) : catalog_(std::move(catalog)) {}
     void install(EditorPluginContext& ctx) override {
         if (!ctx.config.empty()) throw std::invalid_argument("Unknown narrative plugin configuration");
-        ctx.documents.add<Document>([catalog=catalog_](EditorContext& context, EditService& edits) {
+        story::registerAssets(ctx);
+        registerDirectorPreview(ctx);
+        ctx.registerDirtyDocument<Document>([catalog=catalog_](EditorContext& context, EditService& edits) {
             return std::make_shared<Document>(context, edits, catalog);
         });
-        ctx.diagnostics.add("narrative", [catalog=catalog_](const EditorContext& context) {
-            return story::checkSources(context,*catalog);
+        ctx.diagnostics.add("narrative", [catalog=catalog_,&session=ctx.session](const EditorContext& context) {
+            auto& active = source(session);
+            active.synchronize();
+            const auto* working = !active.asset().empty() && active.dirty() ? &active.editing() : nullptr;
+            return story::checkSources(context,*catalog,active.asset(),working);
         });
         using Json = nlohmann::json;
         ctx.commands.add({"story.check", 1, {{"type","object"},{"properties",Json::object()},
@@ -64,6 +71,7 @@ public:
         ctx.views.endFrame.add("narrative", [this] { panel_->endFrame(); });
         ctx.views.observations.add("storySource", [&session=ctx.session] { return source(session).status(); });
         ctx.views.observations.add("storyTimeline", [this] { return panel_->timelineObservation(); });
+        ctx.views.observations.add("storyGraph", [this] { return panel_->graphObservation(); });
         ctx.views.previews.add("narrative", [this] { return panel_->uiPreview(); });
     }
     void shutdown() noexcept override {

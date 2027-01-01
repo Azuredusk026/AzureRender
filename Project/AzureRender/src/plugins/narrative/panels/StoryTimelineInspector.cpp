@@ -1,3 +1,4 @@
+#include "StoryLabels.hpp"
 #include "StoryTimelineFrame.hpp"
 #include "plugins/narrative/document/StoryTimeline.hpp"
 #include "ui/Widgets.hpp"
@@ -28,10 +29,10 @@ void inspect(const Frame& frame,GridSize area,Change& change) {
     const auto controls = [&] {
         const bool valid = selected.is_object();
         ImGui::BeginDisabled(!valid || state.drag);
-        if (ui::button("Edit key")) { state.original=state.draft=selected; open=true; }
+        if (ui::button(story::label("Edit key","編輯關鍵影格"))) { state.original=state.draft=selected; open=true; }
         frame.edit.ui.observe("story.timeline.edit");
         ImGui::SameLine();
-        if (ui::button("Delete")) {
+        if (ui::button(story::label("Delete","刪除"))) {
             action = frame.request("remove");
             action.update({{"index", state.selected}, {"expected", selected}});
         }
@@ -41,45 +42,45 @@ void inspect(const Frame& frame,GridSize area,Change& change) {
     if (inspector > 0) {
         ImGui::SameLine(0, 8*dpi);
         ImGui::BeginGroup();
-        ImGui::TextDisabled("KEYFRAME");
+        ImGui::TextDisabled(story::label("Keyframe","關鍵影格"));
         if (state.selectedSeconds) {
             ImGui::Text("%s  /  %s",state.lane.c_str(),clockLabel(*state.selectedSeconds).c_str());
             ImGui::TextUnformatted(frame.lane(state.lane)->label(selected).c_str());
         } else {
             ImGui::TextUnformatted(state.lane.c_str());
-            ImGui::TextDisabled("Select a diamond");
+            ImGui::TextDisabled(story::label("Select a diamond","選取菱形標記"));
         }
         controls();
         if (frame.sequence.layeredTools() && H > 138*dpi && node.contains("audio")) {
             const auto active = story::activeCues(node, state.time);
-            ImGui::TextDisabled("Audio  /  %zu active", active.size());
+            ImGui::TextDisabled(story::label("Audio  /  %zu active","音訊  /  %zu 個播放中"), active.size());
             if (clip && state.lane == "audio")
-                ImGui::TextDisabled("Clip  /  %.3f s", clip->at("length").get<double>());
+                ImGui::TextDisabled(story::label("Clip  /  %.3f s","片段  /  %.3f 秒"), clip->at("length").get<double>());
         }
         ImGui::EndGroup();
     } else controls();
 
     if (open) {
         state.heldRevision=frame.edit.revision;
-        ImGui::OpenPopup("Edit key###storyKey");
+        ImGui::OpenPopup(story::label("Edit key###storyKey","編輯關鍵影格###storyKey"));
     }
     ImGui::SetNextWindowSizeConstraints({288*dpi,0},{520*dpi,480*dpi});
-    if (ImGui::BeginPopup("Edit key###storyKey")) {
+    if (ImGui::BeginPopup(story::label("Edit key###storyKey","編輯關鍵影格###storyKey"))) {
         ImGui::Text("%s  /  %s", state.node.c_str(), state.lane.c_str());
         ImGui::Separator();
         if (state.heldRevision!=frame.edit.revision || state.original!=selected || !state.draft.is_object()) {
-            ImGui::TextDisabled("Key changed. Select it again.");
+            ImGui::TextDisabled(story::label("Key changed. Select it again.","關鍵影格已變更，請重新選取。"));
             frame.edit.ui.observe("story.timeline.conflict");
         } else {
             ImGui::PushItemWidth(178*dpi);
             double time=state.draft.at("time");
-            if (ImGui::InputDouble("Time (s)",&time,.01,.1,"%.3f"))
+            if (ImGui::InputDouble(story::label("Time (s)","時間（秒）"),&time,.01,.1,"%.3f"))
                 state.draft["time"]=std::clamp(time,0.,86400.);
             frame.edit.ui.observe("story.timeline.property.time");
             const auto valid=frame.lane(state.lane)->edit(state.draft,
                 [&](const std::string& name){ frame.edit.ui.observe("story.timeline.property."+name); });
             ImGui::PopItemWidth();
-            if (ui::button("Apply", {ui::ButtonVariant::Primary,false,!valid})) {
+            if (ui::button(story::label("Apply","套用"), {ui::ButtonVariant::Primary,false,!valid})) {
                 action = frame.request("set");
                 action.update({{"index", state.selected}, {"key", state.draft}, {"expected", state.original}});
                 ImGui::CloseCurrentPopup();
@@ -87,7 +88,7 @@ void inspect(const Frame& frame,GridSize area,Change& change) {
             frame.edit.ui.observe("story.timeline.apply");
             ImGui::SameLine();
         }
-        if (ui::button("Cancel")) ImGui::CloseCurrentPopup();
+        if (ui::button(story::label("Cancel","取消"))) ImGui::CloseCurrentPopup();
         frame.edit.ui.observe("story.timeline.cancel");
         ImGui::EndPopup();
     }

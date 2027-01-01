@@ -9,7 +9,7 @@ import shutil
 
 from PIL import Image
 
-from editor_test_host import EditorHost
+from graph_input import GraphHost, open_panel
 from test_editor_publish_receipt import digest, screenshot, seed_pipeline_cache
 
 
@@ -142,7 +142,7 @@ def exercise(host, project, receipt):
             history("Redo", current)
             receipt[name] = value
 
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.mode.layout")
     click("story.mode.layout")
     host.frames()
     now = stage()
@@ -206,7 +206,7 @@ def exercise(host, project, receipt):
     assert stage()["source"] == "runtime" and not stage().get("uiPreview")
     shot("layout-playing")
     click("stop")
-    click("tab.story-writing")
+    open_panel(host, "story-writing", "story.mode.layout")
     click("story.mode.layout")
     assert stage()["uiPreview"] and set(boxes()) == set(ROLES)
     assert table.read_bytes() == final and expected == [digest(p) for p in others]
@@ -232,7 +232,7 @@ def main():
     seed_pipeline_cache(project, args.pipeline_cache)
     receipt = dict(passed=False, physicalInput=False, executable=digest(editor), clicks=[], drags=[], images={})
     try:
-        with EditorHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
+        with GraphHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:
             try:
                 exercise(host, project, receipt)
             except Exception:

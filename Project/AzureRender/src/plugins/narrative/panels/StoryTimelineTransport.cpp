@@ -1,3 +1,4 @@
+#include "StoryLabels.hpp"
 #include "StoryTimelineFrame.hpp"
 #include "plugins/narrative/authoring/TimelineAudition.hpp"
 #include "editor/EditorSession.hpp"
@@ -57,7 +58,7 @@ bool transport(Frame& frame,Json& snapshot) {
     if (ui::button("|<")) { state.running = false; frame.seek(0); }
     frame.edit.ui.observe("story.timeline.rewind");
     ImGui::SameLine();
-    if (ui::button(state.running ? "Pause" : "Preview")) {
+    if (ui::button(state.running ? story::label("Pause","暫停") : story::label("Preview","預覽"))) {
         if (!state.running && state.time >= state.duration) frame.seek(0);
         state.running = !state.running;
         state.start = ImGui::GetTime() - state.time;
@@ -65,7 +66,7 @@ bool transport(Frame& frame,Json& snapshot) {
     frame.edit.ui.observe("story.timeline.play");
     if (layered && node.contains("audio") && ImGui::GetContentRegionAvail().x > 320*dpi) {
         ImGui::SameLine();
-        if (ImGui::Checkbox("Listen", &state.sound)) state.audition.reset();
+        if (ImGui::Checkbox(story::label("Listen","試聽"), &state.sound)) state.audition.reset();
         frame.edit.ui.observe("story.timeline.listen");
     }
     if (state.running) {
@@ -92,7 +93,7 @@ bool transport(Frame& frame,Json& snapshot) {
     };
     if (sounds.size() > 1) {
         if (remaining() > 208*dpi) ImGui::SameLine();
-        ImGui::TextDisabled("Audio");
+        ImGui::TextDisabled(story::label("Audio","音訊"));
         ImGui::SameLine();
         ImGui::SetNextItemWidth(128*dpi);
         if (ImGui::BeginCombo("##cueSource", state.audio.c_str())) {
@@ -109,10 +110,10 @@ bool transport(Frame& frame,Json& snapshot) {
     }
     if (layered && node.contains("transitionEffect") && nodes.size() > 1 && remaining() > 190*dpi) {
         ImGui::SameLine();
-        ImGui::TextDisabled("From");
+        ImGui::TextDisabled(story::label("From","起點"));
         ImGui::SameLine();
         auto cursor = sequence.cursor();
-        const auto previous = line == nodes.begin() ? std::string("No origin") : std::prev(line)->id;
+        const auto previous = line == nodes.begin() ? std::string(story::label("No origin","無起點")) : std::prev(line)->id;
         ImGui::SetNextItemWidth(120*dpi);
         if (ImGui::BeginCombo("##timelineBranch", cursor.origin.empty() ? previous.c_str() : cursor.origin.c_str())) {
             for (const auto& source : nodes) {
@@ -133,14 +134,14 @@ bool transport(Frame& frame,Json& snapshot) {
     }
     if (remaining() > 235*dpi) {
         ImGui::SameLine();
-        ImGui::TextDisabled("Drag keys   /   Double-click to add");
+        ImGui::TextDisabled(story::label("Drag keys   /   Double-click to add","拖曳關鍵影格，按兩下即可新增"));
     }
 
     if (layered) addLayeredLanes(frame,snapshot.at("document"));
     addProjectLanes(frame.lanes,node,*sequence.graph()->catalog(),frame.edit.session.context());
     const auto& lanes=frame.lanes;
     if (lanes.empty()) {
-        ImGui::TextDisabled("Declare timeline commands to add tracks.");
+        ImGui::TextDisabled(story::label("Declare timeline commands to add tracks.","請先設定時間軸指令，再新增軌道。"));
         return false;
     }
     if (!frame.lane(state.lane)) {
