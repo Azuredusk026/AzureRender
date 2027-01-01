@@ -1,7 +1,11 @@
 #pragma once
 #include "CreationMenus.hpp"
+#include "LayoutMenu.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "EditorActions.hpp"
 #include "editor/panels/CorePanels.hpp"
+#include <algorithm>
+#include <initializer_list>
 #include <string_view>
 
 namespace azurerender::studio {
@@ -31,26 +35,22 @@ public:
         if (!ImGui::BeginMenuBar()) return;
         const auto* locked = session_.playing() || session_.building() ? ui::tr("请先停止预览或等待发布结束。") : nullptr;
         const auto focus = [&](const std::string& id) { show(id); };
-        if (begin("文件", "menu.File")) { file(locked); ImGui::EndMenu(); }
-        if (begin("编辑", "menu.Edit")) { edit(locked); ImGui::EndMenu(); }
-        if (begin("资源", "menu.Assets", assets_ ? nullptr : ui::tr("当前窗口不支持此操作。"))) {
+        if (begin("File", "menu.File")) { file(locked); ImGui::EndMenu(); }
+        if (begin("Edit", "menu.Edit")) { edit(locked); ImGui::EndMenu(); }
+        if (begin("Assets", "menu.Assets", assets_ ? nullptr : ui::tr("当前窗口不支持此操作。"))) {
             assets_->drawAssetMenu(focus);
             ImGui::EndMenu();
         }
-        if (begin("物体", "menu.GameObject", locked)) {
+        if (begin("GameObject", "menu.GameObject", locked)) {
             objects(session_, observe_, focus);
             ImGui::EndMenu();
         }
-        if (begin("组件", "menu.Component", locked)) {
+        if (begin("Component", "menu.Component", locked)) {
             components(session_, observe_);
             ImGui::EndMenu();
         }
-        if (begin("工具", "menu.Tools")) {
-            tools(packages);
-            ImGui::EndMenu();
-        }
-        if (begin("窗口", "menu.View")) { window(); ImGui::EndMenu(); }
-        if (begin("帮助", "menu.Help")) {
+        if (begin("Window", "menu.View")) { window(packages); ImGui::EndMenu(); }
+        if (begin("Help", "menu.Help")) {
             for (const auto& entry : EditorChrome::helpItems) {
                 if (std::string_view(entry.id) == "menu.about") ImGui::Separator();
                 if (item(entry.label, entry.id)) help = &entry;
@@ -124,7 +124,7 @@ private:
                 EditorChrome::disabledReason(session_, EditorCommand::Save) : ui::tr("当前窗口不支持此操作。")))
             actions_->saveAll();
         ImGui::Separator();
-        if (item("构建与发布…", "build", nullptr, session_.context().isProject() ? nullptr : ui::tr("请先打开项目。")))
+        if (item("Build Settings", "build", nullptr, session_.context().isProject() ? nullptr : ui::tr("请先打开项目。")))
             show("build");
         ImGui::Separator();
         if (item("退出", "menu.exit")) session_.edit("document.close");
@@ -143,78 +143,61 @@ private:
         if (item("创建副本", "menu.duplicate", "Ctrl+D", needObject)) actions_->invoke("node.duplicate");
         if (item("删除", "menu.delete", "Delete", needObject)) actions_->invoke("node.delete");
         ImGui::Separator();
-        if (item("偏好设置…", "menu.preferences")) {
+        if (item("Preferences", "menu.preferences")) {
             workspace_.settingsCategory = EditorSettingsPage::Preferences;
             show("settings");
         }
-        if (item("项目设置…", "menu.project-settings", nullptr,
+        if (item("Project Settings", "menu.project-settings", nullptr,
                  session_.context().isProject() ? nullptr : ui::tr("请先打开项目。"))) {
             workspace_.settingsCategory = EditorSettingsPage::Project;
             show("settings");
         }
     }
-    void panel(const std::string& id, const char* label = nullptr, bool toggle = true) {
+    void panel(const std::string& id, bool toggle) {
         const auto& panels = workspace_.panels();
         const auto it = std::find_if(panels.begin(), panels.end(), [&](const auto& p) { return p.id == id; });
-        if (it == panels.end() || !workspace_.offered(id)) return;
-        const auto title = label ? std::string(label) : EditorChrome::panelLabel(session_, *it);
+        if (it == panels.end()) return;
+        const auto title = EditorChrome::panelLabel(session_, *it) + "###" + id;
         if (item(title.c_str(), "panel." + id, nullptr, nullptr, it->visible)) {
             if (toggle && it->visible) session_.edit("workspace.panel", {{"id", id}, {"visible", false}});
             else show(id);
         }
     }
-    void window() {
-        if (begin("常规", "menu.window.general")) {
-            panel("outliner");
-            panel("inspector");
-            panel("assets", "资源浏览器");
-            panel("console");
-            panel("viewport", "视口");
-            ImGui::Separator();
-            panel("scripts");
-            panel("prefabs");
-            panel("assistance");
-            ImGui::EndMenu();
+    void category(const char* label, const char* key, std::initializer_list<const char*> core = {}) {
+        const auto& groups = session_.plugins().windowGroups();
+        const auto group = groups.find(label);
+        const bool contributions = group != groups.end() && !group->second.empty();
+        const bool available = contributions || std::any_of(core.begin(), core.end(),
+            [&](const char* id) { return workspace_.offered(id); });
+        if (!begin(label, std::string("menu.window.") + key, available ? nullptr : ui::tr("No windows available")))
+            return;
+        for (const auto* id : core) panel(id, true);
+        if (contributions) {
+            if (core.size()) ImGui::Separator();
+            for (const auto& id : group->second) panel(id, false);
         }
-        if (begin("渲染与诊断", "menu.window.render")) {
-            panel("environment");
-            panel("render-graph");
-            panel("gameplay-debug");
-            panel("capture");
-            ImGui::Separator();
-            panel("animation");
-            panel("workbench-presets");
-            panel("problems");
-            panel("ui-catalog");
-            ImGui::EndMenu();
-        }
-        ImGui::Separator();
-        if (begin("布局", "menu.window.layout")) {
-            constexpr struct { const char* id; const char* title; } presets[] = {
-                {"authoring", "默认布局"}, {"debugging", "调试布局"}, {"workbench", "渲染管线工作台"}};
-            for (const auto& [preset, title] : presets) {
-                if (item(title, std::string("layout.") + preset, nullptr, nullptr, workspace_.presetId() == preset))
-                    session_.edit("workspace.preset", {{"id", preset}});
-            }
-            ImGui::Separator();
-            if (item("重置布局", "menu.Reset Layout")) EditorChrome::resetLayout(session_);
-            ImGui::EndMenu();
-        }
+        ImGui::EndMenu();
     }
-    void tools(bool& packages) {
-        if (item("包管理器…", "menu.packages")) {
+    void window(bool& packages) {
+        if (item("Package Manager", "menu.packages")) {
             if (workspace_.offered("package-manager")) show("package-manager");
             else packages = true;
         }
-        const auto& groups = session_.toolGroups();
-        if (groups.empty()) return;
         ImGui::Separator();
-        menuPage(groups.size(), [&](std::size_t i) {
-            const auto& [package, tools] = *std::next(groups.begin(), i);
-            if (!begin(packageLabel(package).c_str(), "menu.tools." + package)) return;
-            menuPage(tools.size(), [&](std::size_t j) { panel(tools[j], nullptr, false); });
+        category("General", "general", {"viewport", "outliner", "inspector", "assets", "console",
+                                         "scripts", "prefabs", "assistance"});
+        category("Rendering", "render", {"environment", "render-graph", "workbench-presets"});
+        category("Animation", "animation", {"animation"});
+        category("Audio", "audio");
+        category("UI Toolkit", "ui");
+        category("Narrative", "narrative");
+        category("Effects", "effects");
+        category("Analysis", "analysis", {"gameplay-debug", "capture", "problems", "ui-catalog"});
+        ImGui::Separator();
+        if (begin("Layouts", "menu.window.layout")) {
+            layoutMenu(session_, observe_);
             ImGui::EndMenu();
-        }, 0, 7);
+        }
     }
 };
 } // namespace azurerender::studio

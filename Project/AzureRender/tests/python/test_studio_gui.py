@@ -6,10 +6,11 @@ import uuid
 from pathlib import Path
 
 import engine_paths
-from editor_test_host import EditorHost, EditorWindow
+from editor_test_host import EditorWindow
+from studio_window_menu import StudioHost
 from test_editor_experience import native_key, press
 
-MENUS = ('File', 'Edit', 'Assets', 'GameObject', 'Component', 'Tools', 'View', 'Help')
+MENUS = ('File', 'Edit', 'Assets', 'GameObject', 'Component', 'View', 'Help')
 STANDARD = {'outliner', 'inspector', 'viewport', 'assets', 'console'}
 
 
@@ -39,6 +40,11 @@ def verify_default(host):
                     'play', 'pause', 'step', 'play.options', 'menu.commands', 'mode.Hand', 'gizmo.snap')
     panels = state['panels']
     assert {k for k, v in panels.items() if v['open']} == STANDARD, panels
+    for key, title_text in dict(viewport='Scene', outliner='Hierarchy', inspector='Inspector',
+                                assets='Project', console='Console', environment='Lighting',
+                                build='Build Settings', **{'render-graph': 'Render Graph'}).items():
+        assert panels[key]['title'] == title_text + '###' + key, panels[key]
+    assert 'menu.Tools' not in state['widgets']
     assert all(panels[k]['docked'] for k in STANDARD)
     assert panels['assets']['selected'] and not panels['console']['selected'], panels
     assert panels['assets']['rect'] == panels['console']['rect'], panels
@@ -90,7 +96,19 @@ def menus(host):
     host.click('menu.Component')
     categories = [k for k in host.workspace()['widgets'] if k.startswith('menu.component.')]
     assert 0 < len(categories) <= 8, categories
-    host.click(categories[0])
+    host.click('menu.component.Effects')
+    require(host, 'menu.component.Effects/Screen Effects')
+    assert 'component.add.azure.screen-glitch' not in host.workspace()['widgets']
+    host.click('menu.component.Effects/Screen Effects')
+    require(host, 'component.add.azure.screen-glitch')
+    previous = host.workspace()['undoCount']
+    host.click('component.add.azure.screen-glitch')
+    assert host.workspace()['undoCount'] == previous + 1
+    host.click('menu.Edit')
+    host.click('menu.Undo')
+    assert host.workspace()['undoCount'] == previous
+    host.click('menu.Component')
+    host.click('menu.component.Rendering')
     options = [k for k in host.workspace()['widgets'] if k.startswith('component.add.')]
     assert 0 < len(options) <= 8, options
     host.screenshot('studio-components')
@@ -128,7 +146,7 @@ def menus(host):
     host.click('build')
     assert host.workspace()['panels']['build']['selected']
     host.click('tab.viewport')
-    host.click('menu.Tools')
+    host.click('menu.View')
     tools = require(host, 'menu.packages')
     assert not any(k.startswith('menu.tools.') for k in tools['widgets'])
     host.click('menu.packages')
@@ -189,13 +207,29 @@ def controls(host):
     for name, value in [('Hand', 3), ('Rotate', 1), ('Scale', 2), ('Move', 0)]:
         host.click('mode.' + name)
         assert host.workspace()['gizmoMode'] == value
-    host.click('gizmo.options')
-    host.click('gizmo.space.local')
+    host.click('toolbar.layout')
+    require(host, 'layout.authoring', 'layout.debugging', 'layout.workbench', 'menu.Reset Layout')
+    host.click('layout.debugging')
+    assert host.workspace()['preset'] == 'debugging'
+    host.click('toolbar.layout')
+    host.click('layout.authoring')
+    host.frames(8)
+    host.click('gizmo.pivot')
+    assert host.workspace()['gizmoPivot'] == 'bounds'
+    host.click('gizmo.pivot')
+    assert host.workspace()['gizmoPivot'] == 'active'
+    host.click('gizmo.space')
     assert host.workspace()['gizmoSpace'] == 'local'
     host.click('gizmo.snap')
     assert host.workspace()['settings']['editor.gizmo.snap']['value']
+    host.click('gizmo.options')
+    require(host, 'editor.gizmo.moveStep', 'editor.gizmo.rotateStep', 'editor.gizmo.scaleStep')
+    press(host, 'Escape')
     host.click('play')
     assert 'play' not in require(host, 'stop', 'pause', 'step')['widgets']
+    host.screenshot('studio-play')
+    host.click('gizmo.pivot')
+    assert host.workspace()['gizmoPivot'] == 'active'
     host.click('pause')
     paused = require(host, 'resume')['previewSteps']
     host.click('step')
@@ -248,10 +282,11 @@ def plugins(host, project, starter):
     assert 'story-writing' in groups['narrative'] and 'ui-inspector' in groups['ui-editor']
     assert all(not state['panels'][panel]['open'] for group in groups.values() for panel in group)
     labels = {panel: state['panels'][panel]['title'] for group in groups.values() for panel in group}
-    assert labels['ui-inspector'].startswith('界面属性###'), labels
-    host.click('menu.Tools')
-    require(host, *('menu.tools.' + item for item in groups))
-    host.click('menu.tools.ui-editor')
+    assert labels['ui-inspector'].startswith('UI Inspector###'), labels
+    host.click('menu.View')
+    require(host, *('menu.window.' + item for item in
+                    ('general', 'render', 'animation', 'audio', 'ui', 'narrative', 'effects', 'analysis', 'layout')))
+    host.click('menu.window.ui')
     require(host, *('panel.' + panel for panel in groups['ui-editor']))
     host.screenshot('studio-tools')
     host.click('panel.ui-inspector')
@@ -278,7 +313,7 @@ def plugins(host, project, starter):
         original = changed
     host.edit('project.open', path=str(project))
     host.frames(12)
-    host.click('menu.Tools')
+    host.click('menu.View')
     state = require(host, 'menu.packages')
     assert not state['toolGroups'] and not state['plugins']
     assert not any(k.startswith('menu.tools.') for k in state['widgets'])
@@ -291,7 +326,7 @@ def run(executable, output, only):
     project = project_copy('assets_public/scene_inspector', root / 'project')
     summary = dict(root=str(root), executable=str(executable))
     if only in (None, 'menus', 'controls'):
-        with EditorHost(executable, project, root / 'studio', startup_timeout=90) as host:
+        with StudioHost(executable, project, root / 'studio', startup_timeout=90) as host:
             if only != 'controls':
                 summary['menus'] = menus(host)
             if only != 'menus':
@@ -300,7 +335,7 @@ def run(executable, output, only):
                 summary['saveAll'] = multi_save(host, project)
     if only in (None, 'plugins'):
         starter = project_copy('examples/studio-starter', root / 'starter')
-        with EditorHost(executable, starter, root / 'packages', startup_timeout=90) as host:
+        with StudioHost(executable, starter, root / 'packages', startup_timeout=90) as host:
             summary['plugins'] = plugins(host, project, starter)
     report = json.dumps(summary, indent=2, ensure_ascii=False)
     (root / 'summary.json').write_text(report, encoding='utf-8')

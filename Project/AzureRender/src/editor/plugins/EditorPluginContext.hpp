@@ -80,6 +80,11 @@ struct EditorPluginContext {
     EditorViewContributions& views;
     EditorServices& services;
 
+    // 安装时按 IEditorPanel::id() 指定 Window 分类。分类只对本插件面板生效。
+    // 可选 General、Rendering、Animation、Audio、UI Toolkit、Narrative、Effects、Analysis。
+    void setWindowCategory(std::string panelId, std::string category);
+    std::map<std::string, std::string> windowCategories;
+
     // Registered documents are created with their tab, on first use only.
     template<class T, class Factory>
     void registerDirtyDocument(Factory create) {

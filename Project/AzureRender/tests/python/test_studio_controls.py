@@ -77,7 +77,8 @@ def menu_checks(host):
     require(host, 'toast.saved')
     assert title(host) == clean
     for submenu, items in [('general', ['outliner', 'inspector', 'assets', 'console', 'viewport']),
-                           ('render', ['environment', 'render-graph', 'gameplay-debug', 'capture'])]:
+                           ('render', ['environment', 'render-graph']),
+                           ('analysis', ['gameplay-debug', 'capture']), ('animation', ['animation'])]:
         menu = choose('menu.View', 'menu.window.' + submenu)
         panels = {key[6:] for key in menu['widgets'] if key.startswith('panel.')}
         assert set(items) <= panels and len(panels) <= 8, panels

@@ -28,35 +28,75 @@ struct ComponentChoice {
     std::string type, label;
     const char* unavailable = nullptr;
 };
-using ComponentGroups = std::map<std::string, std::vector<ComponentChoice>>;
+struct ComponentGroup {
+    std::vector<ComponentChoice> choices;
+    std::map<std::string, ComponentGroup> children;
+};
 
-inline const char* componentLabel(const std::string& label) {
-    return ui::tr(label == "azure.scene-sampling" ? "场景采样" : label.c_str());
+inline std::string componentTerms(const std::string& label) {
+    return std::string(ui::translate(label.c_str(), ui::Language::English)) + " " +
+        ui::translate(label.c_str(), ui::Language::TraditionalChinese) + " " +
+        ui::translate(label.c_str(), ui::Language::Chinese);
 }
 
 template<class Context>
-ComponentGroups componentChoices(const Context& context, const std::string& owner,
-                                 const ImGuiTextFilter* filter = nullptr) {
-    ComponentGroups groups;
+ComponentGroup componentChoices(const Context& context, const std::string& owner,
+                                const ImGuiTextFilter* filter = nullptr) {
+    ComponentGroup root;
     const auto has = [&](const std::string& type) { return !context.componentData(owner, type).is_null(); };
     const auto& registry = runtimeComponentRegistry();
     for (const auto& [type, descriptor] : registry.metadata().types()) {
+        if (has(type)) continue;
         const auto info = registry.describe(type);
-        if (!info.at("removable").get<bool>() || has(type)) continue;
+        if (!info.at("removable").get<bool>()) continue;
         const auto& label = info.at("label").get_ref<const std::string&>();
-        const auto& category = info.at("category").get_ref<const std::string&>();
+        auto category = info.at("category").get<std::string>();
+        // Environment-specific registrations retain their Lighting panel key.
+        if (category == "环境渲染") category = "Rendering/Environment";
         if (filter && filter->IsActive()) {
-            const auto terms = label + " " + componentLabel(label) + " " + type + " " + category + " " + ui::tr(category.c_str());
+            const auto terms = componentTerms(label) + " " + type + " " + componentTerms(category);
             if (!filter->PassFilter(terms.c_str())) continue;
         }
-        ComponentChoice option{type, componentLabel(label)};
+        ComponentChoice option{type, ui::tr(label.c_str())};
         for (const auto& other : info.at("conflicts"))
             if (has(other.get<std::string>())) option.unavailable = "与现有组件冲突，请使用单独的对象。";
         for (const auto& required : info.at("requires"))
             if (!has(required.get<std::string>())) option.unavailable = "请先添加所需的依赖组件。";
-        if (!option.unavailable || filter) groups[category].push_back(std::move(option));
+        auto* group = &root;
+        std::size_t start = 0;
+        while (true) {
+            const auto slash = category.find('/', start);
+            const auto part = category.substr(start, slash - start);
+            if (!part.empty()) group = &group->children[part];
+            if (slash == std::string::npos) break;
+            start = slash + 1;
+        }
+        group->choices.push_back(std::move(option));
     }
-    return groups;
+    return root;
+}
+
+template<class Observer>
+void componentMenu(EditorSession& session, const Observer& observe, const ComponentGroup& group,
+                   const std::string& prefix = {}) {
+    menuPage(group.choices.size() + group.children.size(), [&](std::size_t index) {
+        if (index < group.choices.size()) {
+            const auto& option = group.choices[index];
+            if (ImGui::MenuItem((option.label + "###" + option.type).c_str(), nullptr,
+                                false, option.unavailable == nullptr))
+                session.edit("component.add", {{"type", option.type}});
+            observe("component.add." + option.type);
+            ui::disabledHint(option.unavailable != nullptr, ui::tr(option.unavailable));
+            return;
+        }
+        const auto& [category, child] = *std::next(group.children.begin(), index - group.choices.size());
+        const bool open = ImGui::BeginMenu(ui::tr(category.c_str()));
+        observe("menu.component." + prefix + category);
+        if (open) {
+            componentMenu(session, observe, child, prefix + category + "/");
+            ImGui::EndMenu();
+        }
+    });
 }
 
 template<class Observer>
@@ -67,20 +107,9 @@ void components(EditorSession& session, const Observer& observe) {
         return;
     }
     const auto groups = componentChoices(context, context.selectedNode()->id);
-    if (groups.empty()) ImGui::TextDisabled("%s", ui::tr("没有可添加的组件"));
-    menuPage(groups.size(), [&](std::size_t index) {
-        const auto& [category, options] = *std::next(groups.begin(), index);
-        const bool open = ImGui::BeginMenu(ui::tr(category.c_str()));
-        observe("menu.component." + category);
-        if (!open) return;
-        menuPage(options.size(), [&](std::size_t i) {
-            const auto& option = options[i];
-            if (ImGui::MenuItem((option.label + "##" + option.type).c_str()))
-                session.edit("component.add", {{"type", option.type}});
-            observe("component.add." + option.type);
-        });
-        ImGui::EndMenu();
-    });
+    if (groups.children.empty() && groups.choices.empty())
+        ImGui::TextDisabled("%s", ui::tr("没有可添加的组件"));
+    componentMenu(session, observe, groups);
 }
 
 template<class Observer, class Focus>
@@ -91,15 +120,15 @@ void objects(EditorSession& session, const Observer& observe, const Focus& focus
     const auto create = [&](const nlohmann::json& preset) {
         const auto& id = preset.at("id").get_ref<const std::string&>();
         const auto& label = preset.at("label").get_ref<const std::string&>();
-        if (ImGui::MenuItem(ui::tr(label.c_str()))) {
+        if (ImGui::MenuItem(ui::tr(id == "empty" ? "Create Empty" : label.c_str()))) {
             if (session.edit("node.create-preset", {{"preset", id}, {"parent", parent}}))
                 focus("outliner");
         }
         observe("preset." + id);
     };
     struct Category { const char* id; const char* label; };
-    constexpr Category categories[] = {{"geometry", "基础几何"}, {"lights", "灯光"},
-        {"cameras", "相机"}, {"ui", "2D / 界面"}, {"other", "其他物体"}};
+    constexpr Category categories[] = {{"geometry", "3D Object"}, {"lights", "Light"},
+        {"cameras", "Camera"}, {"ui", "UI"}, {"other", "其他物体"}};
     std::array<std::vector<const nlohmann::json*>, std::size(categories)> entries;
     for (const auto& preset : presets) {
         const auto& id = preset.at("id").get_ref<const std::string&>();

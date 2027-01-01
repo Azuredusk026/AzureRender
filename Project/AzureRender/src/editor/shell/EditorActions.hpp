@@ -27,7 +27,7 @@ class EditorActions {
         {"viewport.move", "移动工具", "editor.shortcuts.move", 0},
         {"viewport.rotate", "旋转工具", "editor.shortcuts.rotate", 1},
         {"viewport.scale", "缩放工具", "editor.shortcuts.scale", 2},
-        {"viewport.select", "选择工具", "editor.shortcuts.select", 3},
+        {"viewport.select", "View Tool", "editor.shortcuts.select", 3},
     };
     inline static constexpr Command commands_[] = {
         {EditorCommand::Save, "document.save", "保存场景", "Ctrl+S"},
@@ -58,7 +58,7 @@ public:
     void focusPanel(const std::string& id) {
         auto& workspace = session_.workspace();
         if (workspace.offered(id) && (workspace.visible(id) || edit("workspace.panel", {{"id", id}, {"visible", true}})))
-            focus_ = id;
+            workspace.requestPanelFocus(id);
     }
 
     void saveAll() {
@@ -75,9 +75,7 @@ public:
     }
 
     bool consumeFocus(std::string_view id) {
-        if (focus_ != id) return false;
-        focus_.clear();
-        return true;
+        return session_.workspace().consumePanelFocus(id);
     }
 
     bool route(const EditorInputEvent& event, bool gameInput) {
@@ -108,7 +106,6 @@ private:
     EditorSession& session_;
     EditorNotifications& notifications_;
     std::function<void()> rename_;
-    std::string focus_;
     const EditorChrome::HelpItem* help_ = nullptr;
 
     void populate(CommandSearch& index) {
@@ -128,6 +125,7 @@ private:
             clipboard.hasData(session_) ? nullptr : ui::tr("请先复制当前场景中的对象。"));
         add("node.duplicate", "创建副本", "Ctrl+D", selection);
         add("node.delete", "删除选中项", "Delete", selection);
+        add("viewport.reset-view", "Reset View", "", lock);
         add("viewport.frame-selection", "聚焦选择", session_.settings().get("editor.shortcuts.frame").get<std::string>(), selection);
         for (const auto& tool : tools_)
             add(tool.id, tool.label, session_.settings().get(tool.setting).get<std::string>(), lock);
@@ -137,9 +135,9 @@ private:
         add("document.save-all", "全部保存", "Ctrl+Shift+S", EditorChrome::disabledReason(session_, EditorCommand::Save));
         add("settings.preferences", "个人偏好…");
         add("settings.project", "项目设置…");
-        add("layout.authoring", "默认布局");
-        add("layout.debugging", "调试布局");
-        add("layout.workbench", "渲染管线工作台");
+        add("layout.authoring", "Default");
+        add("layout.debugging", "Debug");
+        add("layout.workbench", "Render Workbench");
 
         const auto presets = session_.nodePresets().describe();
         for (const auto& preset : presets) {
@@ -171,7 +169,7 @@ private:
     void rename() {
         if (session_.context().selectedNodes().size() == 1) {
             session_.workspace().setVisible("outliner", true);
-            focus_ = "outliner";
+            session_.workspace().requestPanelFocus("outliner");
         }
         rename_();
     }
@@ -185,8 +183,9 @@ private:
         if (item.kind == PaletteKind::Node || item.kind == PaletteKind::Asset) {
             const bool node = item.kind == PaletteKind::Node;
             if (edit("reference.reveal", {{"kind", node ? "node" : "asset"}, {"id", id}})) {
-                focus_ = node ? "outliner" : "assets";
-                workspace.setVisible(focus_, true);
+                const auto* panel = node ? "outliner" : "assets";
+                workspace.setVisible(panel, true);
+                workspace.requestPanelFocus(panel);
             }
             return;
         }
@@ -202,7 +201,7 @@ private:
             if (tool.id != id) continue;
             if (edit("viewport.gizmo-mode", {{"value", tool.mode}})) {
                 workspace.setVisible("viewport", true);
-                focus_ = "viewport";
+                workspace.requestPanelFocus("viewport");
             }
             return;
         }
@@ -217,7 +216,7 @@ private:
         else if (id == "node.paste") clipboard.paste(session_, notifications_);
         else if (id == "settings.preferences" || id == "settings.project") {
             workspace.showSettings(id == "settings.project" ? EditorSettingsPage::Project : EditorSettingsPage::Preferences);
-            focus_ = "settings";
+            workspace.requestPanelFocus("settings");
         } else if (id.rfind("layout.", 0) == 0) edit("workspace.preset", {{"id", id.substr(7)}});
         else if (id.rfind("preset.", 0) == 0) {
             const auto* parent = session_.context().selectedNode();

@@ -121,7 +121,45 @@ int main() {
         registry.install("tool.counter", world, entity, {{"type", "tool.counter"}, {"version", 1}, {"data", {{"count", 7}}}});
         require(world.tryGet<Counter>(entity)->value == 7, "External migration failed");
         auto description = registry.describe("tool.counter");
-        require(registry.describe("azure.rigid-body").value("label",std::string())=="刚体", "Built-in component must publish its presentation label");
+        constexpr struct { const char* type; const char* label; const char* category; } builtins[] = {
+            {"azure.transform", "Transform", "General"},
+            {"azure.renderable", "Mesh Renderer", "Rendering"},
+            {"azure.camera", "Camera", "Rendering"},
+            {"azure.camera-output", "Camera Output", "Rendering"},
+            {"azure.post-process", "Post-Process Volume", "Rendering"},
+            {"azure.planar-reflector", "Planar Reflection", "Rendering"},
+            {"azure.atmosphere", "Atmosphere", "Rendering"},
+            {"azure.ocean-surface", "Ocean", "Rendering"},
+            {"azure.volumetric-cloud", "Volumetric Clouds", "Rendering"},
+            {"azure.light-control", "Light Control", "Rendering"},
+            {"azure.rigid-body", "Rigidbody", "Physics"},
+            {"azure.character", "Character Controller", "Physics"},
+            {"azure.hinge", "Hinge Joint", "Physics"},
+            {"azure.animator", "Animator", "Animation"},
+            {"azure.audio-source", "Audio Source", "Audio"},
+            {"azure.audio-mix", "Audio Mixer Routing", "Audio"},
+            {"azure.game-ui", "UI Document", "UI"},
+            {"azure.particle-emitter", "Particle System", "Effects"},
+            {"azure.script", "Script (Lua / C#)", "Scripts"},
+            {"azure.interactable", "Interactable", "Gameplay"},
+        };
+        for (const auto& component : builtins) {
+            const auto info = registry.describe(component.type);
+            if (info.at("label") != component.label || info.at("category") != component.category)
+                throw std::runtime_error(std::string("Unexpected component presentation: ") + component.type);
+            const auto envelope = registry.defaults(component.type);
+            require(envelope.at("type") == component.type && envelope.at("version") == info.at("version"),
+                    "Display labels must not replace component identities");
+        }
+        for (const auto& [type, metadata] : registry.metadata().types())
+            if (type.rfind("azure.screen-", 0) == 0)
+                require(registry.describe(type).at("category") == "Effects/Screen Effects",
+                        "Screen effects must be offered in the nested effects category");
+        require(!registry.describe("azure.renderable").at("removable").get<bool>() &&
+                !registry.describe("azure.transform").at("removable").get<bool>(),
+                "Implicit scene components cannot be removed or added twice");
+        require(registry.describe("azure.camera-output").at("requires") == Json::array({"azure.camera"}),
+                "The Camera Output dependency must survive presentation changes");
         require(registry.describe("azure.rigid-body").value("conflicts",Json::array())==Json::array({"azure.character"}),"Component conflicts must be discoverable");
         require(registry.describe("azure.audio-source").value("enabledField",std::string())=="enabled","Only supported behavior state is exposed");
         require(registry.describe("tool.counter").value("label",std::string())=="tool.counter","External registrations have a usable fallback label");

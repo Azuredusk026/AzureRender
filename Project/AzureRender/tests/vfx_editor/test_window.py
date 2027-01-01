@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/python"))
 import engine_paths
 from editor_test_host import EditorHost
+from studio_window_menu import open_plugin_panel
 from test_editor_publish_receipt import screenshot
 
 
@@ -60,8 +61,10 @@ def drag(host, anchor, key, dx, dy):
 
 
 def pixels(host, name):
+    host.click("tab.viewport")
     x, y, w, h = host.workspace()["widgets"]["viewport.image"]
     shot = screenshot(host, name, keep_pointer=True)
+    host.click("tab.vfx-editor")
     with Image.open(shot) as image:
         return image.convert("RGB").crop((round(x+80), round(y+80), round(x+w-80), round(y+h-80)))
 
@@ -73,10 +76,12 @@ def difference(a, b):
 
 def exercise(host):
     state = inspect(host, True)
-    if "vfx.create" not in state["widgets"]:
-        host.click("tab.vfx-editor")
     host.click("mode.Hand")
     host.edit("viewport.camera-preview", node="camera")
+    if not state["panels"]["vfx-editor"]["open"]:
+        open_plugin_panel(host, "vfx-editor")
+    else:
+        host.click("tab.vfx-editor")
     host.click("vfx.create")
     host.frames(18)
     created = host.edit("vfx.describe")

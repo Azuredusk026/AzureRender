@@ -37,6 +37,11 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
                 route = ['play.options', target]
             elif target.startswith('layout.') or target == 'menu.Reset Layout':
                 route = ['menu.View', 'menu.window.layout', target]
+        if len(route) == 3 and route[1] == 'menu.window.render':
+            if route[-1] in ('panel.gameplay-debug', 'panel.capture', 'panel.problems', 'panel.ui-catalog'):
+                route[1] = 'menu.window.analysis'
+            elif route[-1] == 'panel.animation':
+                route[1] = 'menu.window.animation'
         if len(route) > 1 and expanded and expanded[-1].get('target') == route[0]:
             route = route[1:]
         frame = action['frame'] + shift

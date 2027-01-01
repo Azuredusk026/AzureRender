@@ -12,7 +12,10 @@ from character_test_fixture import copy_courtyard_fixture
 def retained_workflows(executable,root):
     with EditorHost(executable,root/'game/project.azureproject',root/'animation-controls') as host:
         original=host.query('document.contentHash')
-        host.edit('node.select',id='hero');host.click('focus');host.click('tool.animation')
+        host.edit('node.select',id='hero');host.click('focus')
+        host.click('menu.View')
+        host.click('menu.window.animation')
+        host.click('panel.animation')
         host.edit('animation.seek',node='hero',state='walk',time=.25);host.frames()
         def visible_controls(*names):
             widgets=host.workspace()['widgets']
@@ -54,7 +57,9 @@ def retained_workflows(executable,root):
         problems=host.edit('diagnostic.query',source='component.field')['entries'];problem=problems[-1];assert problem['node']=='asset-a'
         host.edit('document.activate', id=first)
         host.frames()
-        host.click('tool.problems')
+        host.click('menu.View')
+        host.click('menu.window.analysis')
+        host.click('panel.problems')
         visible = host.workspace()
         panel = visible['panels']['problems']['rect']
         row = visible['widgets']['problem.' + problem['id']]

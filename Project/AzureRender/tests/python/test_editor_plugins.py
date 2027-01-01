@@ -8,6 +8,7 @@ import shutil
 import uuid
 
 from editor_test_host import EditorHost
+from studio_window_menu import open_plugin_panel
 from test_editor_publish_receipt import screenshot, seed_pipeline_cache
 
 
@@ -94,7 +95,7 @@ def exercise(executable, project, output, cache):
                 host.edit("project.open", path=str(file))
                 host.frames(10)
             if expected and not host.workspace()["panels"]["story-writing"]["open"]:
-                host.click("panel.story-writing")
+                open_plugin_panel(host, "story-writing")
                 host.frames()
             receipt[name] = inspect(host, expected)
             if expected:

@@ -20,7 +20,9 @@
 #include <string_view>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include "ImGuizmo.h"
 #include "editor/shell/EditorActions.hpp"
+#include "editor/shell/SceneViewHome.hpp"
 namespace azurerender {
 namespace {
 struct ViewChoice {
@@ -88,7 +90,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     const auto metrics=ui::UiMetrics::fromScale(dpi_);
     const bool compact=EditorWorkspace::layout(ImGui::GetIO().DisplaySize.x,ImGui::GetIO().DisplaySize.y,dpi_,session_->settings().get("editor.compact").get<bool>()).compact;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
-    const bool shown = ImGui::Begin(session_->editCameraActive() ? ui::tr("场景###viewport") : ui::tr("游戏###viewport"),
+    const bool shown = ImGui::Begin(ui::tr("Scene###viewport"),
                                     workspace_.open("viewport"));
     ImGui::PopStyleVar();
     if (!shown) {
@@ -105,10 +107,12 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     // or when the workbench explicitly bypasses the layer stack.
     const bool sampling = samplingCanvas();
     const bool sceneTools = session_->editCameraActive() && !sampling;
+    if (sceneTools) {
+        auto& home = session_->documentService<SceneViewHome>().initial;
+        if (!home) home = session_->viewportView();
+    }
     const bool play = !session_->editCameraActive();
     const bool canvas = play && gameUi_ && gameUi_->layers() && context_->renderSettings().layered.view != 6;
-    const bool focusInToolbar = canvas && session_->game() && !session_->game()->hasCamera() &&
-        glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
     if (sampling && viewportGizmoDragActive_) cancelViewportGizmo();
     viewportFocused_ = ImGui::IsWindowFocused(
         ImGuiFocusedFlags_RootAndChildWindows);
@@ -127,7 +131,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             ImGui::BeginChild("##camera-tools", {0, ImGui::GetFrameHeight()},
                 ImGuiChildFlags_AutoResizeX, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar |
                 ImGuiWindowFlags_NoScrollWithMouse);
-            if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty(),context_->selectedNodes().empty()?ui::tr("请先选择对象。"):""})) {
+            if(ui::button(ui::tr("Frame Selected"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty(),context_->selectedNodes().empty()?ui::tr("请先选择对象。"):""})) {
                 session_->edit("viewport.frame-selection");
             }observeWidget("focus");ImGui::SameLine();
             if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");
@@ -189,14 +193,6 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                     }
                     ImGui::EndDisabled();
                     ImGui::EndPopup();
-                }
-            }
-            if (focusInToolbar) {
-                const auto* hint = ui::tr("点击游戏画面聚焦输入");
-                const float right = origin.x + width;
-                if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(hint).x < right) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("%s", hint);
                 }
             }
             ImGui::EndChild();
@@ -326,7 +322,16 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         }
         if(!presentation && sceneTools)drawViewportOverlays(itemMin,imageSize);
         const bool orientationOver=!presentation&&sceneTools&&drawViewportOrientation(itemMin,imageSize);
-        const bool gizmoOver=orientationOver||(!presentation&&sceneTools&&drawViewportGizmo(itemMin,imageSize));
+        bool gizmoOver = orientationOver;
+        if (!presentation && sceneTools && !orientationOver) {
+            // ImGuizmo filters planes by projected area and axes by length in
+            // clip space. The Scene handles keep a fixed logical pixel size.
+            // Keep their hit targets visible as the central dock gets wider.
+            const float scale = std::min(1.F, 1000.F * dpi_ / std::max(1.F, imageSize.x));
+            ImGuizmo::SetAxisLimit(.0025F * scale * scale);
+            ImGuizmo::SetPlaneLimit(.02F * scale);
+            gizmoOver = drawViewportGizmo(itemMin, imageSize);
+        }
         if (graph && graph->state().hud && graph->latest() && !sceneResourcesPending_) {
             const auto rect = renderStatus(*graph->latest(), graph->state().frozen, itemMin, imageSize, dpi_);
             if (rect[2] > 0) observeWidget("viewport.hud", rect);
@@ -335,28 +340,71 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         const bool navigationAllowed=sceneTools && !session_->building() && !navIo.WantTextInput
             && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel)
             && !navIo.AppFocusLost && !viewportGizmoDragActive_;
-        if(!navigationAllowed)navigationButton_=-1;
-        if(navigationAllowed && hovered && !orientationOver && navigationButton_<0) {
-            if(ImGui::IsMouseClicked(ImGuiMouseButton_Right))navigationButton_=ImGuiMouseButton_Right;
-            else if(ImGui::IsMouseClicked(ImGuiMouseButton_Middle))navigationButton_=ImGuiMouseButton_Middle;
-            else if(navIo.KeyAlt && ImGui::IsMouseClicked(ImGuiMouseButton_Left))navigationButton_=ImGuiMouseButton_Left;
-            if(navigationButton_>=0){navigationUsed_=false;ImGui::SetWindowFocus();viewportFocused_=true;}
+        // The Q tool maps a left drag to the same pan as MMB. Latch its source
+        // until release so modifier changes cannot turn a pan into a pick or orbit.
+        const auto handKey = ImGui::GetID("##scene-left-pan");
+        auto& storage = *ImGui::GetStateStorage();
+        const bool hand = context_->gizmoMode() == EditorContext::GizmoMode::Select;
+        if (!navigationAllowed) navigationButton_ = -1;
+        if (navigationAllowed && hovered && !orientationOver && navigationButton_ < 0) {
+            if (hand && !navIo.KeyAlt) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            bool leftPan = false;
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) navigationButton_ = ImGuiMouseButton_Right;
+            else if (ImGui::IsMouseClicked(ImGuiMouseButton_Middle)) navigationButton_ = ImGuiMouseButton_Middle;
+            else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                if (navIo.KeyAlt) navigationButton_ = ImGuiMouseButton_Left;
+                else if (hand && !gizmoOver) {
+                    navigationButton_ = ImGuiMouseButton_Middle;
+                    leftPan = true;
+                }
+            }
+            if (navigationButton_ >= 0) {
+                storage.SetBool(handKey, leftPan);
+                navigationUsed_ = false;
+                ImGui::SetWindowFocus();
+                viewportFocused_ = true;
+            }
         }
-        if(navigationButton_>=0&&ImGui::IsMouseDragging(navigationButton_,3*dpi_))navigationUsed_=true;
-        if(navigationButton_>=0 && (!ImGui::IsMouseDown(navigationButton_) || ImGui::IsKeyPressed(ImGuiKey_Escape,false))){
-            const bool contextClick=navigationButton_==ImGuiMouseButton_Right&&!navigationUsed_&&ImGui::IsMouseReleased(ImGuiMouseButton_Right);
-            navigationButton_=-1;if(contextClick)ImGui::OpenPopup(ui::tr("Viewport context"));
+        const bool leftPan = navigationButton_ == ImGuiMouseButton_Middle && storage.GetBool(handKey);
+        const int button = leftPan ? ImGuiMouseButton_Left : navigationButton_;
+        bool handClick = false;
+        if (leftPan) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        // A drag stays a drag even if the pointer returns to its starting pixel.
+        // Include the release frame (IsMouseDragging only covers held buttons).
+        if (button >= 0) {
+            const auto start = navIo.MouseClickedPos[button];
+            const float dx = navIo.MousePos.x - start.x, dy = navIo.MousePos.y - start.y;
+            const float threshold = 3.F * dpi_;
+            navigationUsed_ |= std::max(navIo.MouseDragMaxDistanceSqr[button], dx*dx + dy*dy)
+                               >= threshold * threshold;
+            const bool cancel = ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+            if (cancel || !ImGui::IsMouseDown(button)) {
+                const bool click = !cancel && !navigationUsed_ && hovered && !gizmoOver && ImGui::IsMouseReleased(button);
+                handClick = leftPan && click;
+                navigationButton_ = -1;
+                if (click && button == ImGuiMouseButton_Right) ImGui::OpenPopup("##scene-context");
+            }
         }
         setNavigationCapture(navigationButton_==ImGuiMouseButton_Right);
-        if(ImGui::BeginPopup(ui::tr("Viewport context"))){
+        if (ImGui::BeginPopup("##scene-context")) {
+            const bool blocked = session_->playing() || session_->building();
+            if (ImGui::MenuItem(ui::tr("Create Empty"), nullptr, false, !blocked))
+                session_->edit("node.create-preset", {{"preset", "empty"}});
+            observeWidget("viewport.create-empty");
+            ui::disabledHint(blocked, ui::tr("请先停止预览或等待发布结束。"));
             const auto frameKey = session_->settings().get("editor.shortcuts.frame").get<std::string>();
-            if (ImGui::MenuItem(ui::tr("聚焦选择"), frameKey.c_str(), false, !session_->selection().selected().empty()))
+            if (ImGui::MenuItem(ui::tr("Frame Selected"), frameKey.c_str(), false, !session_->selection().selected().empty()))
                 session_->edit("viewport.frame-selection");
+            observeWidget("viewport.frame-selected");
             const auto explainSelection = [&] {
                 ui::disabledHint(session_->selection().selected().empty(), ui::tr("请先选择对象。"));
             };
             explainSelection();
-            const bool blocked = session_->playing() || session_->building();
+            if (ImGui::MenuItem(ui::tr("Reset View"), nullptr, false, !blocked))
+                session_->edit("viewport.reset-view");
+            observeWidget("viewport.reset-view");
+            ui::disabledHint(blocked, ui::tr("请先停止预览或等待发布结束。"));
+            ImGui::Separator();
             const auto explainEdit = [&] {
                 if (blocked) ui::disabledHint(true, ui::tr("请先停止预览或等待发布结束。"));
                 else explainSelection();
@@ -394,10 +442,13 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             const float sx=session_->settings().get("editor.camera.invertX").get<bool>()?-1.F:1.F;
             const float sy=session_->settings().get("editor.camera.invertY").get<bool>()?-1.F:1.F;
             const auto sensitivity=session_->settings().get("editor.camera.lookDegreesPerPixel").get<float>()*.01745329252F/.008F;
-            const auto mouseDelta=navigationButton_>=0 && !ImGui::IsMouseClicked(navigationButton_)?io.MouseDelta:ImVec2{0,0};
+            const auto mouseDelta = navigationButton_ >= 0 && !ImGui::IsMouseClicked(button) &&
+                (!leftPan || navigationUsed_) ? io.MouseDelta : ImVec2{0,0};
             if(navigationButton_==ImGuiMouseButton_Right) {
-                viewportInput_.lookDeltaX+=mouseDelta.x*sensitivity*sx;
-                viewportInput_.lookDeltaY+=mouseDelta.y*sensitivity*sy;
+                if (navigationUsed_) {
+                    viewportInput_.lookDeltaX+=mouseDelta.x*sensitivity*sx;
+                    viewportInput_.lookDeltaY+=mouseDelta.y*sensitivity*sy;
+                }
                 viewportInput_.flyForward=static_cast<float>(ImGui::IsKeyDown(ImGuiKey_W))-static_cast<float>(ImGui::IsKeyDown(ImGuiKey_S));
                 viewportInput_.flyRight=static_cast<float>(ImGui::IsKeyDown(ImGuiKey_D))-static_cast<float>(ImGui::IsKeyDown(ImGuiKey_A));
                 viewportInput_.flyUp=static_cast<float>(ImGui::IsKeyDown(ImGuiKey_E))-static_cast<float>(ImGui::IsKeyDown(ImGuiKey_Q));
@@ -412,7 +463,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
 
             const bool pickThisClick=!gizmoOver && !viewportGizmoDragActive_;
             if (sceneTools && !session_->building() && pickThisClick
-                && navigationButton_<0 && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                && navigationButton_ < 0 && hovered && (handClick || ImGui::IsMouseClicked(ImGuiMouseButton_Left))) {
                 const ImVec2 mousePosition = io.MousePos;
                 if (imageSize.x > 0.0F && imageSize.y > 0.0F) {
                     viewportInput_.pickX = std::clamp(
@@ -448,19 +499,21 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);
         draw->PopClipRect();
     }
-    if(!viewportTextures_.empty() && play && !focusInToolbar){
-        const bool captured=glfwGetInputMode(frontend_->nativeHandle(),GLFW_CURSOR)==GLFW_CURSOR_DISABLED;
-        auto* draw=ImGui::GetWindowDrawList();
-        const ImVec2 minimum{imageRect_[0],imageRect_[1]};
-        const ImVec2 maximum{minimum.x+imageRect_[2],minimum.y+imageRect_[3]};
-        const auto* game=session_->game();
-        const auto* hint=ui::tr(captured?"按 Esc 释放鼠标":game&&game->hasCamera()?"点击游戏画面捕获鼠标":"点击游戏画面聚焦输入");
-        const auto size=ImGui::CalcTextSize(hint);
-        const ImVec2 position{minimum.x+metrics.padding,maximum.y-size.y-metrics.padding};
-        draw->PushClipRect(minimum,maximum,true);
-        draw->AddRectFilled({position.x-4*dpi_,position.y-2*dpi_},
-            {position.x+size.x+4*dpi_,position.y+size.y+2*dpi_},IM_COL32(20,25,32,215),4*dpi_);
-        draw->AddText(position,IM_COL32_WHITE,hint);
+    if (!viewportTextures_.empty() && session_->playing()) {
+        // Paint only the window frame. Pixel readback of the Scene image
+        // must match the authored preview, including its outermost pixels.
+        const auto origin = ImGui::GetWindowPos(), extent = ImGui::GetWindowSize();
+        const float x = std::floor(imageRect_[0]), y = std::floor(imageRect_[1]);
+        const float right = std::ceil(imageRect_[0] + imageRect_[2]);
+        const float bottom = std::ceil(imageRect_[1] + imageRect_[3]);
+        const float border = std::ceil(2.F * dpi_);
+        const auto tint = IM_COL32(110, 171, 240, 185);
+        auto* draw = ImGui::GetWindowDrawList();
+        draw->PushClipRect(origin, {origin.x + extent.x, origin.y + extent.y}, false);
+        draw->AddRectFilled({x - border, y - border}, {right + border, y}, tint);
+        draw->AddRectFilled({x - border, bottom}, {right + border, bottom + border}, tint);
+        draw->AddRectFilled({x - border, y}, {x, bottom}, tint);
+        draw->AddRectFilled({right, y}, {right + border, bottom}, tint);
         draw->PopClipRect();
     }
     if(!viewportTextures_.empty() && play){

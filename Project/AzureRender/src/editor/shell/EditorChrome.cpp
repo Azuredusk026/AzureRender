@@ -8,6 +8,8 @@
 #include <filesystem>
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include <imgui_internal.h>
+#include <cmath>
 #include "EditorNotifications.hpp"
 #include "StudioMenus.hpp"
 #include "StudioToolbar.hpp"
@@ -17,6 +19,39 @@ namespace {
 constexpr ImGuiWindowFlags barFlags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize
     |ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoSavedSettings
     |ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse;
+
+#ifdef IMGUI_HAS_DOCK
+// Only grow an untouched side dock. The measured row width matters for
+// tool tabs. Lighting wraps each label above its field on narrow docks,
+// so it also has a minimum row width when the controls overflow vertically.
+void fitSideTab(const char* anchor, float originalWidth, float dpi, float rowWidth = 0.F) {
+    const auto* home = ImGui::FindWindowByName(anchor);
+    auto* dock = home ? home->DockNode : nullptr;
+    if (!dock || !dock->ParentNode || dock->ParentNode->SplitAxis != ImGuiAxis_X ||
+        dock->IsCentralNode() || std::abs(dock->Size.x - originalWidth) > 2.F) return;
+    const auto* tab = dock->VisibleWindow;
+    if (!tab || !tab->Active || tab->SkipItems) return;
+    float target;
+    if (rowWidth > 0) {
+        if (tab != home || tab->ScrollMax.y <= 0.F) return;
+        target = rowWidth * dpi + 2.F * tab->WindowPadding.x + ImGui::GetStyle().ScrollbarSize;
+    } else {
+        if (tab == home) return;
+        const float content = tab->DC.CursorMaxPos.x - tab->Pos.x + tab->WindowPadding.x + tab->ScrollbarSizes.x;
+        if (content <= dock->Size.x + 2.F) return;
+        target = content + 12.F * dpi;
+    }
+    auto* parent = dock->ParentNode;
+    auto* sibling = parent->ChildNodes[parent->ChildNodes[0] == dock ? 1 : 0];
+    const float maxWidth = std::min(340.F * dpi, parent->Size.x * .32F);
+    const float extra = std::min(std::min(target, maxWidth) - dock->Size.x,
+                                 sibling->Size.x - 484.F);
+    if (extra <= 2.F) return;
+    dock->SizeRef.x = dock->Size.x + extra;
+    sibling->SizeRef.x = sibling->Size.x - extra;
+    ImGui::MarkIniSettingsDirty();
+}
+#endif
 
 bool openTutorial(EditorSession& session, const char* filename) {
     const auto relative = std::filesystem::path("docs/tutorials") / filename;
@@ -105,7 +140,7 @@ void shortcutOverview(EditorSession& session, EditorWorkspace& workspace, float 
         const auto scene = [&](const char* key, const char* action) {
             row(session.settings().get(key).get<std::string>().c_str(), action);
         };
-        scene("editor.shortcuts.select", "选择");
+        scene("editor.shortcuts.select", "View Tool");
         scene("editor.shortcuts.move", "移动");
         scene("editor.shortcuts.rotate", "旋转");
         scene("editor.shortcuts.scale", "缩放");
@@ -244,7 +279,9 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
     ImGui::SetNextWindowSize({vp->Size.x, layout.toolbar});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1,1});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+    if (s.playing()) ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{.14F, .21F, .30F, 1.F});
     ImGui::Begin("###editor-toolbar", nullptr, barFlags);
+    if (s.playing()) ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
     studio::drawToolbar(s, actions, notifications, sampling, dpi, observe);
     ImGui::End();
@@ -253,6 +290,21 @@ void EditorChrome::draw(EditorSession& s, EditorWorkspace& workspace, float dpi,
 void EditorChrome::status(EditorSession& s, float dpi, const Observer& observe, const Observer& openConsole,
                           EditorNotifications* notifications) {
     const auto* vp = ImGui::GetMainViewport();
+#ifdef IMGUI_HAS_DOCK
+    const bool lighting = s.workspace().visible("environment");
+    if ((lighting || !s.toolGroups().empty()) && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const auto layout = EditorWorkspace::layout(vp->Size.x, vp->Size.y, dpi, s.settings().get("editor.compact").get<bool>());
+        if (!s.toolGroups().empty()) {
+            fitSideTab("###outliner", layout.left, dpi);
+            fitSideTab("###inspector", layout.right, dpi);
+        }
+        if (lighting) {
+            // EnvironmentPanel uses a 117/86 dp label and requires more than 96 dp for the field.
+            const float label = ui::language() == ui::Language::English ? 117.F : 86.F;
+            fitSideTab("###environment", layout.right, dpi, label + 97.F);
+        }
+    }
+#endif
     const auto height = ui::UiMetrics::fromScale(dpi).statusHeight;
     ImGui::SetNextWindowPos({vp->Pos.x, vp->Pos.y + vp->Size.y - height});
     ImGui::SetNextWindowSize({vp->Size.x, height});

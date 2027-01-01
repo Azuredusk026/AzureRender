@@ -14,21 +14,28 @@ const char* shortcutLabel(const std::string& key) {
     if (key == "editor.shortcuts.move") return ui::tr("移动工具");
     if (key == "editor.shortcuts.rotate") return ui::tr("旋转工具");
     if (key == "editor.shortcuts.scale") return ui::tr("缩放工具");
-    if (key == "editor.shortcuts.select") return ui::tr("选择工具");
+    if (key == "editor.shortcuts.select") return ui::tr("View Tool");
     return ui::tr("聚焦选择");
 }
 }
 
 void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
     auto& state = settingsState_;
-    const auto* title = ui::tr(state.dirty() ? "设置 *###settings" : "设置###settings");
-    if (!ImGui::Begin(title, workspace_.open("settings"))) { ImGui::End(); return; }
     using Page = EditorSettingsPage;
+    auto& page = workspace_.settingsCategory;
+    const auto* title = page == Page::Preferences ? "Preferences###settings" :
+                        state.dirty() ? "Project Settings *###settings" : "Project Settings###settings";
+    // Menus and workspace observations resolve the same key as the dock tab.
+    for (auto& panel : workspace_.panels()) {
+        if (panel.id != "settings") continue;
+        if (panel.title != title) panel.title = title;
+        break;
+    }
+    if (!ImGui::Begin(ui::tr(title), workspace_.open("settings"))) { ImGui::End(); return; }
     constexpr auto count = static_cast<std::size_t>(Page::Count);
-    const char* categories[] = {ui::tr("编辑器偏好"), ui::tr(state.dirty() ? "项目设置 *" : "项目设置"), ui::tr("渲染诊断"),
+    const char* categories[] = {ui::tr("Preferences"), ui::tr(state.dirty() ? "Project Settings *" : "Project Settings"), ui::tr("渲染诊断"),
                                 ui::tr("内容辅助"), ui::tr("场景渲染")};
     static_assert(sizeof(categories) / sizeof(categories[0]) == count);
-    auto& page = workspace_.settingsCategory;
     if (ImGui::BeginCombo(ui::tr("设置分类"), categories[static_cast<std::size_t>(page)])) {
         for (std::size_t i = 0; i < count; ++i) {
             const auto category = static_cast<Page>(i);
@@ -149,7 +156,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
         bool changed=false;
         {ui::ScopedDisabled disabled(locked);
         ui::propertyRow(ui::tr("数值"),ui::UiMetrics::fromScale(dpi_),[&] {
-            const auto choice = [&](std::initializer_list<std::pair<int, const char*>> choices) {
+            const auto choice = [&](std::initializer_list<std::pair<int, const char*>> choices,
+                                    const char* widgetPrefix = nullptr) {
                 const int current = value.get<int>();
                 const char* selected = ui::tr("无效值");
                 for (const auto& [number, label] : choices) if (number == current) selected = label;
@@ -159,7 +167,8 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
                             value = number;
                             changed = true;
                         }
-                        observeWidget("setting." + field.key() + "." + std::to_string(number));
+                        const auto prefix = widgetPrefix ? std::string(widgetPrefix) : "setting." + field.key() + ".";
+                        observeWidget(prefix + std::to_string(number));
                         if (number == current) ImGui::SetItemDefaultFocus();
                     }
                     ImGui::EndCombo();
@@ -193,14 +202,9 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext& context) {
                 choice({{0, ui::tr("接触硬化软阴影")}, {1, ui::tr("硬阴影")},
                         {2, ui::tr("双线性深度比较")}, {3, ui::tr("三角核 · 宽度 3")},
                         {4, ui::tr("三角核 · 宽度 5")}, {5, ui::tr("三角核 · 宽度 7")}});
-            } else if(field.key()=="editor.language"){
-                int v=value.get<int>();const char* names[]={"简体中文","English"};
-                if(ImGui::BeginCombo("##value",names[v])){
-                    for(int option=0;option<2;++option){if(ImGui::Selectable(names[option],option==v)){v=option;changed=true;}
-                        observeWidget("settings.language."+std::to_string(option));}
-                    ImGui::EndCombo();
-                }
-                value=v;
+            } else if (field.key() == "editor.language") {
+                choice({{static_cast<int>(ui::Language::English), "English (Unity)"},
+                        {static_cast<int>(ui::Language::TraditionalChinese), "繁體中文"}}, "settings.language.");
             }
             else if(field.key()=="render.diagnosticView"){
                 const auto& modes=session_->viewportDiagnosticModes();

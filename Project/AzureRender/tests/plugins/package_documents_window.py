@@ -2,6 +2,7 @@
 import json
 import shutil
 from plugin_host import EditorHost, arguments, capture, project, report, wait_for
+from studio_window_menu import open_plugin_panel
 
 
 def exercise(executable, root):
@@ -45,7 +46,7 @@ def exercise(executable, root):
         assert json.loads(graph.read_bytes())["parameters"][0]["name"] == "flag"
         assert json.loads((assets/"Mix.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .375
 
-        host.click("panel.vfx-editor")
+        open_plugin_panel(host, "vfx-editor")
         shown = wait_for(host, lambda ws: "vfx.create" in ws["widgets"], 5)
         assert shown["panels"]["viewport"]["selected"] and "viewport.image" in shown["widgets"]
         assert not shown["panels"]["vfx-editor"]["docked"]
@@ -68,7 +69,7 @@ def exercise(executable, root):
         captures.append(capture(host, "preview-vfx"))
         host.click("vfx.pause")
         assert set(host.edit("preview.modes")["available"]) == {"narrative", "vfx-editor"}
-        host.click("panel.audio-mixer")
+        open_plugin_panel(host, "audio-mixer")
         wait_for(host, lambda ws: "audio.path" in ws["widgets"], 5)
         host.click("audio.path")
         for down in (True, False):

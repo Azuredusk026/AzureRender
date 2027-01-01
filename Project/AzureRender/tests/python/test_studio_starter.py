@@ -19,6 +19,7 @@ from xml.etree import ElementTree
 
 import engine_paths
 from editor_test_host import EditorHost
+from studio_window_menu import open_plugin_panel
 from fixtures.player_session import playing
 from test_editor_publish_receipt import click_visible, digest, fill, open_panel, screenshot, wait_job
 from test_gui_delivery_flow import NativeUI
@@ -137,7 +138,7 @@ class History:
     def open_panel(self, panel):
         previous = self.states[-1]["panels"]
         assert panel not in previous
-        self.host.click("tool." + panel)
+        open_plugin_panel(self.host, panel)
         self.record("open " + panel, "panels")
         assert self.states[-1]["panels"] == previous | {panel}
 

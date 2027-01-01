@@ -1,6 +1,8 @@
 #pragma once
 namespace azurerender::ui {
-enum class Language { Chinese = 0, English = 1 };
+// The editor persists the first two values in editor.language (0..1).
+// Chinese remains available to legacy callers and searches of source labels.
+enum class Language { English = 0, TraditionalChinese = 1, Chinese = 2 };
 void setLanguage(Language language);
 Language language();
 // UI-thread only. Returned catalog text remains valid across language changes.

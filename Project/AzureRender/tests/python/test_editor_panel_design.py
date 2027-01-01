@@ -7,6 +7,7 @@ import shutil
 import uuid
 from pathlib import Path
 from test_editor_workspace import launch
+from editor_gpu_groups import select
 
 
 def run(executable, output, cases=None):
@@ -94,8 +95,14 @@ def run(executable, output, cases=None):
         assert all(row['level'] == 'error' for row in level['consoleView']['visible'])
         return results
 
+    projects = ('scene_inspector', 'exploration')
+    if cases == ['diagnostics']:
+        # Each diagnostic workflow owns its native Project file chooser.
+        projects = select('AzureEditor.PanelDiagnosticsGpu', executable, projects)
+    elif cases is None:
+        cases = select('AzureEditor.PanelDesignGpu', executable, ('normal', 'medium', 'compact', 'dpi'))
     with ThreadPoolExecutor(max_workers=2) as pool:
-        project_results = pool.map(check_project, ('scene_inspector', 'exploration'))
+        project_results = pool.map(check_project, projects)
         results = [case for project in project_results for case in project]
     summary = dict(passed=True, workflows=results, levelFilter=cases != ['diagnostics'],
                    input='production ImGui replay', physicalInput='not performed')

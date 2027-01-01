@@ -30,13 +30,13 @@ int main(){try{
  check(ui::toolbarGroupStart(800,180,400,220)==180,"Narrow toolbar reserves publish space before centering");
  {
   CommandSearch search;
-  for (const auto language : {ui::Language::English, ui::Language::Chinese}) {
+  for (const auto language : {ui::Language::English, ui::Language::TraditionalChinese, ui::Language::Chinese}) {
    ui::setLanguage(language);
    search.clear();
    search.add(PaletteKind::Asset, "asset-id", "Backup", "assets:/save-scene-backup");
    search.add(PaletteKind::Command, "document.save", "保存场景");
    search.add(PaletteKind::Node, "node-id", "一乙");
-   for (const auto* query : {"保场", "SV scn", "document.save"}) {
+   for (const auto* query : {"保场", "儲場", "SV scn", "document.save"}) {
     search.filter(query);
     check(search.size() && search.at(0).id=="document.save", "Bilingual command ranks before a path");
     check(ui::language()==language, "Searching the other language keeps the interface language");
@@ -61,6 +61,13 @@ int main(){try{
   check(studio::LogSummary::from({}).text.empty(), "Empty status");
   EditorWorkspace standard;
   standard.registerPanel("optional", "Optional");
+  standard.setVisible("optional", true);
+  standard.requestPanelFocus("optional");
+  check(!standard.consumePanelFocus("assets") && standard.consumePanelFocus("optional") &&
+        !standard.consumePanelFocus("optional"), "Only the requested tab consumes deferred focus once");
+  standard.requestPanelFocus("optional");
+  standard.setVisible("optional", false);
+  check(!standard.consumePanelFocus("optional"), "A closed tab cannot retain stale focus");
   for (const auto* preset : {"custom", "authoring"}) {
    if (std::string_view(preset) == "authoring") standard.preset(preset);
    std::set<std::string> open;
@@ -90,7 +97,7 @@ int main(){try{
  for (const auto& panel : workspace.panels()) {
   ui::setLanguage(ui::Language::English);
   const std::string title=ui::tr(panel.title.c_str());
-  ui::setLanguage(ui::Language::Chinese);
+  ui::setLanguage(ui::Language::TraditionalChinese);
   check(title!=ui::tr(panel.title.c_str()) && title.substr(title.find("###"))=="###"+panel.id,
         "Panel titles translate without changing their docking ID");
  }
@@ -125,6 +132,12 @@ int main(){try{
  EditorSession session(context);
  check(EditorChrome::windowTitle(*context) == "Azure Studio", "Single brand without a project");
  const auto original = context->documentVersion();
+ const auto initialCamera = session.edit("viewport.describe").value;
+ check(session.edit("viewport.orientation", {{"axis", "+X"}}) && session.consumeViewportViewChange() &&
+       session.edit("viewport.describe").value != initialCamera, "Orient the editing camera");
+ check(session.edit("viewport.reset-view") && session.consumeViewportViewChange() &&
+       session.edit("viewport.describe").value == initialCamera && context->documentVersion() == original &&
+       !context->dirty(), "Reset View restores the camera without editing the scene");
  const auto openSettings = session.edit("workspace.panel", {{"id","settings"},{"visible",true}});
  check(openSettings && openSettings.version == original && session.workspace().visible("settings"),
        "Opening settings keeps the document version");

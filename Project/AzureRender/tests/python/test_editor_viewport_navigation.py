@@ -22,7 +22,7 @@ def run(executable,output):
         summary.update(sixDirections=True, shiftSpeedRatio=ratio)
     if 'tools' in groups:
         check_tools(executable, output, baseline, held)
-        summary.update(releasedToolKeys=['W','E','R'], contextMenuBlocksToolKeys=True)
+        summary.update(releasedToolKeys=['Q','W','E','R'], handPan=True, contextMenuBlocksToolKeys=True)
     if 'exit' in groups:
         check_exit(executable, output, held)
         summary.update(exitCases=['focus','popup','dpi','outside'], nativeCaptureRestored=True)
@@ -76,9 +76,49 @@ def check_tools(executable, output, baseline, held):
     context=launch(executable,output,'context-tool-blocked',(1280,720),1,held+[
         dict(frame=30,action='mouse',target='viewport.image',button='right',down=False),
         dict(frame=34,action='key',key='E',down=True),dict(frame=35,action='key',key='E',down=False)],capture=False)
-    assert 'viewport.duplicate' in context['widgets']
+    assert {'viewport.duplicate', 'viewport.frame-selected', 'viewport.reset-view',
+            'viewport.create-empty'} <= context['widgets'].keys()
+    release = dict(frame=30, action='mouse', target='viewport.image', button='right', down=False)
+    dragged = launch(executable, output, 'drag-return', (1280,720), 1, held + [
+        dict(frame=27, action='mouse', target='viewport.image', button='right', down=True, offset=[25, 0]),
+        release], capture=False)
+    assert 'viewport.create-empty' not in dragged['widgets']
+    assert not dragged['navigation']['cursorCaptured']
+    late = launch(executable, output, 'drag-on-release', (1280,720), 1, held + [
+        dict(release, offset=[18, 0])], capture=False)
+    assert 'viewport.create-empty' not in late['widgets'] and late['navigation']['mode'] == 'idle'
+    framed = launch(executable, output, 'frame-selected', (1280,720), 1, [
+        dict(frame=16, action='click', target='node.asset-a')] + held + [
+        release, dict(frame=35, action='click', target='viewport.frame-selected')], capture=False)
+    assert framed['activeSelection'] == 'asset-a' and framed['camera'] != baseline['camera']
+    assert framed['undoCount'] == baseline['undoCount']
+    reset = launch(executable, output, 'reset-view', (1280,720), 1, [
+        dict(frame=16, action='click', target='viewport.axis.+X')] + held + [
+        release, dict(frame=35, action='click', target='viewport.reset-view')], capture=False)
+    assert reset['view']['projection'] == 'perspective' and reset['camera'] == baseline['camera']
+    assert reset['undoCount'] == baseline['undoCount']
+    created = launch(executable, output, 'create-empty', (1280,720), 1, held + [
+        release, dict(frame=35, action='click', target='viewport.create-empty')], capture=False)
+    # launch() saves at close. Verify the edit before save and the final history.
+    assert created['history'][-1]['dirty'] and not created['dirty']
+    assert created['nodeCount'] == baseline['nodeCount'] + 1
+    assert created['undoCount'] == baseline['undoCount'] + 1
     assert context['gizmoMode']==0 and context['camera']==baseline['camera']
-    for key,mode in [('W',0),('E',1),('R',2)]:
+    hand = [dict(frame=19, action='click', target='mode.Hand')]
+    panned = launch(executable, output, 'hand-pan', (1280,720), 1, hand + [
+        dict(frame=23, action='mouse', target='viewport.image', down=True),
+        dict(frame=26, action='mouse', target='viewport.image', offset=[56, -16], down=True),
+        dict(frame=30, action='mouse', target='viewport.image', offset=[56, -16], down=False)], capture=False)
+    assert panned['activeSelection'] == baseline['activeSelection']
+    assert panned['navigation']['mode'] == 'idle' and panned['undoCount'] == baseline['undoCount']
+    def delta(key):
+        return [a-b for a,b in zip(panned['view'][key], baseline['view'][key])]
+    assert math.dist(delta('position'), [0,0,0]) > .01
+    assert math.dist(delta('position'), delta('target')) < 1e-4
+    picked = launch(executable, output, 'hand-click', (1280,720), 1, hand + [
+        dict(frame=27, action='click', target='pick.asset-a')], capture=False)
+    assert picked['activeSelection'] == 'asset-a' and picked['camera'] == baseline['camera']
+    for key,mode in [('Q',3),('W',0),('E',1),('R',2)]:
         result=launch(executable,output,'tool-'+key,(1280,720),1,held+[
             dict(frame=30,action='mouse',target='viewport.image',button='right',down=False),
             dict(frame=31,action='key',key='Escape',down=True),dict(frame=32,action='key',key='Escape',down=False),

@@ -188,11 +188,21 @@ def run(executable, output, workflow, config, proof=None):
             edit('preview.release', handle=handle)
             edit('preview.request', passed=False, handle=handle)
         frames()
-        # Content Browser grid uses the same thumbnail operation as tools.
+        # The Project grid and tools share the same thumbnail operation.
         set_asset_grid(True);frames(20)
         current = status()
         thumbnails = current['thumbnails']
         assert thumbnails and len(thumbnails) <= 2, current
+        # A published handle can still be compiling its first frame. Test
+        # reuse of the displayed image, keeping the original handle and all
+        # command, render count and refresh assertions.
+        expected = {row['asset']: row['handle'] for row in thumbnails}
+        ready_by = time.monotonic() + 45
+        while not all(row['view']['renderCount'] for row in thumbnails):
+            assert time.monotonic() < ready_by and not any(row['error'] for row in thumbnails), thumbnails
+            frames(12)
+            thumbnails = status()['thumbnails']
+            assert {row['asset']: row['handle'] for row in thumbnails} == expected
         # UUID sorting does not identify a particular geometry or material.
         # The foreground mask below belongs to the declared public guide fixture.
         same = edit('preview.asset', asset='guide' if workflow=='exploration' else thumbnails[0]['asset'])
@@ -227,7 +237,7 @@ def run(executable, output, workflow, config, proof=None):
         set_asset_grid(False)
         edit('preview.clear');frames()
         # Camera preview is rendered through a real panel and stops when hidden.
-        click('menu.View');frames();click('menu.window.render');frames()
+        click('menu.View');frames();click('menu.window.analysis');frames()
         click('panel.capture')
         click('preview.camera');frames(15)
         camera = status()['camera'];assert camera and camera['renderCount'] > 1
@@ -235,7 +245,7 @@ def run(executable, output, workflow, config, proof=None):
         edit('preview.release',passed=False,handle=camera_handle)
         edit('preview.resize',handle=camera_handle,extent=[400,200]);frames(15)
         assert edit('preview.inspect',handle=camera_handle)['extent']==[400,200]
-        click('menu.View');click('menu.window.render');click('panel.capture');frames()
+        click('menu.View');click('menu.window.analysis');click('panel.capture');frames()
         count = status()['camera']['renderCount'];frames(20)
         assert status()['camera']['renderCount'] == count, 'Hidden panel continues rendering'
         edit('preview.clear');frames()

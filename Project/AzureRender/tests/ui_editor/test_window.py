@@ -10,7 +10,7 @@ import uuid
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "python"))
 import engine_paths
-from editor_test_host import EditorHost
+from studio_window_menu import StudioHost, open_plugin_panel
 from test_editor_publish_receipt import screenshot
 from PIL import Image
 
@@ -33,6 +33,9 @@ def widgets(host):
 
 
 def click(host, target):
+    # UI Toolkit windows are closed in the default four-region layout.
+    if target.startswith("tab.ui-") and not host.workspace()["panels"][target[4:]]["open"]:
+        open_plugin_panel(host, target[4:])
     controls = widgets(host)
     assert target in controls, (target, sorted(k for k in controls if "ui." in k or k.startswith("tab.")))
     host.click(target)
@@ -63,7 +66,13 @@ def hierarchy(host, project):
     click(host, "ui.unnest")
     moved = host.edit("ui.describe")
     assert moved["nodes"][0]["children"][-1] == moved["key"]
+    controls = widgets(host)
+    x, _, width, _ = controls["panelrect.ui-hierarchy"]
+    for item in ("ui.delete", "ui.undo", "ui.redo"):
+        left, _, w, _ = controls[item]
+        assert x <= left and left + w <= x + width, (item, controls[item], x, width)
     click(host, "ui.delete")
+    assert host.edit("ui.describe")["nodes"] == state["nodes"]
     click(host, "ui.undo")
     assert host.edit("ui.describe")["nodes"] == moved["nodes"]
     click(host, "ui.redo")
@@ -148,6 +157,7 @@ def layout(host, project):
     click(host, "tab.ui-hierarchy")
     click(host, "tab.ui-palette")
     click(host, "tab.ui-inspector")
+    click(host, "tab.viewport")
     assert measure(host)["bounds"] == [96, 80, 224, 28]
     controls = widgets(host)
     assert all(f"ui.handle.{i}" in controls for i in range(8)), sorted(k for k in controls if k.startswith("ui."))
@@ -207,7 +217,7 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     project = fixture(output)
-    with EditorHost(args.executable.resolve(), project, output, startup_timeout=80) as host:
+    with StudioHost(args.executable.resolve(), project, output, startup_timeout=80) as host:
         receipt = (hierarchy if args.case == "hierarchy" else layout)(host, project)
         assert not host.workspace()["uiErrors"]
     (output / "result.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")

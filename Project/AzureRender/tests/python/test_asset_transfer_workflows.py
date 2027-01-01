@@ -13,6 +13,11 @@ def run(executable, root):
     create(root / 'game')
     baseline = launch(executable, root, 'baseline', (1920, 1080), 1)
     model = next(row['id'] for row in baseline['visibleAssets'] if row['type'] == 'model')
+    left, top, width, height = baseline['panels']['assets']['rect']
+    x, y, w, h = baseline['widgets']['asset.' + model]
+    assert left <= x < x + w <= left + width and top <= y < y + h <= top + height
+    # Keep the layout capture above. Render both exports at the same fixed
+    # step without encoding 48 PNGs before the native picker deadline.
     output = root / '交换 🎨 模型'
     actions = [dict(frame=25, action='click', target='asset.' + model),
                dict(frame=32, action='click', target='assets.import-create'),
@@ -20,7 +25,7 @@ def run(executable, root):
                dict(frame=48, action='choose', target='export.browse', path=str(output), directory=True),
                dict(frame=64, action='click', target='export.plan'),
                dict(frame=76, action='click', target='export.start')]
-    exported = launch(executable, root, 'asset-export', (1920, 1080), 1, actions)
+    exported = launch(executable, root, 'asset-export', (1920, 1080), 1, actions, capture=False)
     tasks = [task for task in exported['tasks'] if task['source'] == 'asset.export']
     assert len(tasks) == 1 and tasks[0]['state'] == 'completed', tasks
     assert Path(tasks[0]['result']['output']).is_file()
@@ -37,7 +42,7 @@ def run(executable, root):
                dict(frame=48, action='choose', target='export.browse', path=str(subtree), directory=True),
                dict(frame=64, action='click', target='export.plan'),
                dict(frame=76, action='click', target='export.start')]
-    exported = launch(executable, root, 'subtree-export', (1920, 1080), 1, actions)
+    exported = launch(executable, root, 'subtree-export', (1920, 1080), 1, actions, capture=False)
     tasks = [task for task in exported['tasks'] if task['source'] == 'asset.export']
     assert len(tasks) == 1 and tasks[0]['state'] == 'completed', tasks
     assert Path(tasks[0]['result']['output']).is_file()

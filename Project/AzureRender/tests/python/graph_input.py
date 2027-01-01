@@ -1,21 +1,12 @@
 """Replay actual mouse and keyboard events at the canvas's projected anchors."""
-from editor_test_host import EditorHost
+from studio_window_menu import StudioHost, open_plugin_panel
 
 
-class GraphHost(EditorHost):
-    def edit(self, command, passed=True, **parameters):
-        # Asset refresh can race the version query. Repeat observations only.
-        reads = {"workbench.sequence", "story.source.status", "story.command.list",
-                 "story.describe", "story.check", "mg.describe", "animator.describe"}
-        if not passed or command not in reads or parameters:
-            return super().edit(command, passed, **parameters)
-        for attempt in range(3):
-            try:
-                return super().edit(command)
-            except AssertionError as error:
-                if "StaleVersion" not in str(error) or attempt == 2:
-                    raise
-                self.frames(4)
+class GraphHost(StudioHost):
+    observations = StudioHost.observations | {
+        "workbench.sequence", "story.source.status", "story.command.list", "story.describe",
+        "story.check", "mg.describe", "animator.describe",
+    }
 
 
 def center(rect):
@@ -34,7 +25,7 @@ def plus(p, offset):
 def open_panel(host, panel, widget):
     state = host.workspace()
     if not state["panels"][panel]["open"]:
-        host.click("panel." + panel)
+        open_plugin_panel(host, panel)
         state = host.workspace()
     if widget not in state["widgets"] and "tab." + panel in state["widgets"]:
         host.click("tab." + panel)

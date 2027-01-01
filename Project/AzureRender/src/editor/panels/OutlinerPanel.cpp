@@ -96,7 +96,7 @@ void OutlinerPanel::draw(PanelContext& panelContext) {
     setFallbackPanelRect(0.0F, 0.0F, 0.20F, 0.72F);
 #endif
     auto& rename = presentation.rename_;
-    if(!ImGui::Begin(ui::tr("场景层级###outliner"),services_.workspace.open("outliner"))){
+    if(!ImGui::Begin(ui::tr("Hierarchy###outliner"),services_.workspace.open("outliner"))){
         if (rename && !rename->focus) commitRename();
         ImGui::End();
         return;

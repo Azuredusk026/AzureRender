@@ -52,13 +52,21 @@ def language(executable,ui):
     shutil.copytree(engine_paths.ROOT/'assets_public/scene_inspector',ui/'game',ignore=shutil.ignore_patterns('.azure'))
     def language_actions(value):
         return [dict(frame=20,action='click',target='menu.Edit'),dict(frame=24,action='click',target='menu.preferences'),dict(frame=30,action='click',target='settings.search'),dict(frame=33,action='text',text='editor.language'),dict(frame=38,action='click',target='setting.editor.language'),dict(frame=42,action='click',target='settings.language.'+str(value))]
-    english=launch(executable,ui,'english',(1280,720),1,language_actions(1))
-    config=ui/'english/config'
+    traditional=launch(executable,ui,'zh-tw',(1280,720),1,language_actions(1))
+    assert traditional['panels']['settings']['title'] == '偏好設定###settings'
+    config=ui/'zh-tw/config'
     assert json.loads((config/'settings.json').read_text(encoding='utf-8'))['values']['editor.language']==1
-    reopened=launch(executable,ui,'english-reopened',(960,640),1,capture=True,config=config)
-    assert english['panels']['viewport']['open']==reopened['panels']['viewport']['open']
-    chinese=launch(executable,ui,'chinese',(1280,720),1,language_actions(0),config=config)
+    reopened=launch(executable,ui,'zh-tw-reopened',(960,640),1,capture=True,config=config)
+    assert traditional['panels']['viewport']['open']==reopened['panels']['viewport']['open']
+    for state in (traditional, reopened):
+        assert state['settings']['editor.language']['value'] == 1
+        for panel, label in dict(viewport='場景', outliner='層級', inspector='屬性檢視器',
+                                 assets='專案', console='主控台').items():
+            assert state['panels'][panel]['title'] == f'{label}###{panel}'
+    english=launch(executable,ui,'english',(1280,720),1,language_actions(0),config=config)
     assert json.loads((config/'settings.json').read_text(encoding='utf-8'))['values']['editor.language']==0
+    assert english['panels']['outliner']['title'] == 'Hierarchy###outliner'
+    assert english['panels']['settings']['title'] == 'Preferences###settings'
     print('GUI language switching, narrow layout and persistence passed')
 
 if __name__=='__main__':

@@ -21,7 +21,9 @@ def choose_language(host, value):
     type_text(host, 'editor.language')
     host.click('setting.editor.language')
     host.click(f'settings.language.{value}')
-    assert host.workspace()['settings']['editor.language']['value'] == value
+    state = host.workspace()
+    assert state['settings']['editor.language']['value'] == value
+    assert state['panels']['settings']['title'] == ('Preferences###settings', '偏好設定###settings')[value]
     saved = json.loads((host.output / 'config/settings.json').read_text(encoding='utf-8'))
     assert saved['values']['editor.language'] == value
 
@@ -35,15 +37,18 @@ def check_menus(executable, project, root, open_tutorial):
         assert tutorial.is_file(), tutorial
     with EditorHost(executable, project, root / 'standard', startup_timeout=120) as host:
         original = host.query('document.contentHash')
+        assert host.workspace()['settings']['editor.language']['value'] == 0
         host.click('menu.View')
-        assert {'menu.window.general', 'menu.window.render', 'menu.window.layout'} <= host.workspace()['widgets'].keys()
+        assert {'menu.packages', 'menu.window.general', 'menu.window.render', 'menu.window.animation',
+                'menu.window.audio', 'menu.window.ui', 'menu.window.narrative', 'menu.window.effects',
+                'menu.window.analysis', 'menu.window.layout'} <= host.workspace()['widgets'].keys()
         host.click('menu.window.general')
         state = host.workspace()
         menu = state['widgets']
         assert 'panel.viewport' in menu and 'panel.assistance' in menu
         assert 'ui-catalog' not in state['panels'] and 'panel.ui-catalog' not in menu
         assert 'panel.npr-study' not in menu
-        host.screenshot('experience-window-zh')
+        host.screenshot('experience-window-en')
         host.click('panel.assistance')
         assert 'assistance.unavailable' in host.workspace()['widgets']
         host.click('assistance.configure')
@@ -56,9 +61,9 @@ def check_menus(executable, project, root, open_tutorial):
         host.click('shortcuts.preferences')
         assert 'shortcuts.close' not in host.workspace()['widgets']
         host.click('settings.developerTools')
-        width_zh = host.workspace()['widgets']['menu.View'][2]
-        choose_language(host, 1)
         width_en = host.workspace()['widgets']['menu.View'][2]
+        choose_language(host, 1)
+        width_zh = host.workspace()['widgets']['menu.View'][2]
         assert width_en != width_zh, 'Language change must reach the menu bar'
         assert not host.workspace()['uiErrors'] and host.query('document.contentHash') == original
 
@@ -70,13 +75,13 @@ def check_menus(executable, project, root, open_tutorial):
         host.click('menu.Help')
         host.click('menu.interface')
         assert {'guide.local', 'guide.close'} <= host.workspace()['widgets'].keys()
-        host.screenshot('experience-guide-en')
+        host.screenshot('experience-guide-zh-tw')
         press(host, 'Escape')
         assert 'guide.close' not in host.workspace()['widgets']
         host.click('menu.View')
-        host.click('menu.window.render')
+        host.click('menu.window.analysis')
         assert 'panel.ui-catalog' in host.workspace()['widgets']
-        host.screenshot('experience-window-en')
+        host.screenshot('experience-window-zh-tw')
         host.click('panel.ui-catalog')
         assert host.workspace()['panels']['ui-catalog']['open']
         samples = [key for key in host.workspace()['widgets'] if key.startswith('catalog.') and key.endswith('.0.normal')]
@@ -89,14 +94,14 @@ def check_menus(executable, project, root, open_tutorial):
         host.click('menu.Edit')
         host.click('menu.preferences')
         choose_language(host, 0)
-        assert host.workspace()['widgets']['menu.View'][2] == width_zh
+        assert host.workspace()['widgets']['menu.View'][2] == width_en
         if open_tutorial:
             host.click('menu.Help')
             host.click('menu.interface')
             host.click('guide.local')
             host.click('tab.console')
             logs = host.workspace()['consoleView']['visible']
-            assert any('已打开本地教程' in row['text'] and tutorial.as_posix() in row['text'].replace('\\', '/')
+            assert any('Opened local tutorial' in row['text'] and tutorial.as_posix() in row['text'].replace('\\', '/')
                        for row in logs), logs
         assert not host.workspace()['uiErrors'] and host.query('document.contentHash') == original
     return dict(developerOptIn=True, studyHidden=True, assistanceSettings=True,
@@ -148,7 +153,9 @@ def hover_disabled(host, target, hint):
 
 
 def check_capture(host, open_directory):
-    host.click('tool.capture')
+    host.click('menu.View')
+    host.click('menu.window.analysis')
+    host.click('panel.capture')
     label = 'experience-' + uuid.uuid4().hex[:12]
     captured = host.executable.parent / 'captures' / f'{label}.png'
     assert not captured.exists()
@@ -177,16 +184,19 @@ def check_project_restore(host):
     key = 'render.qualityTier'
     type_text(host, key)
     initial = host.workspace()
+    assert initial['panels']['settings']['title'] == 'Project Settings###settings'
     assert 'settings.dirty' not in initial['widgets'] and 'setting.restart.' + key in initial['widgets']
     host.click('setting.' + key)
     host.click('setting.' + key + '.1')
     pending = host.workspace()
+    assert pending['panels']['settings']['title'] == 'Project Settings *###settings'
     assert 'settings.dirty' in pending['widgets']
     assert pending['settings'][key]['restartProjectValue'] == 1
     assert pending['settings'][key]['value'] == initial['settings'][key]['value']
     host.screenshot('experience-project-dirty')
     host.click('settings.restore')
     restored = host.workspace()
+    assert restored['panels']['settings']['title'] == 'Project Settings###settings'
     assert 'settings.dirty' not in restored['widgets']
     assert restored['settings'][key] == initial['settings'][key]
 
@@ -338,7 +348,8 @@ def check_subtree(host, project):
     press(host, 'Y', ctrl=True)
     assert host.workspace()['document']['contentHash'] == pasted['document']['contentHash']
     assert palette(host, 'svscn', 'command.document.save', cancel=True)['dirty']
-    saved = palette(host, '保场', 'command.document.save', 'experience-palette-save')
+    assert palette(host, '保场', 'command.document.save', cancel=True)['dirty']
+    saved = palette(host, '儲場', 'command.document.save', 'experience-palette-save')
     assert not saved['dirty'] and 'toast.saved' in saved['widgets']
     level = json.loads((project.parent / 'assets/inspection.azurelevel').read_bytes())
     nodes = {node['id']: node for node in level['nodes']}

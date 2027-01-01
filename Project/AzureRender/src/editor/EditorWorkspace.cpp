@@ -18,14 +18,17 @@ std::uint64_t layoutHash(const std::filesystem::path& path) {
 }
 }
 void EditorWorkspace::reset() {
+    pendingFocus_.clear();
     preset_="custom";
-    panels_={{"viewport","场景###viewport"},{"outliner","场景层级###outliner"},
-        {"inspector","属性###inspector"},{"assets","资源浏览器###assets"},
-        {"capture","捕获###capture",false},{"console","控制台###console"},
-        {"build","发布项目###build",false},{"animation","动画预览###animation",false},
-        {"render-graph","渲染图###render-graph",false},
-        {"workbench-presets","草稿预设###workbench-presets",false},
-        {"gameplay-debug","运行诊断###gameplay-debug",false},{"settings","设置###settings",false},{"projects","项目中心###projects",false},{"environment","环境###environment",false}};
+    panels_={{"viewport","Scene###viewport"},{"outliner","Hierarchy###outliner"},
+        {"inspector","Inspector###inspector"},{"assets","Project###assets"},
+        {"capture","Capture###capture",false},{"console","Console###console"},
+        {"build","Build Settings###build",false},{"animation","Animation###animation",false},
+        {"render-graph","Render Graph###render-graph",false},
+        {"workbench-presets","Draft Presets###workbench-presets",false},
+        {"gameplay-debug","Runtime Diagnostics###gameplay-debug",false},
+        {"settings","Project Settings###settings",false},{"projects","Project Center###projects",false},
+        {"environment","Lighting###environment",false}};
     panels_.insert(panels_.end(),extraPanels_.begin(),extraPanels_.end());
     for (const auto& extra : extraPanels_) setVisible(extra.id, false);
 }
@@ -61,10 +64,19 @@ void EditorWorkspace::registerPanel(std::string id,std::string title,bool visibl
     EditorPanelState panel{std::move(id),{},visible};panel.title=std::move(title)+"###"+panel.id;
     extraPanels_.push_back(panel);panels_.push_back(std::move(panel));
 }
+void EditorWorkspace::requestPanelFocus(const std::string& id) {
+    if (visible(id)) pendingFocus_ = id;
+}
+bool EditorWorkspace::consumePanelFocus(std::string_view id) {
+    if (id.empty() || id != pendingFocus_) return false;
+    pendingFocus_.clear();
+    return true;
+}
 void EditorWorkspace::unregisterPanel(const std::string& id) {
     const auto match = [&](const auto& p) { return p.id == id; };
     auto it = std::find_if(extraPanels_.begin(), extraPanels_.end(), match);
     if (it == extraPanels_.end()) throw std::invalid_argument("Not an extension panel: " + id);
+    if (pendingFocus_ == id) pendingFocus_.clear();
     extraPanels_.erase(it);
     panels_.erase(std::remove_if(panels_.begin(), panels_.end(), match), panels_.end());
     projectDetails_.erase(id);
@@ -77,7 +89,10 @@ bool EditorWorkspace::visible(const std::string& id) const {
     for(const auto& panel:panels_)if(panel.id==id)return panel.visible;
     throw std::invalid_argument("Unknown editor panel: "+id);
 }
-void EditorWorkspace::setVisible(const std::string& id,bool value){*open(id)=value;}
+void EditorWorkspace::setVisible(const std::string& id,bool value) {
+    *open(id) = value;
+    if (!value && pendingFocus_ == id) pendingFocus_.clear();
+}
 nlohmann::json EditorWorkspace::snapshot() const {
     nlohmann::json result={{"version",version},{"preset",preset_},{"panels",nlohmann::json::object()}};
     for(const auto& panel:panels_)result["panels"][panel.id]=panel.visible;

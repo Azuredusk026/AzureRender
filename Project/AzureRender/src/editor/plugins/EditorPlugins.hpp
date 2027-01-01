@@ -24,7 +24,9 @@ public:
 
     EditorWorkspace workspace(const EditorWorkspace&, const EditorPlugins* previous) const;
     std::unique_ptr<EditService> edits(EditorSession&, const std::shared_ptr<EditorContext>&, EditService::Enabled) const;
+    // toolGroups 按套件标识列出面板。windowGroups 按 Window 菜单分类列出同一批面板。
     const auto& toolGroups() const noexcept { return toolGroups_; }
+    const auto& windowGroups() const noexcept { return windowGroups_; }
     const auto& panels() const { return panels_; }
     const auto& documents() const { return documents_; }
     const auto& views() const { return views_; }
@@ -53,6 +55,7 @@ private:
     std::vector<std::unique_ptr<IEditorPlugin>> instances_;
     std::vector<std::string> active_;
     std::map<std::string,std::vector<std::string>> toolGroups_;
+    std::map<std::string,std::vector<std::string>> windowGroups_;
     std::shared_ptr<void> lifetime_ = std::make_shared<int>(0);
     EditRegistry commands_;
     ViewportOverlayRegistry overlays_ = ViewportOverlayRegistry::builtins();

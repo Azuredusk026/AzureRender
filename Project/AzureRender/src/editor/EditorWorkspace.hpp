@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <nlohmann/json.hpp>
 
@@ -33,6 +34,9 @@ public:
     bool visible(const std::string& id) const;
     bool* open(const std::string& id);
     void setVisible(const std::string& id, bool value);
+    // One deferred focus request per workspace. Only the matching visible tab consumes it.
+    void requestPanelFocus(const std::string& id);
+    bool consumePanelFocus(std::string_view id);
     void unregisterPanel(const std::string& id);
     void registerPanel(std::string id,std::string title,bool visible=false);
     bool load(const std::filesystem::path& directory) noexcept;
@@ -49,6 +53,7 @@ public:
     }
     std::map<std::string,std::string> overlayPolicies{{"grid","all"},{"light","selected"},{"camera","selected"}};
 private:
+    std::string pendingFocus_;
     std::string preset_="custom";
     std::vector<EditorPanelState> panels_;
     std::vector<EditorPanelState> extraPanels_;

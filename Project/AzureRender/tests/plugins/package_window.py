@@ -1,6 +1,7 @@
 """Run through dispatch.py against a fresh editor project and real ImGui controls."""
 import json
 from plugin_host import EditorHost, arguments, capture, project, report, wait_for
+from studio_window_menu import CATEGORIES
 
 PACKAGES = ["narrative", "ui-editor", "unity-import", "animator-graph",
             "audio-mixer", "vfx-editor", "material-graph", "npr-study"]
@@ -27,7 +28,7 @@ def exercise(executable, root):
         for row in catalog["packages"]:
             assert all(row[k] for k in ("chinese", "english", "summary", "version"))
             assert row["dependencies"] == [] and not row["enabled"]
-        host.click("menu.Tools")
+        host.click("menu.View")
         host.click("menu.packages")
         wait_for(host, lambda ws: "package.toggle.narrative" in ws["widgets"], 5)
         captures.append(capture(host, "packages-empty"))
@@ -53,12 +54,28 @@ def exercise(executable, root):
             ws = host.workspace()
             assert not ws["uiErrors"], ws["uiErrors"]
             assert (key in ws["toolGroups"]) == enabled, ws["toolGroups"]
-            host.click("menu.Tools")
-            widgets = host.workspace()["widgets"]
-            assert ("menu.tools." + key in widgets) == enabled, key
-            for down in (True, False):
-                host.call("input", event=dict(action="key", key="Escape", down=down))
-                host.frames(2)
+            groups = host.edit("plugin.describe")["windowGroups"]
+            registered = [panel for items in groups.values() for panel in items]
+            assert sorted(registered) == sorted(panel for items in ws["toolGroups"].values() for panel in items)
+            if enabled:
+                expected_category = {
+                    "narrative": "Narrative", "ui-editor": "UI Toolkit", "unity-import": "General",
+                    "animator-graph": "Animation", "audio-mixer": "Audio", "vfx-editor": "Effects",
+                    "material-graph": "Rendering", "npr-study": "Rendering",
+                }[key]
+                assert set(ws["toolGroups"][key]) <= set(groups[expected_category]), (key, groups)
+                for name, panels in groups.items():
+                    expected = set(panels).intersection(ws["toolGroups"][key])
+                    if not expected:
+                        continue
+                    host.click("menu.View")
+                    host.click("menu.window." + CATEGORIES[name])
+                    widgets = host.workspace()["widgets"]
+                    assert all("panel." + panel in widgets for panel in expected), (key, expected)
+                    # Return to Package Manager through the live menu. Hovering the
+                    # category can reopen the child between two Escape events.
+                    host.click("menu.packages")
+                    assert "menu.window.general" not in host.workspace()["widgets"]
             return ws
 
         for key in PACKAGES:

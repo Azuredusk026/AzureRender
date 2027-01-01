@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/properties/PropertyWidgets.hpp"
 #include "CorePanels.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include "editor/shell/CreationMenus.hpp"
 #include "editor/PanelContext.hpp"
 #include "ui/Widgets.hpp"
@@ -19,6 +20,52 @@
 #include <map>
 #include <set>
 namespace azurerender {
+namespace {
+void drawComponentChoices(const studio::ComponentGroup& group, CorePanelServices& services,
+                          bool filtering, std::string& selected, const std::string& prefix = {}) {
+    for (const auto& option : group.choices) {
+        ImGui::BeginDisabled(option.unavailable != nullptr);
+        if (ImGui::Selectable((option.label + "###" + option.type).c_str())) selected = option.type;
+        services.observe("component.add." + option.type);
+        ImGui::EndDisabled();
+        ui::disabledHint(option.unavailable != nullptr, ui::tr(option.unavailable));
+    }
+    for (const auto& [category, child] : group.children) {
+        const auto path = prefix + category;
+        const auto* label = ui::tr(category.c_str());
+        if (prefix.empty() || filtering) {
+            ImGui::TextDisabled("%s", label);
+        } else {
+            const bool open = ImGui::CollapsingHeader((std::string(label) + "###" + path).c_str());
+            services.observe("component.category." + path);
+            if (!open) continue;
+        }
+        if (!prefix.empty()) ImGui::Indent();
+        drawComponentChoices(child, services, filtering, selected, path + "/");
+        if (!prefix.empty()) ImGui::Unindent();
+    }
+}
+
+void componentEditorButton(CorePanelServices& services, const AssetEditorDescriptor& editor, const std::string& node,
+                           const char* blocked) {
+    if (!blocked && !services.session.edits().registry().find(editor.openOperation))
+        blocked = ui::tr("Editor operation unavailable");
+    std::string caption;
+    if (editor.openButtonLabel.empty()) {
+        caption = ui::tr("Open in %s");
+        const auto placeholder = caption.find("%s");
+        if (placeholder != std::string::npos)
+            caption.replace(placeholder, 2, ui::tr(editor.label.c_str()));
+    } else {
+        caption = ui::tr(editor.openButtonLabel.c_str());
+    }
+    if (ui::button((caption + "###open-editor").c_str(), {ui::ButtonVariant::Default, false, blocked != nullptr}))
+        asset_editor::openComponent(services, editor, node);
+    services.observe("component.open." + editor.componentType);
+    ui::disabledHint(blocked != nullptr, blocked);
+}
+} // namespace
+
 #ifndef IMGUI_HAS_DOCK
 namespace {
 void setFallbackPanelRect(float x,float y,float width,float height) {
@@ -30,11 +77,10 @@ void setFallbackPanelRect(float x,float y,float width,float height) {
 #endif
 void InspectorPanel::draw(PanelContext& panelContext) {
     const auto& view=panelContext.view();
-    using studio::componentLabel;
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.76F, 0.0F, 0.24F, 0.72F);
 #endif
-    if(!ImGui::Begin(ui::tr("属性###inspector"),services_.workspace.open("inspector"))){ImGui::End();return;}
+    if(!ImGui::Begin(ui::tr("Inspector###inspector"),services_.workspace.open("inspector"))){ImGui::End();return;}
     auto& filter=presentation.propertyFilter_;
     const auto* clearSearch=ui::tr("清除搜索");
     const auto clearWidth=ui::buttonWidth(clearSearch);
@@ -88,12 +134,6 @@ void InspectorPanel::draw(PanelContext& panelContext) {
     if (selected) {
         const auto* node=&*selected;
         ImGui::BeginDisabled(multiple);
-        bool visible = node->visible;
-        if (ImGui::Checkbox(ui::tr("可见"), &visible)) {
-            services_.session.edit("node.visible",{{"value",visible}});
-        }
-        services_.observe("inspector.visible");
-        singleOnly(ui::tr("请只选择一个对象，再修改可见性。"));
         ImGui::TextUnformatted(ui::tr("名称"));
         auto name=node->name;
         ImGui::SetNextItemWidth(-1);
@@ -107,7 +147,6 @@ void InspectorPanel::draw(PanelContext& panelContext) {
             services_.observe("camera.preview");
             ui::disabledHint(locked, lockReason);
         }
-        services_.materialSlots(*node);
         services_.physics(*node);
         ImGui::BeginDisabled(multiple);
         if(view.isProject())for(const auto& link:objectReferences(services_.session.context(),*node)){
@@ -132,7 +171,7 @@ void InspectorPanel::draw(PanelContext& panelContext) {
     if(owners.empty())ui::emptyState(ui::tr("未选择对象"),ui::tr("从层级或场景视口选择对象后编辑属性。"));
     else {
         if(owners.size()>1)ui::statusText((std::to_string(owners.size())+ui::tr(" 个对象 · 共享组件")).c_str(),ui::StatusKind::Info);
-        std::vector<std::string> types{"azure.transform"};
+        std::vector<std::string> types{"azure.transform", "azure.renderable"};
         if(view.isProject()) {
             for(const auto& [type,descriptor]:runtimeComponentRegistry().metadata().types()) {
                 (void)descriptor;if(type!="azure.transform"&&type!="azure.renderable")types.push_back(type);
@@ -140,37 +179,54 @@ void InspectorPanel::draw(PanelContext& panelContext) {
         }
         bool hasMatches=false;
         for(const auto& type:types) {
-            const auto fields=PropertyEditorRegistry::selection(view,owners,type);if(fields.empty())continue;
+            const auto fields = PropertyEditorRegistry::selection(view, owners, type);
+            const auto* editor = services_.session.assetEditors().forComponent(type);
+            // A plugin may provide the entire editor for a component with no public fields.
+            if (fields.empty() && (!editor || std::any_of(owners.begin(), owners.end(),
+                    [&](const auto& owner) { return view.componentData(owner, type).is_null(); }))) continue;
             const auto description=runtimeComponentRegistry().describe(type);
             const auto& label=description.at("label").get_ref<const std::string&>();
-            const auto* translated=componentLabel(label);
+            const bool renderer = type == "azure.renderable";
             std::vector<const reflection::Property*> visibleFields;
-            const auto componentTerms=type+" "+label+" "+translated;
+            const auto componentTerms = searching ? type + " " + studio::componentTerms(label) : std::string();
             for(const auto& field:runtimeComponentRegistry().metadata().type(type).properties){
-                if(!field.toolVisible)continue;
+                // The scene supplies the primitive index. Only visibility is authored here.
+                if(!field.toolVisible || (renderer && field.name != "visible"))continue;
                 if(searching){
-                    const auto terms=componentTerms+" "+field.name+" "+field.label+" "+ui::tr(field.label.c_str());
+                    const auto terms=componentTerms+" "+field.name+" "+studio::componentTerms(field.label);
                     if(!filter.PassFilter(terms.c_str()))continue;
                 }
                 visibleFields.push_back(&field);
             }
-            if(visibleFields.empty())continue;
+            if (visibleFields.empty() && (!editor || (searching && !filter.PassFilter(componentTerms.c_str())))) continue;
             hasMatches=true;
             ImGui::PushID(type.c_str());
-            const auto headerFlags=searching?ImGuiTreeNodeFlags_Leaf:
-                type=="azure.transform"?ImGuiTreeNodeFlags_DefaultOpen:ImGuiTreeNodeFlags_None;
-            const bool open=ImGui::CollapsingHeader(translated,headerFlags);
+            const auto headerFlags=searching || visibleFields.empty() ? ImGuiTreeNodeFlags_Leaf:
+                type=="azure.transform" || renderer ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+            const auto heading = std::string(ui::tr(label.c_str())) + "###component";
+            const bool open=ImGui::CollapsingHeader(heading.c_str(),headerFlags);
             services_.observe("component."+type);
             ui::disabledHint(locked, lockReason);
             if(ImGui::BeginPopupContextItem(ui::tr("Component actions"))) {
                 const bool removable = description.at("removable").get<bool>();
-                if (ImGui::MenuItem(ui::tr("移除组件"), nullptr, false, removable && !multiple))
+                if (ImGui::MenuItem(ui::tr("Remove Component"), nullptr, false, removable && !multiple))
                     services_.session.edit("component.remove", {{"type", type}});
                 if (!singleOnly(ui::tr("请只选择一个对象，再移除组件。")))
                     ui::disabledHint(!removable, ui::tr("对象需要此组件，无法移除。"));
                 services_.observe("component.remove."+type);ImGui::EndPopup();
             }
-            if(open)for(const auto* property:visibleFields) {
+            if (editor) componentEditorButton(services_, *editor, owners.front(), locked ? lockReason :
+                multiple ? ui::tr("Select a single GameObject to open the editor.") : nullptr);
+            if (open && renderer && selected) {
+                ImGui::BeginDisabled(multiple);
+                bool visible = selected->visible;
+                if (ImGui::Checkbox(ui::tr("可见"), &visible))
+                    services_.session.edit("node.visible", {{"value", visible}});
+                services_.observe("inspector.visible");
+                singleOnly(ui::tr("请只选择一个对象，再修改可见性。"));
+                ImGui::EndDisabled();
+                services_.materialSlots(*selected);
+            } else if(open)for(const auto* property:visibleFields) {
                 const auto& field=*property;
                 ImGui::PushID(field.name.c_str());
                 const auto& state = fields.at(field.name);
@@ -332,9 +388,10 @@ void InspectorPanel::draw(PanelContext& panelContext) {
         }
         if(view.isProject()){
             ImGui::Separator();ImGui::BeginDisabled(owners.size()!=1);
-            if(ui::button(ui::tr("添加组件")))ImGui::OpenPopup(ui::tr("Add component"));services_.observe("component.add");
+            if(ui::button(ui::tr("Add Component")))ImGui::OpenPopup("##add-component");
+            services_.observe("component.add");
             if (singleOnly(ui::tr("请只选择一个对象，再添加组件。"))) services_.observe("hint.inspector.add");
-            if(ImGui::BeginPopup(ui::tr("Add component"))){
+            if(ImGui::BeginPopup("##add-component")){
                 auto& componentFilter=presentation.componentFilter_;
                 const bool opening=ImGui::IsWindowAppearing();
                 if(opening)componentFilter.Clear();
@@ -360,20 +417,11 @@ void InspectorPanel::draw(PanelContext& panelContext) {
                         services_.observe("component.add.clear-search");
                     }
                     const auto groups = studio::componentChoices(view, owners.front(), &componentFilter);
-                    if(groups.empty()){
+                    if(groups.children.empty() && groups.choices.empty()){
                         ui::statusText(ui::tr(componentFilter.IsActive()?"没有匹配的组件":"没有可添加的组件"),ui::StatusKind::Neutral);
                         services_.observe("component.add.no-matches");
                     }
-                    for(const auto& [category,options]:groups){
-                        ImGui::TextDisabled("%s",ui::tr(category.c_str()));
-                        for (const auto& option : options) {
-                            ImGui::BeginDisabled(option.unavailable != nullptr);
-                            if (ImGui::Selectable((option.label + "##" + option.type).c_str())) add = option.type;
-                            services_.observe("component.add." + option.type);
-                            ImGui::EndDisabled();
-                            ui::disabledHint(option.unavailable != nullptr, ui::tr(option.unavailable));
-                        }
-                    }
+                    drawComponentChoices(groups, services_, componentFilter.IsActive(), add);
                 }
                 ImGui::EndPopup();
                 if(!add.empty())services_.session.edit("component.add",{{"type",add}});

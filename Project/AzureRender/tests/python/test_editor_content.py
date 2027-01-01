@@ -6,6 +6,7 @@ import shutil
 import time
 from pathlib import Path
 from create_playable_project import create
+from editor_gpu_groups import select
 from test_editor_workspace import launch
 
 
@@ -47,7 +48,8 @@ def run(executable, root, workflow):
               dict(frame=41, action='click', target='save')]
     data = launch(executable, root, 'long-name', (1920, 1080), 1, events, capture=False)
     assert data['undoCount']==1, 'Several text events must form one undo unit while panel queries continue'
-    assert data['selectedName'] == name, 'Details must commit the complete UTF-8 name beyond the former fixed buffer'
+    assert data['panels']['inspector']['title'] == 'Inspector###inspector'
+    assert data['selectedName'] == name, 'Inspector must commit the complete UTF-8 name beyond the former fixed buffer'
     reopened = launch(executable, root, 'reopen', (1920, 1080), 1,
                       [dict(frame=25, action='click', target='node.' + identity)], capture=False, close_policy='discard')
     assert reopened['selectedName'] == name, 'Long names must survive save and reopen'
@@ -55,14 +57,15 @@ def run(executable, root, workflow):
                    [dict(frame=25, action='click', target='tool.assets'),
                     dict(frame=29, action='click', target='assets.type'),
                     dict(frame=33, action='click', target='type.Animation graphs / JSON')], capture=False)
-    assert types['visibleAssets'] and all(row['type'] == 'animation' for row in types['visibleAssets']), 'Registered animation assets must be available through the browser filter'
+    assert types['panels']['assets']['title'] == 'Project###assets' and types['panels']['assets']['focused']
+    assert types['visibleAssets'] and all(row['type'] == 'animation' for row in types['visibleAssets']), 'Registered animation assets must be available through the Project filter'
     drag = [dict(frame=25, action='mouse', target='node.work-a', down=True),
             dict(frame=28, action='mouse', target='node.work-a', down=True, offset=[8,0]),
             dict(frame=32, action='mouse', target='node.work-b', down=True),
             dict(frame=36, action='mouse', target='node.work-b', down=False)]
     moved = launch(executable,root,'reparent',(1920,1080),1,drag,capture=False)
     authored=json.loads(level.read_text(encoding='utf-8'))
-    assert next(n for n in authored['nodes'] if n['id']=='work-a')['parentId']=='work-b', 'Outliner drop must reparent through the production operation'
+    assert next(n for n in authored['nodes'] if n['id']=='work-a')['parentId']=='work-b', 'Hierarchy drop must reparent through the production operation'
     root_drop = [dict(frame=25,action='click',target='node.work-b',offset=[-moved['widgets']['node.work-b'][2]/2+8,0]),
                  dict(frame=29,action='mouse',target='node.work-a',down=True),
                  dict(frame=32,action='mouse',target='node.work-a',down=True,offset=[8,0]),
@@ -119,7 +122,8 @@ def run(executable, root, workflow):
                dict(frame=45,action='mouse',target='asset.'+asset_id,down=True),dict(frame=48,action='mouse',target='asset.'+asset_id,down=True,offset=[8,0]),
                dict(frame=52,action='mouse',target='pick.work-surface',down=True),dict(frame=56,action='mouse',target='pick.work-surface',down=False)]
     placed=launch(executable,root,'surface-placement',(1920,1080),1,placement,capture=False)
-    assert placed['camera']['target'][1]>3.5, 'Outliner double click must frame the elevated surface before placement'
+    assert placed['panels']['outliner']['title'] == 'Hierarchy###outliner'
+    assert placed['camera']['target'][1]>3.5, 'Hierarchy double click must frame the elevated surface before placement'
     added=[node for node in json.loads(level.read_text(encoding='utf-8'))['nodes'] if node['id'] not in before_ids]
     assert len(added)==1 and added[0]['components']['azure.transform']['data']['translation'][1]>3.5, 'Viewport drop must hit elevated geometry rather than the fallback floor'
     assert not placed['feedback'], 'Scene placement must save and close without feedback errors'
@@ -135,7 +139,8 @@ if __name__ == '__main__':
     parser.add_argument('--workflow', choices=('exploration', 'inspector'))
     args = parser.parse_args()
     root = args.output.resolve() / ('run-' + str(time.time_ns()))
-    workflows = [args.workflow] if args.workflow else ('exploration', 'inspector')
+    workflows = [args.workflow] if args.workflow else select('AzureEditor.ContentGpu', args.executable,
+                                                           ('exploration', 'inspector'))
     summaries = [run(args.executable.resolve(), root / workflow, workflow) for workflow in workflows]
     (root / 'summary.json').write_text(json.dumps(summaries, indent=2), encoding='utf-8')
     print(json.dumps(summaries))

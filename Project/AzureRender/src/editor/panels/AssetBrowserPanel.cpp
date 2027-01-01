@@ -6,6 +6,7 @@
 #include "ui/FileName.hpp"
 #include "editor/content/AssetCatalog.hpp"
 #include "editor/shell/AssetCreation.hpp"
+#include "editor/shell/AssetEditorActions.hpp"
 #include "editor/shell/EditorNotifications.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
 #include "ui/UiScopes.hpp"
@@ -24,19 +25,6 @@
 #include <string_view>
 namespace azurerender {
 namespace {
-struct AssetTemplate {
-    const char* label;
-    const char* widget;
-    const char* command;
-    const char* stem;
-    const char* extension;
-};
-constexpr AssetTemplate templates[] = {
-    {"新建空材质", "asset.new.material", "material.create", "NewMaterial", ".azurematerial"},
-    {"新建空关卡", "asset.new.level", "level.create", "NewLevel", ".azurelevel"},
-    {"新建空预制体", "asset.new.prefab", "prefab.create-empty", "NewPrefab", ".azureprefab"},
-};
-
 std::vector<std::string> importExtensions() {
     std::vector<std::string> extensions{".azuresceneexchange"};
     for (const auto& [id, format] : assetFormatRegistry().formats()) {
@@ -107,17 +95,34 @@ std::string currentFolder(const EditorContext& context, const AssetPanelState& s
     return (mounts.count("assets") ? "assets" : mounts.begin()->first) + std::string(":/");
 }
 
-void createAndReveal(CorePanelServices& services, const AssetTemplate& entry, const std::string& folder) {
+const AssetEditorDescriptor* createItems(CorePanelServices& services, const std::string& folder) {
+    auto& session = services.session;
+    const auto* lock = asset_creation::unavailable(session, folder);
+    const AssetEditorDescriptor* selected = nullptr;
+    for (const auto& [type, editor] : session.assetEditors().entries()) {
+        if (editor.createOperation.empty()) continue;
+        const char* reason = lock;
+        if (!reason && !session.edits().registry().find(editor.createOperation)) reason = "Editor operation unavailable";
+        ImGui::PushID(type.c_str());
+        if (ImGui::MenuItem(ui::tr(editor.createMenuLabel.c_str()), nullptr, false, !reason)) selected = &editor;
+        services.observe("asset.new." + type);
+        ui::disabledHint(reason != nullptr, ui::tr(reason));
+        ImGui::PopID();
+    }
+    if (ImGui::MenuItem(ui::tr("Script…"), nullptr, false, !lock)) {
+        try { asset_editor::focus(session, "scripts"); }
+        catch (const std::exception& error) { asset_editor::reportFailure(services, error.what()); }
+    }
+    services.observe("asset.new.script");
+    ui::disabledHint(lock != nullptr, ui::tr(lock));
+    return selected;
+}
+
+void createAndReveal(CorePanelServices& services, const AssetEditorDescriptor& entry, const std::string& folder) {
     auto& session = services.session;
     auto& toasts = services.notifications.toasts;
     try {
-        if (const auto* reason = asset_creation::unavailable(session, folder)) throw EditRejection(reason);
-        const auto destination = asset_creation::nextPath(session.context().project(), folder, entry.stem, entry.extension);
-        nlohmann::json parameters = {{"destination", destination}};
-        if (std::string_view(entry.command) == "material.create") parameters["type"] = "azure.pbr";
-        const auto created = session.edit(entry.command, parameters);
-        if (!created) throw EditRejection(session.lastError());
-        const auto& id = created.value.at("asset");
+        const auto [id, destination] = asset_creation::createRegistered(session, entry, folder);
         if (session.edit("reference.reveal", {{"kind", "asset"}, {"id", id}}))
             toasts.post("asset-created", std::string(ui::tr("已创建资源")) + "  " + destination);
         else
@@ -126,6 +131,48 @@ void createAndReveal(CorePanelServices& services, const AssetTemplate& entry, co
     } catch (const std::exception& error) {
         toasts.post("asset-create-error", std::string(ui::tr("资源创建失败")) + "  " + ui::tr(error.what()),
                     ui::StatusKind::Error);
+    }
+}
+
+void openAsset(CorePanelServices& services, AssetPanelState& state, const std::string& id,
+               const std::string& type, const std::string& label) {
+    auto& session = services.session;
+    try {
+        const auto& context = session.context();
+        if (!context.isProject()) throw EditRejection(ui::tr("请先打开项目。"));
+        const auto found = context.assets().records().find(id);
+        if (found == context.assets().records().end() || !std::filesystem::is_regular_file(found->second.path))
+            throw EditRejection(ui::tr("源文件缺失"));
+        const auto& editors = session.assetEditors();
+        const auto opened = editors.open(type, id, found->second.virtualPath);
+        const auto& editor = editors.entries().at(opened.at("type").get<std::string>());
+        const auto& operation = editor.openOperation;
+        if (!editor.panelId.empty() || (operation != "document.open" && operation != "texture.describe" &&
+            operation != "preview.asset" && operation != "asset.inspect" && operation != "material.describe"))
+            return asset_editor::open(services, editor, {{"asset", id}});
+        if (operation == "material.describe") return services.openMaterial(id);
+
+        using Json = nlohmann::json;
+        const auto parameters = operation == "document.open" ? Json{{"path", id}} :
+            operation == "texture.describe" ? Json{{"assets", Json::array({id})}} : Json{{"asset", id}};
+        const auto result = session.edit(operation, parameters);
+        if (!result) throw EditRejection(session.lastError());
+        if (operation == "texture.describe") {
+            state.textureSnapshot_ = result.value;
+            state.textureFields_.clear();
+            state.textureDialogRequested_ = true;
+        } else if (operation == "preview.asset") {
+            state.assetPreviewHandle_ = result.value.at("handle").get<std::uint64_t>();
+            state.assetPreviewTitle_ = label;
+            state.assetPreviewRequested_ = true;
+        } else if (operation == "asset.inspect") {
+            state.dependencySnapshot_ = result.value;
+            state.dependencyDialogRequested_ = true;
+        }
+    } catch (const std::invalid_argument&) {
+        asset_editor::reportFailure(services, ui::tr("No editor registered for this asset."));
+    } catch (const std::exception& error) {
+        asset_editor::reportFailure(services, error.what());
     }
 }
 }
@@ -150,16 +197,12 @@ void AssetBrowserPanel::drawAssetMenu(const std::function<void(const std::string
     const bool busy = session.playing() || session.building() || context.importing() ||
                       session.dropImporting() || session.reimporting();
     const auto* lock = !context.isProject() ? "请先打开项目。" : busy ? "请等待当前操作结束。" : nullptr;
-    if (ImGui::BeginMenu(ui::tr("新建"))) {
+    if (ImGui::BeginMenu(ui::tr("Create"))) {
         const auto folder = currentFolder(context, presentation);
-        const auto* reason = asset_creation::unavailable(session, folder);
-        for (const auto& entry : templates) {
-            if (item(entry.label, entry.widget, reason)) {
-                focus("assets");
-                createAndReveal(services_, entry, folder);
-            }
+        if (const auto* entry = createItems(services_, folder)) {
+            focus("assets");
+            createAndReveal(services_, *entry, folder);
         }
-        if (item("脚本…", "asset.new.script", lock)) focus("scripts");
         ImGui::EndMenu();
     }
     services_.observe("menu.assets.new");
@@ -195,7 +238,7 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
 #ifndef IMGUI_HAS_DOCK
     setFallbackPanelRect(0.0F, 0.72F, 0.50F, 0.28F);
 #endif
-    if(!ImGui::Begin(ui::tr("资源浏览器###assets"),services_.workspace.open("assets"))){ImGui::End();return;}
+    if(!ImGui::Begin(ui::tr("Project###assets"),services_.workspace.open("assets"))){ImGui::End();return;}
     {const auto p=ImGui::GetWindowPos(),s=ImGui::GetWindowSize();services_.widgets["assets.drop-region"]={p.x,p.y,s.x,s.y};}
     const auto metrics=ui::UiMetrics::fromScale(services_.dpi);
     const auto project=view.isProject()?services_.session.context().project().file.u8string():std::string();
@@ -346,23 +389,18 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
     }
     auto& directories=services_.session.contentDirectories();
     // Publish after all folder and asset rows have finished reading the snapshot.
-    const AssetTemplate* requested = nullptr;
+    const AssetEditorDescriptor* requested = nullptr;
     std::string requestedFolder;
     const auto newAssets = [&](std::string folder = {}) {
         if (folder.empty()) folder = currentFolder(services_.session.context(), presentation);
-        const auto* reason = asset_creation::unavailable(services_.session, folder);
         if (!folder.empty()) {
             ImGui::PushTextWrapPos(22.F * ImGui::GetFontSize());
             ImGui::TextDisabled("%s", folder.c_str());
             ImGui::PopTextWrapPos();
         }
-        for (const auto& entry : templates) {
-            if (ImGui::MenuItem(ui::tr(entry.label), nullptr, false, !reason)) {
-                requested = &entry;
-                requestedFolder = folder;
-            }
-            services_.observe(entry.widget);
-            ui::disabledHint(reason != nullptr, ui::tr(reason));
+        if (const auto* entry = createItems(services_, folder)) {
+            requested = entry;
+            requestedFolder = folder;
         }
     };
     const auto newInFolder = [&](const std::string& reference) {
@@ -375,7 +413,12 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
         constexpr auto flags = ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems |
                                ImGuiPopupFlags_NoOpenOverExistingPopup;
         if (ImGui::BeginPopupContextWindow("##new-asset", flags)) {
-            newAssets();
+            const bool create = ImGui::BeginMenu(ui::tr("Create"));
+            services_.observe("assets.context.create");
+            if (create) {
+                newAssets();
+                ImGui::EndMenu();
+            }
             ImGui::EndPopup();
         }
     };
@@ -599,23 +642,17 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             }
             const auto registered = types.find(type);
             const auto* typeLabel = registered == types.end() ? type.c_str() : ui::tr(registered->second.label.c_str());
+            if (const auto* editor = services_.session.assetEditors().find(type, label); editor && editor->type != type)
+                typeLabel = ui::tr((editor->createMenuLabel.empty() ? editor->label : editor->createMenuLabel).c_str());
             if (renderGrid && !thumbnailDrawn) ui::previewPlaceholder(typeLabel, {thumbnailSize, thumbnailSize});
             const bool placeable=registered!=types.end()&&registered->second.placeable;
             const auto tileHeight = renderGrid ? thumbnailSize + style.ItemSpacing.y + gridLabelHeight : 0.F;
-            if (assetItem(label, presentation.selectedAssets_.count(id) != 0, top, tileHeight)) {
+            const bool selected = assetItem(label, presentation.selectedAssets_.count(id) != 0, top, tileHeight);
+            const bool doubleClick = ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+            if (selected || doubleClick) {
                 if(ImGui::GetIO().KeyCtrl){if(presentation.selectedAssets_.count(id))presentation.selectedAssets_.erase(id);else presentation.selectedAssets_.insert(id);}else presentation.selectedAssets_={id};
                 if(services_.session.references().active())services_.session.edit("reference.deliver",{{"kind","asset"},{"id",id}});
-                else if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)){
-                    const auto opened=services_.session.edit("asset.open",{{"asset",id}});
-                    if(opened){const auto operation=opened.value.at("operation").get<std::string>();
-                        if(operation=="material.describe")services_.openMaterial(id);
-                        else if(const auto result=services_.session.edit(operation,operation=="document.open"?nlohmann::json{{"path",id}}:operation=="texture.describe"?nlohmann::json{{"assets",nlohmann::json::array({id})}}:nlohmann::json{{"asset",id}});result){
-                            if(operation=="texture.describe"){presentation.textureSnapshot_=result.value;presentation.textureFields_.clear();presentation.textureDialogRequested_=true;}
-                            else if(result.value.contains("handle")){presentation.assetPreviewHandle_=result.value.at("handle").get<std::uint64_t>();presentation.assetPreviewTitle_=label;presentation.assetPreviewRequested_=true;}
-                            else if(operation!="document.open"){presentation.dependencySnapshot_=result.value;presentation.dependencyDialogRequested_=true;}
-                        }
-                    }
-                }
+                else if(doubleClick) openAsset(services_, presentation, id, type, label);
             }
             if(id==presentation.pendingReveal_){
                 ImGui::SetScrollHereY(.5F);

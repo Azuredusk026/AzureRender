@@ -63,13 +63,22 @@ def check_drag(executable, root, start, baseline):
 
 
 def check_handles(executable, root, start, baseline):
-    snapped = launch(executable, root, 'snap', (1920, 1080), 1, start + [
-        dict(frame=35, action='mouse', target='gizmo.0', down=True, ctrl=True),
-        dict(frame=38, action='mouse', target='gizmo.0', down=True, offset=[120, 0], ctrl=True),
-        dict(frame=41, action='mouse', target='gizmo.0', down=False, offset=[120, 0], ctrl=True)],
-        capture=False, close_policy='discard')
-    delta = snapped['gizmoTranslation'][0] - baseline['gizmoTranslation'][0]
+    # With Frame Selected on a small model, 120 px can be less than half
+    # a grid step. Cross a full step and compare Ctrl with the toolbar toggle.
+    def snap_drag(name, ctrl):
+        toggle = [] if ctrl else [dict(frame=33, action='click', target='gizmo.snap')]
+        drag = [dict(frame=frame, action='mouse', target='gizmo.0', down=down, offset=[dx, 0], ctrl=ctrl)
+                for frame, down, dx in ((39, True, 0), (42, True, 240), (45, False, 240))]
+        result = launch(executable, root, name, (1920, 1080), 1, start + toggle + drag,
+                        capture=False, close_policy='discard')
+        assert result['settings']['editor.gizmo.snap']['value'] == (not ctrl)
+        assert result['undoCount'] == baseline['undoCount'] + 1 and not result['capture']['gizmo']
+        return result['gizmoTranslation']
+
+    snapped = snap_drag('snap', True)
+    delta = snapped[0] - baseline['gizmoTranslation'][0]
     assert abs(delta) > .001 and abs(delta / .5 - round(delta / .5)) < .001, 'Ctrl obeys the registered translation snap step'
+    assert snapped == snap_drag('grid-snap', False), 'Toolbar and Ctrl must use the same grid'
     # Independent projection places the pointer inside the visible YZ plane handle.
     def normalized(vector):
         length = math.sqrt(sum(v*v for v in vector))

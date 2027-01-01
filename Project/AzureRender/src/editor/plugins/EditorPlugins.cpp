@@ -1,6 +1,13 @@
 #include "EditorPlugins.hpp"
 #include "editor/EditorSession.hpp"
+#include "editor/shell/SceneViewHome.hpp"
+#ifdef AZURERENDER_HAS_IMGUI
+#include "editor/PanelContext.hpp"
+#include "ui/Containers.hpp"
+#include "ui/localization/Localization.hpp"
+#endif
 
+#include <algorithm>
 #include <fstream>
 #include <set>
 
@@ -8,6 +15,50 @@ namespace azurerender {
 namespace {
 using Json = nlohmann::json;
 using Selection = std::map<std::string, Json>;
+
+// 兼容仅注册过面板的旧扩展。新扩展直接声明分类，标题取自面板本身。
+struct WindowDefaults { const char* category; const char* title = nullptr; };
+WindowDefaults windowDefaults(const std::string& panel) {
+    static const std::map<std::string, WindowDefaults> defaults{
+        {"material-graph", {"Rendering", "Shader Graph"}}, {"npr-study", {"Rendering"}},
+        {"animator-graph", {"Animation", "Animator"}}, {"audio-mixer", {"Audio"}},
+        {"ui-hierarchy", {"UI Toolkit", "UI Builder"}}, {"ui-palette", {"UI Toolkit"}},
+        {"ui-inspector", {"UI Toolkit"}}, {"story-writing", {"Narrative", "Story Graph"}},
+        {"vfx-editor", {"Effects"}}, {"unity-import", {"General", "Unity Importer"}},
+        {"package-manager", {"General", "Package Manager"}}
+    };
+    const auto it = defaults.find(panel);
+    return it == defaults.end() ? WindowDefaults{"General"} : it->second;
+}
+
+#ifdef AZURERENDER_HAS_IMGUI
+// ImGui 允许同帧按同一 ID 追加窗口内容。宿主提供本地化标题，
+// 原面板继续持有筛选、启停和项目切换状态。
+class PackageWindow final : public IEditorPanel {
+public:
+    PackageWindow(EditorWorkspace& workspace, std::unique_ptr<IEditorPanel> content)
+        : workspace_(workspace), content_(std::move(content)) {}
+    std::string_view id() const noexcept override { return content_->id(); }
+    std::string_view title() const noexcept override { return "Package Manager"; }
+    void draw(PanelContext& context) override {
+        const auto* viewport = ImGui::GetMainViewport();
+        const auto dpi = context.ui().dpi;
+        ImGui::SetNextWindowSize({std::min(800.F*dpi, viewport->WorkSize.x*.92F),
+                                  std::min(756.F*dpi, viewport->WorkSize.y*.88F)}, ImGuiCond_Appearing);
+        ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, {.5F, .5F});
+        ImGui::SetNextWindowDockID(0, ImGuiCond_Always);
+        {
+            ui::WindowScope window(ui::tr("Package Manager###package-manager"),
+                                   workspace_.open("package-manager"), ImGuiWindowFlags_NoDocking);
+            if (!window) return;
+        }
+        content_->draw(context);
+    }
+private:
+    EditorWorkspace& workspace_;
+    std::unique_ptr<IEditorPanel> content_;
+};
+#endif
 
 Selection selection(const Json& manifest, const EditorPluginRegistry& catalog, Json& warnings) {
     Selection enabled;
@@ -45,9 +96,29 @@ Selection selection(const Json& manifest, const EditorPluginRegistry& catalog, J
 }
 }
 
+void EditorPluginContext::setWindowCategory(std::string panelId, std::string category) {
+    static const std::set<std::string> categories{"General", "Rendering", "Animation", "Audio",
+                                                  "UI Toolkit", "Narrative", "Effects", "Analysis"};
+    if (panelId.empty() || !categories.count(category))
+        throw std::invalid_argument("Invalid Window category for panel " + panelId + ": " + category);
+    if (!windowCategories.emplace(panelId, std::move(category)).second)
+        throw std::invalid_argument("Duplicate Window category for panel: " + panelId);
+}
+
 EditorPlugins::EditorPlugins(EditorSession& session) : commands_(editorOperations(session)) {
+    // 复用投影操作向宿主发布相机变化。重设仅作用于编辑视图。
+    documents_.add<SceneViewHome>([](EditorContext&, EditService&) { return std::make_shared<SceneViewHome>(); });
+    const auto projection = commands_.find("viewport.projection")->handler;
+    commands_.add({"viewport.reset-view", 1, {{"type","object"},{"properties",Json::object()}}, false, false, true},
+        [&session, projection](EditorContext& context, const Json&) -> Json {
+            const auto home = session.documentService<SceneViewHome>().initial.value_or(EditorViewDescriptor{});
+            const bool ortho = home.projection == CameraProjectionKind::Orthographic;
+            projection(context, {{"value", ortho ? "orthographic" : "perspective"}});
+            session.viewportView() = home;
+            return nullptr;
+        });
     commands_.add({"plugin.describe", 1, {{"type","object"},{"properties",Json::object()}}},
-        [this](EditorContext&, const Json&) { return Json{{"active",active_}}; });
+        [this](EditorContext&, const Json&) { return Json{{"active",active_},{"windowGroups",windowGroups_}}; });
     commands_.add({"diagnostic.provider", 1,
                    {{"type","object"},{"properties",{{"id",{{"type","string"},{"maxLength",128}}}}},
                     {"required",{"id"}}}},
@@ -69,6 +140,9 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
     const auto enabled = selection(manifest_, catalog, report_["warnings"]);
     EditorPanelRegistry panels;
     std::vector<std::string> panelOwners;
+    std::map<std::string, std::map<std::string, std::string>> categories;
+    std::map<std::string, std::string> assetOwners;
+    for (const auto& entry : assets_.entries()) assetOwners.emplace(entry.first, "");
     for (const auto& descriptor : catalog.descriptors()) {
         auto it = enabled.find(descriptor.id);
         if (it == enabled.end()) continue;
@@ -77,6 +151,8 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
                                      assets_, documents_, diagnostics_, views_, services_};
         services_.package_ = documents_.package_ = descriptor.id;
         instances_.back()->install(bindings);
+        categories.emplace(descriptor.id, std::move(bindings.windowCategories));
+        for (const auto& entry : assets_.entries()) assetOwners.emplace(entry.first, descriptor.id);
         panelOwners.resize(panels.descriptors().size(), descriptor.id);
         active_.push_back(descriptor.id);
     }
@@ -96,9 +172,38 @@ void EditorPlugins::install(const EditorPluginRegistry& catalog, EditorSession& 
             });
     }
     panels_ = panels.createAll();
-    for (std::size_t i=0; i<panels_.size(); ++i)
-        toolGroups_[panelOwners[i]].emplace_back(panels_[i]->id());
+    for (std::size_t i = 0; i < panels_.size(); ++i) {
+        const std::string id(panels_[i]->id());
+        const auto& owner = panelOwners[i];
+        toolGroups_[owner].push_back(id);
+        auto& declarations = categories.at(owner);
+        const auto category = declarations.find(id);
+        windowGroups_[category == declarations.end() ? windowDefaults(id).category : category->second].push_back(id);
+        declarations.erase(id);
+    }
+    for (const auto& [owner, declarations] : categories)
+        if (!declarations.empty())
+            throw std::invalid_argument("Unknown panel for " + owner + ": " + declarations.begin()->first);
+
+    // 单面板插件自动获得打开焦点。多面板插件可用同名面板，或显式指定目标。
+    for (auto& [type, editor] : assets_.entries_) {
+        const auto& owner = assetOwners.at(type);
+        if (owner.empty()) continue;
+        const auto group = toolGroups_.find(owner);
+        const auto owns = [&](const std::string& id) {
+            return group != toolGroups_.end() &&
+                std::find(group->second.begin(), group->second.end(), id) != group->second.end();
+        };
+        if (!editor.panelId.empty()) {
+            if (!owns(editor.panelId)) throw std::invalid_argument("Unknown editor panel for " + owner + ": " + editor.panelId);
+        } else if (owns(type)) editor.panelId = type;
+        else if (group != toolGroups_.end() && group->second.size() == 1) editor.panelId = group->second.front();
+    }
     registerPackages(catalog,session,target);
+#ifdef AZURERENDER_HAS_IMGUI
+    if (panels_.size() > panelOwners.size() && panels_.back()->id() == "package-manager")
+        panels_.back() = std::make_unique<PackageWindow>(session.workspace(), std::move(panels_.back()));
+#endif
 }
 
 const std::map<std::string,std::vector<std::string>>& EditorSession::toolGroups() const noexcept {
@@ -128,8 +233,11 @@ EditorWorkspace EditorPlugins::workspace(const EditorWorkspace& current, const E
     auto result = current;
     if (previous) for (const auto& panel : previous->panels_)
         result.unregisterPanel(std::string(panel->id()));
-    for (const auto& panel : panels_)
-        result.registerPanel(std::string(panel->id()), std::string(panel->title()), false);
+    for (const auto& panel : panels_) {
+        const std::string id(panel->id());
+        const auto title = windowDefaults(id).title;
+        result.registerPanel(id, title ? std::string(title) : std::string(panel->title()), false);
+    }
     if (auto* view = service<ProjectView>(); view && view->enabled()) {
         const std::string layout = view->layout();
         if (layout.empty() || layout.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") != std::string::npos)

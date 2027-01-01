@@ -10,6 +10,7 @@ ENGINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ENGINE / "tests/python"))
 import engine_paths
 from editor_test_host import EditorHost
+from studio_window_menu import open_plugin_panel
 from test_editor_publish_receipt import screenshot
 
 sys.path.insert(0, str(ENGINE / "tests/importers/unity"))
@@ -52,7 +53,7 @@ def wait_for(host, predicate, seconds=30):
 def focus(host, panel, widget):
     state = host.workspace()
     if not state["panels"][panel]["open"]:
-        host.click("panel." + panel)
+        open_plugin_panel(host, panel)
         state = host.workspace()
     assert state["panels"][panel]["open"], state["panels"][panel]
     if widget not in state["widgets"]:

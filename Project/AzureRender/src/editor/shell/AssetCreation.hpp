@@ -44,13 +44,48 @@ inline bool occupied(const fs::path& path) {
 }
 
 inline std::string nextPath(const Project& project, const std::string& folder,
-                            const char* stem, const char* extension) {
+                            const std::string& stem, const std::string& extension) {
     const auto prefix = folder + (folder.back() == '/' ? "" : "/") + stem;
     for (unsigned i = 1; i <= 10000; ++i) {
         const auto reference = prefix + (i == 1 ? "" : std::to_string(i)) + extension;
         if (!occupied(project.resolve(reference))) return reference;
     }
     throw EditRejection("资源名称已被占用。");
+}
+
+// 只从类型标识提取文件名字符。菜单语言切换不会改变默认路径。
+inline std::string newName(const std::string& type) {
+    std::string stem = "New";
+    bool capitalize = true;
+    for (const char ch : type) {
+        if (ch >= 'a' && ch <= 'z') stem += capitalize ? static_cast<char>(ch - 'a' + 'A') : ch;
+        else if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) stem += ch;
+        else { capitalize = true; continue; }
+        capitalize = false;
+    }
+    return stem;
+}
+
+inline std::pair<std::string, std::string> createRegistered(
+        EditorSession& session, const AssetEditorDescriptor& editor, const std::string& folder) {
+    if (const auto* reason = unavailable(session, folder)) throw EditRejection(reason);
+    if (editor.createOperation.empty() || editor.extensions.empty() ||
+        !session.edits().registry().find(editor.createOperation))
+        throw EditRejection("Editor operation unavailable");
+    auto& context = session.context();
+    const auto destination = nextPath(context.project(), folder, newName(editor.type), editor.extensions.front());
+    Json parameters = {{"destination", destination}};
+    if (editor.createOperation == "material.create") parameters["type"] = "azure.pbr";
+    session.contentDirectories().cancelRefresh();
+    const auto created = session.edit(editor.createOperation, parameters);
+    if (!created) throw EditRejection(session.lastError());
+    const auto id = created.value.at("asset").get<std::string>();
+    const auto& records = context.assets().records();
+    const auto record = records.find(id);
+    if (record == records.end() || record->second.virtualPath != destination ||
+        !fs::is_regular_file(record->second.path))
+        throw EditRejection("资源路径无效。");
+    return {id, destination};
 }
 
 inline std::string indexSource(EditorContext& context, const std::string& reference) {

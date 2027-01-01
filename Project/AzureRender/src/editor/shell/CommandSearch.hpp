@@ -27,7 +27,12 @@ public:
     void add(PaletteKind kind, std::string id, const std::string& label, std::string detail = {},
              const char* disabled = nullptr, std::string aliases = {}) {
         const bool translate = kind == PaletteKind::Command || kind == PaletteKind::Panel;
-        const auto other = ui::language() == ui::Language::Chinese ? ui::Language::English : ui::Language::Chinese;
+        const auto other = ui::language() == ui::Language::English ? ui::Language::TraditionalChinese : ui::Language::English;
+        if (translate) {
+            aliases += " " + std::string(ui::translate(label.c_str(), ui::Language::Chinese));
+            if (ui::language() == ui::Language::Chinese)
+                aliases += " " + std::string(ui::translate(label.c_str(), ui::Language::TraditionalChinese));
+        }
         PaletteItem item{kind, std::move(id), translate ? ui::tr(label.c_str()) : label,
                          std::move(detail), disabled ? disabled : ""};
         auto title = normalize(item.title);

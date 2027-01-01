@@ -58,7 +58,9 @@ def pause_on(host, name, clues, lit):
 def exercise(host, receipt):
     idle = host.edit("script.watch")
     require(not idle["playing"] and not idle["pinned"] and not idle["fields"], idle)
-    host.click("tool.gameplay-debug")
+    host.click("menu.View")
+    host.click("menu.window.analysis")
+    host.click("panel.gameplay-debug")
     host.click("play")
     widgets = host.workspace()["widgets"]
     if "watch.pause" not in widgets and "tab.gameplay-debug" in widgets:

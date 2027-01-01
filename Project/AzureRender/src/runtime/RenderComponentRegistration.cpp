@@ -60,24 +60,24 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
          field("wind", "横向风速", &Sky::wind, -2, 2),
          field("particleTint", "粒子颜色增益", &Sky::particleTint, 0, 4),
          field("seed", "天气种子", &Sky::seed, 0, 4095, "", 0)}));
-    registry.setPresentation(Sky::kTypeId, {"程序化天空层", "环境渲染"});
+    registry.setPresentation(Sky::kTypeId, {"Procedural Sky", "环境渲染"});
     registry.registerRenderComponent<SunOrientation>(reflection::reflectedType<SunOrientation>(
         SunOrientation::kTypeId, 1,
         {field("enabled", "启用节点太阳朝向", &SunOrientation::enabled, 0, 1, "", 0)}));
-    registry.setPresentation(SunOrientation::kTypeId, {"太阳朝向", "环境渲染"});
+    registry.setPresentation(SunOrientation::kTypeId, {"Sun Orientation", "环境渲染"});
     using LightControl = ecs::LightControlComponent;
     registry.registerComponent<LightControl>(reflection::reflectedType<LightControl>(
         LightControl::kTypeId, 1, {field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)}));
-    registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
+    registry.setPresentation(LightControl::kTypeId, {"Light Control", "Rendering"});
     using Selector = ecs::LightingSelector;
     registry.registerComponent<Selector>(reflection::reflectedType<Selector>(
         Selector::kTypeId, 1, {field("index", "时段索引", &Selector::index, 0, Selector::kMaxEntries - 1, "", 0)}));
-    registry.setPresentation(Selector::kTypeId, {"光照时段选择", "环境渲染"});
+    registry.setPresentation(Selector::kTypeId, {"Lighting Selector", "环境渲染"});
     registry.registerComponent<ScreenBlur>(reflection::reflectedType<ScreenBlur>(
         ScreenBlur::kTypeId, 1,
         {field("radius", "场景模糊半径", &ScreenBlur::radius, 0, 12, "px"),
          field("weight", "混合权重", &ScreenBlur::weight, 0, 1)}));
-    registry.setPresentation(ScreenBlur::kTypeId, {"场景模糊", "呈现"});
+    registry.setPresentation(ScreenBlur::kTypeId, {"Screen Blur", "Effects/Screen Effects"});
     using Signal = ScreenSignal;
     const auto texture = [](const char* name, const char* label, std::string Signal::* member) {
         return reflection::withReference(field(name, label, member, 0, 0), "asset", {"texture"});
@@ -95,7 +95,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
          texture("ramp2", "副色带", &Signal::ramp2),
          texture("flow", "位移纹理", &Signal::flow),
          texture("timeline", "时间线", &Signal::timeline)}));
-    registry.setPresentation(Signal::kTypeId, {"叠加信号干扰", "呈现"});
+    registry.setPresentation(Signal::kTypeId, {"Signal Interference", "Effects/Screen Effects"});
     registry.addValidation(Signal::kTypeId, [](const Json& data) {
         if (data.at("ratio").get<float>() > 0.F)
             for (const char* field : {"ramp", "ramp2", "flow", "timeline"})
@@ -111,7 +111,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
          field("playColorTrack", "播放发光颜色", &Emission::playColorTrack, 0, 1),
          field("trackStartSeconds", "颜色动画起点", &Emission::trackStartSeconds, 0,
                (std::numeric_limits<float>::max)(), "s")}));
-    registry.setPresentation(Emission::kTypeId, {"材质槽发光", "呈现"});
+    registry.setPresentation(Emission::kTypeId, {"Material Emission", "Rendering"});
     registry.addValidation(Emission::kTypeId, [](const Json& data) {
         if (data.at("slot").get_ref<const std::string&>().size() > 256 ||
             data.at("targetNode").get_ref<const std::string&>().size() > 256)
@@ -162,7 +162,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("vignetteStrength", "暗角强度", &PostProcess::vignetteStrength, 0, 1, "", 3),
              field("vignetteInner", "暗角内径", &PostProcess::vignetteInner, 0, 2, "", 3),
              field("vignetteOuter", "暗角外径", &PostProcess::vignetteOuter, 0.05, 3, "", 3)}));
-        registry.setPresentation(PostProcess::kTypeId, {"后处理分级", "环境渲染"});
+        registry.setPresentation(PostProcess::kTypeId, {"Post-Process Volume", "Rendering"});
         registry.addValidation(PostProcess::kTypeId, [](const Json& data) {
             PostProcess window;
             window.startSeconds = data.at("startSeconds").get<float>();
@@ -205,7 +205,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("sunDiskRadiusDegrees", "日轮角半径", &T::sunDiskRadiusDegrees, 0.05, 12, "°", 3),
              field("solarIrradiance", "太阳辐照度", &T::solarIrradiance, 0, 10000, "W/m²", 3),
              field("groundAlbedo", "地表反照率", &T::groundAlbedo, 0, 1, "", 3)}));
-        registry.setPresentation(T::kTypeId, {"物理大气", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Atmosphere", "Rendering"});
     }
     {
         using T = OceanSurfaceComponent;
@@ -246,7 +246,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("patchLengthMeters", "基础级联边长", &T::patchLengthMeters, 1, 8192, "m", 1),
              field("cascadeCount", "级联数", &T::cascadeCount, 3, 4, "", 0),
              field("seed", "频谱种子", &T::seed, 0, 4294967295, "", 0)}));
-        registry.setPresentation(T::kTypeId, {"海面", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Ocean", "Rendering"});
     }
     {
         using T = WaterMediumComponent;
@@ -282,7 +282,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("focusDistanceMeters", "水下对焦距离", &T::focusDistanceMeters, .1, 1000, "m"),
              field("vignette", "水下暗角", &T::vignette, 0, 1),
              field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 7, "", 0)}));
-        registry.setPresentation(T::kTypeId, {"水体介质", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Water Medium", "环境渲染"});
     }
     {
         using T = ShorelineComponent;
@@ -299,13 +299,13 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("runupMeters", "上冲距离", &T::runupMeters, .1, 12, "m", 2),
              field("primaryBend", "主岸弯参数", &T::primaryBend, -1000, 1000, "", 3),
              field("secondaryBend", "次岸弯参数", &T::secondaryBend, -1000, 1000, "", 3)}));
-        registry.setPresentation(T::kTypeId, {"近岸浅水", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Shoreline", "环境渲染"});
     }
     {
         using T = ShoreObstacleComponent;
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(
             T::kTypeId, T::kVersion, {field("enabled", "参与浅水阻流", &T::enabled, 0, 1, "", 0)}));
-        registry.setPresentation(T::kTypeId, {"浅水障碍物", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Shore Obstacle", "环境渲染"});
     }
     {
         using T = VolumetricCloudComponent;
@@ -330,7 +330,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),
              field("historyWeight", "历史帧权重", &T::historyWeight, 0, 0.99, "", 3),
              field("maxSteps", "最大步数", &T::maxSteps, 8, 256, "", 0)}));
-        registry.setPresentation(T::kTypeId, {"体积云", "环境渲染"});
+        registry.setPresentation(T::kTypeId, {"Volumetric Clouds", "Rendering"});
     }
     registry.addValidation(OceanSurfaceComponent::kTypeId, [](const Json& data) {
         if (data.at("swellShortestMeters").get<float>() > data.at("swellLongestMeters").get<float>())
@@ -362,7 +362,7 @@ void registerIndirectLightComponents(ComponentRegistry& registry) {
          field("bounces", "漫反射次数", &Grid::bounces, 1, 3, "", 0),
          field("intensity", "间接光强度", &Grid::intensity, 0, 16),
          field("responseSeconds", "响应时间", &Grid::responseSeconds, 0, 10, "s")}));
-    registry.setPresentation(Grid::kTypeId, {"动态间接光网格", "环境渲染"});
+    registry.setPresentation(Grid::kTypeId, {"Indirect Light Grid", "环境渲染"});
     using Patch = scene::DiffuseReflector;
     registry.registerRenderComponent<Patch>(
         reflection::reflectedType<Patch>(Patch::kTypeId, Patch::kVersion,
@@ -371,7 +371,7 @@ void registerIndirectLightComponents(ComponentRegistry& registry) {
                                           field("height", "高度", &Patch::height, .01, 2000, "m"),
                                           field("albedo", "漫反射率", &Patch::albedo, 0, 1),
                                           field("emission", "线性自发光", &Patch::emission, 0, 65504)}));
-    registry.setPresentation(Patch::kTypeId, {"漫反射面", "环境渲染"});
+    registry.setPresentation(Patch::kTypeId, {"Diffuse Reflector", "环境渲染"});
     using Blocker = scene::IndirectLightBlocker;
     registry.registerRenderComponent<Blocker>(
         reflection::reflectedType<Blocker>(Blocker::kTypeId, Blocker::kVersion,
@@ -379,7 +379,7 @@ void registerIndirectLightComponents(ComponentRegistry& registry) {
                                             field("offset", "局部中心", &Blocker::offset, -10000, 10000, "m"),
                                             field("radius", "遮挡半径", &Blocker::radius, .01, 100, "m"),
                                             field("opacity", "遮挡强度", &Blocker::opacity, 0, 1)}));
-    registry.setPresentation(Blocker::kTypeId, {"间接光遮挡体", "环境渲染"});
+    registry.setPresentation(Blocker::kTypeId, {"Indirect Light Blocker", "环境渲染"});
 }
 
 void registerParticleEmitter(ComponentRegistry& registry) {
@@ -441,7 +441,7 @@ void registerParticleEmitter(ComponentRegistry& registry) {
          field("launchAcceleration", "父粒子加速度", &T::launchAcceleration, -1000, 1000),
          field("launchSpread", "发射速度扰动", &T::launchSpread, 0, 1000),
          field("launches", "每轮发射组数", &T::launches, 1, 256)}));
-    registry.setPresentation(T::kTypeId, {"网格粒子发射器", "环境渲染"});
+    registry.setPresentation(T::kTypeId, {"Particle System", "Effects"});
     registry.addValidation(T::kTypeId, [](const nlohmann::json& data) {
         if (data.at("clockNode").get_ref<const std::string&>().size() > 256 ||
             data.at("lifetimeMin").get<float>() > data.at("lifetime").get<float>() ||
@@ -486,7 +486,7 @@ void registerGranularSurface(ComponentRegistry& registry) {
          field("lightColor", "受光面颜色", &T::lightColor, 0, 8),
          field("shadeColor", "背光面颜色", &T::shadeColor, 0, 8),
          field("hazeColor", "风尘颜色", &T::hazeColor, 0, 8)}));
-    registry.setPresentation(T::kTypeId, {"颗粒地表", "环境渲染"});
+    registry.setPresentation(T::kTypeId, {"Granular Surface", "环境渲染"});
     registry.addValidation(T::kTypeId, [](const Json& data) {
         for (const auto* key : {"heightResource", "actor"})
             if (data.at(key).get_ref<const std::string&>().size() > 256)
@@ -520,7 +520,7 @@ void registerMeshStrands(ComponentRegistry& registry) {
          field("roughness", "纵向粗糙度", &T::roughness, .05, 1),
          field("view", "分层视图", &T::view, 0, 4, "", 0),
          field("reveal", "毛发显示范围", &T::reveal, 0, 1)}));
-    registry.setPresentation(T::kTypeId, {"网格毛发", "呈现"});
+    registry.setPresentation(T::kTypeId, {"Mesh Strands", "Rendering"});
 }
 
 void registerPlanarReflector(ComponentRegistry& registry) {
@@ -539,11 +539,11 @@ void registerPlanarReflector(ComponentRegistry& registry) {
          field("strength", "反射权重", &Plane::strength, 0, 1),
          field("filterRadius", "最大滤波半径", &Plane::filterRadius, 0, 12, "px"),
          field("maxDistance", "反射距离", &Plane::maxDistance, .1, 1000, "m")}));
-    registry.setPresentation(Plane::kTypeId, {"平面反射", "环境渲染"});
+    registry.setPresentation(Plane::kTypeId, {"Planar Reflection", "Rendering"});
     using Source = scene::PlanarSource;
     registry.registerRenderComponent<Source>(reflection::reflectedType<Source>(
         Source::kTypeId, Source::kVersion, {field("enabled", "参与镜面反射", &Source::enabled, 0, 1, "", 0)}));
-    registry.setPresentation(Source::kTypeId, {"镜面反射源", "环境渲染"});
+    registry.setPresentation(Source::kTypeId, {"Planar Reflection Source", "环境渲染"});
 }
 } // namespace
 
