@@ -1,5 +1,6 @@
 #include "StoryAssetBar.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
+#include "StoryWritingTools.hpp"
 #include "StoryNodeEdit.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/stages/StoryAsset.hpp"
@@ -75,7 +76,9 @@ void AssetBar::empty(const NodeEdit& edit,bool idle) {
               "故事資產存放在專案中。透過故事導演元件，將資產掛載到遊戲物件。"),
         label("Create Story & Attach to Scene","建立故事並掛載到場景"),
         label("Open Existing Story…","開啟現有故事…"),
-        !available,!available,hint,hint
+        !available,!available,
+        available ? label("Create a Story Asset and a Story Director.","建立故事資產與故事導演。") : hint,
+        available ? label("Choose a Story Asset from Project.","選取專案中的故事資產。") : hint
     });
     if (action==ui::EmptyStateAction::Primary) edit.apply("story.create",{{"attachToScene",true}});
     if (action==ui::EmptyStateAction::Secondary) ImGui::OpenPopup(pickerName);
@@ -91,57 +94,75 @@ bool AssetBar::bound(const NodeEdit& edit,const Json& snapshot,bool idle) {
     const auto name=std::filesystem::u8path(reference).filename().u8string();
     const auto pos=ImGui::GetCursorScreenPos();
     ImGui::BeginDisabled(!idle);
-    const auto action=drawSharedWidget([&] {
-        return ui::assetBindingBar({name,it!=nodes.end() ? it->name : "",source.dirty(),{}});
-    });
+    const auto action=ui::assetBindingBar({name,it!=nodes.end() ? it->name : "",source.dirty(),{}});
     edit.ui.observe("story.asset.save");
     if (edit.ui.observeRect) {
-        const auto end=ImGui::GetItemRectMax();
-        edit.ui.observeRect("story.asset.binding",{pos.x,pos.y,end.x-pos.x,end.y-pos.y});
+        // The shared first strip starts in the panel padding. Measure the whole row, not just Save.
+        const float height=std::max(26.F*edit.ui.dpi,ImGui::GetFrameHeight()+1.F);
+        const float bottom=ImGui::GetCursorScreenPos().y-ImGui::GetStyle().ItemSpacing.y;
+        edit.ui.observeRect("story.asset.binding",{pos.x,bottom-height,ImGui::GetItemRectMax().x-pos.x,height});
     }
     ImGui::EndDisabled();
     if (action==ui::AssetBindingAction::SelectObject) reveal(edit,"node",source.director(),"outliner");
     if (action==ui::AssetBindingAction::Ping) reveal(edit,"asset",standalone ? source.asset() : reference,"assets");
-    if (action==ui::AssetBindingAction::Save) return edit.apply("story.save",Json::object());
-    ImGui::Separator();
-    ImGui::BeginDisabled(!idle);
-    if (ui::button(label("Open Story…","開啟故事…"))) ImGui::OpenPopup(pickerName);
-    edit.ui.observe("story.asset.open");
-    bool changed=picker(edit);
-    if (!changed && standalone && source.director().empty()) {
-        const auto* attach=label("Attach to Scene","掛載到場景");
-        ui::nextToolbarItem(ui::buttonWidth(attach));
-        if (ui::button(attach,{ui::ButtonVariant::Primary})) changed=edit.apply("story.attach",Json::object());
-        edit.ui.observe("story.asset.attach");
-        const auto& context=edit.session.context();
-        if (const auto* target=context.selectedNode(); target && !changed) {
-            const auto data=context.componentData(target->id,game::StoryDirector::type);
-            if (!data.is_object() || data.value("storyAsset","").empty()) {
-                const auto* selected=label("Attach to Selected","掛載到所選物件");
-                ui::nextToolbarItem(ui::buttonWidth(selected));
-                const auto id=target->id;
-                if (ui::button(selected)) changed=edit.apply("story.attach",{{"node",id}});
-                edit.ui.observe("story.asset.attachSelected");
-            }
-        }
+    if (action==ui::AssetBindingAction::Save) {
+        const bool dirty=source.dirty();
+        if (!edit.apply("story.save",Json::object())) return false;
+        edit.session.log((dirty ? label("Story saved","已儲存故事") :
+                                  label("Story is up to date","故事已是最新版本"))+std::string("  ")+name);
+        return true;
     }
-    if (standalone) {
-        const auto* revert=label("Revert…","還原…");
-        ui::nextToolbarItem(ui::buttonWidth(revert));
-        if (ui::button(revert,{ui::ButtonVariant::Default,false,!source.dirty()})) ImGui::OpenPopup("##story-revert");
-        edit.ui.observe("story.asset.revert");
-        if (ImGui::BeginPopup("##story-revert")) {
-            ImGui::TextUnformatted(label("Discard unsaved story changes?","放棄尚未儲存的故事變更？"));
-            if (ui::button(label("Discard","放棄"),{ui::ButtonVariant::Danger})) {
-                changed=edit.apply("story.revert",Json::object());
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ui::button(label("Cancel","取消"))) ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
+    return false;
+}
+
+void AssetBar::menu(const NodeEdit& edit,Tool& action) const {
+    const auto& source=narrative::source(edit.session);
+    if (menuItem(edit,"story.asset.open",label("Open Story…","開啟故事…"),
+                 label("Choose a Story Asset or follow the scene.","選取故事資產，或恢復跟隨場景。")))
+        action=Tool::Open;
+    const bool canRevert=!source.asset().empty() && source.dirty();
+    if (menuItem(edit,"story.asset.revert",label("Revert…","還原…"),canRevert ?
+                 label("Discard changes and reload this asset from disk.","放棄變更並從磁碟重新載入資產。") :
+                 label("Revert requires unsaved changes to a Story Asset.","獨立故事資產有未儲存的變更時才能還原。"),canRevert))
+        action=Tool::Revert;
+    if (source.asset().empty() || !source.director().empty()) return;
+    if (menuItem(edit,"story.asset.attach",label("Attach to Scene","掛載到場景"),
+                 label("Create a GameObject with a Story Director.","建立含故事導演元件的遊戲物件。")))
+        action=Tool::Attach;
+    auto& context=edit.session.context();
+    const auto* target=context.selectedNode();
+    if (!target) return;
+    const auto data=context.componentData(target->id,game::StoryDirector::type);
+    const bool available=!data.is_object() || data.value("storyAsset","").empty();
+    if (menuItem(edit,"story.asset.attachSelected",label("Attach to Selected","掛載到所選物件"),available ?
+                 label("Use the selected GameObject as the director.","在選取的遊戲物件上掛載故事導演。") :
+                 label("The selected director already has a story.","所選導演已有故事。"),available))
+        action=Tool::AttachSelected;
+}
+
+bool AssetBar::dialogs(const NodeEdit& edit,Tool action) {
+    if (action==Tool::Attach) return edit.apply("story.attach",Json::object());
+    if (action==Tool::AttachSelected) {
+        if (const auto* target=edit.session.context().selectedNode())
+            return edit.apply("story.attach",{{"node",target->id}});
     }
-    ImGui::EndDisabled();
+    if (action==Tool::Open) ImGui::OpenPopup(pickerName);
+    if (picker(edit)) return true;
+    if (action==Tool::Revert) ImGui::OpenPopup("##story-revert");
+    if (!ImGui::BeginPopup("##story-revert")) return false;
+    ImGui::TextUnformatted(label("Discard unsaved story changes?","放棄尚未儲存的故事變更？"));
+    bool changed=false;
+    if (ui::button(label("Discard","放棄"),{ui::ButtonVariant::Danger,false,false,
+                   label("Restore the saved story and its layout.","還原已儲存的故事與配置。")})) {
+        changed=edit.apply("story.revert",Json::object());
+        ImGui::CloseCurrentPopup();
+    }
+    edit.ui.observe("story.asset.revert.confirm");
+    ImGui::SameLine();
+    if (ui::button(label("Cancel","取消"),{ui::ButtonVariant::Default,false,false,
+                   label("Keep editing this draft.","繼續編輯目前的草稿。")})) ImGui::CloseCurrentPopup();
+    edit.ui.observe("story.asset.revert.cancel");
+    ImGui::EndPopup();
     return changed;
 }
 } // namespace azurerender::story

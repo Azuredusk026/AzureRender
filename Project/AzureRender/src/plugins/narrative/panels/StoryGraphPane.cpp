@@ -1,7 +1,7 @@
 #include "StoryGraphPane.hpp"
 #include "StoryGraphView.hpp"
 #include "StoryNodeEdit.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
 #include "plugins/narrative/authoring/StoryCommandEdits.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
@@ -12,9 +12,7 @@
 namespace azurerender::story {
 using Json = nlohmann::json;
 
-void drawOutline(const NodeEdit& edit, const Json& document, const Json& line,
-                 bool layered, const SelectLine& select) {
-    const auto& nodes = document.at("nodes");
+void drawOutline(const NodeEdit& edit,const Json& document,const SelectLine& select) {
     ImGui::SeparatorText(label("Chapters","章節"));
     for (const auto& chapter : document.at("chapters")) {
         const auto chapterId = chapter.at("id").get<std::string>();
@@ -29,85 +27,34 @@ void drawOutline(const NodeEdit& edit, const Json& document, const Json& line,
             while (clipper.Step()) for (int i=clipper.DisplayStart; i<clipper.DisplayEnd; ++i) {
                 const auto& id=names.at(i).get_ref<const std::string&>();
                 if (ImGui::Selectable(id.c_str(),id==edit.id)) select(id);
+                if (ImGui::BeginPopupContextItem()) {
+                    const bool movable=id!=names.back();
+                    if (ImGui::MenuItem(label("Move to End","移到末端"),nullptr,false,movable))
+                        edit.apply("story.node.reorder",{{"node",id}});
+                    edit.ui.observe("story.node.crud");
+                    hint(movable ? label("Move this node to the end of its scene.","將此節點移至所屬場景的末端。") :
+                                   label("This is the last node in its scene.","此節點已在所屬場景的末端。"));
+                    const bool canRemove=document.at("nodes").size()>1;
+                    if (ImGui::MenuItem(label("Delete Node","刪除節點"),nullptr,false,canRemove))
+                        edit.apply("story.graph.remove",{{"generation",edit.revision},{"nodes",{id}}});
+                    hint(canRemove ? label("Remove this node and its connections.","移除此節點與連線。") :
+                                     label("A story needs at least one node.","故事至少需要一個節點。"));
+                    ImGui::EndPopup();
+                }
             }
         }
         ImGui::TreePop();
     }
-    ImGui::Separator();
-    if (ui::button(label("New Node","新增節點"), {ui::ButtonVariant::Default})) {
-        std::string id = "node-" + std::to_string(nodes.size() + 1);
-        while (std::any_of(nodes.begin(), nodes.end(), [&](const auto& item) { return item.at("id") == id; })) id += "-x";
-        Json request = {{"id", id}, {"after", edit.id}, {"text", "New line"}, {"duration", 1.0}};
-        if (layered) request["preset"] = line.value("preset",document.at("presets").empty() ?
-                                                       std::string{} : document.at("presets").begin().key());
-        if (line.contains("speakerActor")) request["speakerActor"] = line.at("speakerActor");
-        else request["speaker"] = line.value("speaker", std::string("Narrator"));
-        edit.apply("story.node.insert", std::move(request));
-    }
-    ImGui::SameLine();
-    if (ui::button(label("Delete Node","刪除節點"), {ui::ButtonVariant::Default,false,nodes.size()==1}))
-        edit.apply("story.graph.remove",{{"generation",edit.revision},{"nodes",{edit.id}}});
-    ui::nextToolbarItem(ui::buttonWidth(label("Move to End","移到末端")));
-    if (ui::button(label("Move to End","移到末端"), {ui::ButtonVariant::Default})) edit.apply("story.node.reorder", {{"node", edit.id}});
-    edit.ui.observe("story.node.crud");
 }
 
-void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
-                   ui::NodeGraphCanvasState& state, std::string& search, std::string& pinned, const SelectLine& select) {
-    const auto& nodes = document.at("nodes");
-    ImGui::SetNextItemWidth(std::min(220*edit.ui.dpi,ImGui::GetContentRegionAvail().x*.5F));
-    if (ui::inputText(label("Search Nodes","搜尋節點"), search)) {
-        state.search = search;
-        const auto found = view.matches(document,search);
-        if (!found.empty()) {
-            auto id = view.find(search);
-            if (id==ui::noGraphId) id=found.front();
-            if (nodes.at(id-1).at("id")!=edit.id) select(nodes.at(id-1).at("id"));
-            state.selectedNode=id;
-            state.focus=pinned.empty() ? ui::GraphFocus::Selected : ui::GraphFocus::FitAll;
-        }
-    }
-    edit.ui.observe("story.graph.search");
-    ui::nextToolbarItem(ui::buttonWidth(label("Frame All","顯示全部")));
-    if (ui::button(label("Frame All","顯示全部"))) state.focus=ui::GraphFocus::FitAll;
-    edit.ui.observe("story.graph.fit");
-    ui::nextToolbarItem(ui::buttonWidth(label("Focus Node","聚焦節點")));
-    if (ui::button(label("Focus Node","聚焦節點"))) {
-        state.selectedNode=view.find(edit.id);
-        state.focus=ui::GraphFocus::Selected;
-    }
-    edit.ui.observe("story.graph.focus");
-    if (nodes.size()>GraphView::pageSize) {
-        if (view.find(pinned)==ui::noGraphId) pinned.clear();
-        const auto title=pinned.empty() ? std::string(label("Pin Node","固定節點")) : label("Unpin  ","取消固定  ")+pinned;
-        ui::nextToolbarItem(ui::buttonWidth(title.c_str()));
-        if (ui::button(title.c_str())) {
-            pinned=pinned.empty() ? edit.id : "";
-            state.focus=ui::GraphFocus::FitAll;
-        }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",label("Keep the source node visible across pages.","跨頁連線時保持來源節點可見。"));
-        edit.ui.observe("story.graph.pin");
-    }
+void drawGraphPane(const NodeEdit& edit,const Json& document,GraphView& view,
+                   ui::NodeGraphCanvasState& state,const std::string& pinned,const SelectLine& select,bool pending) {
+    const auto& nodes=document.at("nodes");
     ui::NodeGraphEditHooks graphHooks;
     graphHooks.revision=edit.revision;
     graphHooks.emptyHint=label("Right-click the canvas to create a node.","在畫布空白處按右鍵即可建立節點。");
-    // A new story already has its entry, so an empty-canvas hint alone
-    // would not help its author discover the first right-click.
-    if (view.standalone() && nodes.size()==1) {
-        const auto hintWidth=ImGui::CalcTextSize(graphHooks.emptyHint.c_str()).x;
-        const auto remaining=ImGui::GetCursorScreenPos().x+ImGui::GetContentRegionAvail().x-ImGui::GetItemRectMax().x;
-        if (hintWidth+2*ImGui::GetStyle().ItemSpacing.x<remaining) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s",graphHooks.emptyHint.c_str());
-            edit.ui.observe("story.graph.hint");
-        }
-    }
     const auto& graph=view.page(document,view.find(edit.id),view.find(pinned));
     const auto& report=view.report();
-    if (!report.is_null()) {
-        ui::nextToolbarItem(148*edit.ui.dpi);
-        ImGui::TextDisabled(label("%zu errors   %zu warnings","%zu 個錯誤   %zu 個警告"),report.at("errors").get<std::size_t>(),report.at("warnings").get<std::size_t>());
-    }
     std::string operation;
     Json request;
     graphHooks.drawBackgroundContext=[&](ImVec2 graphPos) {
@@ -116,10 +63,9 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
             {"dialogue",label("Dialogue Line","對話"),{}},
             {"choice",label("Choice / Branch","選項 / 分支"),{}}
         };
-        const auto& entries = view.catalog()->entries();
-        for (const auto& [id,schema] : entries) {
+        if (const auto& catalog=view.catalog()) for (const auto& [id,schema] : catalog->entries()) {
             std::string title=label("Command / Action","指令 / 動作");
-            if (!view.standalone()) title+=" · "+schema.title;
+            title+=" · "+(view.standalone() ? std::string(label("Wait","等待")) : schema.title);
             types.push_back({"command."+id,std::move(title),{}});
         }
         if (const auto kind=ui::nodeCreateMenu("story-create",types,view.createFilter)) {
@@ -131,7 +77,7 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
             }
         }
         edit.ui.observe("story.graph.createMenu");
-        if (entries.empty())
+        if (!view.catalog() || view.catalog()->entries().empty())
             ImGui::TextDisabled("%s",label("Add project commands to create actions.","先加入專案指令才能建立動作。"));
         // The shared canvas supplies Frame All and the F shortcut below this line.
         ImGui::Separator();
@@ -144,36 +90,44 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
     graphHooks.removeNodes=remove;
     graphHooks.drawNodeContext=[&](ui::NodeGraphId nodeId) {
         const auto& name=nodes.at(nodeId-1).at("id");
-        const auto menu=[&](const char* title,const char* key,bool enabled=true,const char* shortcut=nullptr) {
+        const auto menu=[&](const char* title,const char* key,const char* help,bool enabled=true,const char* shortcut=nullptr) {
             const bool clicked=ImGui::MenuItem(title,shortcut,false,enabled);
             edit.ui.observe(std::string("story.graph.context.")+key);
+            hint(help);
             return clicked;
         };
-        if (menu(label("Set as Entry Node","設為起始節點"),"entry",name!=document.at("start"))) {
+        if (menu(label("Set as Entry Node","設為起始節點"),"entry",
+                 label("Start the story at this node.","從此節點開始故事。"),name!=document.at("start"))) {
             operation="story.graph.entry";
             request={{"node",name}};
         }
-        if (menu(label("Duplicate","複製節點"),"duplicate")) {
+        if (menu(label("Duplicate","複製節點"),"duplicate",
+                 label("Copy this node below the original.","在原節點下方建立副本。"))) {
             const auto it=std::find_if(graph.nodes.begin(),graph.nodes.end(),[&](const auto& row){return row.id==nodeId;});
             const auto bounds=ui::NodeGraphCanvas::layout(graph).nodes.at(it-graph.nodes.begin());
             operation="story.graph.duplicate";
             request={{"node",name},{"x",bounds.min.x+28.F},{"y",bounds.max.y+24.F}};
         }
-        if (menu(label("Play From Here","從這裡播放"),"play")) {
+        if (menu(label("Play From Here","從這裡播放"),"play",
+                 label("Preview the story from this node.","從此節點預覽故事。"))) {
             operation="story.preview.play";
             request={{"node",name},{"seconds",0.}};
         }
         auto edges=view.incident(document,nodeId,ui::noGraphId,false);
-        if (menu(label("Disconnect All","中斷所有連線"),"disconnect",!edges.empty())) {
+        if (menu(label("Disconnect All","中斷所有連線"),"disconnect",
+                 label("Detach all incoming and outgoing connections.","中斷所有輸入與輸出連線。"),!edges.empty())) {
             operation="story.graph.disconnect";
             request={{"edges",std::move(edges)}};
         }
         ImGui::Separator();
-        if (menu(label("Delete","刪除"),"delete",nodes.size()>1,"Del")) remove({nodeId});
+        if (menu(label("Delete","刪除"),"delete",nodes.size()>1 ?
+                 label("Delete the node and its connections.","刪除節點與相關連線。") :
+                 label("A story needs at least one node.","故事至少需要一個節點。"),nodes.size()>1,"Del")) remove({nodeId});
     };
     graphHooks.validate=[&](auto from,auto output,auto to,auto input) {
         const auto args=view.connect(nodes,from,output,to,input);
         if (args.empty()) return std::string(label("The port changed.","連接埠已變更。"));
+        if (!view.catalog()) return std::string(label("Open the story in Edit mode.","請在編輯模式開啟故事。"));
         const auto problem=routeProblem(document,args,*view.catalog(),view.standalone());
         return std::string(message(problem));
     };
@@ -218,7 +172,10 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
         edit.ui.observeRect(key,{p.x-3,p.y-3,6,6});
     };
     auto graphArea=ImGui::GetContentRegionAvail();
-    graphArea.y=std::max(graphArea.y,140.F*edit.ui.dpi);
+    const bool first=view.standalone() && nodes.size()==1;
+    const bool footer=first || pending || !report.is_null();
+    if (footer) graphArea.y-=ImGui::GetTextLineHeightWithSpacing();
+    graphArea.y=std::max(graphArea.y,100.F*edit.ui.dpi);
     story::frameTallNode(graph,state,graphArea.y/edit.ui.dpi);
     state = drawSharedWidget([&] {
         return ui::NodeGraphCanvas::draw("story.graph.canvas", graph, state, graphArea, graphHooks);
@@ -240,5 +197,16 @@ void drawGraphPane(const NodeEdit& edit, const Json& document, GraphView& view,
         state.focus=focus;
     }
     edit.ui.observe("story.graph");
+    if (pending) {
+        ImGui::TextColored(ui::ThemeTokens::dark().warning,"%s",
+            label("Connect outputs or choose Discard Draft in More.","請連接輸出，或在更多選項中放棄草稿。"));
+        edit.ui.observe("story.graph.pending");
+    } else if (!report.is_null()) {
+        ImGui::TextDisabled(label("%zu errors   %zu warnings","%zu 個錯誤   %zu 個警告"),
+            report.at("errors").get<std::size_t>(),report.at("warnings").get<std::size_t>());
+    } else if (first) {
+        ImGui::TextDisabled("%s",graphHooks.emptyHint.c_str());
+        edit.ui.observe("story.graph.hint");
+    }
 }
 } // namespace azurerender::story

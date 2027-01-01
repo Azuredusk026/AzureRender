@@ -6,9 +6,11 @@ add_library(AzureMaterialGraphEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/material_graph/GraphBake.cpp
     src/plugins/material_graph/GraphShader.cpp
     src/plugins/material_graph/ShaderWorkspace.cpp
+    src/plugins/material_graph/GraphFiles.cpp
     src/plugins/material_graph/GraphPublish.cpp
     src/plugins/material_graph/GraphDocument.cpp
     src/plugins/material_graph/GraphPanel.cpp
+    src/plugins/material_graph/GraphToolbar.cpp
     src/plugins/material_graph/NodesCanvas.cpp
     src/plugins/material_graph/PreviewTextures.cpp
     src/plugins/material_graph/CameraStack.cpp

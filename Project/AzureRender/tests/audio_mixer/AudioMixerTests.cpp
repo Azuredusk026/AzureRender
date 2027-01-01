@@ -152,6 +152,33 @@ void exercise(const fs::path& root) {
           !describe()["dirty"].get<bool>(), "Undo load must restore the file binding and saved mix together");
     edit("history.redo");
     check(describe()["preset"]==copy.second && !describe()["dirty"].get<bool>(), "Redo load must restore binding");
+    // Binding history must preserve the newest successful save of each file,
+    // including when several earlier loads of the same path are on the stack.
+    const auto presetCopy = context->assets().resolve(copy.first);
+    edit("mixer.load",{{"asset",presetId}});
+    edit("mixer.load",{{"asset",copy.first}});
+    bus("BGM","gain",.625);
+    edit("mixer.save");
+    const auto written = read(presetCopy);
+    for (int i=0;i<3;++i) edit("history.undo");
+    check(describe()["preset"]==copy.second && describe()["buses"]["BGM"]["gain"]==1 && describe()["dirty"],
+          "Undo to an earlier load must compare against the latest saved preset");
+    edit("history.undo");
+    check(describe()["preset"]==reference && !describe()["dirty"].get<bool>(), "Independent preset baselines");
+    for (int i=0;i<3;++i) edit("history.redo");
+    check(describe()["preset"]==copy.second && describe()["dirty"], "Redo load must preserve the saved baseline");
+    edit("history.redo");
+    check(!describe()["dirty"].get<bool>() && read(presetCopy)==written, "Redo to the saved mix must be clean");
+    edit("mixer.save");
+    auto external = written;
+    external["buses"]["BGM"]["gain"] = .25;
+    std::ofstream(presetCopy)<<external.dump();
+    edit("history.undo");
+    edit("history.redo");
+    check(!session.edit("mixer.save") && read(presetCopy)==external, "History must not approve an external write");
+    edit("mixer.load",{{"path",copy.second}});
+    edit("mixer.reset");
+    edit("mixer.save");
     const auto empty = context->documentContent();
     check(describe()["routedSources"]==0,"Expected an unrouted scene");
     const auto source = edit("mixer.add-source",{{"bus","Voice"},{"asset","assets:/sine.wav"}});

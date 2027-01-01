@@ -1,5 +1,6 @@
 #pragma once
 #include "GraphDocument.hpp"
+#include "GraphLabels.hpp"
 #include "ViewportTools.hpp"
 #include "editor/EditorSession.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -18,7 +19,7 @@ private:
     CameraPreview& cameras_;
     PreviewTextures& textures_;
     ui::NodeGraphCanvasState canvas_;
-    std::string document_, reference_, error_, slot_, owner_, nodeFilter_;
+    std::string document_, reference_, error_, slot_, slotName_, owner_, nodeFilter_;
     std::uint64_t openVersion_=0;
     fs::path directory_;
     std::vector<std::string> choices_;
@@ -32,6 +33,9 @@ private:
     void empty(const EditorPanelUi&);
     void toolbar(const EditorPanelUi&);
     void assets(const EditorPanelUi&);
+    void addNode(const EditorPanelUi&);
+    void cameras(const EditorPanelUi&);
+    void inspector(const EditorPanelUi&);
     void bindSlot(const EditorPanelUi&);
     void preview(const EditorPanelUi&);
     void diagram(const EditorPanelUi&,bool wide);

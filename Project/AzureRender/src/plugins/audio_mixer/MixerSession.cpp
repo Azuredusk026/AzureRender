@@ -7,10 +7,10 @@
 namespace azurerender::audio_mixer {
 EditRegistry::Restore MixerSession::checkpoint(bool capturePreset) {
     if (capturePreset)
-        return [this,mix=deck.settings(),file=preset] {
+        return [this,mix=deck.settings(),restore=preset.checkpoint()] {
             deck.listen(false,false);
             deck.set(mix);
-            preset = file;
+            restore();
         };
     return [this,mix=deck.settings()] { deck.set(mix); };
 }

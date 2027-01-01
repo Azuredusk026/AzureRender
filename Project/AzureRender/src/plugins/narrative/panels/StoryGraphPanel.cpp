@@ -1,5 +1,5 @@
 #include "StoryWritingTools.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "plugins/narrative/panels/StoryGraphView.hpp"
@@ -65,9 +65,10 @@ template<class Observe>
 void drawRoutes(story::GraphView& view,const nlohmann::json& nodes,float dpi,Observe observe) {
     const auto& routes=view.routes(view.review.selectedNode);
     const auto targets=std::string(trGraph("去向  ","Routes  "))+std::to_string(routes.size());
-    ui::nextToolbarItem(ui::buttonWidth(targets.c_str()));
-    if (ui::button(targets.c_str(),{ui::ButtonVariant::Default,false,routes.empty()})) {
-        view.routeFilter.clear();
+    if (ui::button(targets.c_str(),{ui::ButtonVariant::Default,false,routes.empty(),routes.empty() ?
+                   story::label("This node has no connected destinations.","此節點尚未連接目的地。") :
+                   story::label("Follow a connection without running the story.","沿連線查看下一個節點，不執行故事。")})) {
+        view.routeFilter.Clear();
         ImGui::OpenPopup("##routes");
     }
     observe("story.check.routes");
@@ -77,8 +78,7 @@ void drawRoutes(story::GraphView& view,const nlohmann::json& nodes,float dpi,Obs
     else ImGui::SetNextWindowSizeConstraints({300*dpi,0},{530*dpi,365*dpi});
     if (!ImGui::BeginPopup("##routes")) return;
     if (searchable) {
-        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.70F);
-        const bool changed=ui::inputText(trGraph("篩選去向","Filter routes"),view.routeFilter);
+        const bool changed=ui::searchField("##route-filter",trGraph("篩選去向…","Filter destinations..."),view.routeFilter);
         observe("story.check.route-filter");
         if (changed || ImGui::IsWindowAppearing()) ImGui::SetNextWindowScroll({0,0});
         ImGui::BeginChild("destinations",{0,0});
@@ -86,8 +86,8 @@ void drawRoutes(story::GraphView& view,const nlohmann::json& nodes,float dpi,Obs
     std::vector<std::size_t> rows;
     for (std::size_t j=0; j<routes.size(); ++j) {
         const auto& r=routes[j];
-        if (view.routeFilter.empty() || r.label.find(view.routeFilter)!=std::string::npos ||
-            text(nodes.at(r.target-1),"id").find(view.routeFilter)!=std::string::npos)
+        if (!view.routeFilter.InputBuf[0] || r.label.find(view.routeFilter.InputBuf)!=std::string::npos ||
+            text(nodes.at(r.target-1),"id").find(view.routeFilter.InputBuf)!=std::string::npos)
             rows.push_back(j);
     }
     if (rows.empty()) ImGui::TextDisabled("%s",trGraph("沒有匹配的去向","No matching routes"));
@@ -121,9 +121,79 @@ void drawRoutes(story::GraphView& view,const nlohmann::json& nodes,float dpi,Obs
     }
     ImGui::EndPopup();
 }
+
+void reviewToolbar(const story::NodeEdit& ctx,story::GraphView& view,const nlohmann::json& doc) {
+    using namespace story;
+    const auto dpi=ctx.ui.dpi;
+    auto& canvas=view.review;
+    if (ui::beginToolbarStrip("review.tools")) {
+        const float width=ImGui::GetContentRegionAvail().x;
+        const float moreX=ImGui::GetCursorPosX()+width-1.2F*ImGui::GetFrameHeight();
+        const auto* back=label("Back","返回");
+        const auto* backHelp=label("Return to the previously visited node.","返回上一個檢視的節點。");
+        const auto* focus=label("Focus Node","聚焦節點");
+        const auto* focusHelp=label("Center this node in the review.","將此節點置於檢視畫面中央。");
+        const auto* fit=label("Fit","顯示全部");
+        const auto* fitHelp=label("Show the entire page.","顯示本頁所有節點。");
+        const float navigation=ui::buttonWidth(back)+ui::buttonWidth(focus)+ui::buttonWidth(fit)+
+                               3*ImGui::GetStyle().ItemSpacing.x;
+        const bool compact=width<240*dpi+navigation;
+        if (ui::searchField("##find",label("Search nodes...","搜尋節點…"),view.search,
+                            std::clamp(width-150*dpi-(compact ? 0 : navigation),54*dpi,220*dpi))) view.searchReview(doc);
+        ctx.ui.observe("story.check.search");
+        hint(label("Search names, speakers, lines and choices in outline order.","依大綱順序搜尋名稱、說話者、對話與選項。"));
+        if (!compact) {
+            ImGui::SameLine();
+            if (ui::button(focus,{ui::ButtonVariant::Toolbar,false,false,focusHelp})) canvas.focus=ui::GraphFocus::Selected;
+            ctx.ui.observe("story.check.focus");
+            ImGui::SameLine();
+            if (ui::button(fit,{ui::ButtonVariant::Toolbar,false,false,fitHelp})) canvas.focus=ui::GraphFocus::FitAll;
+            ctx.ui.observe("story.check.fit");
+            ImGui::SameLine();
+            if (ui::button(back,{ui::ButtonVariant::Toolbar,false,!view.canGoBack(),backHelp})) view.back();
+            ctx.ui.observe("story.check.back");
+        }
+        ImGui::SameLine();
+        const auto pageSize=view.page(doc,canvas.selectedNode).nodes.size();
+        const auto first=view.first(),last=first+pageSize;
+        drawRoutes(view,doc.at("nodes"),dpi,ctx.ui.observe);
+        ImGui::SameLine();
+        const auto index=view.hitIndex(),total=view.hits.size();
+        if (view.search.InputBuf[0] && moreX-ImGui::GetCursorPosX()>98*dpi) {
+            ImGui::TextDisabled(label("%zu / %zu matches","符合 %zu / %zu"),index<total ? index+1 : 0,total);
+            ImGui::SameLine();
+        }
+        ImGui::SetCursorPosX(moreX);
+        ui::toolbarOverflowMenu("review.more",[&] {
+            if (compact) {
+                if (menuItem(ctx,"story.check.focus",focus,focusHelp)) canvas.focus=ui::GraphFocus::Selected;
+                if (menuItem(ctx,"story.check.fit",fit,fitHelp)) canvas.focus=ui::GraphFocus::FitAll;
+                if (menuItem(ctx,"story.check.back",back,backHelp,view.canGoBack())) view.back();
+            }
+            ImGui::SeparatorText(label("Search","搜尋"));
+            const auto* searchHelp=label("Enter a search that matches a node.","請輸入可找到節點的關鍵字。");
+            if (menuItem(ctx,"story.check.match-prev",label("Previous Match","上一筆結果"),
+                         total ? label("Select the previous result.","選取上一筆結果。") : searchHelp,total>0)) view.stepMatch(-1);
+            if (menuItem(ctx,"story.check.match-next",label("Next Match","下一筆結果"),
+                         total ? label("Select the next result.","選取下一筆結果。") : searchHelp,total>0)) view.stepMatch(1);
+            if (view.order().size()>pageSize) {
+                ImGui::SeparatorText(label("Pages","頁面"));
+                ImGui::TextDisabled("%zu - %zu / %zu",first+1,last,view.order().size());
+                if (menuItem(ctx,"story.check.page-prev",label("Previous Page","上一頁"),
+                             label("Show the previous group of nodes.","顯示上一組節點。"),first>0)) view.visit(view.order()[first-1]);
+                if (menuItem(ctx,"story.check.page-next",label("Next Page","下一頁"),
+                             label("Show the next group of nodes.","顯示下一組節點。"),last<view.order().size())) view.visit(view.order()[last]);
+            }
+            ImGui::Separator();
+            ImGui::TextDisabled("%s",label("Scroll to zoom. Right-drag to pan.","滾輪縮放，按住右鍵拖曳以平移。"));
+        },label("More navigation options","更多導覽選項"));
+        ctx.ui.observe("story.check.overflow");
+    }
+    ui::endToolbarStrip();
+}
 }
 
-std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann::json& snapshot,bool idle) {
+std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann::json& snapshot,bool idle,bool open) {
     using Id=ui::NodeGraphId;
     const bool bound=!view.order().empty();
     const auto& doc=bound ? snapshot.at("document") : snapshot;
@@ -133,17 +203,11 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
         view.setReport(std::move(result.value));
         return true;
     };
-    const auto* button=trGraph("檢查故事","Check story");
-    const auto* title=trGraph("故事圖與故事檢查###StoryChecks","Story Graph and diagnostics###StoryChecks");
-    ui::nextToolbarItem(ui::buttonWidth(button));
-    if (ui::button(button,{ui::ButtonVariant::Default,false,!idle}) && check()) {
+    const auto* title=trGraph("驗證故事###StoryChecks","Validate Story###StoryChecks");
+    if (open && idle && check()) {
         view.openReview(ctx.id);
         ImGui::OpenPopup(title);
     }
-    ctx.ui.observe("story.check");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",view.standalone()
-        ? trGraph("檢查目前的故事與連線。","Check the current story and its connections.")
-        : trGraph("檢查磁碟檔案，保留目前預覽。","Scan the files on disk and keep the current preview."));
     if (!ImGui::IsPopupOpen(title) || view.report().is_null()) return {};
     const auto display=ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize({std::min(1360*ctx.ui.dpi,display.x*.94F),std::min(798*ctx.ui.dpi,display.y*.88F)},ImGuiCond_Appearing);
@@ -152,7 +216,8 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
 
     const auto theme=ui::ThemeTokens::dark();
     const auto count=[&](const char* key){return view.report().at(key).get<std::size_t>();};
-    if (ui::button(trGraph("重新檢查","Run again"),{ui::ButtonVariant::Primary,false,!idle})) check();
+    if (ui::button(label("Validate Again","重新驗證"),{ui::ButtonVariant::Default,false,!idle,
+                   label("Refresh the list of story issues.","更新故事問題清單。")})) check();
     ctx.ui.observe("story.check.again");
     ImGui::SameLine();
     ImGui::TextColored(theme.accent,trGraph("可達  %zu / %zu","Reachable  %zu / %zu"),count("reachable"),count("nodes"));
@@ -165,7 +230,7 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
     const auto* close=trGraph("關閉","Close");
     const auto pos=ImGui::GetCursorPosX()+ImGui::GetContentRegionAvail().x-ui::buttonWidth(close);
     if (pos>ImGui::GetCursorPosX()+8*ctx.ui.dpi) ImGui::SameLine(pos);
-    if (ui::button(close) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+    if (ui::button(close,{ui::ButtonVariant::Toolbar,false,false,label("Return to the story.","返回故事。")}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
     ctx.ui.observe("story.check.close");
     ImGui::Separator();
 
@@ -178,7 +243,8 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
     const char* kinds[]={"","error","warning","note"};
     for (int i=0; i<4; ++i) {
         if (i) ui::nextToolbarItem(ui::buttonWidth(labels[i]));
-        if (ui::button(labels[i],{ui::ButtonVariant::Default,i==view.filter})) {view.filter=i; view.issue=-1;}
+        if (ui::button(labels[i],{ui::ButtonVariant::Default,i==view.filter,false,
+                       label("Filter issues by severity.","依嚴重程度篩選問題。")})) {view.filter=i; view.issue=-1;}
         ctx.ui.observe("story.check.filter."+std::to_string(i));
     }
     std::vector<int> visible;
@@ -234,51 +300,7 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
         ImGui::BeginChild("review-graph",{0,0});
         const auto& nodes=doc.at("nodes");
         auto& canvas=view.review;
-        ImGui::SetNextItemWidth(std::min(190*ctx.ui.dpi,ImGui::GetContentRegionAvail().x*.36F));
-        if (ui::inputText(trGraph("查找節點","Find node"),view.search)) view.searchReview(doc);
-        ctx.ui.observe("story.check.search");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",trGraph("按大綱查找識別碼、人物、對白和選項",
-            "Search IDs, speakers, lines and choices in outline order"));
-        if (!view.search.empty()) {
-            ui::nextToolbarItem(155*ctx.ui.dpi);
-            const auto index=view.hitIndex(), total=view.hits.size();
-            if (ui::button("<##match",{ui::ButtonVariant::Default,false,!total})) view.stepMatch(-1);
-            ctx.ui.observe("story.check.match-prev");
-            ImGui::SameLine();
-            ImGui::TextDisabled("%zu / %zu",index<total ? index+1 : 0,total);
-            ImGui::SameLine();
-            if (ui::button(">##match",{ui::ButtonVariant::Default,false,!total})) view.stepMatch(1);
-            ctx.ui.observe("story.check.match-next");
-        }
-        const auto* focus=trGraph("聚焦目前句","Focus line");
-        ui::nextToolbarItem(ui::buttonWidth(focus));
-        if (ui::button(focus)) canvas.focus=ui::GraphFocus::Selected;
-        ctx.ui.observe("story.check.focus");
-        ui::nextToolbarItem(ui::buttonWidth(trGraph("適應畫布","Fit page")));
-        if (ui::button(trGraph("適應畫布","Fit page"))) canvas.focus=ui::GraphFocus::FitAll;
-        ctx.ui.observe("story.check.fit");
-        const auto pageSize=view.page(doc,canvas.selectedNode).nodes.size();
-        const auto first=view.first(), last=first+pageSize;
-        if (view.order().size()>pageSize) {
-            ui::nextToolbarItem(176*ctx.ui.dpi);
-            if (ui::button("<##back",{ui::ButtonVariant::Default,false,!first})) view.visit(view.order()[first-1]);
-            ctx.ui.observe("story.check.page-prev");
-            ImGui::SameLine();
-            ImGui::TextDisabled("%zu - %zu / %zu",first+1,last,view.order().size());
-            ImGui::SameLine();
-            if (ui::button(">##forward",{ui::ButtonVariant::Default,false,last==view.order().size()}))
-                view.visit(view.order()[last]);
-            ctx.ui.observe("story.check.page-next");
-        }
-        const auto* previous=trGraph("返回上一處","Back");
-        if (ui::button(previous,{ui::ButtonVariant::Default,false,!view.canGoBack()})) view.back();
-        ctx.ui.observe("story.check.back");
-        view.page(doc,canvas.selectedNode);
-        drawRoutes(view,nodes,ctx.ui.dpi,ctx.ui.observe);
-        const auto* hint=trGraph("滾輪縮放，右鍵拖動，雙擊聚焦",
-                                 "Scroll to zoom, right-drag to pan, double-click to focus");
-        ui::nextToolbarItem(ImGui::CalcTextSize(hint).x);
-        ImGui::TextDisabled("%s",hint);
+        reviewToolbar(ctx,view,doc);
         const auto height=std::max(72*ctx.ui.dpi,ImGui::GetContentRegionAvail().y-118*ctx.ui.dpi);
         const auto prior=canvas.selectedNode;
         const auto& graph=view.page(doc,canvas.selectedNode);
@@ -299,7 +321,8 @@ std::string story::drawChecks(const NodeEdit& ctx,GraphView& view,const nlohmann
         if (canvas.selectedNode!=ui::noGraphId && canvas.selectedNode<=nodes.size()) {
             const auto& node=nodes.at(canvas.selectedNode-1);
             ImGui::TextColored(theme.accent,"%s    /    %s",view.section(canvas.selectedNode).c_str(),text(node,"id").c_str());
-            if (ui::button(trGraph("定位到這句","Go to line"),{ui::ButtonVariant::Primary,false,!idle})) {
+            if (ui::button(label("Go to Node","前往節點"),{ui::ButtonVariant::Primary,false,!idle,
+                           label("Close validation and edit this node.","關閉驗證視窗並編輯此節點。")})) {
                 requested=text(node,"id");
                 ImGui::CloseCurrentPopup();
             }

@@ -9,31 +9,49 @@
 #include "ui/localization/Localization.hpp"
 
 namespace azurerender {
-void NarrativeWorkspace::draw(PanelContext& context) {
-    const auto dpi = context.ui().dpi;
-    // A project-bound stage needs a visible viewport while editing its
-    // timeline, controls and hotspots. Standalone graphs keep the main tab.
-    if (!placedStageTools_ && narrative::sequence(*session_).graph()) {
-        placedStageTools_ = true;
-        const auto* viewport = ImGui::FindWindowByName("###viewport");
-        const auto* inspector = ImGui::FindWindowByName("###inspector");
-        const auto* panel = ImGui::FindWindowByName("###story-writing");
-        if (narrative::source(*session_).asset().empty() && inspector && inspector->DockNode &&
-            viewport && viewport->DockId && viewport->DockId!=inspector->DockId &&
-            (!panel || panel->DockId==viewport->DockId)) {
-            const auto* dock = inspector->DockNode;
-            const auto* parent = dock->ParentNode;
-            const auto screen = ImGui::GetMainViewport()->Size;
-            const auto defaults = EditorWorkspace::layout(screen.x,screen.y,dpi);
-            if (parent && parent->SplitAxis==ImGuiAxis_X && parent->ChildNodes[1]==dock &&
-                parent->ChildNodes[0]->HasCentralNodeChild && std::abs(dock->Size.x-defaults.right)<2.F) {
-                const float width = std::min(490.F*dpi,parent->Size.x*.38F);
-                if (width>dock->Size.x && dock->Size.y>0)
-                    ImGui::DockBuilderSetNodeSize(dock->ID,{width,dock->Size.y});
-            }
-            ImGui::SetNextWindowDockID(dock->ID,ImGuiCond_Once);
+// Move the graph only when an explicit view change needs the scene behind its tab.
+// Leave user-split and floating workspaces in place.
+void NarrativeWorkspace::arrangeStage(float dpi) {
+    arrangeStage_=false;
+    const auto* viewport=ImGui::FindWindowByName("###viewport");
+    const auto* inspector=ImGui::FindWindowByName("###inspector");
+    const auto* panel=ImGui::FindWindowByName("###story-writing");
+    if (!panel || !viewport || !viewport->DockId || !panel->DockId) return;
+    if (storyMode_==StoryMode::Writing) {
+        if (stageDock_ && panel->DockId==stageDock_ && panel->DockNode) {
+            const auto& size=panel->DockNode->Size;
+            if (previousWidth_>0 && std::abs(size.x-stageWidth_)<2.F)
+                ImGui::DockBuilderSetNodeSize(stageDock_,{previousWidth_,size.y});
+            ImGui::SetNextWindowDockID(viewport->DockId);
+            ImGui::SetNextWindowFocus();
+        }
+        stageDock_=0;
+        return;
+    }
+    if (!narrative::source(*session_).asset().empty() || panel->DockId!=viewport->DockId ||
+        !inspector || !inspector->DockNode || inspector->DockId==viewport->DockId) return;
+    const auto* dock=inspector->DockNode;
+    const auto* parent=dock->ParentNode;
+    const auto screen=ImGui::GetMainViewport()->Size;
+    const auto defaults=EditorWorkspace::layout(screen.x,screen.y,dpi);
+    stageDock_=dock->ID;
+    previousWidth_=0.F;
+    if (parent && parent->SplitAxis==ImGuiAxis_X && parent->ChildNodes[1]==dock &&
+        parent->ChildNodes[0]->HasCentralNodeChild && std::abs(dock->Size.x-defaults.right)<2.F) {
+        stageWidth_=std::min(490.F*dpi,parent->Size.x*.38F);
+        if (stageWidth_>dock->Size.x && dock->Size.y>0) {
+            previousWidth_=dock->Size.x;
+            ImGui::DockBuilderSetNodeSize(stageDock_,{stageWidth_,dock->Size.y});
         }
     }
+    ImGui::SetNextWindowDockID(stageDock_);
+    ImGui::SetNextWindowFocus();
+    session_->workspace().requestPanelFocus("viewport");
+}
+
+void NarrativeWorkspace::draw(PanelContext& context) {
+    const auto dpi = context.ui().dpi;
+    if (arrangeStage_) arrangeStage(dpi);
     ImGui::SetNextWindowSize({980 * dpi, 720 * dpi}, ImGuiCond_FirstUseEver);
     ui::WindowScope window(ui::tr("Story Graph###story-writing"), session_->workspace().open("story-writing"));
     if (!window) return;

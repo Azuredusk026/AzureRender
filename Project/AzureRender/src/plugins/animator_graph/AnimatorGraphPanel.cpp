@@ -1,7 +1,6 @@
 #include "GraphPanel.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/shell/AssetEditorActions.hpp"
-#include "platform/PathSelection.hpp"
 #include "ui/Containers.hpp"
 #include "ui/localization/Localization.hpp"
 #include <algorithm>
@@ -60,9 +59,9 @@ void Workspace::selectLayer(std::size_t index) {
     newCondition = 0;
 }
 
-bool GraphPanel::button(const char* text, const std::string& key, Style style, bool disabled, bool selected) {
+bool GraphPanel::button(const char* text, const std::string& key, const char* tooltip, Style style, bool disabled) {
     ImGui::PushID(key.c_str());
-    const bool result = ui::button(ui::tr(text),{style,selected,disabled});
+    const bool result = ui::button(text,{style,false,disabled,tooltip});
     observe(key);
     ImGui::PopID();
     return result;
@@ -71,7 +70,7 @@ bool GraphPanel::button(const char* text, const std::string& key, Style style, b
 bool GraphPanel::run(const std::string& command, Json args, const std::string& merge) {
     auto result = session.edit(command,std::move(args),merge);
     if (!result) {
-        const std::string fallback=ui::tr("Operation failed.");
+        const std::string fallback=caption("Operation failed.","操作失敗。");
         w.error = result.diagnostics.empty() ? fallback : result.diagnostics.front().value("message",fallback);
         return false;
     }
@@ -79,7 +78,6 @@ bool GraphPanel::run(const std::string& command, Json args, const std::string& m
     if (command == "animator.open" || command == "animator.attach") {
         w.file = doc.assetPath();
         w.selectLayer(0);
-        w.source = false;
     }
     return true;
 }
@@ -125,7 +123,7 @@ void GraphPanel::create(bool attach) {
     if (requested) args["node"]=selected->id;
     if (!run("animator.create",std::move(args))) return;
     if (run("animator.open",{{"asset",destination}}) && requested && doc.node().empty())
-        w.error=ui::tr("Controller created. Select a model with animation clips, then click Attach to Selected.");
+        w.error=caption("Controller created. Select an animated model, then choose Attach to Selected from the menu.","已建立控制器。請選擇含動畫片段的模型，再從選單選擇「掛載至所選物件」。");
 }
 
 void GraphPanel::empty() {
@@ -133,10 +131,11 @@ void GraphPanel::empty() {
     if (ui.observeRect) ui.observeRect("animator.empty",{start.x,start.y,space.x,space.y});
     const bool unavailable=!session.context().isProject();
     const char* reason=unavailable ? ui::tr("Open a project first.") : "";
-    const auto action=ui::emptyStateCard({ui::tr("Animator Controller"),
-        ui::tr("Create a controller for the selected GameObject, or open one from this project."),
-        ui::tr("Create Animator Controller & Attach"),ui::tr("Open Existing…"),unavailable,unavailable,
-        reason,reason});
+    const auto action=ui::emptyStateCard({caption("Animator Controller","動畫控制器"),
+        caption("Create a controller for the selected GameObject, or open one from this project.","為所選遊戲物件建立動畫控制器，或開啟專案中已有的控制器。"),
+        caption("Create Animator Controller & Attach","建立並掛載動畫控制器"),caption("Open Existing…","開啟現有控制器…"),unavailable,unavailable,
+        unavailable ? reason : caption("Create a controller and attach it if a compatible model is selected.","建立控制器，若已選取相容模型則一併掛載。"),
+        unavailable ? reason : caption("Browse controllers in this project.","瀏覽專案中的控制器。")});
     try {
         if (action==ui::EmptyStateAction::Primary) create(true);
         if (action==ui::EmptyStateAction::Secondary) {
@@ -148,151 +147,32 @@ void GraphPanel::empty() {
         for (std::size_t i=0;i<w.files.size();++i) {
             if (ImGui::Selectable(w.files[i].c_str())) run("animator.open",{{"asset",w.files[i]}});
             observe("existing."+std::to_string(i));
+            hint(w.files[i].c_str());
         }
-        if (ImGui::Selectable(ui::tr("Browse…"))) {
+        if (ImGui::Selectable(caption("Browse…","瀏覽…"))) {
             try { if (browse(false)) run("animator.open",{{"asset",w.file}}); }
             catch (const std::exception& e) { w.error=e.what(); }
         }
+        hint(caption("Browse controller files in this project.","瀏覽專案中的控制器檔案。"));
         ImGui::EndPopup();
     }
-}
-
-void GraphPanel::toolbar() {
-    if (button(w.expanded ? "Restore" : "Expand","expand",Style::Toolbar)) {
-        w.expanded = !w.expanded;
-        if (!root) w.source=w.expanded;
-    }
-    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Scene Controller")));
-    if (button("Scene Controller","bound",root ? Style::Default : Style::Primary)) {
-        Json args = Json::object();
-        const auto* selected = session.context().selectedNode();
-        if (selected && session.context().componentData(selected->id,"azure.animator").is_object())
-            args["node"] = selected->id;
-        run("animator.open",args);
-    }
-    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Select Asset")));
-    if (button("Select Asset","source",Style::Toolbar,false,w.source)) w.source = !w.source;
-    if (!root || revision!=doc.revision()) return;
-    if (const auto* target=session.context().selectedNode(); target && doc.canAttach()) {
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("Attach to Selected")));
-        if (button("Attach to Selected","attach",Style::Default,doc.dirty())) {
-            run("animator.attach",{{"node",target->id},{"revision",revision}});
-            return;
-        }
-        ui::disabledHint(doc.dirty(),ui::tr("Save this controller before attaching it."));
-    }
-    if (ImGui::GetContentRegionAvail().x > 270*ui.dpi) ImGui::SameLine();
-    if (button("Reload","reload")) {
-        if (doc.dirty()) ImGui::OpenPopup("##discard-controller");
-        else run("animator.open",{{"asset",doc.reference()},{"node",doc.node()}});
-    }
-    if (ImGui::BeginPopup("##discard-controller")) {
-        ImGui::TextUnformatted(ui::tr("Discard unsaved changes and reload this controller?"));
-        if (button("Discard and Reload","discard",Style::Danger)) {
-            run("animator.open",{{"asset",doc.reference()},{"node",doc.node()},{"discard",true}});
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (button("Cancel","keep")) ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
-    }
-    ImGui::SameLine();
-    if (button("Undo","undo",Style::Default,!session.context().canUndo())) run("history.undo");
-    ImGui::SameLine();
-    if (button("Redo","redo",Style::Default,!session.context().canRedo())) run("history.redo");
-    if (ImGui::GetContentRegionAvail().x > 300*ui.dpi) ImGui::SameLine(0,24*ui.dpi);
-    const bool playing = doc.preview()->running;
-    if (button(playing ? "Pause" : "Preview","play",Style::Primary))
-        run("animator.preview",{{"action",playing ? "pause" : "play"}});
-    ImGui::SameLine();
-    if (button("Step","step")) run("animator.preview",{{"action","step"}});
-    ImGui::SameLine();
-    if (button("Reset","reset")) run("animator.preview",{{"action","reset"}});
-}
-
-bool GraphPanel::browse(bool folder) {
-    PathSelectionRequest request;
-    request.title=folder ? ui::tr("Choose a folder for new controllers and exports") : ui::tr("Open Animator Controller");
-    request.directory=folder;
-    request.initialDirectory=w.directory.empty() ? session.context().project().file.parent_path() : w.directory;
-    if (!folder) request.extensions={".azureanim",".json"};
-    const auto selected=choosePath(request);
-    if (selected.cancelled) return false;
-    if (!selected.diagnostic.empty()) { w.error=selected.diagnostic; return false; }
-    if (folder) {
-        doc.unusedFile(selected.path,false);
-        w.directory=selected.path;
-    } else w.file=doc.selectedFile(selected.path);
-    w.error.clear();
-    return true;
-}
-
-void GraphPanel::source() {
-    if (!session.context().isProject()) { ImGui::TextDisabled("%s",ui::tr("Open a project first.")); return; }
-    ImGui::SetNextItemWidth(std::max(100*ui.dpi,ImGui::GetContentRegionAvail().x-(root ? 330 : 245)*ui.dpi));
-    if (ImGui::BeginCombo("##controller",w.file.empty() ? ui::tr("Select Animator Controller…") : w.file.c_str())) {
-        if (ImGui::IsWindowAppearing()) {
-            try { w.files=doc.assetChoices(); }
-            catch (const std::exception& e) { w.files.clear(); w.error=e.what(); }
-        }
-        if (w.files.empty()) ImGui::TextDisabled("%s",ui::tr("No controllers found. Browse the project or create one."));
-        for (std::size_t i=0; i<w.files.size(); ++i) {
-            const auto& file=w.files[i];
-            ImGui::PushID(static_cast<int>(i));
-            if (ImGui::Selectable(file.c_str(),file==w.file)) {
-                w.file=file;
-                w.error.clear();
-            }
-            if (ImGui::IsItemVisible()) observe("file.option."+std::to_string(i));
-            ImGui::PopID();
-        }
-        ImGui::EndCombo();
-    }
-    observe("file");
-    if (ImGui::IsItemHovered() && !w.file.empty()) ImGui::SetTooltip("%s",w.file.c_str());
-    try {
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("Browse…")));
-        if (button("Browse…","browse")) browse(false);
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("Open")));
-        if (button("Open","open",Style::Default,w.file.empty() || doc.dirty()))
-            run("animator.open",{{"asset",w.file}});
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("Folder…")));
-        if (button("Folder…","folder")) browse(true);
-        ui::nextToolbarItem(ui::buttonWidth(ui::tr("New")));
-        if (button("New","create",Style::Default,doc.dirty())) create(false);
-        if (root) {
-            ui::nextToolbarItem(ui::buttonWidth(ui::tr("Export Copy")));
-            if (button("Export Copy","copy")) {
-                const auto copy=doc.unusedFile(w.directory,true);
-                if (run("animator.save",{{"copy",copy}})) {
-                    w.file=copy;
-                    session.log("已导出动画图副本 "+copy);
-                }
-            }
-        }
-        ImGui::TextDisabled(ui::tr("Create and export in %s. Existing files are preserved."),
-                            w.directory.empty() ? ui::tr("Assets") : w.directory.u8string().c_str());
-    } catch (const std::exception& e) { w.error=e.what(); }
 }
 
 void GraphPanel::draw() {
     const bool monitor = root && doc.preview()->live;
+    const bool expanded = w.expanded;
     if (doc.view.empty() && root) {
         w.file=doc.assetPath();
         w.selectLayer(0);
-        w.source=false;
     }
+    if (root && w.layer >= layerCount(*root)) w.selectLayer(0);
     ImGui::BeginDisabled(session.playing());
     bindingBar();
     ImGui::EndDisabled();
-    if (!monitor) {
-        toolbar();
-        if (w.source) source();
-    }
+    toolbar();
     if (!w.error.empty() || !doc.error.empty()) ui::resultMessage(w.error.empty() ? doc.error : w.error,true);
     if (revision != doc.revision()) return;
     if (!root) { empty(); return; }
-    if (w.layer >= layerCount(*root)) w.selectLayer(0);
     const auto& graph = graphAt(*root,w.layer);
     const auto& clocks = doc.preview()->clocks();
     const auto clock = w.layer < clocks.size() ? clocks.at(w.layer) : LayerClock{};
@@ -307,21 +187,23 @@ void GraphPanel::draw() {
          (doc.view.value("nodes",std::size_t{}) != diagram.data.nodes.size() ||
           doc.view.value("edges",std::size_t{}) != diagram.data.edges.size())) ||
         doc.view.value("groups",std::size_t{}) != diagram.data.groups.size() ||
-        doc.view.value("expanded",false) != w.expanded || doc.view.value("monitor",false) != monitor)
+        doc.view.value("expanded",false) != expanded || doc.view.value("monitor",false) != monitor)
         state.focus = ui::GraphFocus::FitAll;
-    doc.view = {{"monitor",monitor},{"layer",w.layer},{"expanded",w.expanded},{"nodes",diagram.data.nodes.size()},
+    doc.view = {{"monitor",monitor},{"layer",w.layer},{"expanded",expanded},{"nodes",diagram.data.nodes.size()},
                 {"edges",diagram.data.edges.size()},{"groups",diagram.data.groups.size()},
                 {"highlight",diagram.active},{"selectedNode",state.selectedNode},{"selectedEdge",state.selectedEdge}};
-    ImGui::Separator();
-    const bool compact = ImGui::GetContentRegionAvail().x < 870*ui.dpi || ImGui::GetContentRegionAvail().y < 245*ui.dpi;
-    if (compact) { canvas(diagram,active); return; }
+    const bool compact = ImGui::GetContentRegionAvail().x < 870*ui.dpi;
+    if (ImGui::GetContentRegionAvail().x < 600*ui.dpi || ImGui::GetContentRegionAvail().y < 165*ui.dpi) {
+        canvas(diagram,active);
+        return;
+    }
 
     if (monitor) {
         const auto theme = ui::ThemeTokens::dark();
         {
             ui::ChildScope monitorList("##live-clocks",{330*ui.dpi,0},ImGuiChildFlags_Borders);
             if (monitorList) {
-                ImGui::TextColored(theme.accent,ui::tr("Play   /   %s"),doc.node().c_str());
+                ImGui::TextColored(theme.accent,caption("Play   /   %s","播放   /   %s"),doc.node().c_str());
                 ImGui::TextDisabled("%s",doc.reference().c_str());
                 ImGui::Separator();
                 for (std::size_t i=0; i<std::min(layerCount(*root),clocks.size()); ++i) {
@@ -329,7 +211,7 @@ void GraphPanel::draw() {
                     ImGui::TextColored(i == w.layer ? theme.warning : theme.text,"%s",layerName(*root,i).c_str());
                     ImGui::SameLine(134*ui.dpi);
                     ImGui::TextUnformatted(c.state.c_str());
-                    ImGui::TextDisabled(ui::tr("%.2f s     Weight %.2f     Blend %.1f%%"),c.time,c.weight,c.blend*100.);
+                    ImGui::TextDisabled(caption("%.2f s     Weight %.2f     Blend %.1f%%","%.2f 秒     權重 %.2f     混合 %.1f%%"),c.time,c.weight,c.blend*100.);
                     ImGui::Spacing();
                 }
             }
@@ -341,12 +223,12 @@ void GraphPanel::draw() {
     }
     const float side = std::clamp(ImGui::GetContentRegionAvail().x*.19F,220*ui.dpi,310*ui.dpi);
     const float inspectorWidth = std::clamp(ImGui::GetContentRegionAvail().x*.25F,300*ui.dpi,420*ui.dpi);
-    {
+    if (!compact) {
         ui::ChildScope left("##tracks",{side,0},ImGuiChildFlags_Borders);
         if (left) { layers(); parameters(); rigPreview(); }
     }
     if (revision != doc.revision() || w.layer != doc.view.at("layer")) return;
-    ImGui::SameLine();
+    if (!compact) ImGui::SameLine();
     {
         ui::ChildScope center("##center",{-inspectorWidth-ImGui::GetStyle().ItemSpacing.x,0});
         if (center) canvas(diagram,active);
@@ -359,31 +241,10 @@ void GraphPanel::draw() {
 
 void GraphPanel::canvas(const GraphCanvas& diagram, const LayerClock* active) {
     const bool monitor = doc.preview()->live;
-    if (!monitor) {
-        if (button("Frame All","fit",Style::Toolbar)) w.canvas.focus = ui::GraphFocus::FitAll;
-        ImGui::SameLine();
-    }
-    ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s",layerName(*root,w.layer).c_str());
-    if (active) {
-        ImGui::SameLine();
-        ImGui::TextColored(ui::ThemeTokens::dark().warning,"%s  %s   %.2f s",
-            ui::tr(doc.preview()->live ? "Play" : "Preview"),active->state.c_str(),active->time);
-        if (ImGui::GetContentRegionAvail().x > 145*ui.dpi) {
-            ImGui::SameLine();
-            if (active->blend >= 1) ImGui::TextDisabled("%s",ui::tr("Stable"));
-            else {
-                ImGui::PushStyleColor(ImGuiCol_PlotHistogram,ui::ThemeTokens::dark().warning);
-                const auto width = std::min(250*ui.dpi,ImGui::GetContentRegionAvail().x);
-                ImGui::ProgressBar(active->blend,{width,ImGui::GetTextLineHeight()+4*ui.dpi});
-                ImGui::PopStyleColor();
-            }
-        }
-    }
     if (monitor) { diagram.draw(ui,w.canvas,{},active); return; }
-    if (w.expanded) ImGui::TextDisabled("%s",ui::tr("Right-click to create a state. Drag between ports to add a transition. Alt-click to disconnect."));
     ui::NodeGraphEditHooks hooks;
     hooks.revision=revision;
-    hooks.emptyHint=ui::tr("Right-click to create a state.");
+    hooks.emptyHint=caption("Right-click to create a state.","按右鍵建立狀態。");
     ui::NodeGraphId sourceNode = ui::noGraphId, targetNode = ui::noGraphId;
     std::vector<ui::NodeGraphId> removed;
     const auto& states=graphAt(*root,w.layer).at("states");
@@ -391,12 +252,14 @@ void GraphPanel::canvas(const GraphCanvas& diagram, const LayerClock* active) {
     std::optional<ui::NodeGraphId> entry;
     std::vector<ui::NodeGraphId> deleted;
     hooks.drawBackgroundContext=[&](ImVec2 position) {
-        if (ImGui::BeginMenu(ui::tr("Create State"))) {
-            if (ImGui::MenuItem(ui::tr("Empty State"))) creation=position;
+        if (ImGui::BeginMenu(caption("Create State","建立狀態"))) {
+            if (ImGui::MenuItem(caption("Empty State","空白狀態"))) creation=position;
             observe("context.empty");
+            hint(caption("Add a state at this point.","在此處新增狀態。"));
             ImGui::EndMenu();
         }
         observe("context.create");
+        hint(caption("Choose the state to add here.","選擇要在此處新增的狀態。"));
         // The shared canvas appends Frame All and handles the F shortcut.
     };
     hooks.removeNodes=[&](const auto& ids) {
@@ -408,18 +271,20 @@ void GraphPanel::canvas(const GraphCanvas& diagram, const LayerClock* active) {
         if (id<GraphCanvas::firstState) { ImGui::CloseCurrentPopup(); return; }
         const auto index=id-GraphCanvas::firstState;
         const bool initial=graphAt(*root,w.layer).at("initial")==states.at(index).at("name");
-        if (ImGui::MenuItem(ui::tr("Set as Layer Default State"),nullptr,initial,!initial)) entry=index;
+        if (ImGui::MenuItem(caption("Set as Layer Default State","設為圖層預設狀態"),nullptr,initial,!initial)) entry=index;
         observe("context.default");
-        if (ImGui::MenuItem(ui::tr("Delete State"),"Del",false,states.size()>1)) hooks.removeNodes({id});
+        hint(initial ? caption("This is already the default state.","這已是預設狀態。") : caption("Start this layer in the selected state.","將所選狀態設為此圖層的起始狀態。"));
+        if (ImGui::MenuItem(caption("Delete State","刪除狀態"),"Del",false,states.size()>1)) hooks.removeNodes({id});
         observe("context.delete");
-        ui::disabledHint(states.size()==1,ui::tr("A layer requires at least one state."));
+        hint(states.size()==1 ? caption("A layer requires at least one state.","每個圖層至少需要一個狀態。") :
+             caption("Remove this state and its transitions.","刪除此狀態及相關轉場。"));
     };
     Json points=Json::array();
     hooks.validate=[&](auto from,auto,auto to,auto)->std::string {
         const auto& graph=graphAt(*root,w.layer);
         const auto name=[&](auto id){return graph.at("states").at(id-GraphCanvas::firstState).at("name").template get<std::string>();};
-        if (!from) return graph.at("initial")==name(to) ? ui::tr("This is already the default state.") : "";
-        if (root->at("parameters").empty()) return ui::tr("Add a parameter first.");
+        if (!from) return graph.at("initial")==name(to) ? caption("This is already the default state.","這已是預設狀態。") : "";
+        if (root->at("parameters").empty()) return caption("Add a parameter first.","請先新增參數。");
         return transitionProblem(graph,from==1 ? std::string{} : name(from),name(to),from==1);
     };
     hooks.connect = [&](auto from,auto,auto to,auto) { sourceNode = from; targetNode = to; };

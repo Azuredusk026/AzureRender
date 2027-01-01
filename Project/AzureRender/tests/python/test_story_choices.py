@@ -44,6 +44,7 @@ def exercise(host, home, proof):
         assert sheet.read_bytes() == expected, action
 
     def branch(index):
+        host.click("story.overflow")
         click("open")
         click("row." + str(index))
 
@@ -54,14 +55,16 @@ def exercise(host, home, proof):
     assert "story.choice.edit" in {row["id"] for row in host.call("describe")["edits"]}
     initial = options()
     assert initial[5]["id"] == "relay"
-    open_panel(host, "story-writing", "story.workspace.expand")
+    open_panel(host, "story-writing", "story.overflow")
     fill(host, "story.graph.search", "answer")
     assert host.edit("workbench.sequence")["node"] == "answer"
 
     if len(initial) == 512:
         host.click("story.graph.fit")
         assert "story.graph" in host.workspace()["widgets"]
+        host.click("story.overflow")
         host.click("story.graph.focus")
+        host.click("story.overflow")
         click("open")
         enter("search", "unmatched-source")
         shot("choices-empty")
@@ -94,6 +97,7 @@ def exercise(host, home, proof):
         return
 
     assert len(initial) == 6
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     # One local draft, including an invalid caption, must not leak to disk.
     branch(6)
@@ -106,6 +110,7 @@ def exercise(host, home, proof):
     enter("text", "Cancel this draft")
     click("cancel")
     assert sheet.read_bytes() == original
+    host.click("story.overflow")
     click("open")
     enter("search", "relay")
     assert [k for k in host.workspace()["widgets"] if k.startswith("story.choice.row.")] == ["story.choice.row.6"]
@@ -165,6 +170,7 @@ def exercise(host, home, proof):
     change_history("Undo", changed)
     change_history("Undo", changed)
 
+    host.click("story.overflow")
     click("open")
     click("add")
     enter("text", "追加选项")

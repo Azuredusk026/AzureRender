@@ -2,6 +2,7 @@
 import json
 from plugin_host import EditorHost, arguments, capture, enter, project, report, wait_for
 from graph_input import open_panel
+from animator_material_graph_window import check_field, check_strip, clean_capture, menu_action
 
 
 def drag(host, source, destination, offset=(0, 0)):
@@ -28,29 +29,44 @@ def exercise(executable, root):
         def click(key):
             host.click("animator."+key)
 
-        open_panel(host, "animator-graph", "animator.expand")
-        click("expand")
-        click("bound")
+        open_panel(host, "animator-graph", "animator.overflow")
+        menu_action(host, "animator.expand")
+        menu_action(host, "animator.bound")
         opened = status()
         assert opened["opened"] and opened["layers"] == 5 and opened["clips"] == 2, opened
         assert opened["joints"] == 1 and opened["sampledNodes"] == 2
         assert graph() == original
+        check_strip(host, "animator")
+        click("layers")
+        click("layer.pick.3")
+        assert status()["view"]["layer"] == 3
         for i in (4, 3, 2, 1):
             click("layer."+str(i))
             assert status()["view"]["layer"] == i
         drag(host, "animator.layer.weight", "animator.layer.weight", (18, 0))
+        check_field(host, "animator.layer.weight")
+        check_field(host, "animator.layer.mode")
         weight = graph()["graphLayers"][0]["weight"]
         assert .4 < weight <= 1, weight
-        captures.append(capture(host, "animator-mask"))
+        captures.append(clean_capture(host, "animator-mask"))
+        click("overflow")
+        assert {"animator.copy", "animator.reload", "animator.undo", "animator.redo", "animator.expand"} <= host.workspace()["widgets"].keys()
+        captures.append(clean_capture(host, "animator-menu"))
         click("undo")
         assert graph() == original
-        click("redo")
+        menu_action(host, "animator.redo")
         assert graph()["graphLayers"][0]["weight"] == weight
+        menu_action(host, "animator.reload")
+        assert {"animator.discard", "animator.keep"} <= host.workspace()["widgets"].keys()
+        click("keep")
+        assert status()["dirty"] and graph()["graphLayers"][0]["weight"] == weight
 
         click("layer.0")
         enter(host, "animator.parameter.name", "returnHome")
         click("parameter.add")
         assert graph()["parameters"][-1] == {"name":"returnHome","type":"bool","default":False}
+        check_field(host, "animator.parameter.rename")
+        check_field(host, "animator.parameter.default")
         enter(host, "animator.state.name", "Signal/Return")
         click("state.add")
         assert status()["view"]["groups"] == 1
@@ -64,17 +80,19 @@ def exercise(executable, root):
         transition = changed["transitions"][1]
         assert (transition["from"],transition["to"]) == ("lift","Signal/Return")
         assert transition["conditions"] == [{"op":"==","parameter":"returnHome","value":True}]
-        click("undo")
+        menu_action(host, "animator.undo")
         assert graph() == before
-        click("redo")
+        menu_action(host, "animator.redo")
         assert graph() == changed
         click("edge.1")
+        check_field(host, "animator.transition.exit")
+        check_field(host, "animator.condition.0.name")
         click("condition.add")
         drag(host, "animator.transition.exit", "animator.transition.exit", (22, 0))
         edited = graph()["transitions"][1]
         assert len(edited["conditions"]) == 2 and edited["afterSeconds"] > 0, edited
         assert {"animator.node.4","animator.out.4","animator.in.4"} <= host.workspace()["widgets"].keys()
-        captures.append(capture(host, "animator-wiring"))
+        captures.append(clean_capture(host, "animator-wiring"))
         # Hold the real crossfade long enough for two separate rendered-frame observations.
         host.edit("animator.transition.patch", index=0, fields={"blendSeconds":4.0})
         expected = graph()
@@ -85,7 +103,7 @@ def exercise(executable, root):
         assert json.loads(path.read_bytes()) == original
         click("save")
         assert not status()["dirty"] and json.loads(path.read_bytes()) == expected
-        click("reload")
+        menu_action(host, "animator.reload")
         assert graph() == expected
         click("value.0")
         click("play")

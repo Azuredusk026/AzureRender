@@ -55,7 +55,8 @@ public:
     std::vector<Id> hits;
     ui::NodeGraphCanvasState review;
     int issue=-1, filter=0;
-    std::string search, routeFilter, createFilter;
+    ImGuiTextFilter search,routeFilter;
+    std::string createFilter;
 private:
     Id targetPort(const Json& destination, const Json& route) const;
     struct Section {

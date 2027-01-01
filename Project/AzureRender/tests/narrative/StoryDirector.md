@@ -13,6 +13,7 @@ Release 目标为 `AzureStoryDirectorTests`，CTest 名称为 `AzureNarrative.St
 | --- | --- |
 | 创建资产 | 数据表可解析，入口属于首章首场。引用可按资产标识解析到磁盘文件 |
 | 指定保存路径 | 接受工程资产目录。拒绝越界、重名和错误后缀 |
+| 缺失工厂 | 原生测试核对缺失插件的名称和错误。精简版窗口回放验证载入失败后仍保留原工程和可用命令 |
 | 挂载导演 | 支持创建空物体或指定场景物体。撤销保留独立文件，重做恢复全部字段 |
 | 编辑与保存 | 编辑前后核对磁盘内容。断线草稿可回退，批量删除清除连线与布局 |
 | 切换来源 | Inspector 跟随组件，Project 可固定另一份文件。改绑时保留未保存内容，保存和还原后重新跟随 |
@@ -29,10 +30,15 @@ Windows 构建链接 `AzureNarrativeEditor` 时注册 `AzureEditor.StoryDirector
    点击主按钮，核对文件、章节、物体、组件和首次建图提示。另建资产后往返 Project 和 Inspector。
 2. 验证 **Ping** 与绑定物体定位。右键点击空白处，搜索并创建三种节点。
    将弹出点反投影到画布后，与节点坐标和屏幕标题位置逐项比对。
+   比较资产栏、工具栏、画布及 **+ Node** 的实际坐标。工具栏高度为 28 个逻辑像素，控件同排且互不重叠。
+   逐项测量 **Speaker**、**Dialogue**、**Duration**、**Branches** 的标签位置和右列边界。
+   展开 **•••** 核对菜单分组顺序，在时间轴拖动播放位置、预览与归零。
+   检查 **Play** 和 **+ Node** 的下拉菜单与触发按钮对齐，保持相邻搜索框可见。
+   通过 **+ Node** 新增对话后核对选中项，单次撤销应同步还原节点、位置与保存状态。新增分支后检查草稿并放弃。
 3. 检查入口、复制、右键删除、Delete、F、连线、断开和草稿放弃。
    删除节点后核对场景物体数量。保存后从选中节点播放。
 4. 重新打开工程，核对绑定与布局。直接从图窗口进入 Play，点击下一句和结束。
-   切换 `editor.language`，核对窗口标题、菜单和绑定。将界面缩放设为 200%，在节点属性弹窗修改对白并还原。
+   切换 `editor.language`，核对窗口标题、溢出菜单、右键菜单和绑定。将界面缩放设为 200%，在节点属性弹窗修改对白并还原。
 5. 将独立文件和索引元数据复制到另一份空工程。
    从空面板选择已有资产，挂载到场景。预览尚未保存的分支并检查源文件。
    新建空物体，挂载第二份故事后撤销，检查两个物体及两份文件。
@@ -82,3 +88,35 @@ Windows 构建链接 `AzureNarrativeEditor` 时注册 `AzureEditor.StoryDirector
 - 目录扫描曾绕过剧情监听，导致图层复用检查失败。同一绑定改由剧情监听接收新内容，关闭监听后再核对完整索引刷新。
 - 跨后端复测使用 .NET 9 SDK 和工程要求的 9.0.22 运行时。并行提交曾改变程序集中的源版本信息。
   两次编译在相同仓库版本下完成后，再比较程序集、存档和画面。
+
+## 舞台与时间轴
+
+`AzureEditor.StoryLayoutGpu` 通过[布局回放](../python/test_story_layout.py)在默认工作区中打开分层工程、切换到 **UI Layout**。
+同屏显示舞台和编辑面板后，检查查找表路径及维度。
+脚本检查编辑区与 **Scene** 同时可见，逐项选择界面元素，拖动控制点并核对跨撤销和重做的像素一致性。
+切回 **Graph** 时核对原停靠区域。
+
+[分层窗口入口](layered_window.py)使用 Visual Novel 示例的原始测试场景、输入、逐帧断言和重开检查。
+它补充 **Window > Narrative > Story Graph** 和 **Window > Layouts > Render Workbench** 的菜单导航。
+热点测试首先确认画布拒绝新增会形成回路的连接。
+在测试副本中按 **Alt** 点击 `quiet` 的输出，断开通往 `pan` 的返回线，保留原有热点并记录手势检查的初始内容。
+绘制或复制热点时，先检查未连接的矩形仍为草稿，再回到 Graph 拖动输出端口连接目标。
+连线生效后比较文件、手柄位置与重开结果。撤销连线后可在菜单中放弃草稿。
+撤销与重做前等待 Project 完成文件索引刷新，每条历史命令只执行一次。
+在引擎目录通过调度器运行。每次运行使用新的输出目录。
+
+```powershell
+python -B -X utf8 tests/narrative/layered_window.py --executable build/ninja-msvc-release/AzureRender.exe --case timeline --dpi 1.25 --output "$run/timeline"
+python -B -X utf8 tests/narrative/layered_window.py --executable build/ninja-msvc-release/AzureRender.exe --case hotspots --dpi 1.25 --output "$run/hotspots"
+python -B -X utf8 tests/narrative/layered_window.py --executable build/ninja-msvc-release/AzureRender.exe --case workbench --output "$run/workbench"
+```
+
+`timeline` 与 `hotspots` 还需按 100% 缩放分别检查，省略 `--dpi` 即可。
+
+## 分层工程画面回放
+
+`AzureEditor.VisualNovelGpu` 使用 [Visual Novel 回放](../../examples/visual-novel/tests/test_replay.py)检查分层场景和播放结束后的像素一致性。
+CTest 为这项回放指定 **Render Workbench** 布局。单独运行示例脚本时，将进程环境变量 `AZURERENDER_EDITOR_WORKSPACE` 设为 `workbench`，
+将 `AZURERENDER_EDITOR_UI_ACTIONS` 设为[工作台输入文件](visual_novel_workbench.json)的绝对路径。
+这两个变量仅对该次回放生效。输入在第 3 帧打开 Render Graph 标签页，第 7 帧关闭动态计时叠层，第 10 帧将鼠标移出按钮。
+保留 GPU 计时采集、查找表维度、视口像素和停止恢复检查。验收记录注明所用布局。

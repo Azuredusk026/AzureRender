@@ -13,6 +13,18 @@ inline const char* label(const char* english, const char* traditional) {
     return translated;
 }
 
+inline const char* transitionLabel(std::string_view mode) {
+    if (mode.empty()) return label("As Authored","依故事設定");
+    if (mode=="off") return label("Bypass Transition","略過轉場");
+    if (mode=="dissolve") return label("Cross Dissolve","交叉淡化");
+    if (mode=="wipe") return label("Texture Wipe","紋理擦除");
+    if (mode=="black") return label("Fade to Black","淡出至黑畫面");
+    if (mode=="white") return label("White Flash","白色閃光");
+    if (mode=="chromatic") return label("Chromatic Shift","色差位移");
+    if (mode=="blur") return label("Soft Blur","柔和模糊");
+    return label("Unknown Transition","未知轉場");
+}
+
 // Command results retain stable text for automation. Translate the messages
 // that appear directly on the canvas or in the Story Graph status line.
 inline const char* message(const std::string& text) {
@@ -57,7 +69,7 @@ inline const char* message(const std::string& text) {
     return ui::tr(text.c_str());
 }
 
-// The shared graph and binding bar still use the original two-way language
+// The shared graph uses the original two-way language
 // switch. Keep its compatibility setting local to each synchronous draw.
 template<class Draw> auto drawSharedWidget(Draw draw) {
     const auto previous=ui::language();

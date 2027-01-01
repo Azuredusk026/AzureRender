@@ -55,6 +55,7 @@ def exercise(executable, root):
         host.frames()
         assert host.edit("preview.modes")["active"] == "vfx-editor"
         assert host.edit("vfx.describe")["playing"]
+        host.click("vfx.overflow")
         host.click("preview.mode.narrative")
         host.frames()
         assert host.edit("preview.modes")["active"] == "narrative"
@@ -62,6 +63,7 @@ def exercise(executable, root):
         host.frames(12)
         assert host.edit("vfx.describe")["seconds"] == frozen
         captures.append(capture(host, "preview-narrative"))
+        host.click("vfx.overflow")
         host.click("preview.mode.vfx-editor")
         host.frames(10)
         resumed = host.edit("vfx.describe")["seconds"]
@@ -69,12 +71,19 @@ def exercise(executable, root):
         captures.append(capture(host, "preview-vfx"))
         host.click("vfx.pause")
         assert set(host.edit("preview.modes")["available"]) == {"narrative", "vfx-editor"}
+        # Close the floating particle editor before using the right edge of the mixer dock.
+        _, _, width, height = host.workspace()["widgets"]["panelrect.vfx-editor"]
+        host.click("panelrect.vfx-editor", offset=[width / 2 - 14, 10 - height / 2])
+        wait_for(host, lambda ws: not ws["panels"]["vfx-editor"]["open"], 5)
         open_plugin_panel(host, "audio-mixer")
+        wait_for(host, lambda ws: "audio.overflow" in ws["widgets"], 5)
+        host.click("audio.overflow")
         panel = wait_for(host, lambda ws: "audio.copy" in ws["widgets"], 5)
         assert "audio.path" not in panel["widgets"]
         host.click("audio.copy")
         assert json.loads((assets/"Mix2.azuremix").read_bytes())["buses"]["BGM"]["gain"] == .375
         for preset in ("assets:/Mix.azuremix", "assets:/Mix2.azuremix"):
+            host.click("audio.overflow")
             host.click("audio.preset")
             host.click("audio.preset."+preset)
             assert host.edit("mixer.describe")["preset"] == preset

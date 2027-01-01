@@ -1,8 +1,7 @@
 #include "GraphPanel.hpp"
 #include "editor/shell/AssetEditorActions.hpp"
-#include "platform/PathSelection.hpp"
 #include "ui/Containers.hpp"
-#include "ui/localization/Localization.hpp"
+#include <algorithm>
 
 namespace azurerender::material_graph {
 namespace {
@@ -12,8 +11,8 @@ using Style=ui::ButtonVariant;
 bool GraphPanel::run(const std::string& command,Json args,const std::string& merge) {
     const auto result=session_.edit(command,std::move(args),merge);
     if (result) error_.clear();
-    else error_=result.diagnostics.empty() ? ui::tr("Operation failed.") :
-        result.diagnostics.front().value("message",ui::tr("Operation failed."));
+    else error_=result.diagnostics.empty() ? caption("Operation failed.","操作失敗。") :
+        result.diagnostics.front().value("message",caption("Operation failed.","操作失敗。"));
     return bool(result);
 }
 
@@ -39,7 +38,7 @@ void GraphPanel::draw(PanelContext& context) {
         expanded_=false;
         directory_.clear();
         choices_.clear();
-        slot_.clear(); owner_.clear();
+        slot_.clear(); slotName_.clear(); owner_.clear();
         syncSource();
     } else if (openVersion_!=doc().openVersion()) syncSource();
     const bool expanded=expanded_;
@@ -58,14 +57,25 @@ void GraphPanel::draw(PanelContext& context) {
 
 void GraphPanel::binding(const EditorPanelUi& ui) {
     const auto& source=doc().source();
-    const auto* target=session_.context().selectedNode();
-    std::string name;
-    if (target && !target->resourceId.empty()) name=target->name.empty() ? target->id : target->name;
-    const auto pos=ImGui::GetCursorScreenPos();
-    const auto barWidth=ImGui::GetContentRegionAvail().x;
+    const auto& context=session_.context();
+    const auto* target=context.selectedNode();
+    // A selected model is only a candidate until one of its slots uses the material.
+    const auto usesMaterial=[&](const auto& node) {
+        return std::any_of(node.materialSlots.begin(),node.materialSlots.end(),
+                           [&](const auto& slot) { return slot.second==source.asset; });
+    };
+    if (source.asset.empty()) target=nullptr;
+    else if (!target || !usesMaterial(*target)) {
+        const auto& nodes=context.scene().nodes;
+        const auto first=std::find_if(nodes.begin(),nodes.end(),usesMaterial);
+        target=first==nodes.end() ? nullptr : &*first;
+    }
+    const auto name=target ? (target->name.empty() ? target->id : target->name) : "";
+    ImGui::BeginGroup();
     const auto action=ui::assetBindingBar({source.displayPath(),name,doc().pending()});
     ui.observe("mg.binding.save");
-    if (ui.observeRect) ui.observeRect("mg.binding",{pos.x,pos.y,barWidth,ImGui::GetFrameHeight()});
+    ImGui::EndGroup();
+    ui.observe("mg.binding");
     if (action==ui::AssetBindingAction::Save) run("mg.save");
     if (action==ui::AssetBindingAction::SelectObject && target) run("node.select",{{"id",target->id}});
     if (action==ui::AssetBindingAction::Ping && run("reference.reveal",{{"kind","asset"},{"id",source.displayAsset()}})) {
@@ -87,18 +97,21 @@ void GraphPanel::empty(const EditorPanelUi& ui) {
     const bool locked=!context.isProject();
     const auto* reason=locked ? ui::tr("Open a project first.") : "";
     const auto action=ui::emptyStateCard({ui::tr("Shader Graph"),
-        ui::tr("Create a graph to build a material, or open one from the Project window."),
-        ui::tr("Create Shader Graph"),ui::tr("Open Existing…"),locked,locked,reason,reason});
+        caption("Create a graph to build a material, or open one from the Project window.","建立節點圖以製作材質，或開啟專案中已有的節點圖。"),
+        caption("Create Shader Graph","建立著色器圖"),caption("Open Existing…","開啟現有節點圖…"),locked,locked,
+        locked ? reason : caption("Create a graph and its material in the project.","在專案中建立節點圖與材質。"),
+        locked ? reason : caption("Browse this project's Shader Graph assets.","瀏覽專案中的著色器圖資產。")});
     if (action==ui::EmptyStateAction::Primary) createGraph();
     if (action==ui::EmptyStateAction::Secondary) {
         choices_=Source::choices(context);
         ImGui::OpenPopup("##open-graph");
     }
     if (ImGui::BeginPopup("##open-graph")) {
-        if (choices_.empty()) ImGui::TextDisabled("%s",ui::tr("No Shader Graph assets in this project."));
+        if (choices_.empty()) ImGui::TextDisabled("%s",caption("No Shader Graph assets in this project.","專案中沒有著色器圖。"));
         for (std::size_t i=0;i<choices_.size();++i) {
             if (ImGui::Selectable(choices_[i].c_str()) && run("mg.open",{{"asset",choices_[i]}})) syncSource();
             ui.observe("mg.existing."+std::to_string(i));
+            hint(choices_[i].c_str());
         }
         ImGui::EndPopup();
     }
@@ -106,177 +119,130 @@ void GraphPanel::empty(const EditorPanelUi& ui) {
 
 void GraphPanel::contents(const EditorPanelUi& ui) {
     ImGui::BeginDisabled(session_.playing() || session_.building());
-    try { binding(ui); }
-    catch (const std::exception& e) { error_=e.what(); }
-    const bool showGraph=!camerasTab_ && doc().graph();
-    const bool wide=ImGui::GetContentRegionAvail().x>1000*ui.dpi &&
-        ImGui::BeginTable("##material-workbench",showGraph?4:2,ImGuiTableFlags_BordersInnerV);
-    if (wide) {
-        ImGui::TableSetupColumn(ui::tr("Graph asset"),ImGuiTableColumnFlags_WidthFixed,296*ui.dpi);
-        ImGui::TableSetupColumn(ui::tr("Graph"),ImGuiTableColumnFlags_WidthStretch);
-        if (showGraph) {
-            ImGui::TableSetupColumn(ui::tr("Properties"),ImGuiTableColumnFlags_WidthFixed,237*ui.dpi);
-            ImGui::TableSetupColumn(ui::tr("Preview"),ImGuiTableColumnFlags_WidthFixed,142*ui.dpi);
-        }
-        ImGui::TableNextColumn();
-    }
-    const bool camera=camerasTab_;
     try {
+        binding(ui);
         toolbar(ui);
-        if (wide) ImGui::TableNextColumn();
-        if (camera==camerasTab_) {
-            if (camera) cameras_.panel(session_,ui);
-            else if (!doc().graph()) empty(ui);
-            else if (showGraph) {
-                diagram(ui,wide);
-                if (wide) ImGui::TableNextColumn();
-                properties(ui);
-                if (wide) ImGui::TableNextColumn();
-                preview(ui);
-            }
+        if (camerasTab_ || !doc().graph()) ui::resultMessage(error_.empty()?doc().error:error_,true);
+        if (camerasTab_) cameras(ui);
+        else if (!doc().graph()) empty(ui);
+        else {
+            const auto space=ImGui::GetContentRegionAvail();
+            const bool wide=space.x>=620*ui.dpi;
+            const float inspectorWidth=wide ? std::clamp(space.x*.31F,286*ui.dpi,390*ui.dpi) : 0.F;
+            if (wide) {
+                ui::ChildScope center("##graph-canvas",{-inspectorWidth-ImGui::GetStyle().ItemSpacing.x,0});
+                if (center) diagram(ui,true);
+            } else diagram(ui,false);
+            if (wide) ImGui::SameLine();
+            ui::ChildScope details("##graph-inspector",{0,0},ImGuiChildFlags_Borders);
+            if (details) inspector(ui);
         }
     } catch (const std::exception& e) { error_=e.what(); }
-    if (wide) ImGui::EndTable();
     ImGui::EndDisabled();
 }
 
-void GraphPanel::assets(const EditorPanelUi& ui) {
-    const auto& context=session_.context();
-    if (!context.isProject()) { ImGui::TextDisabled("%s",ui::tr("Open a project first.")); return; }
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##graph-material",reference_.empty() ? ui::tr("Select Shader Graph…") : reference_.c_str())) {
-        if (ImGui::IsWindowAppearing()) choices_=Source::choices(context);
-        if (choices_.empty()) ImGui::TextDisabled("%s",ui::tr("No Shader Graph assets in this project."));
-        for (std::size_t i=0;i<choices_.size();++i) {
-            const auto& path=choices_[i];
-            ImGui::PushID(static_cast<int>(i));
-            if (ImGui::Selectable(path.c_str(),path==reference_)) reference_=path;
-            if (ImGui::IsItemVisible()) ui.observe("mg.path.option."+std::to_string(i));
-            ImGui::PopID();
-        }
-        ImGui::EndCombo();
+void GraphPanel::inspector(const EditorPanelUi& ui) {
+    ImGui::SeparatorText(caption("Material","材質"));
+    const float available=ImGui::GetContentRegionAvail().x;
+    const bool horizontal=available>=245*ui.dpi;
+    if (horizontal && ImGui::BeginTable("##material",2,ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_NoPadOuterX)) {
+        ImGui::TableSetupColumn("##preview",ImGuiTableColumnFlags_WidthFixed,std::clamp(available*.35F,90*ui.dpi,124*ui.dpi));
+        ImGui::TableSetupColumn("##assignment",ImGuiTableColumnFlags_WidthStretch);
+        try {
+            ImGui::TableNextColumn();
+            preview(ui);
+            ImGui::TableNextColumn();
+            bindSlot(ui);
+        } catch (const std::exception& e) { error_=e.what(); }
+        ImGui::EndTable();
+    } else {
+        preview(ui);
+        bindSlot(ui);
     }
-    ui.observe("mg.path");
-    if (ImGui::IsItemHovered() && !reference_.empty()) ImGui::SetTooltip("%s",reference_.c_str());
-    if (ui::button(ui::tr("New"),{Style::Toolbar,false,doc().pending()})) createGraph();
-    ui.observe("mg.new");
-    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Open")));
-    if (ui::button(ui::tr("Open"),{Style::Toolbar,false,reference_.empty() || doc().pending()}) &&
-        run("mg.open",{{"asset",reference_}})) syncSource();
-    ui.observe("mg.open");
-    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Choose Folder…")));
-    if (ui::button(ui::tr("Choose Folder…"),{Style::Toolbar})) {
-        PathSelectionRequest request;
-        request.title=ui::tr("Choose a folder for Shader Graph assets");
-        request.directory=true;
-        request.initialDirectory=directory_.empty() ? context.project().file.parent_path() : directory_;
-        const auto choice=choosePath(request);
-        if (!choice.cancelled) {
-            if (!choice.diagnostic.empty()) error_=choice.diagnostic;
-            else {
-                Source::unusedFile(context,choice.path);
-                directory_=choice.path;
-                error_.clear();
-            }
-        }
-    }
-    ui.observe("mg.folder");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(ui::tr("Create Shader Graph assets in %s"),
-                                                directory_.empty() ? ui::tr("Assets") : directory_.u8string().c_str());
+    ui::resultMessage(error_.empty()?doc().error:error_,true);
+    ImGui::Spacing();
+    ImGui::SeparatorText(caption("Node Properties","節點屬性"));
+    properties(ui);
 }
 
-void GraphPanel::toolbar(const EditorPanelUi& ui) {
-    const auto& c=session_.context();
-    const auto button=[&](const char* label,const std::string& key,bool disabled=false,bool active=false) {
-        const auto hit=ui::button(ui::tr(label),{Style::Toolbar,active,disabled});
-        ui.observe("mg."+key);
-        return hit;
-    };
-    const auto next=[](const char* label){ui::nextToolbarItem(ui::buttonWidth(ui::tr(label)));};
-    if (button("Graph","graph",false,!camerasTab_)) camerasTab_=false;
-    next("Camera Stack");
-    if (button("Camera Stack","cameras",false,camerasTab_)) camerasTab_=true;
-    const auto* expand=expanded_ ? "Restore" : "Expand";
-    next(expand);
-    if (button(expand,"expand")) expanded_=!expanded_;
-    next("Undo");
-    if (button("Undo","undo",!c.canUndo())) {run("history.undo");canvas_.focus=ui::GraphFocus::FitAll;}
-    next("Redo");
-    if (button("Redo","redo",!c.canRedo())) {run("history.redo");canvas_.focus=ui::GraphFocus::FitAll;}
-    if (camerasTab_) {
-        next("Save Scene");
-        if (button("Save Scene","save-scene")) run("document.save");
-        ImGui::TextWrapped("%s",ui::tr("Select a local volume. Drag blue handles to resize or orange handles to blend. Esc cancels."));
-        if (const auto* n=c.selectedNode()) if (auto v=volumeAt(c,n->id);v && v->shape!=Volume::Shape::Global) {
-            ImGui::SetNextItemWidth(-82*ui.dpi);
-            if (ImGui::DragFloat(ui::tr("Blend Distance"),&v->blendDistance,.01F,0,100000,"%.2f m",ImGuiSliderFlags_AlwaysClamp))
+void GraphPanel::cameras(const EditorPanelUi& ui) {
+    const auto& context=session_.context();
+    cameras_.panel(session_,ui);
+    ImGui::SeparatorText(caption("Local Volume","局部體積"));
+    ImGui::TextWrapped("%s",caption("Select a local volume. Drag blue handles to resize or orange handles to blend. Esc cancels.",
+                                   "選取局部體積。拖曳藍色控制點調整大小，橙色控制點調整混合距離。按 Esc 取消。"));
+    if (const auto* n=context.selectedNode()) if (auto v=volumeAt(context,n->id);v && v->shape!=Volume::Shape::Global) {
+        ui::propertyRow(ui::tr("Blend Distance"),ui::UiMetrics::fromScale(ui.dpi),[&] {
+            if (ImGui::DragFloat("##blend",&v->blendDistance,.01F,0,100000,"%.2f m",ImGuiSliderFlags_AlwaysClamp))
                 run("mg.volume",{{"node",n->id},{"blendDistance",v->blendDistance}},"mg.blend");
+            ui.observe("mg.volume.blend");
             if (ImGui::IsItemDeactivatedAfterEdit()) session_.edits().endContinuousEdit();
-        }
-    } else {
-        if (doc().graph()) {
-            next("Apply");
-            if (button("Apply","save")) run("mg.save");
-        }
-        assets(ui);
-        if (const auto* graph=doc().graph()) {
-            bindSlot(ui);
-            if (button("+ Node","add")) ImGui::OpenPopup("##add");
-            next("Frame All");
-            if (button("Frame All","fit")) canvas_.focus=ui::GraphFocus::FitAll;
-            next("Disconnect");
-            if (button("Disconnect","disconnect",canvas_.selectedEdge>=graph->wires.size())) {
-                disconnect(*graph,canvas_.selectedEdge);
-                return;
-            }
-            next("Delete");
-            const auto id=canvas_.selectedNode;
-            const bool remove=std::any_of(graph->nodes.begin(),graph->nodes.end(),[&](const auto& n) {
-                return n.id==id && n.type().output!=Type::Surface;
-            });
-            if (button("Delete","remove",!remove)) {
-                if (run("mg.remove",{{"node",id}})) canvas_={};
-                return;
-            }
-            if (ImGui::BeginPopup("##add")) {
-                for (const auto& type:types()) {
-                    if (type.output==Type::Surface) continue;
-                    if (ImGui::MenuItem(ui::tr(type.name.c_str()),ui::tr(label(type.output)))) {
-                        const auto added=graph->next;
-                        if (run("mg.add",{{"kind",type.name}})) { canvas_={};canvas_.selectedNode=added; }
-                    }
-                    ui.observe("mg.add."+type.name);
-                }
-                ImGui::EndPopup();
-            }
-        }
+        });
     }
-    if (!error_.empty() || !doc().error.empty()) ui::resultMessage(error_.empty()?doc().error:error_,true);
-    else if (!camerasTab_ && doc().graph()) ImGui::TextDisabled("%s",ui::tr("Right-click to create a node."));
 }
 
 void GraphPanel::bindSlot(const EditorPanelUi& ui) {
     const auto& c=session_.context();
     const auto* node=c.selectedNode();
-    if (!node || node->resourceId.empty()) { ImGui::TextDisabled("%s",ui::tr("Select a model to assign a material.")); return; }
+    if (!node || node->resourceId.empty()) {
+        ImGui::TextWrapped("%s",caption("Select a model to assign a material.","選取模型以指定材質。"));
+        return;
+    }
     const auto owner=node->id+"/"+node->resourceId;
     const auto slots=[&]{return MaterialEditingService::slots(c,node->id).at("slots");};
+    const auto choose=[&](const Json& item,std::size_t index) {
+        slot_=item.at("id").get<std::string>();
+        slotName_=item.value("name","");
+        if (slotName_.empty()) slotName_=caption("Slot ","材質槽 ")+std::to_string(index+1);
+    };
     if (owner_!=owner) {
         const auto list=slots();
-        slot_=list.empty()?"":list.at(0).at("id").get<std::string>();
+        if (list.empty()) { slot_.clear(); slotName_.clear(); }
+        else choose(list.at(0),0);
         owner_=owner;
     }
-    ImGui::SetNextItemWidth(-77*ui.dpi);
-    if (ImGui::BeginCombo("##slot",slot_.c_str())) {
-        const auto list=slots();
-        for (const auto& item:list) {
-            const auto id=item.at("id").get<std::string>();
-            if (ImGui::Selectable(id.c_str(),id==slot_)) slot_=id;
+    if (ImGui::BeginTable("##slot-properties",2,ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoSavedSettings)) {
+        const auto* model=caption("Model","模型");
+        const auto* slot=caption("Slot","材質槽");
+        const float labelWidth=std::max(ImGui::CalcTextSize(model).x,ImGui::CalcTextSize(slot).x);
+        ImGui::TableSetupColumn("##title",ImGuiTableColumnFlags_WidthFixed,labelWidth);
+        ImGui::TableSetupColumn("##value",ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("%s",model);
+        ImGui::TableNextColumn();
+        const auto& name=node->name.empty()?node->id:node->name;
+        ImGui::TextUnformatted(name.c_str());
+        hint(name.c_str());
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s",slot);
+        ui.observe("mg.slot.label");
+        ImGui::TableNextColumn();
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##slot",slotName_.c_str())) {
+            try {
+                const auto list=slots();
+                for (std::size_t i=0;i<list.size();++i) {
+                    const auto& item=list.at(i);
+                    const auto id=item.at("id").get<std::string>();
+                    const auto label=item.value("name","");
+                    const auto title=std::to_string(i+1)+(label.empty()?"":"   "+label);
+                    if (ImGui::Selectable(title.c_str(),id==slot_)) choose(item,i);
+                    hint(title.c_str());
+                }
+            } catch (const std::exception& e) { error_=e.what(); }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
+        ui.observe("mg.slot");
+        hint(slot_.empty() ? caption("No material slots available.","沒有可用的材質槽。") : slotName_.c_str());
+        ImGui::EndTable();
     }
-    ImGui::SameLine();
-    if (ui::button(ui::tr("Assign"),{Style::Primary,false,slot_.empty()}))
+    const auto assigned=node->materialSlots.find(slot_);
+    const bool bound=assigned!=node->materialSlots.end() && assigned->second==doc().source().asset;
+    const auto* tip=slot_.empty() ? caption("Select a model with a material slot.","請選取具有材質槽的模型。") :
+                    bound ? caption("This slot already uses the material.","此材質槽已使用該材質。") :
+                            caption("Apply this material to the selected slot.","將材質指定給所選材質槽。");
+    if (ui::button(bound ? caption("Assigned","已指定") : caption("Assign","指定"),{Style::Default,false,slot_.empty() || bound,tip}))
         run("material.assign",{{"nodes",{node->id}},{"slotId",slot_},{"material",doc().source().asset}});
     ui.observe("mg.assign");
 }
@@ -292,15 +258,17 @@ void GraphPanel::preview(const EditorPanelUi& ui) {
         ImGui::Image(texture,{size,size});
         if ((ImGui::GetFrameCount()%3)==0) api.operation("preview.request",{{"handle",handle}});
     } else {
-        ImGui::TextDisabled("%s",ui::tr("Loading preview…"));
+        ui::previewPlaceholder(caption("Loading…","載入中…"),{size,size});
     }
     ui.observe("mg.sphere");
     const auto info=doc().describe();
     const auto report=api.report();
     const bool live=info.at("shaderProfile").get<bool>() && report.value("shaderAvailable",false);
-    const auto state=live ? report.value("shaderState","") : std::string(ui::tr("Static Material"));
-    const auto hint=ui::tr(session_.playing() ? "Live Preview" : "Play to animate");
-    ImGui::TextDisabled("%s",doc().pending()?ui::tr("Compiling…"):state=="Idle"?hint:state.c_str());
+    const auto state=live ? report.value("shaderState","") : std::string(caption("Static","靜態材質"));
+    const auto* status=session_.playing() ? caption("Live Preview","即時預覽") : caption("Play to animate","播放以預覽動畫");
+    ImGui::PushTextWrapPos();
+    ImGui::TextDisabled("%s",doc().pending()?caption("Compiling…","編譯中…"):state=="Idle"?status:state.c_str());
+    ImGui::PopTextWrapPos();
     if (info.at("shaderDiagnostic")!="") ui::resultMessage(info.at("shaderDiagnostic").get<std::string>(),true);
     else if (state=="Error") ui::resultMessage(report.value("shaderDiagnostic",""),true);
 }

@@ -37,6 +37,33 @@ def exercise(executable, root):
         def click(key):
             host.click("audio."+key)
 
+        def shot(label):
+            # Keep rollover help from covering the controls under review.
+            host.call("input", event=dict(action="mouse", target="menu.Help", down=False, offset=[140, 0]))
+            host.frames()
+            captures.append(capture(host, label))
+
+        def toolbar(bound=False):
+            widgets = host.workspace()["widgets"]
+            row = [widgets["audio."+key] for key in ("play", "stop", "step", "device", "overflow")]
+            assert all(w > 0 and h > 0 and abs(y-row[0][1]) <= 1 for x, y, w, h in row), row
+            assert all(left[0]+left[2] <= right[0] for left, right in zip(row, row[1:])), row
+            hidden = ("preset", "copy", "load", "expand", "clear", "undo", "redo", "reset")
+            assert all("audio."+key not in widgets for key in hidden), widgets
+            if bound:
+                save = widgets["audio.save"]
+                assert save[1]+save[3] <= row[0][1] <= save[1]+save[3]*2, (save, row)
+                assert abs(save[0]+save[2]-row[-1][0]-row[-1][2]) <= 2, (save, row)
+
+        def menu(key, *, capture_menu=False):
+            click("overflow")
+            state = wait_for(host, lambda ws: "audio."+key in ws["widgets"], 5)
+            entries = ("load", "preset", "expand", "clear", "undo", "redo", "reset")
+            assert all("audio."+name in state["widgets"] for name in entries)
+            if capture_menu:
+                shot("audio-overflow")
+            click(key)
+
         def bus_menu(action, target="select"):
             host.click("audio.BGM."+target, button="right")
             wait_for(host, lambda ws: "audio.BGM.context."+action in ws["widgets"], 5)
@@ -48,14 +75,16 @@ def exercise(executable, root):
         assert len(host.edit("package.list")["warnings"]) == 3
         assert {"unityImport","animatorGraph","audioMixer"} <= workbench.keys()
         assert {"unity-import","animator-graph","audio-mixer"} <= workbench["panels"].keys()
-        focus(host, "audio-mixer", "audio.expand")
+        focus(host, "audio-mixer", "audio.overflow")
+        toolbar()
         assert "audio.path" not in host.workspace()["widgets"]
         if "audio.BGM.quick" in host.workspace()["widgets"]:
             assert bus_menu("mute", "quick")["muted"]
             assert not bus_menu("reset", "quick")["muted"]
-        click("expand")
+        menu("expand")
+        toolbar()
         assert not status()["voices"] and not status()["routedSources"]
-        captures.append(capture(host, "audio-empty"))
+        shot("audio-empty")
         host.click("audio.Master.select", button="right")
         assert "audio.Master.context.solo" in host.workspace()["widgets"]
         click("Master.context.solo")
@@ -66,9 +95,9 @@ def exercise(executable, root):
         assert bus_menu("solo")["solo"]
         reset = bus_menu("reset")
         assert not reset["solo"] and not reset["muted"] and reset["gain"] == 1
-        click("undo")
+        menu("undo")
         assert status()["buses"]["BGM"]["solo"]
-        click("redo")
+        menu("redo")
         assert not status()["buses"]["BGM"]["solo"]
         host.edit("node.create", id="routed-probe")
         host.frames()
@@ -76,14 +105,14 @@ def exercise(executable, root):
         assert "audio.guide" in host.workspace()["widgets"]
         host.click("audio.guide", offset=[-50, 18])
         assert status()["routedSources"] == 1 and not status()["voices"]
-        click("undo")
+        menu("undo")
         host.click("audio.guide", offset=[50, 18])
         assert not status()["routedSources"] and len(status()["voices"]) == 1
         click("addSource")
         assert status()["routedSources"] == 1 and "audio.addSource" not in host.workspace()["widgets"]
-        click("undo")
+        menu("undo")
         assert not status()["routedSources"] and "audio.addSource" in host.workspace()["widgets"]
-        click("clear")
+        menu("clear")
         assert not status()["voices"]
         for name in ("BGM", "Ambient", "Voice", "UI", "Foley", "SFX"):
             click(name+".select")
@@ -103,9 +132,9 @@ def exercise(executable, root):
         assert .05 < level["gain"] < .9, level
         assert math.isclose(level["rms"], level["gain"]*original["buses"]["BGM"]["rms"], rel_tol=.002)
         assert status()["buses"]["Ambient"]["rms"] == original["buses"]["Ambient"]["rms"]
-        click("undo")
+        menu("undo")
         assert status()["buses"]["BGM"]["gain"] == 1
-        click("redo")
+        menu("redo")
         assert status()["buses"]["BGM"]["gain"] == level["gain"]
         click("Voice.mute")
         assert status()["buses"]["Voice"]["peak"] == 0 and status()["voices"][2]["envelope"] > 0
@@ -116,7 +145,7 @@ def exercise(executable, root):
         click("SFX.solo")
         solo = status()["buses"]
         assert not solo["Voice"]["solo"] and solo["SFX"]["solo"] and solo["Voice"]["rms"] == 0
-        captures.append(capture(host, "audio-solo"))
+        shot("audio-solo")
         click("Master.clear")
         drag(host, "Ambient.lowPassHz", 25, 0)
         drag(host, "Voice.highPassHz", 60, 0)
@@ -125,13 +154,32 @@ def exercise(executable, root):
         assert 0 < changed["buses"]["Ambient"]["rms"] < original["buses"]["Ambient"]["rms"]*.5
         assert changed["voices"][2]["highPassHz"] > 0 and changed["voices"][4]["pitch"] > 1
         assert all("audio."+name+".meters" in host.workspace()["widgets"] for name in changed["buses"])
-        captures.append(capture(host, "audio-mix"))
+        widgets = host.workspace()["widgets"]
+        for name in changed["buses"]:
+            fields = [widgets["audio."+name+"."+field] for field in ("gain", "pitch", "lowPassHz", "highPassHz")]
+            assert all(abs(x-fields[0][0]) <= 1 and abs(w-fields[0][2]) <= 1 and w > 0
+                       for x, y, w, h in fields), (name, fields)
+            assert all(a[1]+a[3] <= b[1] for a, b in zip(fields, fields[1:])), (name, fields)
+        shot("audio-mix")
         click("device")
         click("cancelDevice")
         assert status()["running"]
-        click("save")
+        menu("save")
         path = assets/"Mix.azuremix"
         saved = json.loads(path.read_bytes())
+        toolbar(bound=True)
+        shot("audio-bound")
+        menu("copy", capture_menu=True)
+        assert json.loads((assets/"Mix2.azuremix").read_bytes()) == saved
+        assert status()["preset"] == "assets:/Mix2.azuremix"
+        menu("preset")
+        click("preset.search")
+        host.call("input", event=dict(action="text", text="Mix."))
+        host.frames()
+        choices = host.workspace()["widgets"]
+        assert "audio.preset.assets:/Mix.azuremix" in choices and "audio.preset.assets:/Mix2.azuremix" not in choices
+        click("preset.assets:/Mix.azuremix")
+        assert status()["preset"] == "assets:/Mix.azuremix" and "audio.preset.search" not in host.workspace()["widgets"]
         bar = host.workspace()["widgets"]["audio.save"]
         host.click("audio.save", offset=[-bar[2]-5, 0])
         identity = json.loads((assets/"Mix.azuremix.azmeta").read_bytes())["id"]
@@ -146,9 +194,9 @@ def exercise(executable, root):
         assert status()["frames"] == suspended["frames"]
         click("play")
         assert status()["running"]
-        click("reset")
+        menu("reset")
         assert status()["dirty"] and status()["buses"]["Foley"]["pitch"] == 1
-        click("load")
+        menu("load")
         reloaded = status()
         assert not reloaded["dirty"]
         for bus, fields in saved["buses"].items():
@@ -163,7 +211,7 @@ def exercise(executable, root):
         assert status()["frames"] == 0 and status()["buses"]["Master"]["peak"] == 0
         click("remove."+str(status()["voices"][0]["id"]))
         assert len(status()["voices"]) == 5
-        click("clear")
+        menu("clear")
         assert not status()["voices"]
 
         # Source volume and bus mute are independent safeguards. Only the native
@@ -192,13 +240,14 @@ def exercise(executable, root):
         live = wait_for(host, lambda s: any(v["playing"] and v["envelope"] > 0
                             for v in s["audioMixer"]["scene"]))["audioMixer"]
         assert not live["running"] and not live["listening"] and live["scene"][0]["gain"] == 0
-        captures.append(capture(host, "audio-play"))
+        shot("audio-play")
         host.click("stop")
         assert not status()["scene"] and not status()["running"]
         assert json.loads(path.read_bytes()) == saved
     report(root, dict(plugins=workbench["plugins"], voices=len(original["voices"]), levels=changed["buses"],
                       exclusiveSolo=True, busMenu=True, addSource=True, testVoice=True, preset=True, ping=True, paused=paused["frames"], scene=live["scene"],
-                      deviceConfirmationCancelled=True, captures=captures))
+                      deviceConfirmationCancelled=True, singleRow=True, alignedFields=True,
+                      presetSearch=True, captures=captures))
 
 
 if __name__ == "__main__":

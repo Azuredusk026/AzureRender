@@ -1,0 +1,22 @@
+[
+  {
+    "frame": 3,
+    "action": "click",
+    "target": "tab.render-graph"
+  },
+  {
+    "frame": 7,
+    "action": "click",
+    "target": "graph.hud"
+  },
+  {
+    "frame": 10,
+    "action": "mouse",
+    "target": "menu.Help",
+    "down": false,
+    "offset": [
+      140,
+      0
+    ]
+  }
+]

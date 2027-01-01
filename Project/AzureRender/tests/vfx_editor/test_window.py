@@ -74,6 +74,45 @@ def difference(a, b):
     return sum(changed[12:])
 
 
+def overflow(host, name, *, capture=False):
+    assert "vfx." + name not in host.workspace()["widgets"]
+    host.click("vfx.overflow")
+    controls = host.workspace()["widgets"]
+    assert {"vfx.undo", "vfx.redo", "vfx.select"} <= controls.keys()
+    if capture:
+        assert {"vfx.create", "vfx.release"} <= controls.keys()
+        screenshot(host, "emitter-menu")
+    host.click("vfx." + name)
+
+
+def playback_toolbar(state):
+    controls = state["widgets"]
+    x, y, w, h = controls["vfx.toolbar"]
+    left, top, width, height = controls["panelrect.vfx-editor"]
+    assert left <= x and x + w <= left + width + 1 and top <= y < y + h <= top + height
+    assert abs(h - 28 * state["dpi"]) <= 1, (x, y, w, h)
+    row = [controls["vfx." + key] for key in ("pause", "step", "reset", "seek", "overflow")]
+    assert all(y <= t and t + dh <= y + h and dw > 0 and dh > 0 for _, t, dw, dh in row), row
+    assert all(a[0] + a[2] <= b[0] and abs(a[1] - b[1]) <= 1 for a, b in zip(row, row[1:])), row
+    save = controls["vfx.save"]
+    assert save[1] + save[3] <= y <= save[1] + 2 * save[3], (save, row)
+    assert abs(row[-1][0] + row[-1][2] - x - w) <= 2, (x, w, row)
+    assert not any("vfx." + name in controls for name in ("undo", "redo", "create", "select", "release"))
+
+
+def fields(host, *names):
+    controls = host.workspace()["widgets"]
+    positions = []
+    for name in names:
+        left, top, w, h = controls["vfx.label." + name]
+        x, y, width, height = controls["vfx." + name]
+        ratio = (x - left) / (x + width - left)
+        assert left + w <= x + 1 and y < top + h and top < y + height, (name, controls["vfx." + name])
+        assert .28 <= ratio <= .37, (name, ratio)
+        positions.append(x)
+    assert max(positions) - min(positions) <= 1, positions
+
+
 def exercise(host):
     state = inspect(host, True)
     host.click("mode.Hand")
@@ -101,9 +140,9 @@ def exercise(host):
     attached = host.edit("vfx.describe")
     assert attached["node"] == "target" and attached["asset"] and attached["playing"] and attached["dirty"]
     assert attached["reference"].endswith(".gltf")
-    host.click("vfx.undo")
+    overflow(host, "undo")
     assert host.edit("vfx.describe")["canAttach"]
-    host.click("vfx.undo")
+    overflow(host, "undo")
     host.frames()
     host.click("vfx.create")
     host.frames(18)
@@ -111,8 +150,13 @@ def exercise(host):
     assert created["capacity"] == 24 and created["playing"] and created["asset"] == attached["asset"], created
     visible = host.workspace()
     assert "viewport.image" in visible["widgets"] and visible["panels"]["viewport"]["selected"]
-    screenshot(host, "emitter-bound", keep_pointer=True)
+    playback_toolbar(visible)
+    fields(host, "rate", "lifetime", "lifetimeMin", "origin", "extent")
+    screenshot(host, "emitter-bound")
     host.click("vfx.pause")
+    overflow(host, "select", capture=True)
+    host.click("vfx.emitter." + created["node"])
+    assert host.edit("vfx.describe")["node"] == created["node"]
     bar = host.workspace()["widgets"]["vfx.save"]
     host.click("vfx.save", offset=[-bar[2]-5, 0])
     assert host.workspace()["contentNavigation"]["selected"] == [created["asset"]]
@@ -128,6 +172,9 @@ def exercise(host):
     assert abs(host.edit("vfx.describe")["seconds"] - t - 1/60) < 1e-6
     host.click("vfx.reset")
     assert host.edit("vfx.describe")["seconds"] == 0
+    overflow(host, "release")
+    released = host.edit("vfx.describe")
+    assert not released["playing"] and not released["target"] and released["seconds"] == 0
     host.click("vfx.play")
     host.frames(12)
     host.click("vfx.pause")
@@ -135,9 +182,9 @@ def exercise(host):
     drag(host, "vfx.rate", "vfx.rate", 32, 0)
     rate = host.edit("vfx.describe")["fields"]["rate"]
     assert rate > 12, rate
-    host.click("vfx.undo")
+    overflow(host, "undo")
     assert host.edit("vfx.describe")["fields"]["rate"] == 12
-    host.click("vfx.redo")
+    overflow(host, "redo")
     assert host.edit("vfx.describe")["fields"]["rate"] == rate
     host.edit("vfx.preview", action="seek", seconds=.65)
     host.frames(8)
@@ -151,16 +198,21 @@ def exercise(host):
     host.frames(5)
     clean = pixels(host, "hidden")
     assert difference(sphere, clean) > 100
+    host.click("vfx.tab.pool")
+    fields(host, "geometry", "slots", "frames", "texture", "columns", "rows")
+    host.click("vfx.tab.timing")
+    fields(host, "speed", "delay", "seed", "drag", "noise")
     host.click("vfx.tab.curve")
+    fields(host, "key-size", "key-color", "grow", "fadeOut")
     host.click("vfx.insert")
     inserted = host.edit("vfx.describe")["pool"]
     assert len(inserted["keys"]) == 3
     drag(host, "vfx.curve", "vfx.key.1", 15, -21)
     changed = host.edit("vfx.describe")["pool"]
     assert changed["keys"][1]["size"] > inserted["keys"][1]["size"], changed
-    host.click("vfx.undo")
+    overflow(host, "undo")
     assert host.edit("vfx.describe")["pool"] == inserted
-    host.click("vfx.redo")
+    overflow(host, "redo")
     assert host.edit("vfx.describe")["pool"] == changed
     host.frames(24)
     resized = difference(clean, pixels(host, "resized"))

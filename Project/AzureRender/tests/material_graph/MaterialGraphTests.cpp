@@ -7,7 +7,17 @@
 #include "editor/plugins/EditorPlugins.hpp"
 #include "editor/shell/AssetCreation.hpp"
 #include "editor/shell/AssetEditorActions.hpp"
+#include <chrono>
+#include <future>
 #include <iostream>
+#include <memory>
+#include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace azurerender;
 using namespace azurerender::material_graph;
@@ -45,6 +55,70 @@ fs::path project(const fs::path& root,bool enabled) {
     })";
     return file;
 }
+
+#ifdef _WIN32
+void sharedGraphFile(const fs::path& root) {
+    const auto file=root/"shared.azmatgraph";
+    std::string baseline="original";
+    std::ofstream(file,std::ios::binary)<<baseline;
+    // A shared reader may keep reading the old version while a new one is published.
+    const auto handle=CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                                  nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    check(handle!=INVALID_HANDLE_VALUE,"Cannot open a shared graph");
+    const std::unique_ptr<void,decltype(&CloseHandle)> shared(handle,&CloseHandle);
+    files::Replacement change(file,baseline,"updated");
+    change.accept();
+    char old[9]{};
+    DWORD bytes=0;
+    check(ReadFile(handle,old,8,&bytes,nullptr) && bytes==8 && std::string(old)=="original",
+          "Shared reader lost its original graph");
+    check(baseline=="updated" && files::read(file)==baseline,"Cannot publish with a shared graph reader");
+
+    // A writer is not a reader, even if its handle shares deletion.
+    const auto out=CreateFileW(file.c_str(),GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                               nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    check(out!=INVALID_HANDLE_VALUE,"Cannot open graph writer");
+    const std::unique_ptr<void,decltype(&CloseHandle)> writer(out,&CloseHandle);
+    bool rejected=false;
+    try {
+        files::Replacement blocked(file,baseline,"blocked");
+        blocked.accept();
+    } catch (const fs::filesystem_error&) {
+        rejected=true;
+    }
+    check(rejected && baseline=="updated" && files::read(file)==baseline,"Replaced a graph with an active writer");
+}
+
+void busyGraphFile(const fs::path& root) {
+    const auto file=root/"busy.azmatgraph";
+    std::string baseline="original";
+    std::ofstream(file,std::ios::binary)<<baseline;
+    // A normal MSVC reader shares reads and writes but can briefly block rename.
+    std::ifstream reader(file,std::ios::binary);
+    check(reader.is_open(),"Cannot hold graph for reading");
+    auto release=std::async(std::launch::async,[input=std::move(reader)]() mutable {
+        std::this_thread::sleep_for(std::chrono::milliseconds(125));
+        input.close();
+    });
+    files::Replacement pending(file,baseline,"saved");
+    pending.accept();
+    release.get();
+    check(baseline=="saved" && files::read(file)==baseline,"Save after a transient graph reader");
+
+    std::ifstream held(file,std::ios::binary);
+    check(held.is_open(),"Cannot keep graph open");
+    bool rejected=false;
+    try {
+        files::Replacement blocked(file,baseline,"blocked");
+        blocked.accept();
+    } catch (const fs::filesystem_error&) {
+        rejected=true;
+    }
+    check(rejected && baseline=="saved" && files::read(file)==baseline,"Overwrote a locked graph");
+    for (const auto& entry : fs::directory_iterator(root))
+        check(entry.path().extension()!=".tmp","Left a graph staging file after a lock");
+}
+#endif
 
 void exercise(const fs::path& root) {
     EditorPluginRegistry catalog;
@@ -161,16 +235,17 @@ void exercise(const fs::path& root) {
     check(files::read(doc.source().shader).find("pow(")!=std::string::npos,"Missing shader body");
     const auto source=doc.source();
     const auto materialBytes=files::read(file);
-    files::replace(source.shader,source.shaderBytes+"// external\n");
+    const auto external=source.shaderBytes+"// external\n";
+    files::replace(source.shader,external,source.shaderBytes);
     check(!session.edit("mg.save") && !session.edit("mg.open",{{"asset",asset}}),"Overwrote an external fragment");
     check(files::read(file)==materialBytes && files::read(source.graph)==source.graphBytes &&
         files::read(source.shader)==source.shaderBytes+"// external\n","External edit lost");
-    files::replace(source.shader,source.shaderBytes);
+    files::replace(source.shader,source.shaderBytes,external);
     auto corrupt=Json::parse(source.graphBytes);
     corrupt["graph"]["nodes"][1]["fields"]["shadowBorder"]=.21;
-    files::replace(source.graph,corrupt.dump());
+    files::replace(source.graph,corrupt.dump(),source.graphBytes);
     check(!session.edit("mg.open",{{"asset",asset}}),"Accepted a stale graph source");
-    files::replace(source.graph,source.graphBytes);
+    files::replace(source.graph,source.graphBytes,corrupt.dump());
     check(edit("mg.open",{{"asset",asset}})["graph"]==toon,"Failed to restore a verified graph");
     const auto stack=edit("mg.cameras").at("order");
     check(stack.size()==3 && stack[0]["camera"]=="target" && stack[1]["camera"]=="camera" && stack[2]["camera"]=="top",
@@ -201,8 +276,23 @@ void exercise(const fs::path& root) {
           session.assetEditors().find("material","Graph.azurematerial")->openOperation=="material.describe",
           "Shader Graph registration displaced the material inspector");
     fs::create_directory(root/"on"/"assets"/"Shaders");
+    const auto checkBinding=[&](const std::string& sourceId) {
+        const auto& database=session.context().assets();
+        const auto& record=database.records().at(sourceId);
+        const auto materialId=Json::parse(files::read(record.path)).at("asset").get<std::string>();
+        auto sidecar=record.path;
+        sidecar+=".azmeta";
+        const auto metadata=Json::parse(files::read(sidecar));
+        check(record.dependencies==std::vector<std::string>{materialId} &&
+              metadata.at("dependencies")==record.dependencies && metadata.at("id")==sourceId &&
+              database.resolve(materialId).extension()==".azurematerial",
+              "New graph must publish the same material dependency on disk and in the editor");
+    };
     const auto [id,path]=asset_creation::createRegistered(session,*editor,"assets:/Shaders");
+    checkBinding(id);
     const auto [second,secondPath]=asset_creation::createRegistered(session,*editor,"assets:/Shaders");
+    checkBinding(id);
+    checkBinding(second);
     check(id!=second && path!=secondPath && fs::path(path).extension()==".azmatgraph","Graph name collision");
     const auto originalFile=files::read(session.context().assets().resolve(id));
     check(!session.edit(editor->createOperation,{{"destination",path}}) &&
@@ -244,6 +334,10 @@ void exercise(const fs::path& root) {
 int main() try {
     const auto root=fs::temp_directory_path()/("graph-"+newDocumentIdentity());
     check(fs::create_directory(root),"Cannot create test directory");
+#ifdef _WIN32
+    sharedGraphFile(root);
+    busyGraphFile(root);
+#endif
     exercise(root);
     fs::remove_all(root);
     std::cout<<"Material graph, bake, renderer binding, volumes, cameras and isolation passed\n";

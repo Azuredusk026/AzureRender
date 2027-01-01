@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import tempfile
 
 from PIL import Image
 
@@ -65,9 +66,14 @@ def exercise(host, project, receipt):
         click("menu.Edit")
         click("menu." + action)
         assert table.read_bytes() == snapshot and stage()["uiPreview"]
+        # After the menu closes the pointer can hover a transform tool. Keep
+        # its tooltip clear for exact comparisons of the complete viewport.
+        host.call("input", event=dict(action="mouse", target="menu.Help", down=False, offset=[140, 0]))
+        host.frames(3)
 
     def drag(role, dx, dy, handle=None, label="", cancel=False):
         prefix = "story.layout."
+        click(prefix + "element")
         click(prefix + "select." + role)
         scene = widgets()
         name = prefix + ("box." + role if handle is None else "handle." + str(handle))
@@ -143,10 +149,16 @@ def exercise(host, project, receipt):
             receipt[name] = value
 
     open_panel(host, "story-writing", "story.mode.layout")
+    original_slot = host.workspace()["panels"]["story-writing"]["rect"]
     click("story.mode.layout")
-    host.frames()
+    host.frames(12)
+    ws = host.workspace()
+    assert ws["panels"]["story-writing"]["selected"] and ws["panels"]["viewport"]["selected"]
+    assert ws["panels"]["story-writing"]["rect"] != ws["panels"]["viewport"]["rect"]
     now = stage()
     assert now.get("uiPreview") and now["source"] == "preview" and now["active"], now
+    assert now["post"]["lutDimension"] == 2 and now["post"]["lut"] == "assets:/sunset.azlut", now
+    receipt["stagePost"] = now["post"]
     scene = widgets()
     receipt["initial"] = {i: scene["story.layout.box." + i] for i in ROLES}
     receipt["viewport"] = scene["viewport.image"]
@@ -201,7 +213,10 @@ def exercise(host, project, receipt):
     shot("layout-missing")
     history("Undo", final)
     click("story.mode.writing")
+    host.frames(10)
+    assert host.workspace()["panels"]["story-writing"]["rect"] == original_slot
     assert not stage().get("uiPreview") and stage()["source"] == "preview"
+    click("story.play-options")
     click("story.play-current")
     assert stage()["source"] == "runtime" and not stage().get("uiPreview")
     shot("layout-playing")
@@ -219,17 +234,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--editor", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--pipeline-cache", type=Path)
     args = parser.parse_args()
     ctypes.WinDLL("user32").SetProcessDPIAware()
     source, editor = args.source.resolve(strict=True), args.editor.resolve(strict=True)
-    output = args.output.resolve()
+    if args.output:
+        replay(source, editor, args.output.resolve(), args.pipeline_cache)
+    else:
+        with tempfile.TemporaryDirectory(prefix="story-layout-") as temporary:
+            replay(source, editor, Path(temporary) / "replay", args.pipeline_cache)
+
+
+def replay(source, editor, output, pipeline_cache):
     assert not output.exists() and not output.is_relative_to(source)
     os.environ["AZURERENDER_RESOURCE_ROOT"] = str(output)
     project = output / "界面布局"
     shutil.copytree(source, project, ignore=shutil.ignore_patterns(".azure", "__pycache__", "Translations"))
-    seed_pipeline_cache(project, args.pipeline_cache)
+    seed_pipeline_cache(project, pipeline_cache)
     receipt = dict(passed=False, physicalInput=False, executable=digest(editor), clicks=[], drags=[], images={})
     try:
         with GraphHost(editor, project / "project.azureproject", output, startup_timeout=66) as host:

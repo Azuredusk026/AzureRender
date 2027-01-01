@@ -33,6 +33,20 @@ def open_panel(host, panel, widget):
     assert widget in state["widgets"], (panel, state["panels"][panel], state["uiErrors"])
 
 
+def show_story_and_scene(host):
+    """Dock the graph below Scene through the real tab drag if they share a dock."""
+    if "viewport.image" not in host.workspace()["widgets"]:
+        for target, down, y in (("tab.story-writing", False, 0), ("tab.story-writing", True, 0),
+                                ("panelrect.viewport", True, 58), ("panelrect.viewport", True, 58),
+                                ("panelrect.viewport", False, 58)):
+            host.call("input", event=dict(action="mouse", target=target, down=down, offset=[0, y]))
+            host.frames(5)
+        host.frames(10)
+    state = host.workspace()
+    assert not state["uiErrors"], state["uiErrors"]
+    assert {"viewport.image", "story.graph"} <= state["widgets"].keys(), state["panels"]["story-writing"]
+
+
 class Canvas:
     def __init__(self, host, prefix, target=None):
         self.host = host

@@ -148,7 +148,14 @@ std::string Source::create(EditorSession& session,const std::string& destination
         auto info=Json::parse(metadata);
         info["dependencies"]={id};
         files::Replacement dependency(meta,metadata,info.dump(2));
+        // The provisional metadata and its replacement can have the same
+        // timestamp. Index the completed pair from the published snapshot,
+        // which has never cached the new graph with empty dependencies.
+        candidate=c.assets();
         candidate.refresh();
+        const auto& record=candidate.records().at(sourceId);
+        if (record.virtualPath!=destination || record.dependencies.size()!=1 || record.dependencies.front()!=id)
+            throw EditRejection("材质图的关联材质未能登记，请重新创建。");
         c.assets()=std::move(candidate);
         session.contentDirectories().reset();
         dependency.accept();

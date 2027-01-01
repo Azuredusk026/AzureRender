@@ -189,7 +189,7 @@ void GraphView::openReview(const std::string& current) {
     review={};
     issue=-1;
     trail_.clear();
-    search.clear();
+    search.Clear();
     hits.clear();
     if (order_.empty()) return;
     const Id selected=find(current);
@@ -242,10 +242,10 @@ std::vector<GraphView::Id> GraphView::matches(const Json& doc, const std::string
 
 void GraphView::searchReview(const Json& doc) {
     const bool remember=review.search.empty();
-    review.search=search;
-    hits=matches(doc,search);
+    review.search=search.InputBuf;
+    hits=matches(doc,review.search);
     if (!hits.empty()) {
-        const auto exact=find(search);
+        const auto exact=find(review.search);
         visit(exact==ui::noGraphId ? hits.front() : exact,remember);
     }
 }

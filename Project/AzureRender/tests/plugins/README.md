@@ -3,6 +3,29 @@
 验收使用主 Release 构建。目标由[应用插件目录](../../src/plugins/PluginTargets.cmake)选择。
 项目清单按需启用实例。关闭工程时释放面板、服务与操作。
 
+## 六个创作面板
+
+[工具栏回放](toolbars_window.py)使用同一个空白三维工程，启用六个插件。
+在繁体中文和 125% 缩放下，从创建菜单生成资产，打开编辑器，再用鼠标展开和收起各面板的 **•••** 菜单。
+脚本核对绑定条与操作栏的位置、28 个逻辑像素的栏高、控件的左右次序、菜单边界和窗口标题。
+窗口运行中再依次切换至 200% 和 300% 缩放。
+切回相应面板，逐项检查工具按钮的排列以及菜单末项是否完整显示。
+Story Graph 和 Particle System 同时核对繁体中文标签与输入框的左右顺序、列宽比例及各行起止坐标。
+Animator 和 Shader Graph 从 Project 双击资产，选中状态或颜色节点后核对标签与控件。
+截图和控件坐标分别保存在输出目录的 `editor` 子目录和 `summary.json` 中。
+
+| 面板 | 主要操作 | 窗口回放 |
+| --- | --- | --- |
+| Story Graph | 视图、播放和从选中节点播放、搜索、聚焦、建图及节点属性对齐 | [剧情导演](../narrative/StoryDirector.md) |
+| Animator | 播放、单步、重置、动画层、连线与过渡条件 | [动画图](animator_window.py) |
+| Shader Graph | 节点图与相机切换、聚焦、节点属性、材质预览及保存 | [着色器图](../material_graph/test_window.py) |
+| UI Builder | 文件、层级、选择与左标签属性编辑 | [界面编辑](../ui_editor/test_window.py) |
+| Audio Mixer | 播放、监听、预设、通道条和撤销重做 | [混音](audio_window.py) |
+| Particle System | 预览、单步、时间位置、发射器与粒子池属性 | [粒子系统](../vfx_editor/test_window.py) |
+
+[动画和材质联动](animator_material_graph_window.py)覆盖两个图编辑器的创建、打开和场景挂载。
+[跨插件文档回放](package_documents_window.py)验证预览切换、保存全部和关闭确认。
+
 ## Unity 导入向导
 
 [向导说明](../../src/plugins/unity_import/README.md)给出配置和操作步骤。
@@ -107,8 +130,9 @@
 python -B -X utf8 -m unittest discover -s tests/importers/unity
 python -B -X utf8 tests/importers/unity/check_runtime.py build/ninja-msvc-release/lua.dll
 python -B -X utf8 tests/plugins/unity_window.py --output "$run/unity"
+python -B -X utf8 tests/plugins/toolbars_window.py --executable build/ninja-msvc-release/AzureRender.exe --output "$run/toolbars"
 python -B -X utf8 tests/plugins/animator_window.py --output "$run/animator"
 python -B -X utf8 tests/plugins/audio_window.py --output "$run/audio"
 ctest --test-dir build/ninja-msvc-release -R "^AzureEditor[.](UnityImport|UnityWizard|UnityRuntime|AnimatorGraph|AudioMixer)$" --output-on-failure
-python -B tools/check_module_boundaries.py --source . --build-dir build/ninja-msvc-release --ninja (Get-Command ninja.exe).Source --output "$run/boundaries.json"
+python -B tools/cli/maintenance/check_module_boundaries.py --source . --build-dir build/ninja-msvc-release --ninja (Get-Command ninja.exe).Source --output "$run/boundaries.json"
 ```

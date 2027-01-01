@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import shutil
 
-from graph_input import GraphHost, open_panel
+from graph_input import GraphHost, open_panel, show_story_and_scene
 from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 from test_story_variables import read, write
 
@@ -47,6 +47,7 @@ def exercise(host, home, proof, stock, instance):
         proof["pictures"][label] = digest(screenshot(host, label))
 
     def select(key):
+        host.click("story.overflow")
         click("open")
         click("row." + key)
 
@@ -173,6 +174,7 @@ def exercise(host, home, proof, stock, instance):
     assert all(digest(p) == expected for p, expected in files.items() if p not in changed)
     assert scene.read_bytes() == copied[2]
     assert host.edit("workbench.sequence")["node"] == "call"
+    show_story_and_scene(host)
     proof["viewport"] = host.workspace()["image"]
     shot("cast-pair")
     assert host.edit("story.check")["errors"] == 0
@@ -222,6 +224,7 @@ def main():
                 for key, file in (("main", "story.azluadata"), ("sheet", "chapters/night.azluadata"),
                                   ("scene", "lookout.azure2d")):
                     assert digest(home/"assets"/file) == proof[key]
+                show_story_and_scene(host)
                 image = screenshot(host, "cast-reopened")
                 shutil.copyfile(image, output/image.name)
                 proof["pictures"]["cast-reopened"] = digest(image)

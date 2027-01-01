@@ -35,6 +35,7 @@ struct Change {
 struct GridSize { float inspector, height; };
 void addLayeredLanes(Frame&,const Json& document);
 bool transport(Frame&, Json& snapshot);
+void previewControls(const Frame&);
 GridSize drawGrid(const Frame&,const Json& document,Change&);
 void moveKey(const Frame&,const Json& document,Change&,double secondsPerPixel);
 void inspect(const Frame&,GridSize,Change&);

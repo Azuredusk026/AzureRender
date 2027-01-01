@@ -5,6 +5,7 @@ add_library(AzureAnimatorGraphEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/animator_graph/GraphPreview.cpp
     src/plugins/animator_graph/GraphCanvas.cpp
     src/plugins/animator_graph/AnimatorGraphPanel.cpp
+    src/plugins/animator_graph/GraphToolbar.cpp
     src/plugins/animator_graph/GraphProperties.cpp
     src/plugins/animator_graph/GraphTransitions.cpp)
 target_link_libraries(AzureAnimatorGraphEditor PUBLIC AzureEditor)

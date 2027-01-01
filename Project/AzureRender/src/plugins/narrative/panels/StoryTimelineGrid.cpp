@@ -1,4 +1,4 @@
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "StoryTimelineFrame.hpp"
 #include "plugins/narrative/document/StoryTimeline.hpp"
 #include "ui/Widgets.hpp"
@@ -35,28 +35,29 @@ struct Page { int first,count; };
 Page choosePage(const Frame& frame) {
     auto& state=frame.state;
     const auto& lanes=frame.lanes;
-    const auto dpi=frame.edit.ui.dpi;
     constexpr int pageSize=6;
     const auto total=static_cast<int>(lanes.size());
     const auto pages=(total+pageSize-1)/pageSize;
     state.lanePage=std::clamp(state.lanePage,0,pages-1);
     if (pages>1) {
-        ui::nextToolbarItem(168*dpi);
-        ImGui::SetNextItemWidth(160*dpi);
-        const auto label=story::label("Tracks ","軌道 ")+std::to_string(state.lanePage+1)+" / "+std::to_string(pages);
-        if (ImGui::BeginCombo("##lanePage",label.c_str())) {
-            for (int page=0;page<pages;++page) {
-                const auto name=std::to_string(page+1)+"   "+lanes[page*pageSize].title;
-                if (ImGui::Selectable(name.c_str(),page==state.lanePage)) {
-                    state.lanePage=page;
-                    state.selected=-1;
-                    state.lane=lanes[page*pageSize].name;
+        PropertyTable pagesTable("story.tracks");
+        pagesTable.row(story::label("Tracks","軌道"),[&] {
+            const auto label=std::to_string(state.lanePage+1)+" / "+std::to_string(pages);
+            if (ImGui::BeginCombo("##lanePage",label.c_str())) {
+                for (int page=0;page<pages;++page) {
+                    const auto name=std::to_string(page+1)+"   "+lanes[page*pageSize].title;
+                    if (ImGui::Selectable(name.c_str(),page==state.lanePage)) {
+                        state.lanePage=page;
+                        state.selected=-1;
+                        state.lane=lanes[page*pageSize].name;
+                    }
+                    frame.edit.ui.observe("story.timeline.page."+std::to_string(page));
                 }
-                frame.edit.ui.observe("story.timeline.page."+std::to_string(page));
+                ImGui::EndCombo();
             }
-            ImGui::EndCombo();
-        }
-        frame.edit.ui.observe("story.timeline.page");
+            frame.edit.ui.observe("story.timeline.page");
+            hint(story::label("Choose a page of keyframe tracks.","選擇關鍵影格軌道頁面。"));
+        });
     }
     const int first=state.lanePage*pageSize;
     const int count=std::min(pageSize,total-first);
@@ -77,7 +78,7 @@ struct Grid {
     Grid(const Frame& f,int count)
         : frame(f),state(f.state),dpi(f.edit.ui.dpi),
           W(std::max(362.F*dpi,ImGui::GetContentRegionAvail().x)),
-          H(std::clamp(ImGui::GetContentRegionAvail().y-2*dpi,122*dpi,280*dpi)),
+          H(std::clamp(ImGui::GetContentRegionAvail().y-162*dpi,122*dpi,280*dpi)),
           inspector(W>636*dpi ? std::min(210*dpi,W*.23F) : 0.F),
           origin(ImGui::GetCursorScreenPos()),mouse(ImGui::GetMousePos()),
           x(origin.x),y(origin.y),w(W-inspector),row(H/static_cast<float>(count+1)),

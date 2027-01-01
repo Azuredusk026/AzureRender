@@ -10,8 +10,7 @@ struct NodeEdit;
 class GraphView;
 using SelectLine = std::function<void(const std::string&)>;
 
-void drawOutline(const NodeEdit&, const nlohmann::json& document, const nlohmann::json& line,
-                 bool layered, const SelectLine&);
+void drawOutline(const NodeEdit&, const nlohmann::json& document, const SelectLine&);
 void drawGraphPane(const NodeEdit&, const nlohmann::json& document, GraphView&,
-                   ui::NodeGraphCanvasState&, std::string& search, std::string& pinned, const SelectLine&);
+                   ui::NodeGraphCanvasState&, const std::string& pinned, const SelectLine&, bool pending);
 } // namespace azurerender::story

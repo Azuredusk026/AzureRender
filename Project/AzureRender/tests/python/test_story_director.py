@@ -70,7 +70,10 @@ def binding(host, assets, report):
     second = json.loads(other.with_name(other.name + ".azmeta").read_bytes())["id"]
     row = "asset." + second
     wait(host, lambda s: row in s["widgets"] and s["contentNavigation"]["selected"] == [second])
-    state = wait(host, lambda s: "story.asset.attach" in s["widgets"])
+    state = wait(host, lambda s: "story.overflow" in s["widgets"] and s["storySource"]["asset"] == second)
+    host.click("story.overflow")
+    wait(host, lambda s: "story.asset.attach" in s["widgets"])
+    Canvas(host, "story.graph", "story.graph").key("Escape")
     assert state["panels"]["story-writing"]["selected"] and host.edit("story.describe")["asset"] == second
     report["createFromAssets"] = True
     button = "component.open.azure.story-director"
@@ -84,9 +87,11 @@ def binding(host, assets, report):
     for _ in range(2):
         host.call("input", event=dict(action="click", target=row))
         host.frames(3)
-    wait(host, lambda s: s["storySource"]["asset"] == second and "story.asset.attach" in s["widgets"])
+    wait(host, lambda s: s["storySource"]["asset"] == second and "story.overflow" in s["widgets"])
     assert not host.edit("story.describe")["director"]
     report["doubleClick"] = second
+    host.click("story.overflow")
+    assert "story.asset.attach" in host.workspace()["widgets"]
     host.click("story.asset.open")
     host.click("story.asset.pick." + first["asset"])
     wait(host, lambda s: s["storySource"]["asset"] == first["asset"])
@@ -121,7 +126,7 @@ def create(host, canvas, report, kind, at, search=""):
     index, = (n for n, row in enumerate(doc["document"]["nodes"], 1) if row["id"] == current)
     point = canvas.point("node." + str(index))
     # The shared canvas reports the header centre of a 238 x 46 logical header.
-    # A new required output can introduce a pending-routes toolbar row.
+    # A new required output can introduce a pending-routes footer.
     nx, ny, nw, nh = canvas.widgets()["story.graph"]
     zoom = state["storyGraph"]["zoom"]
     expected = (anchor[0] + (nx - x) + (nw - width)/2 + 119 * zoom,
@@ -131,10 +136,100 @@ def create(host, canvas, report, kind, at, search=""):
     return current, "story.graph.node." + str(index)
 
 
+def toolbar(host, canvas, report):
+    widgets = canvas.widgets()
+    binding = widgets["story.asset.binding"]
+    strip = widgets["story.toolbar"]
+    assert 26 <= strip[1] - binding[1] <= 32 and 27 <= strip[3] <= 29, (binding, strip)
+    row = ("story.mode.writing", "story.mode.timeline", "story.play-story", "story.play-options",
+           "story.graph.search", "story.graph.fit", "story.overflow")
+    previous = strip[0]
+    for key in row:
+        x, y, w, h = widgets[key]
+        assert previous - 1 <= x and w > 0 and strip[1] <= y < y + h <= strip[1] + strip[3], (key, widgets[key], strip)
+        previous = x + w
+    assert abs(previous - strip[0] - strip[2]) <= 2
+    assert 0 <= widgets["story.graph"][1] - strip[1] - strip[3] <= 10
+    assert 0 <= widgets["story.node.add"][1] - strip[1] - strip[3] <= 10
+    assert "story.command.add" not in widgets and "story.play-current" not in widgets
+    fields = {}
+    for label, key in (("speaker", "speaker"), ("dialogue", "dialogue"),
+                       ("duration", "duration"), ("branches", "branch.add")):
+        lx, ly, lw, lh = widgets["story.label." + label]
+        x, y, w, h = widgets["story." + key]
+        assert lx + lw < x and y <= ly + lh / 2 <= y + h, (label, (lx, ly, lw, lh), (x, y, w, h))
+        assert .29 <= (x - lx) / (x + w - lx) <= .36, (label, lx, x, w)
+        fields[label] = (lx, x, x + w)
+    assert all(max(column) - min(column) <= 1 for column in zip(*fields.values())), fields
+    report["toolbar"] = dict(strip=strip, binding=binding, row={k: widgets[k] for k in row}, columns=fields)
+    capture(host, report, "toolbar")
+
+    tools = ("story.choice.open", "story.variable.open", "story.cast.open", "story.check", "story.locale.export",
+             "story.locale.kit", "story.asset.open", "story.asset.revert", "story.source.watch",
+             "story.source.reload", "story.workspace.expand")
+    assert all(key not in widgets for key in tools)
+    host.click("story.overflow")
+    menu = canvas.widgets()
+    assert all(key in menu for key in tools)
+    assert all(menu[a][1] < menu[b][1] for a, b in zip(tools, tools[1:]))
+    capture(host, report, "overflow")
+    canvas.key("Escape")
+    host.click("story.play-options")
+    choice = canvas.widgets()["story.play-current"]
+    assert choice[1] >= strip[1] + strip[3] - 1, (choice, strip)
+    assert abs(choice[0] - widgets["story.play-story"][0]) < 10, choice
+    capture(host, report, "play-options")
+    canvas.key("Escape")
+
+    host.click("story.mode.timeline")
+    state = wait(host, lambda s: "story.timeline.playhead" in s["widgets"])
+    assert state["storyTimeline"]["node"] == "start"
+    host.click("story.timeline.playhead")
+    assert 0 < host.workspace()["storyTimeline"]["seconds"] < 1.5
+    host.click("story.timeline.rewind")
+    assert host.workspace()["storyTimeline"]["seconds"] == 0
+    host.click("story.timeline.play")
+    wait(host, lambda s: s["storyTimeline"]["seconds"] > 0)
+    host.click("story.timeline.rewind")
+    capture(host, report, "timeline")
+    host.click("story.mode.writing")
+    host.click("story.node.add")
+    menu = canvas.widgets()
+    trigger, search = menu["story.node.add"], menu["story.command.search"]
+    assert trigger[1] + trigger[3] <= search[1] and abs(search[0] - trigger[0]) < 12, (trigger, search)
+    assert all("story.node.create." + key in menu for key in ("dialogue", "choice"))
+    assert any(k.startswith("story.command.create.") for k in menu)
+    capture(host, report, "node-types")
+    original = host.edit("story.describe")
+    host.click("story.node.create.dialogue")
+    added = host.edit("story.describe")
+    new_id = added["document"]["nodes"][1]["id"]
+    assert new_id in added["positions"] and not added["pendingRoutes"]
+    assert host.workspace()["storyGraph"]["node"] == new_id
+    assert "story.dialogue" in canvas.widgets()
+    host.edit("history.undo")
+    restored = host.edit("story.describe")
+    for key in ("document", "positions", "dirty"):
+        assert restored[key] == original[key], key
+    wait(host, lambda s: s["storyGraph"]["node"] == "start")
+    host.click("story.node.add")
+    host.click("story.node.create.choice")
+    draft = host.edit("story.describe")
+    assert draft["pendingRoutes"] and "choices" in draft["document"]["nodes"][1]
+    assert host.workspace()["storyGraph"]["node"] == draft["document"]["nodes"][1]["id"]
+    host.click("story.overflow")
+    host.click("story.graph.discard")
+    assert not host.edit("story.describe")["pendingRoutes"]
+    host.click("story.graph.fit")
+
+
 def graph(host, file, report):
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     canvas = Canvas(host, "story.graph", "story.graph")
     before = file.read_bytes()
+    toolbar(host, canvas, report)
+    assert file.read_bytes() == before
     line, item = create(host, canvas, report, "dialogue", (.12, .14))
     assert "story.graph.hint" not in canvas.widgets()
     assert file.read_bytes() == before
@@ -172,6 +267,7 @@ def graph(host, file, report):
         doc = host.edit("story.describe")
         assert doc["pendingRoutes"] and ("choices" if kind == "choice" else "command") in doc["document"]["nodes"][1]
         assert file.read_bytes() == before
+        host.click("story.overflow")
         host.click("story.graph.discard")
         assert not host.edit("story.describe")["pendingRoutes"]
         host.click("story.graph.fit")
@@ -200,7 +296,13 @@ def reopened(host, report):
     story = host.edit("story.describe")
     assert story["asset"] == report["asset"] and story["director"] == report["director"]
     assert story["positions"][report["playFromHere"]] == report["created"]["second"]["position"]
-    # Starting from the docked graph must reveal the dialogue automatically.
+    # The panel's primary action and the global Play command both start at the entry.
+    host.click("story.play-story")
+    state = wait(host, lambda s: "story.play.next" in s["widgets"])
+    assert state["storyPlayback"]["instances"][0]["node"] == "start"
+    host.click("stop")
+    wait(host, lambda s: not s["storyPlayback"]["instances"])
+    open_panel(host, "story-writing", "story.asset.binding")
     host.click("play")
     state = wait(host, lambda s: "story.play.next" in s["widgets"])
     assert state["storyPlayback"]["instances"][0]["node"] == "start"
@@ -218,6 +320,10 @@ def reopened(host, report):
     assert state["panels"]["story-writing"]["title"] == "故事圖###story-writing"
     assert state["storySource"]["asset"] == report["asset"]
     capture(host, report, "traditional")
+    host.click("story.overflow")
+    assert "story.choice.open" in host.workspace()["widgets"]
+    capture(host, report, "traditional-overflow")
+    Canvas(host, "story.graph", "story.graph").key("Escape")
     host.click("story.graph.node.1", button="right")
     capture(host, report, "traditional-menu")
     Canvas(host, "story.graph", "story.graph").key("Escape")
@@ -229,13 +335,14 @@ def reopened(host, report):
     host.edit("settings.set", name="editor.scale", value=2.0)
     # A DPI change rebuilds the dock tree and reselects the Scene tab.
     host.frames(12)
-    open_panel(host, "story-writing", "story.node.inspector")
+    open_panel(host, "story-writing", "story.overflow")
     widgets = host.workspace()["widgets"]
     x, y, w, h = widgets["story.graph"]
     for item in ("story.graph.node.1", "story.graph.node.2"):
         cx, cy, cw, ch = widgets[item]
         assert x <= cx < cx + cw <= x + w and y <= cy < cy + ch <= y + h, (item, widgets[item])
     assert host.edit("story.describe")["positions"] == story["positions"]
+    host.click("story.overflow")
     host.click("story.node.inspector")
     wait(host, lambda s: "story.dialogue" in s["widgets"])
     capture(host, report, "compact")
@@ -243,7 +350,14 @@ def reopened(host, report):
     host.click("story.node.inspector.close")
     doc = host.edit("story.describe")
     assert doc["dirty"] and doc["document"]["nodes"][0]["text"] == "Draft at 200 percent"
-    host.edit("story.revert")
+    host.click("story.overflow")
+    host.click("story.asset.revert")
+    host.click("story.asset.revert.cancel")
+    assert host.edit("story.describe")["dirty"]
+    host.click("story.overflow")
+    host.click("story.asset.revert")
+    host.click("story.asset.revert.confirm")
+    assert host.edit("story.describe")["document"] == story["document"]
     host.edit("settings.set", name="editor.scale", value=1.0)
     host.frames(12)
     open_panel(host, "story-writing", "story.dialogue")
@@ -255,6 +369,8 @@ def unbound(host, report):
     open_panel(host, "story-writing", "story.asset.empty")
     host.click("story.asset.empty", offset=[78, 17])
     host.click("story.asset.pick." + report["asset"])
+    wait(host, lambda s: "story.overflow" in s["widgets"])
+    host.click("story.overflow")
     state = wait(host, lambda s: "story.asset.attach" in s["widgets"])
     assert not state["storySource"]["director"] and state["nodeCount"] == 0
     capture(host, report, "unbound")
@@ -299,7 +415,9 @@ def unbound(host, report):
     selected = host.workspace()["activeSelection"]
     assert selected and selected != state["storyPlayback"]["instances"][0]["director"]
     host.edit("story.open", asset=report["doubleClick"])
-    open_panel(host, "story-writing", "story.asset.attachSelected")
+    open_panel(host, "story-writing", "story.overflow")
+    host.click("story.overflow")
+    assert "story.asset.attachSelected" in host.workspace()["widgets"]
     host.click("story.asset.attachSelected")
     mounted = wait(host, lambda s: s["storySource"]["director"] == selected)
     assert mounted["nodeCount"] == 2 and mounted["storySource"]["asset"] == report["doubleClick"]

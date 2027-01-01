@@ -1,8 +1,8 @@
 #include "ViewportTools.hpp"
+#include "GraphLabels.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditorOperationGroups.hpp"
 #include "ui/Widgets.hpp"
-#include "ui/localization/Localization.hpp"
 #include <algorithm>
 
 namespace azurerender::material_graph {
@@ -113,7 +113,7 @@ void CameraPreview::draw(EditorSession& s,PreviewTextures& textures,const Editor
         auto* draw=ImGui::GetWindowDrawList();
         draw->PushClipRect({rect[0],rect[1]},{rect[0]+rect[2],rect[1]+rect[3]},true);
         draw->AddRectFilled({a.x-2*d,a.y-28*d},{b.x+2*d,b.y+2*d},IM_COL32(21,23,31,248),3*d);
-        const auto title = std::string(ui::tr(mode_=="stack" ? "Camera Stack" : "Camera"))+"  /  "+
+        const auto title = std::string(mode_=="stack" ? caption("Camera Stack","攝影機堆疊") : ui::tr("Camera"))+"  /  "+
                            (mode_=="stack" ? std::to_string(frames.size()) : solo_);
         draw->AddText({a.x+8*d,a.y-22*d},IM_COL32(232,234,251,255),title.c_str());
         for (std::size_t i=0;i<frames.size();++i)
@@ -147,36 +147,47 @@ void CameraPreview::panel(EditorSession& session,const EditorPanelUi& ui) {
     refresh(session.context());
     const auto select = [&](const std::string& mode,const std::string& id={},float opacity=-1.F) {
         auto result=session.edit("mg.camera",{{"mode",mode},{"camera",id},{"opacity",opacity<0?opacity_:opacity}});
-        if (!result) error_=result.diagnostics.front().value("message",ui::tr("Camera preview unavailable."));
+        if (!result) error_=result.diagnostics.front().value("message",caption("Camera preview unavailable.","無法預覽攝影機。"));
     };
-    if (ui::button(ui::tr("Preview Stack"),{ui::ButtonVariant::Toolbar,mode_=="stack"})) select("stack");
+    ImGui::SeparatorText(caption("Camera Stack","攝影機堆疊"));
+    const bool hasBase=std::any_of(layers_.begin(),layers_.end(),[](const auto& l){return l.request.renderType==Kind::Base;});
+    if (ui::button(caption("Preview Stack","預覽堆疊"),{ui::ButtonVariant::Default,mode_=="stack",!hasBase,
+                   hasBase ? caption("Combine base and overlay cameras in the Scene view.","在場景中合成基礎與疊加攝影機。") :
+                             caption("Enable a base camera first.","請先啟用基礎攝影機。")})) select("stack");
     ui.observe("mg.camera.stack");
-    ImGui::SameLine();
-    if (ui::button(ui::tr("Stop Preview"),{ui::ButtonVariant::Toolbar,mode_=="off"})) select("off");
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("Stop Preview")));
+    if (ui::button(ui::tr("Stop Preview"),{ui::ButtonVariant::Default,false,mode_=="off",
+                   mode_=="off" ? caption("No camera preview is active.","目前沒有攝影機預覽。") :
+                                  caption("Close the Scene view camera preview.","關閉場景中的攝影機預覽。")})) select("off");
     ui.observe("mg.camera.off");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(140*ui.dpi);
-    float alpha=opacity_;
-    if (ImGui::SliderFloat(ui::tr("Opacity"),&alpha,0,1,"%.2f")) select(mode_,solo_,alpha);
-    ui.observe("mg.camera.opacity");
-    ImGui::TextDisabled("%s",ui::tr("Preview the stack in order, or select a single camera."));
+    ui::propertyRow(ui::tr("Opacity"),ui::UiMetrics::fromScale(ui.dpi),[&] {
+        float alpha=opacity_;
+        if (ImGui::SliderFloat("##opacity",&alpha,0,1,"%.2f")) select(mode_,solo_,alpha);
+        ui.observe("mg.camera.opacity");
+        hint(caption("Set overlay opacity in the stack preview.","設定堆疊預覽中疊加攝影機的不透明度。"));
+    });
     if (!invalid_.empty() || !error_.empty()) ui::resultMessage(invalid_.empty()?error_:invalid_,true);
-    if (layers_.empty()) ImGui::TextDisabled("%s",ui::tr("No active cameras."));
+    if (layers_.empty()) ImGui::TextDisabled("%s",caption("No active cameras.","沒有作用中的攝影機。"));
     int index=0;
     for (const auto& l:layers_) {
         const auto& r = l.request;
         ImGui::PushID(r.cameraId.c_str());
-        if (ui::button(ui::tr("Preview"),{ui::ButtonVariant::Toolbar,mode_=="solo" && r.cameraId==solo_}))
+        ImGui::Separator();
+        const char* kind=r.renderType==Kind::TargetTexture ? caption("Target Texture","目標貼圖") :
+                         r.renderType==Kind::Overlay ? caption("Overlay","疊加") : caption("Base","基礎");
+        ImGui::TextWrapped(caption("%02d   %s   ·   %s   ·   Priority %lld","%02d   %s   ·   %s   ·   優先順序 %lld"),
+                           ++index,r.cameraId.c_str(),kind,static_cast<long long>(r.priority));
+        if (!r.baseCamera.empty()) ImGui::TextDisabled(caption("Base camera   %s","基礎攝影機   %s"),r.baseCamera.c_str());
+        if (!l.target.empty()) ImGui::TextDisabled(caption("Target   %s","目標   %s"),l.target.c_str());
+        if (ui::button(ui::tr("Preview"),{ui::ButtonVariant::Toolbar,mode_=="solo" && r.cameraId==solo_,false,
+                       caption("Preview only this camera in the Scene view.","在場景中單獨預覽此攝影機。")}))
             select("solo",r.cameraId);
         ui.observe("mg.camera."+r.cameraId);
-        ImGui::SameLine();
-        if (ui::button(ui::tr("View in Scene"),{ui::ButtonVariant::Toolbar}))
+        const char* view=caption("View in Scene","在場景中查看");
+        ui::nextToolbarItem(ui::buttonWidth(view));
+        if (ui::button(view,{ui::ButtonVariant::Toolbar,false,false,caption("Match the Scene view to this camera.","讓場景視角與此攝影機一致。")}))
             session.edit("viewport.camera-preview",{{"node",r.cameraId}});
         ui.observe("mg.camera.focus."+r.cameraId);
-        ImGui::SameLine();
-        const auto name = l.describe().at("type").get<std::string>();
-        ImGui::Text("%02d   %-14s  %s   P%lld   %s   %s",++index,name.c_str(),r.cameraId.c_str(),
-            static_cast<long long>(r.priority),r.baseCamera.c_str(),l.target.c_str());
         ImGui::PopID();
     }
 }

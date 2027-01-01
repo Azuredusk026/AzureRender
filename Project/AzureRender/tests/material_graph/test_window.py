@@ -6,7 +6,7 @@ import time
 
 from PIL import Image, ImageChops, ImageStat
 
-from window_host import (activate, capture, crop, diff, drag, engine_paths, fixture,
+from window_host import (activate, capture, crop, diff, drag, engine_paths, fixture, graph_menu,
                          inspect, launch, prepare, show, wait)
 
 
@@ -36,19 +36,31 @@ def graph_test(host, project, off):
         return result
 
     activate(host)
-    host.click("mg.new")
+    graph_menu(host, "mg.new")
     host.click("mg.assign")
     host.edit("document.save")
     first = settled(host)
     assert first["graph"]["links"] == [{"from": 1, "to": 2, "pin": "baseColor"}]
     assert host.edit("material.slots", node="sample")["slots"][0]["override"] == first["asset"]
+    # An unbound selection may be assigned next, but the binding pill must
+    # still point to the model actually using this material.
+    host.edit("node.select", id="side")
+    host.frames()
+    controls = host.workspace()["widgets"]
+    bar, save = controls["mg.binding"], controls["mg.binding.save"]
+    chip = bar[0] + .75 * (save[0] - bar[0] - save[2])
+    host.click("mg.binding", offset=[chip - bar[0] - bar[2]/2, 0])
+    assert host.workspace()["selection"] == ["sample"]
     widgets = host.workspace()["widgets"]
     original = capture(host, "original")
     before_scene = scene_pixels("original")
     sphere = widgets["mg.sphere"]
     assert sphere[2] >= 80 and sphere[3] >= 80
     host.click("mg.node.1")
-    color = host.workspace()["widgets"]["mg.field.color"]
+    rows = host.workspace()["widgets"]
+    color = rows["mg.field.color"]
+    title = rows["mg.field.color.label"]
+    assert title[0]+title[2] <= color[0] and title[1] < color[1]+color[3], (title, color)
     source = project.parent / "assets" / "Graph.azmatgraph"
     saved = source.read_bytes()
 
@@ -66,9 +78,9 @@ def graph_test(host, project, off):
     drag(host, "mg.field.color", "mg.field.color", delta=(-58, 0), offset=(-color[2]/2+14, 0), hold=hold_color)
     changed = host.edit("mg.describe")["graph"]
     assert changed != first["graph"], changed
-    host.click("mg.undo")
+    graph_menu(host, "mg.undo")
     assert host.edit("mg.describe")["graph"] == first["graph"]
-    host.click("mg.redo")
+    graph_menu(host, "mg.redo")
     assert host.edit("mg.describe")["graph"] == changed
     settled(host)
     start = time.monotonic()
@@ -80,18 +92,21 @@ def graph_test(host, project, off):
     ball_pixels = diff(crop(original, sphere), crop(changed_screen, sphere))
     assert min(view_pixels, ball_pixels) > 100, (view_pixels, ball_pixels)
     host.click("mg.wire.0")
-    host.click("mg.disconnect")
+    graph_menu(host, "mg.disconnect")
     assert host.edit("mg.describe")["graph"]["links"] == []
-    host.click("mg.undo")
+    graph_menu(host, "mg.undo")
     assert host.edit("mg.describe")["graph"] == blue["graph"]
-    host.click("mg.redo")
+    graph_menu(host, "mg.redo")
     assert host.edit("mg.describe")["graph"]["links"] == []
     drag(host, "mg.canvas", "mg.out.1", "mg.in.2.baseColor")
     assert host.edit("mg.describe")["graph"] == blue["graph"]
-    host.click("mg.undo")
+    graph_menu(host, "mg.undo")
     assert not host.edit("mg.describe")["graph"]["links"]
-    host.click("mg.redo")
+    graph_menu(host, "mg.redo")
     assert host.edit("mg.describe")["graph"] == blue["graph"]
+    host.click("mg.overflow")
+    assert {"mg.add", "mg.browse", "mg.folder", "mg.expand", "mg.undo", "mg.redo"} <= host.workspace()["widgets"].keys()
+    capture(host, "shader-menu")
     host.click("mg.add")
     host.click("mg.add.Math")
     before = settled(host)
@@ -110,7 +125,7 @@ def graph_test(host, project, off):
     assert drift < 20 and diff(crop(screen, sphere), crop(rejected, sphere)) < 20, drift
     host.click("mg.node.2")
     host.click("mg.output")
-    host.click("mg.save")
+    host.click("mg.binding.save")
     final = settled(host)
     assert final["graph"]["nodes"][1]["kind"] == "StylizedToon"
     assert json.loads(material.read_text(encoding="utf-8"))["typeId"] == "azure.profile"
@@ -127,12 +142,19 @@ def graph_test(host, project, off):
 
 def views_test(host, project, off):
     def control(key):
-        show(host, key)
-        host.click(key)
+        if key in {"mg.undo", "mg.redo", "mg.save-scene"}:
+            graph_menu(host, key)
+        else:
+            show(host, key)
+            host.click(key)
         show(host, "viewport.image")
 
     activate(host, True)
     control("mg.cameras")
+    show(host, "mg.camera.stack")
+    assert "mg.empty" not in host.workspace()["widgets"]
+    capture(host, "cameras")
+    show(host, "viewport.image")
     host.edit("node.select", id="volume")
     host.frames(12)
     original = capture(host, "box")

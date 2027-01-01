@@ -8,27 +8,18 @@
 
 namespace azurerender::ui_editor {
 namespace {
-void fitBuilderDock(ImGuiDockNode* dock, float dpi) {
-    // The initial Hierarchy column is sized for names only. Reserve enough
-    // space once for the binding bar without taking over the scene viewport.
+// Leave the Builder on the Scene tab chosen by the host. Only widen an
+// untouched default Inspector column on its first use for two-column editing.
+void fitInspectorDock(ImGuiDockNode* dock, float dpi) {
     if (!dock || !dock->ParentNode || dock->Size.y <= 0) return;
     const auto* split = dock->ParentNode;
-    if (split->SplitAxis != ImGuiAxis_X || split->ChildNodes[0] != dock ||
-        !split->ChildNodes[1]->HasCentralNodeChild) return;
+    if (split->SplitAxis != ImGuiAxis_X || split->ChildNodes[1] != dock ||
+        !split->ChildNodes[0]->HasCentralNodeChild) return;
     const auto size = ImGui::GetMainViewport()->Size;
     const auto initial = EditorWorkspace::layout(size.x, size.y, dpi);
-    if (std::abs(dock->Size.x - initial.left) > 2) {
-        // After a window resize ImGui keeps both default column widths in
-        // pixels. Only grow the original paired split, never a custom ratio.
-        const auto* inspector = ImGui::FindWindowByName("###inspector");
-        const auto* right = inspector ? inspector->DockNode : nullptr;
-        const auto* root = split->ParentNode;
-        if (!root || root->SplitAxis != ImGuiAxis_X || !right || root->ChildNodes[1] != right ||
-            initial.left <= 0 || std::abs(right->Size.x - dock->Size.x * initial.right / initial.left) > 2)
-            return;
-    }
-    const float width = std::min({440 * dpi, split->Size.x * .38F, split->Size.x - 500 * dpi});
-    if (width > dock->Size.x) ImGui::DockBuilderSetNodeSize(dock->ID, {width, dock->Size.y});
+    const float width = std::min(360 * dpi, split->Size.x * .3F);
+    if (std::abs(dock->Size.x - initial.right) <= 2 && width > dock->Size.x)
+        ImGui::DockBuilderSetNodeSize(dock->ID, {width, dock->Size.y});
 }
 
 class Panel final : public IEditorPanel {
@@ -41,15 +32,15 @@ public:
         const auto label = std::string(ui::tr(title_.c_str())) + "###" + id_;
         const auto dpi = context.ui().dpi;
         ImGui::SetNextWindowSize({330 * dpi, 520 * dpi}, ImGuiCond_FirstUseEver);
-        if (first_ && id_ != "ui-palette") {
-            const auto* neighbor = ImGui::FindWindowByName(id_ == "ui-hierarchy" ? "###outliner" : "###inspector");
+        if (first_ && id_ == "ui-inspector") {
+            const auto* neighbor = ImGui::FindWindowByName("###inspector");
             // Project switches rebuild the workspace but reuse ImGui windows.
             // Move only the initial Scene tab, once per panel instance.
             const auto* previous = ImGui::FindWindowByName(label.c_str());
             const auto* scene = ImGui::FindWindowByName("###viewport");
             if (neighbor && neighbor->DockId &&
                 (!previous || (scene && previous->DockId == scene->DockId))) {
-                if (id_ == "ui-hierarchy") fitBuilderDock(neighbor->DockNode, dpi);
+                fitInspectorDock(neighbor->DockNode, dpi);
                 ImGui::SetNextWindowDockID(neighbor->DockId);
             }
             first_ = false;
@@ -57,14 +48,11 @@ public:
         ui::WindowScope window(label.c_str(), session_.workspace().open(id_));
         if (!window) return;
         auto& doc = document(session_);
-        if (!doc.error.empty()) {
-            ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 170, 118, 255));
-            ImGui::TextWrapped("%s", ui::tr(doc.error.c_str()));
-            ImGui::PopStyleColor();
-        }
         const PanelView view{session_, doc, context.ui(), filter_};
         const bool empty = !doc.model();
+        if (empty && !doc.error.empty()) ui::resultMessage(ui::tr(doc.error.c_str()), true);
         if (empty || id_ == "ui-hierarchy") builder(view, id_);
+        if (!empty && !doc.error.empty()) ui::resultMessage(ui::tr(doc.error.c_str()), true);
         if (!empty) render_(view);
         else if (doc.model() && id_ != "ui-hierarchy") {
             auto& workspace = session_.workspace();
@@ -94,11 +82,18 @@ bool PanelView::run(const std::string& action, Json args, std::string merge) con
         result.diagnostics.at(0).value("message", std::string("UI edit rejected"));
     return bool(result);
 }
-bool PanelView::button(const char* label, const std::string& name, bool enabled, ImVec2 size) const {
-    ImGui::BeginDisabled(!enabled);
-    const auto click = ImGui::Button(ui::tr(label), size);
+bool PanelView::button(const char* label, const std::string& name, const char* tooltip,
+                       const char* disabled, ImVec2 size, ui::ButtonVariant variant, bool selected) const {
+    const auto click = ui::button(label, {variant, selected, disabled != nullptr, disabled ? disabled : tooltip, size});
     ui.observe("ui." + name);
-    ImGui::EndDisabled();
+    return click;
+}
+
+bool PanelView::menuItem(const char* label, const std::string& name, const char* tooltip,
+                         const char* disabled, bool selected) const {
+    const auto click = ImGui::MenuItem(label, nullptr, selected, !disabled);
+    ui.observe("ui." + name);
+    hint(disabled ? disabled : tooltip);
     return click;
 }
 } // namespace azurerender::ui_editor

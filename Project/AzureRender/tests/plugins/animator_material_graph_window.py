@@ -8,6 +8,46 @@ from plugin_host import arguments, capture, project, report, wait_for
 from graph_input import Canvas, GraphHost, open_panel
 
 
+def menu_action(host, key):
+    prefix = key.partition(".")[0] + "."
+    assert key not in host.workspace()["widgets"], key
+    host.click(prefix + "overflow")
+    assert key in host.workspace()["widgets"], key
+    host.click(key)
+
+
+def check_strip(host, prefix, *, dpi=1):
+    rows = host.workspace()["widgets"]
+    binding = rows[prefix + ".binding"]
+    left, top, width, height = rows[prefix + ".toolbar"]
+    assert binding[1] + binding[3] <= top + 1 and binding[3] <= 26*dpi + 1, binding
+    assert abs(height - 28*dpi) <= 1, (prefix, height)
+    tools = ("play", "step", "reset", "layers") if prefix == "animator" else ("graph", "cameras", "fit")
+    previous = left
+    for key in (*tools, "overflow"):
+        x, y, w, h = rows[prefix + "." + key]
+        assert w > 0 and x >= previous - 1 and x + w <= left + width + 1, (key, x, previous, width)
+        assert abs((y+h/2) - (top+height/2)) <= 1.5, (key, y, h, top, height)
+        previous = x + w
+    assert abs(previous - left - width) <= 2, (prefix, previous, left, width)
+    for key in ("undo", "redo", "expand", "reload", "copy", "open", "folder", "add"):
+        assert prefix + "." + key not in rows, (prefix, key)
+
+
+def check_field(host, key):
+    rows = host.workspace()["widgets"]
+    label = rows[key + ".label"]
+    control = rows[key]
+    assert label[0] + label[2] <= control[0] and label[2] > 0, (key, label, control)
+    assert label[1] < control[1] + control[3] and control[1] < label[1] + label[3], (key, label, control)
+
+
+def clean_capture(host, label):
+    host.call("input", event=dict(action="mouse", target="menu.Help", down=False, offset=[140, 0]))
+    host.frames()
+    return capture(host, label)
+
+
 def create_asset(host, folder, kind, suffix):
     before = set(folder.glob("*" + suffix))
     host.click("menu.Assets")
@@ -79,12 +119,13 @@ def animator(host, folder, shots):
         return host.edit("animator.describe")
 
     host.edit("node.select", id="mesh-51")
-    open_panel(host, "animator-graph", "animator.expand")
-    host.click("animator.expand")
+    open_panel(host, "animator-graph", "animator.overflow")
+    menu_action(host, "animator.expand")
     shots.append(capture(host, "animator-empty"))
     host.click("animator.empty", offset=[-48, 16])
     opened = doc()
     assert opened["opened"] and opened["node"] == "mesh-51" and opened["clips"] == 2, opened
+    check_strip(host, "animator")
     source, = folder.glob("*.azureanim")
     assert json.loads(source.read_bytes()) == opened["graph"]
     host.edit("document.save")
@@ -104,6 +145,9 @@ def animator(host, folder, shots):
     assert len(created["graph"]["states"]) == 2 and "3" in created["positions"]["base"], created
     assert created["view"]["selectedNode"] == 3
     check_position(canvas, 3, anchor, scale)
+    check_field(host, "animator.state.rename")
+    check_field(host, "animator.state.loop")
+    shots.append(clean_capture(host, "animator-inspector"))
     for node in (0, 1):
         host.click(f"animator.node.{node}")
         canvas.key("Delete")
@@ -116,12 +160,12 @@ def animator(host, folder, shots):
     host.click("animator.node.3", button="right")
     host.click("animator.context.delete")
     assert doc()["graph"] == opened["graph"]
-    host.click("animator.undo")
+    menu_action(host, "animator.undo")
     assert doc()["graph"] == changed
     host.click("animator.node.3")
     canvas.key("Delete")
     assert doc()["graph"] == opened["graph"]
-    host.click("animator.undo")
+    menu_action(host, "animator.undo")
     host.click("animator.save")
     assert json.loads(source.read_bytes()) == changed and not doc()["dirty"]
     assert runtime.read_bytes() == source.read_bytes()
@@ -140,12 +184,12 @@ def animator(host, folder, shots):
     assert "animator.canvas" in canvas.widgets()
     host.edit("node.select", id="mesh-51")
     host.frames()
-    host.click("animator.attach")
+    menu_action(host, "animator.attach")
     assert doc()["node"] == "mesh-51" and doc()["asset"] == path and not doc()["dirty"]
     controller = folder / path.split(":/", 1)[1]
     paired = controller.with_name(controller.name + ".json")
     assert paired.read_bytes() == controller.read_bytes()
-    host.click("animator.undo")
+    menu_action(host, "animator.undo")
     assert not doc()["node"] and paired.is_file()
     host.click("tab.viewport")
     host.frames()
@@ -161,12 +205,13 @@ def shader(host, folder, shots):
         return host.edit("mg.describe")
 
     host.edit("node.select", id="mesh-51")
-    open_panel(host, "material-graph", "mg.expand")
-    host.click("mg.expand")
+    open_panel(host, "material-graph", "mg.overflow")
+    menu_action(host, "mg.expand")
     shots.append(capture(host, "shader-empty"))
     host.click("mg.empty", offset=[-48, 16])
     original = doc()
     assert original["sourceAsset"] and (folder / "Graph.azmatgraph").is_file(), original
+    check_strip(host, "mg")
     canvas = Canvas(host, "mg")
     host.click("mg.node.2")
     canvas.key("Delete")
@@ -180,6 +225,8 @@ def shader(host, folder, shots):
     added = doc()
     assert added["graph"]["nodes"][-1]["kind"] == "Scalar" and "3" in added["positions"], added
     assert "mg.field.value" in canvas.widgets()
+    check_field(host, "mg.field.value")
+    shots.append(clean_capture(host, "shader-inspector"))
     check_position(canvas, 3, anchor, scale)
     host.click("mg.node.3", button="right")
     host.click("mg.context.duplicate")
@@ -193,7 +240,7 @@ def shader(host, folder, shots):
     canvas.drag((x+5, y+5), (x+width-5, y+height-5))
     canvas.key("Delete")
     assert doc()["graph"]["nodes"] == [original["graph"]["nodes"][1]]
-    host.click("mg.undo")
+    menu_action(host, "mg.undo")
     assert doc()["graph"]["nodes"] == added["graph"]["nodes"]
     host.click("mg.node.3")
     canvas.key("Delete")
@@ -201,7 +248,7 @@ def shader(host, folder, shots):
     host.click("mg.node.1", button="right")
     host.click("mg.context.disconnect")
     assert not doc()["graph"]["links"]
-    host.click("mg.undo")
+    menu_action(host, "mg.undo")
     assert doc()["graph"]["links"] == original["graph"]["links"]
     host.click("mg.binding.save")
     assert json.loads((folder / "Graph.azmatgraph").read_bytes())["graph"] == doc()["graph"]
@@ -229,14 +276,16 @@ def compact_host(executable, manifest, output):
 
 def reopen(host, folder, shots):
     # A fresh editor process resolves both sources via the saved project index.
-    open_panel(host, "animator-graph", "animator.expand")
+    open_panel(host, "animator-graph", "animator.overflow")
     shots.append("reopened/" + capture(host, "animator-docked"))
     host.click("animator.empty", offset=[115, 20])
     host.click("animator.existing.0")
     restored = host.edit("animator.describe")
     assert restored["node"] == "mesh-51" and restored["graph"] == json.loads((folder / "Motion.azureanim").read_bytes())
     assert "animator.canvas" in host.workspace()["widgets"]
-    open_panel(host, "material-graph", "mg.expand")
+    check_strip(host, "animator", dpi=1.25)
+    shots.append("reopened/" + clean_capture(host, "animator-compact"))
+    open_panel(host, "material-graph", "mg.overflow")
     shots.append("reopened/" + capture(host, "shader-docked"))
     host.click("mg.empty", offset=[75, 20])
     host.click("mg.existing.0")
@@ -244,6 +293,8 @@ def reopen(host, folder, shots):
     source = json.loads((folder / "Graph.azmatgraph").read_bytes())
     assert graph["asset"] == source["asset"] and graph["graph"] == source["graph"]
     assert "mg.canvas" in host.workspace()["widgets"]
+    check_strip(host, "mg", dpi=1.25)
+    shots.append("reopened/" + clean_capture(host, "shader-compact"))
     # Play must load the paired file from the saved scene, independently of
     # the original editor session. The component's explicit start takes priority.
     host.click("play")

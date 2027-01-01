@@ -38,6 +38,13 @@ class Replay:
         return doc[self.table], doc["positions"], doc.get("pendingRoutes", False)
 
     def click(self, name, **kwargs):
+        menu_keys = {
+            "mg": {"expand", "new", "browse", "add", "undo", "redo"},
+            "animator": {"expand", "source", "copy", "create", "bound", "undo", "redo", "fit"},
+        }
+        prefix, _, item = name.partition(".")
+        if item in menu_keys.get(prefix, ()):
+            self.host.click(prefix + ".overflow")
         rows = self.canvas.widgets()
         assert name in rows, (name, sorted(k for k in rows if k.startswith(("mg.", "animator.", "story.")))[:95])
         self.host.click(name, **kwargs)
@@ -203,7 +210,7 @@ class Replay:
 def material(probe, root):
     h, click = probe.host, probe.click
     h.edit("node.select", id="sample")
-    open_panel(h, "material-graph", "mg.new")
+    open_panel(h, "material-graph", "mg.overflow")
     click("mg.expand")
     click("mg.new")
     first = probe.read()
@@ -212,6 +219,7 @@ def material(probe, root):
     assert probe.read()["path"] == "assets:/Graph-2.azurematerial"
     # Lexical order places Graph-2 before Graph. The actual project IDs
     # are generated dynamically, so verify the resource after opening it.
+    click("mg.browse")
     probe.choose("mg.path", "mg.path.option.1", "choose")
     click("mg.open")
     assert probe.read()["asset"] == first["asset"] and probe.graph() == first["graph"]
@@ -239,7 +247,7 @@ def material(probe, root):
     click(choices[0])
     assert probe.graph()["nodes"][-1]["fields"]["asset"] == choices[0].split(".", 2)[2]
     probe.report["pickers"].append("mg.field.asset")
-    click("mg.save")
+    click("mg.binding.save")
     doc = probe.read()
     assert not doc["error"] and not doc["pending"] and doc["path"] == first["path"]
     assert (root / "assets/Graph-2.azurematerial").is_file()
@@ -249,12 +257,12 @@ def animator(probe, root):
     h, click = probe.host, probe.click
     source = root / "assets/motion-51.json"
     original = source.read_bytes()
-    open_panel(h, "animator-graph", "animator.expand")
+    open_panel(h, "animator-graph", "animator.overflow")
     click("animator.expand")
+    click("animator.source")
     probe.choose("animator.file", "animator.file.option.0", "choose")
     click("animator.open")
     assert probe.graph() == json.loads(original)
-    click("animator.source")
     click("animator.copy")
     assert json.loads((root / "assets/Motion.json").read_bytes()) == json.loads(original)
     click("animator.create")
@@ -320,7 +328,8 @@ def narrative(probe, root):
     h, click = probe.host, probe.click
     table = root / "assets/graph.azluadata"
     original = table.read_bytes()
-    open_panel(h, "story-writing", "story.workspace.expand")
+    open_panel(h, "story-writing", "story.overflow")
+    click("story.overflow")
     click("story.workspace.expand")
     graph = probe.connection("out.1.1", "in.2.1", "snap")
     assert graph["nodes"][0]["next"] == "award" and table.read_bytes() != original

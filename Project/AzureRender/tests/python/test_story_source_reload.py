@@ -12,7 +12,7 @@ import uuid
 
 from PIL import Image, ImageChops
 
-from graph_input import GraphHost, open_panel
+from graph_input import GraphHost, open_panel, show_story_and_scene
 from test_editor_publish_receipt import screenshot, seed_pipeline_cache
 
 
@@ -109,7 +109,8 @@ def exercise(host, table, layers, receipt):
     node = next(n for n in document["document"]["nodes"] if n.get("timeline", {}).get("camera"))
     key = next(row for row in node["timeline"]["camera"] if 0 < row["offset"][0] < 10)
     second, ident = key["time"], node["id"]
-    open_panel(host, "story-writing", "story.source.watch")
+    open_panel(host, "story-writing", "story.overflow")
+    show_story_and_scene(host)
     host.edit("workbench.sequence.seek", node=ident, seconds=second,
               origin=document["document"]["start"], originTime=.5, mesh=True, particles=True)
     host.frames()
@@ -119,6 +120,7 @@ def exercise(host, table, layers, receipt):
     original = capture(host, receipt, "original")
     start = host.edit("story.source.status")
     require(not start["watching"] and start["bound"] and not start["diagnostic"], start)
+    click(host, "story.overflow")
     click(host, "story.source.watch")
     require(host.edit("story.source.status")["watching"], "Watch control")
 
@@ -175,6 +177,7 @@ def exercise(host, table, layers, receipt):
     replace(layers, darker)
     wait_source(host, lambda s: not s["diagnostic"])
 
+    click(host, "story.overflow")
     click(host, "story.source.watch")
     disabled = host.edit("story.source.status")
     require(not disabled["watching"], disabled)
@@ -195,6 +198,7 @@ def exercise(host, table, layers, receipt):
             "Watch remained active")
     changed["watchOff"] = changed_pixels(dark, capture(host, receipt, "watch-off"))
     require(changed["watchOff"] == 0, changed)
+    click(host, "story.overflow")
     click(host, "story.source.reload")
     require(host.edit("workbench.sequence") == position and sample(host) == camera, "Manual reload")
     changed["manualRestore"] = changed_pixels(shifted, capture(host, receipt, "manual"))
@@ -202,6 +206,7 @@ def exercise(host, table, layers, receipt):
 
     # The production director freezes the runtime at the editor's current time.
     before = fingerprint(table)
+    click(host, "story.play-options")
     click(host, "story.play-current")
     host.frames(12)
     running = sample(host)

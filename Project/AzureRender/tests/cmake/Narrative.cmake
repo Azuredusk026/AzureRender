@@ -15,6 +15,19 @@ if(WIN32 AND "AzureNarrativeEditor" IN_LIST AZURE_EDITOR_PLUGINS)
     add_test(NAME AzureEditor.StoryDirectorGpu COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_story_director.py" --executable "$<TARGET_FILE:AzureRender>")
     set_tests_properties(AzureEditor.StoryDirectorGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    add_test(NAME AzureEditor.StoryLayoutGpu COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_story_layout.py" --editor "$<TARGET_FILE:AzureRender>"
+        --source "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel")
+    set_tests_properties(AzureEditor.StoryLayoutGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+
+    # Use the Workbench layout for the fixed-frame workbench.sequence replay.
+    # Keep the changing GPU timing overlay outside its pixel comparisons.
+    # StoryLayoutGpu exercises the normal startup layout and the live stage.
+    if(TEST AzureEditor.VisualNovelGpu)
+        set_property(TEST AzureEditor.VisualNovelGpu APPEND PROPERTY ENVIRONMENT
+            "AZURERENDER_EDITOR_WORKSPACE=workbench"
+            "AZURERENDER_EDITOR_UI_ACTIONS=${CMAKE_CURRENT_SOURCE_DIR}/tests/narrative/visual_novel_workbench.json")
+    endif()
 endif()
 
 add_executable(AzureNarrativeDocumentTests tests/narrative/NarrativeDocumentTests.cpp)

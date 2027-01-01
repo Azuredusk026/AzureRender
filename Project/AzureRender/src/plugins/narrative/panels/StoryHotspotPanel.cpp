@@ -1,4 +1,4 @@
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "StoryCanvasTools.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
@@ -77,15 +77,6 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
     const auto& nodes = sequence.nodes();
     const auto current = std::find_if(nodes.begin(), nodes.end(), [&](const auto& line) { return line.id == s.node; });
     if (current == nodes.end()) return;
-    float seconds = static_cast<float>(sequence.cursor().seconds);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(std::max(87*ctx.ui.dpi, ImGui::GetContentRegionAvail().x - 5*ctx.ui.dpi));
-    if (ImGui::SliderFloat("##regionFrame", &seconds, 0, static_cast<float>(std::max(.01, current->duration)), "%.3f s")) {
-        auto cursor = sequence.cursor();
-        cursor.seconds = seconds;
-        sequence.seek(cursor);
-    }
-    ctx.ui.observe("story.hotspot.time");
     const auto begin = [&](bool copy) {
         auto& value = s.drawn;
         std::string id;
@@ -100,96 +91,114 @@ void story::HotspotTool::draw(const NodeEdit& ctx,const Json& document) {
         s.drag = -1;
         ctx.error.clear();
     };
-    ImGui::BeginDisabled(s.drag >= 0 || rows.size() >= 256);
-    if (ui::button(story::label("Draw new","繪製新熱點"), {s.create ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default})) begin(false);
-    ctx.ui.observe("story.hotspot.add");
-    ImGui::SameLine();
-    ImGui::BeginDisabled(s.draft.is_null());
-    if (ui::button(story::label("Draw copy","繪製副本"), {ui::ButtonVariant::Default})) begin(true);
-    ctx.ui.observe("story.hotspot.copy");
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-    if (s.create) {
-        ImGui::SameLine();
-        if (ui::button(story::label("Cancel","取消"), {ui::ButtonVariant::Default})) { s.create = false; s.drag = -1; }
-        ImGui::TextWrapped(story::label("Drag a rectangle in the viewport. Escape cancels.","在視口拖曳矩形。按 Esc 取消。"));
-        return;
-    }
-    if (s.draft.is_null()) { ImGui::TextDisabled(story::label("No hotspots on this node.","這個節點沒有熱點。")); return; }
-    const float width = ImGui::GetContentRegionAvail().x;
-    if (width > 435*ctx.ui.dpi) ImGui::SameLine();
-    ImGui::SetNextItemWidth(std::min(176*ctx.ui.dpi, ImGui::GetContentRegionAvail().x));
-    if (ImGui::BeginCombo("##region", s.selected.c_str())) {
-        for (const auto& r : rows) {
-            if (!belongs(r, s.node)) continue;
-            const auto id = r.at("id").get<std::string>();
-            if (ImGui::Selectable(id.c_str(), s.selected == id)) {
-                s.selected = id;
-                s.original = s.draft = r;
+    {
+        PropertyTable fields("story.hotspots");
+        fields.row(label("Playhead","播放位置"),[&] {
+            float seconds=static_cast<float>(sequence.cursor().seconds);
+            if (ImGui::SliderFloat("##regionFrame",&seconds,0,static_cast<float>(std::max(.01,current->duration)),"%.3f s")) {
+                auto cursor=sequence.cursor();
+                cursor.seconds=seconds;
+                sequence.seek(cursor);
             }
-            ctx.ui.observe("story.hotspot.choose." + id);
+            ctx.ui.observe("story.hotspot.time");
+            hint(label("Preview this hotspot at a specific time.","預覽指定時間的熱點。"));
+        });
+        fields.row(label("Draw","繪製"),[&] {
+            if (s.create) {
+                if (ui::button(label("Cancel","取消"),{ui::ButtonVariant::Default,false,false,
+                                label("Cancel the current rectangle.","取消繪製目前的矩形。")})) {
+                    s.create=false;
+                    s.drag=-1;
+                }
+                ImGui::SameLine();
+                ImGui::TextWrapped("%s",label("Drag in the scene. Esc cancels.","在場景中拖曳。按 Esc 取消。"));
+                return;
+            }
+            ui::ScopedDisabled disabled(s.drag>=0 || rows.size()>=256,
+                label("Finish the gesture or remove a hotspot first.","請完成拖曳或先移除一個熱點。"));
+            if (ui::button(label("New Hotspot","新增熱點"),{ui::ButtonVariant::Default,false,false,
+                           label("Draw a rectangle in Scene, then connect it in Graph.","在場景中繪製矩形，再到故事圖連接目標。")})) begin(false);
+            ctx.ui.observe("story.hotspot.add");
+            ImGui::SameLine();
+            if (ui::button(label("Draw Copy","繪製副本"),{ui::ButtonVariant::Default,false,s.draft.is_null(),
+                           s.draft.is_null() ? label("Select a hotspot to copy.","請選取要複製的熱點。") :
+                           label("Copy the settings, then connect the new hotspot in Graph.","複製設定，再到故事圖連接新熱點。")})) begin(true);
+            ctx.ui.observe("story.hotspot.copy");
+        });
+        if (s.create) return;
+        if (s.draft.is_null()) {
+            fields.row(label("Hotspot","熱點"),[] { ImGui::TextDisabled("%s",label("No hotspots on this node.","這個節點沒有熱點。")); });
+            return;
         }
-        ImGui::EndCombo();
-    }
-    ctx.ui.observe("story.hotspot.selector");
-    if (width > 605*ctx.ui.dpi) ImGui::SameLine();
-    ImGui::BeginDisabled(s.original == s.draft);
-    const bool apply = ui::button(story::label("Apply","套用"), {ui::ButtonVariant::Primary});
-    ctx.ui.observe("story.hotspot.apply");
-    ImGui::SameLine();
-    if (ui::button(story::label("Reset","重設"), {ui::ButtonVariant::Default})) s.draft = s.original;
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    const bool remove = ui::button(story::label("Delete","刪除"), {ui::ButtonVariant::Danger});
-    ctx.ui.observe("story.hotspot.remove");
-    if (width > 906*ctx.ui.dpi) {
-        ImGui::SameLine();
-        ImGui::TextDisabled(story::label("Drag to move. Pull a corner to resize.","拖曳即可移動。拖曳角落可調整大小。"));
-    }
-    if (apply || remove) {
-        commit(ctx,remove ? "remove" : "set", s.draft);
-        return;
-    }
-
-    // Fit the docked Story Graph pane. With a narrow dock the same groups
-    // wrap onto separate rows, while the edit controls stay above the fold.
-    const int columns = width >= 900*ctx.ui.dpi ? 4 : width >= 480*ctx.ui.dpi ? 2 : 1;
-    if (!ImGui::BeginTable("story.hotspot.properties", columns,
-        ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchSame)) return;
-    ImGui::TableNextColumn();
-    std::vector<std::string> layers;
-    for (const auto& item : scene.items) layers.push_back(item.id);
-    const auto fieldWidth = [&] {
-        ImGui::PushItemWidth(std::max(60*ctx.ui.dpi, ImGui::GetContentRegionAvail().x - 64*ctx.ui.dpi));
-    };
-    fieldWidth();
-    auto label = s.draft.value("label", "");
-    if (ui::inputText(story::label("Caption","標題"), label)) s.draft["label"] = label;
-    ImGui::TextDisabled("%s  →  %s",s.draft.value("source",story::label("Any node","任何節點")).c_str(),s.draft.value("node",story::label("Not connected","未連線")).c_str());
-    ImGui::TextDisabled(story::label("Drag the hotspot output in Story Graph to reroute.","在故事圖中拖曳熱點輸出以改變連線。"));
-    ImGui::PopItemWidth();
-    ImGui::TableNextColumn();
-    fieldWidth();
-    selectProperty(story::label("Follow","跟隨"), s.draft, "layer", layers, story::label("Canvas","畫布"));
-    auto r = s.draft.at("rect").get<Rect>();
-    const bool repositioned = ImGui::DragFloat2(story::label("Origin","原點"), r.data(), .25F, 0, 0, "%.2f");
-    if (ImGui::DragFloat2(story::label("Size","大小"), r.data()+2, .25F, 0, 0, "%.2f") || repositioned) {
-        for (unsigned i = 0; i < 2; ++i) {
-            r[i] = std::clamp(r[i], 0.F, scene.size[i]-1);
-            r[i+2] = std::clamp(r[i+2], 1.F, scene.size[i]-r[i]);
+        fields.row(label("Hotspot","熱點"),[&] {
+            if (ImGui::BeginCombo("##region",s.selected.c_str())) {
+                for (const auto& region : rows) {
+                    if (!belongs(region,s.node)) continue;
+                    const auto id=region.at("id").get<std::string>();
+                    if (ImGui::Selectable(id.c_str(),s.selected==id)) {
+                        s.selected=id;
+                        s.original=s.draft=region;
+                    }
+                    ctx.ui.observe("story.hotspot.choose."+id);
+                }
+                ImGui::EndCombo();
+            }
+            ctx.ui.observe("story.hotspot.selector");
+            hint(label("Select a hotspot. Drag its corners in the scene to resize.","選取熱點。在場景拖曳角落可調整大小。"));
+        });
+        fields.row(label("Caption","標題"),[&] {
+            auto text=s.draft.value("label","");
+            if (ui::inputText("##caption",text)) s.draft["label"]=text;
+        });
+        fields.row(label("Follow","跟隨"),[&] {
+            std::vector<std::string> layers;
+            for (const auto& item : scene.items) layers.push_back(item.id);
+            selectProperty("##layer",s.draft,"layer",layers,label("Canvas","畫布"));
+        });
+        auto r=s.draft.at("rect").get<Rect>();
+        bool moved=false;
+        fields.row(label("Origin","原點"),[&] {
+            moved=ImGui::DragFloat2("##origin",r.data(),.25F,0,0,"%.2f");
+        });
+        fields.row(label("Size","大小"),[&] {
+            if (ImGui::DragFloat2("##size",r.data()+2,.25F,0,0,"%.2f") || moved) {
+                for (unsigned i=0;i<2;++i) {
+                    r[i]=std::clamp(r[i],0.F,scene.size[i]-1);
+                    r[i+2]=std::clamp(r[i+2],1.F,scene.size[i]-r[i]);
+                }
+                s.draft["rect"]=r;
+            }
+        });
+        fields.row(label("Destination","目的地"),[&] {
+            ImGui::TextWrapped("%s",s.draft.value("node",label("Connect this hotspot in Graph","請到故事圖連接此熱點")).c_str());
+            hint(label("Drag this hotspot’s output in the graph to reroute it.","在故事圖中拖曳熱點輸出以改變連線。"));
+        });
+        bool apply=false,remove=false;
+        fields.row(label("Changes","變更"),[&] {
+            const bool unchanged=s.original==s.draft;
+            const auto* clean=label("Edit a property to enable this action.","請先修改屬性。");
+            apply=ui::button(label("Apply","套用"),{ui::ButtonVariant::Default,false,unchanged,unchanged ? clean :
+                             label("Apply the hotspot changes.","套用熱點變更。")});
+            ctx.ui.observe("story.hotspot.apply");
+            ImGui::SameLine();
+            if (ui::button(label("Reset","重設"),{ui::ButtonVariant::Default,false,unchanged,unchanged ? clean :
+                           label("Discard the changes to this hotspot.","捨棄此熱點的變更。")})) s.draft=s.original;
+            ImGui::SameLine();
+            remove=ui::button(label("Delete","刪除"),{ui::ButtonVariant::Danger,false,false,
+                              label("Remove this hotspot from the story.","從故事中移除此熱點。")});
+            ctx.ui.observe("story.hotspot.remove");
+        });
+        if (apply || remove) {
+            commit(ctx,remove ? "remove" : "set",s.draft);
+            return;
         }
-        s.draft["rect"] = r;
     }
-    ImGui::PopItemWidth();
-    const auto vars = document.value("variables", Json::object());
-    const auto observe = [&](const std::string& name) { ctx.ui.observe(name); };
-    ImGui::TableNextColumn();
-    ImGui::TextDisabled(story::label("Conditions","條件"));
-    story::editExpressions(ctx.session.context(),s.draft, vars, true, ctx.ui.dpi, "story.hotspot.", observe);
-    ImGui::TableNextColumn();
-    ImGui::TextDisabled(story::label("On Click","按一下時"));
-    story::editExpressions(ctx.session.context(),s.draft, vars, false, ctx.ui.dpi, "story.hotspot.", observe);
-    ImGui::EndTable();
+    const auto vars=document.value("variables",Json::object());
+    const auto observe=[&](const std::string& name){ ctx.ui.observe(name); };
+    ImGui::SeparatorText(label("Conditions","條件"));
+    editExpressions(ctx.session.context(),s.draft,vars,true,ctx.ui.dpi,"story.hotspot.",observe);
+    ImGui::SeparatorText(label("On Click","按一下時"));
+    editExpressions(ctx.session.context(),s.draft,vars,false,ctx.ui.dpi,"story.hotspot.",observe);
 }
 
 void story::HotspotTool::overlay(const NodeEdit& ctx,const Json& document,const EditorViewportCanvas& canvas) {

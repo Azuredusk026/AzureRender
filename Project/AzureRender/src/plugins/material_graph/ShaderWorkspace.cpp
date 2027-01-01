@@ -55,7 +55,7 @@ ShaderWorkspace::~ShaderWorkspace() {
     if (hooks_.empty() || last_==baseline) return;
     try {
         files::check(file_,last_);
-        files::replace(file_,baseline);
+        files::replace(file_,baseline,last_);
     } catch (...) {}
 }
 
@@ -86,7 +86,7 @@ void ShaderWorkspace::install(Hooks list) {
     if (candidate!=last_) {
         // The host watches this private source. Its transactional compiler
         // owns cancellation, validation and replacement of both view types.
-        files::replace(file_,candidate);
+        files::replace(file_,candidate,last_);
         last_=std::move(candidate);
     }
     hooks_=std::move(list);

@@ -3,7 +3,7 @@ import json
 import subprocess
 import time
 
-from window_host import activate, capture, crop, diff, launch, show, wait
+from window_host import activate, capture, crop, diff, graph_menu, launch, show, wait
 from prepare_reload import BASELINE
 
 
@@ -35,7 +35,7 @@ def reopen_test(exe, project, profile, output, settled):
         assert motion > 500, motion
         host.edit("preview.stop")
         host.frames(10)
-        show(host, "mg.new")
+        show(host, "mg.overflow")
         doc = host.edit("mg.open", asset="assets:/Graph.azurematerial")
         assert doc["graph"]["nodes"][1]["kind"] == "StylizedToon"
         settled(host)
@@ -46,7 +46,7 @@ def reopen_test(exe, project, profile, output, settled):
 
 def shader_test(host, project, profile, settled):
     activate(host)
-    host.click("mg.new")
+    graph_menu(host, "mg.new")
     host.click("mg.assign")
     host.edit("document.save")
     initial = settled(host)

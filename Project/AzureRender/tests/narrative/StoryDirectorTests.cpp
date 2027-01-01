@@ -239,6 +239,13 @@ void exercise(const fs::path& root) {
     std::ofstream(file) << manifest;
     auto context = EditorContext::openProject(file);
     EditorSession editor(context, plugins());
+    // Check the precise factory diagnostic before the shell localizes project-open errors.
+    try {
+        EditorPlugins::prepare(EditorPluginRegistry{},editor,*context);
+        throw std::runtime_error("A missing narrative factory was accepted");
+    } catch (const std::invalid_argument& error) {
+        require(std::string(error.what())=="Unavailable editor plugin: narrative",error.what());
+    }
     require(!run(editor,"story.describe").at("bound").get<bool>(), "The empty scene already had a story");
     for (const auto* invalid : {"Assets/../Escape.story.azluadata","assets:/ordinary.azluadata","packages:/Other.story.azluadata"})
         require(!editor.edit("story.create",{{"destination",invalid}}),"Invalid destination accepted");

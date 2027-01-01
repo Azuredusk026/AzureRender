@@ -255,6 +255,7 @@ def edit_hud(host, history):
     assert path.read_bytes() == original
     host.click("tab.ui-hierarchy")
     host.click("ui.save")
+    history.settled_workspace()
     assert not host.edit("ui.describe")["dirty"]
     changed = path.read_bytes()
     tag = rb'<div [^>]*id="status-bar"[^>]*>'
@@ -266,7 +267,9 @@ def edit_hud(host, history):
 
 def edit_graph(host, history):
     history.open_panel("animator-graph")
+    host.click("animator.overflow")
     host.click("animator.expand")
+    host.click("animator.overflow")
     host.click("animator.bound")
     status = host.workspace()["animatorGraph"]
     assert status["asset"] == "assets:/pip.azureanim" and status["node"] == "pip"
@@ -285,6 +288,7 @@ def edit_graph(host, history):
     assert read(path) == expected
     history.record("Visor threshold", "graph")
     screenshot(host, "studio-graph")
+    host.click("animator.overflow")
     host.click("animator.expand")
     return rule
 
@@ -292,10 +296,12 @@ def edit_graph(host, history):
 def edit_mix(host, history):
     host.edit("node.select", id="BGM")
     history.open_panel("audio-mixer")
+    host.click("audio.overflow")
     host.click("audio.expand")
     assert not host.workspace()["audioMixer"]["voices"]
     path = history.assets / "Mix.azuremix"
     expected = read(path)["buses"]
+    host.click("audio.overflow")
     host.click("audio.load")
     assert buses(host.workspace()["audioMixer"]) == expected
     history.record("load preset", "mix")
@@ -318,6 +324,9 @@ def edit_mix(host, history):
     history.record("BGM fader", "mix")
     screenshot(host, "studio-mixer")
     history.replay()
+    restored = host.workspace()["audioMixer"]
+    assert not restored["dirty"] and restored["preset"] == "assets:/Mix.azuremix", restored
+    assert buses(restored) == read(path)["buses"]
     before = host.query("document.contentHash")
     host.click("audio.apply")
     host.click("audio.confirmApply")
@@ -334,6 +343,7 @@ def edit_mix(host, history):
         if node["id"] in BUSES:
             mix = node["components"]["azure.audio-mix"]["data"]
             assert mix["gain"] == expected[node["id"]]["gain"] and mix["master"] == expected["Master"]["gain"]
+    host.click("audio.overflow")
     host.click("audio.expand")
     return dict(gain=gain, rms={k: meters["buses"][k]["rms"] for k in (*BUSES, "Master")})
 

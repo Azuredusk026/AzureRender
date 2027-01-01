@@ -6,7 +6,7 @@ from pathlib import Path
 import uuid
 import wave
 
-from graph_input import GraphHost, open_panel, story_wire
+from graph_input import GraphHost, open_panel, show_story_and_scene, story_wire
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest, screenshot
 
@@ -96,19 +96,12 @@ def exercise(host, table, report):
             assert table.read_bytes() == before, "Cancel committed the draft"
         report["drags"].append(dict(start=start, delta=delta, cancel=cancel, graph=digest(table)))
 
-    open_panel(host, "story-writing", "story.workspace.expand")
-    if "viewport.image" not in widgets():
-        # Dock writing below the scene so both the overlay and the graph
-        # remain live in workspaces that open them on the same tab strip.
-        for target, down, y in (("tab.story-writing", False, 0), ("tab.story-writing", True, 0),
-                                ("panelrect.viewport", True, 58), ("panelrect.viewport", True, 58),
-                                ("panelrect.viewport", False, 58)):
-            host.call("input", event=dict(action="mouse", target=target, down=down, offset=[0, y]))
-            host.frames(5)
-        assert "viewport.image" in widgets() and "story.graph" in widgets()
+    open_panel(host, "story-writing", "story.overflow")
+    show_story_and_scene(host)
     check = host.edit("story.check")
     assert check["errors"] == 0, check
     for dialog in ("check", "choice", "variable", "cast"):
+        click("story.overflow")
         click("story.check" if dialog == "check" else "story." + dialog + ".open")
         close = "story.check.close" if dialog == "check" else "story." + dialog + ".cancel"
         assert close in widgets(), dialog
@@ -189,6 +182,7 @@ def exercise(host, table, report):
     state = json.loads(host.query("render.layered2d"))
     assert state.get("uiPreview"), state
     click("story.layout.snap")
+    click("story.layout.element")
     click("story.layout.select.dialog")
     initial = widgets()["story.layout.box.dialog"]
     drag(center(initial), (28, -27), preview=True)
@@ -204,6 +198,7 @@ def exercise(host, table, report):
     click("story.mode.writing")
     assert not json.loads(host.query("render.layered2d")).get("uiPreview")
     assert not any(k.startswith(("story.hotspot.", "story.layout.")) for k in widgets())
+    click("story.overflow")
     click("story.workspace.expand")
     host.call("input", event=dict(action="mouse", target="story.ending", down=False))
     host.frames(4)

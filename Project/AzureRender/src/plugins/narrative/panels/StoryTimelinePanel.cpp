@@ -1,4 +1,6 @@
 #include "StoryTimelineFrame.hpp"
+#include "StoryControls.hpp"
+#include "editor/EditorSession.hpp"
 #include "plugins/narrative/NarrativeDocument.hpp"
 #include "plugins/narrative/document/StoryTimeline.hpp"
 
@@ -127,8 +129,33 @@ void drawTimeline(const NodeEdit& edit,TimelineState& state,nlohmann::json& snap
     }
     if (!timeline::transport(frame,snapshot)) return;
     timeline::Change change;
-    const auto grid=timeline::drawGrid(frame,snapshot.at("document"),change);
-    timeline::inspect(frame,grid,change);
+    // Standalone dialogue can have a duration without any authored tracks.
+    // Keep the playhead usable even when no keyframe lane is registered.
+    if (frame.lanes.empty()) {
+        PropertyTable timing("story.line.timing");
+        timing.row(label("Playhead","播放位置"),[&] {
+            auto seconds=static_cast<float>(state.time);
+            if (ImGui::SliderFloat("##seconds",&seconds,0,static_cast<float>(state.duration),"%.3f s")) {
+                state.running=false;
+                frame.seek(frame.snap(seconds));
+            }
+            edit.ui.observe("story.timeline.playhead");
+            hint(label("Drag to preview this line at a specific time.","拖曳以預覽對話的指定時間。"));
+        });
+        if (node.contains("duration")) timing.row(label("Duration","持續時間"),[&] {
+            auto duration=node.at("duration").get<float>();
+            if (ImGui::DragFloat("##duration",&duration,.05F,0.F,86400.F,"%.2f s",ImGuiSliderFlags_AlwaysClamp)) {
+                state.stop();
+                edit.patch("duration",duration,"story.duration");
+            }
+            edit.ui.observe("story.timeline.duration");
+            if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
+        });
+    } else {
+        const auto grid=timeline::drawGrid(frame,snapshot.at("document"),change);
+        timeline::inspect(frame,grid,change);
+    }
+    if (edit.revision) timeline::previewControls(frame);
     timeline::submit(frame,change);
 }
 } // namespace azurerender::story

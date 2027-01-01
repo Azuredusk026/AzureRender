@@ -24,23 +24,41 @@
 ```
 
 省略 `config` 时，从 **Window > UI Toolkit > UI Builder** 新建或打开项目内的文档。
-UI Builder 首次打开时停靠在左侧 Hierarchy 旁。Palette 与 UI Inspector 在未打开文档时也提供创建和打开入口。
+UI Builder 默认与 Scene 共用停靠区。UI Inspector 默认与 Inspector 共用右侧停靠区。
+Palette 和 UI Inspector 在空状态下也提供创建和打开入口。
+手动调整的停靠位置随工作区保存。
 选择其他文档前先保存修改，或明确放弃修改。
 写入前核对挂载路径和原始内容。磁盘有外部修改时保留编辑稿并报告冲突。
 
 ## 层级和组件
 
-- **Create UI Document & Attach** 在项目中创建 `.rml` 和 `.azmeta`，并将资产标识写入 **UI Document** 组件（`azure.game-ui`）。单选且物体尚未绑定文档时使用选中物体，其他情况创建名为 UI Document 的物体。撤销挂载保留磁盘资产，保存场景后绑定持久化。
-- **Open Existing…** 按路径搜索当前工程内的 `.rml`。在 **Assets > Create > UI Document** 创建的文件位于当前项目目录。双击文件打开，未绑定时可选择 **Attach to Selected Object** 或 **Attach to New GameObject**。
-- 在 Inspector 的 **UI Document** 组件中单击 **Open in UI Builder** 可进入对应文档。对于 `.azure2d`，编辑器打开其引用的 RML 覆盖层。在同一场景中启用多个界面时，运行时按场景顺序读取首个启用的界面。
-- 顶部显示文档和绑定物体。单击物体定位场景节点，**Ping** 在 Project 中定位文件。星号表示界面修改待保存。
+在空状态卡或 **••• > Create UI Document & Attach** 新建界面。
+编辑器创建 `.rml` 和 `.azmeta`，并把资产标识写入 `azure.game-ui`。
+单选物体且尚未绑定时，文档挂到该物体。其他情况创建名为 UI Document 的物体。
+撤销挂载保留磁盘资产，保存场景后绑定持久化。
 
-右键单击容器，使用 **Add Child Element** 插入子元素。右键单击树的空白区时，新元素插入文档根部。
-**Duplicate** 复制当前子树，分配新的元素标识并同步子树内的 `for` 引用。**Delete** 删除当前子树。
-空白区菜单的复制和删除作用于当前选中元素。根元素保留。
-选择父节点，在 **Palette** 单击组件。也可把组件拖到树中的容器。
-用 **Up** 和 **Down** 调整顺序。用 **In** 和 **Out** 逐层移动，或将节点拖到目标容器。
-**Undo** 和 **Redo** 使用编辑器历史。
+空状态的 **Open Existing…** 和 **••• > Open UI Document…** 可搜索工程内的 `.rml`。
+通过 **Assets > Create > UI Document** 创建的文件位于当前项目目录。
+双击文件打开。未绑定时，**Attach** 将文档挂到选中物体或新物体。
+悬停在按钮上可核对挂载目标。
+
+在 Inspector 的 UI Document 组件中单击 **Open in UI Builder** 可进入对应文档。
+对于 `.azure2d`，编辑器打开它引用的 RML 覆盖层。
+在同一场景中启用多个界面时，运行时按场景顺序读取首个启用的界面。
+
+顶部绑定栏显示文档和绑定物体。单击物体定位场景节点，**Ping** 在 Project 中定位文件。
+星号表示界面有待保存的修改。下方单行工具栏提供 **+ Element**、**Undo** 和 **Redo**。
+面板变窄时，放不下的操作移到右侧 **•••** 菜单。
+**Revert…** 经确认后放弃当前草稿并载入已保存的文件。
+
+选择容器后用 **+ Element** 或右键菜单的 **Add Child Element** 插入元素。
+右键单击树的空白区时，新元素插入文档根部。
+在 **Palette** 中也可单击组件或将组件拖到树中的容器。
+
+**•••** 菜单中的 **Move Up** 和 **Move Down** 调整同层顺序。
+**Indent** 将元素移入上一容器，**Outdent** 将元素移出父容器。
+**Duplicate** 复制子树并更新标识和树内的 `for` 引用，**Delete** 删除子树。
+右键菜单也提供复制和删除操作。文档根节点保留。
 
 **Save** 将文档和修改过的外链样式表写回原位。
 关闭工程或场景标签前先保存界面。场景保存与界面保存各自独立。
@@ -68,36 +86,37 @@ RCSS 检查规则结构、声明、字符串和括号，具体属性值按 RmlUi
 ## 视口排版
 
 在 **UI Inspector** 打开 **Preview**。设计画布按比例适配场景视口。
-选择 **16:9**、**16:10** 或 **9:16** 切换预览尺寸。
+从工具栏的尺寸列表选择 **16:9**、**16:10** 或 **9:16**。
 在视口点选元素，拖动选区移动，拖动四角或边中点改变尺寸。
 已选容器覆盖子元素时，按住 `Ctrl` 点选子元素，也可从层级树选择。
 场景操作轴挡住画布时，在视口工具栏点击“选择”即可隐藏操作轴。
 
 **Snap** 以父级、画布和同级可见元素的边与中线为参考。
-**Guides** 显示吸附线、锚点和距定位容器四边的设计像素数。
+**••• > Show Guides** 显示吸附线、锚点和距定位容器四边的设计像素数。
 按住 `Shift` 暂停吸附。`Esc` 或失焦取消拖动。
 按住鼠标时仅更新预览，松开时整次拖动记入一条历史。
 
+UI Inspector 左列显示字段名，右列显示编辑控件。
 **Layout** 显示边框盒的画布坐标和宽高。拖动数值可微调。
-九个对齐位置以最近的定位容器为基准，另有横向、纵向和双向拉伸。
+**Anchor** 列表提供九个对齐位置，以及横向、纵向和双向拉伸。
 定位操作写入绝对定位和边框盒尺寸。居中使用百分比与边距保存偏移。
 `data-ui-anchor` 记录预设，Player 直接使用普通 RCSS 布局。
 
 ## 样式和绑定
 
-在 **Content & bindings** 修改文本、标识、类名及交互绑定。
+在 **Content & Bindings** 修改文本、标识、类名及交互绑定。
 单行字段按回车或移开焦点提交。文字框用 `Ctrl+Enter` 换行。
-**RCSS** 默认写入当前元素。选择外链表后核对选择器，编辑共享规则。
+**Styles > Style Source** 默认写入当前元素。选择外链表后核对选择器，编辑共享规则。
 清空单项声明可恢复继承值。新样式通过 RmlUi 属性解析器校验。
 
 **Appearance** 提供背景色、文字颜色、透明度、边框和圆角。
 **Typography** 提供字体、字号、行高、对齐和换行。
-**Box model** 接受带单位的表达式，也可按上、右、下、左拖动间距。
-**Atlas & nine-slice** 可编辑图片路径、精灵名和裁切框。已指定的精灵优先。
+**Box Model** 接受带单位的表达式，也可按上、右、下、左拖动间距。
+**Atlas & Nine-Slice** 可编辑图片路径、精灵名和裁切框。已指定的精灵优先。
 
 图片裁切使用 `rect="x y width height"`。
 九宫格先插入占位边框，再填写同一 `@spritesheet` 中的外框与内框名称。
-设置边缘倍率或长度后按 **Apply patch**，生成原生 `ninepatch` 装饰器。
+设置边缘倍率或长度后按 **Apply Nine-Slice**，生成原生 `ninepatch` 装饰器。
 
 | 接口 | 用途 |
 | --- | --- |
@@ -117,9 +136,9 @@ RCSS 检查规则结构、声明、字符串和括号，具体属性值按 RmlUi
 
 ## 绑定试看
 
-在 **Palette** 的 **Mock bindings** 输入挂载路径，点击 **Load JSON**。
-用语言按钮切换语言，选择 **normal** 或 **long** 切换文本长度。
-按钮支持 **normal**、**hover**、**active** 和 **disabled** 四种状态。
+在 **Palette > Preview Data** 输入挂载路径，点击 **Load JSON**。
+在 **Language** 和 **Text Length** 列表切换语言和文本长度。
+**Button State** 提供 **Normal**、**Hovered**、**Pressed** 和 **Disabled** 四种状态。
 取消 **Simulate** 恢复原稿。**Unload** 释放当前数据表。
 
 ```json
@@ -165,6 +184,7 @@ Release 目标为 `AzureUiEditorTests`、`AzureRender`、`AzureEditorBare` 和 `
 | [双端验收](../../../tests/ui_editor/test_acceptance.py) | `mock`、`switch`、`bare` | 与窗口回放相同，`bare` 使用空目录宿主 |
 | [双端验收](../../../tests/ui_editor/test_acceptance.py) | `novel`、`hud` | 另传 `--player` 指向独立 Player |
 
+窗口回放核对工具栏的高度和控件位置、菜单操作与属性列对齐。
 每个用例把测量值和截图摘要写入 `result.json`。
 `compact` 在 1100 × 720 的窗口中同时打开三种工具，核对同一物体上的组件和资产引用。
 双端用例关闭编辑器后再启动 Player，在 1280 × 720、像素密度 1 下校验。

@@ -39,6 +39,7 @@ add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/panels/StoryWritingPanel.cpp
     src/plugins/narrative/panels/StoryAssetBar.cpp
     src/plugins/narrative/panels/StoryWritingTools.cpp
+    src/plugins/narrative/panels/StoryToolbar.cpp
     src/plugins/narrative/panels/StoryLineInspector.cpp
     src/plugins/narrative/panels/StoryNodeEdit.cpp
     src/plugins/narrative/panels/LayeredLineInspector.cpp

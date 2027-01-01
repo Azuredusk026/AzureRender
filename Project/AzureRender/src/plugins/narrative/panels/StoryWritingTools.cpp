@@ -1,5 +1,5 @@
 #include "StoryWritingTools.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "ui/Containers.hpp"
@@ -7,7 +7,14 @@
 #include "ui/localization/Localization.hpp"
 
 namespace azurerender {
-void story::drawWritingTools(const NodeEdit& ctx,const nlohmann::json& snapshot) {
+bool story::menuItem(const NodeEdit& edit,const char* key,const char* name,const char* help,bool enabled,bool checked) {
+    const bool clicked=ImGui::MenuItem(name,nullptr,checked,enabled);
+    edit.ui.observe(key);
+    hint(ui::ScopedDisabled::reason() ? ui::ScopedDisabled::reason() : help);
+    return clicked;
+}
+
+void story::drawWritingTools(const NodeEdit& ctx,const nlohmann::json& snapshot,Tool action) {
     const auto& document=snapshot.at("document");
     const auto exportText = [&](bool chapters, const std::string& target) {
         const auto result = ctx.session.edit("story.locale.export", {{"byChapter",chapters},{"locale",target}});
@@ -15,28 +22,23 @@ void story::drawWritingTools(const NodeEdit& ctx,const nlohmann::json& snapshot)
         ctx.error.clear();
         const auto& info = result.value;
         auto report = info.at("count").dump() + (story::label(" strings, "," 條文案，")) +
-                      info.at("modules").dump() + (story::label(" modules"," 個模塊"));
+                      info.at("modules").dump() + (story::label(" modules"," 個模組"));
         if (info.contains("missing"))
             report += (story::label(", missing ","，待譯 ")) + info.at("missing").dump() +
                       (story::label(", unmatched ","，待核對 ")) + info.at("unmatched").dump();
         ctx.session.log(report + "  " + info.at("path").get<std::string>());
     };
-    ui::nextToolbarItem(ui::buttonWidth(story::label("Export strings","匯出字串")));
-    if (ui::button(story::label("Export strings","匯出字串"))) exportText(false, {});
-    ctx.ui.observe("story.locale.export");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(story::label("Export to Translations. Large projects split automatically. See the log for the path.","導出原文到 Translations。長篇自動分章，日志顯示路徑。"));
-    const char* kit = story::label("Translation kit","分章翻譯");
-    ui::nextToolbarItem(ui::buttonWidth(kit));
-    if (ui::button(kit)) ImGui::OpenPopup("##localeKit");
-    ctx.ui.observe("story.locale.kit");
+    if (action==Tool::Export) exportText(false,{});
+    if (action==Tool::Split) ctx.apply("story.source.split",nlohmann::json::object());
+    if (action==Tool::Translation) ImGui::OpenPopup("##localeKit");
     if (ImGui::BeginPopup("##localeKit")) {
-        ImGui::TextDisabled("%s",story::label("Export a new folder in Translations","導出到 Translations 下的新目錄"));
-        if (ImGui::MenuItem(story::label("Source by chapter","按章導出原文"))) exportText(true, {});
-        ctx.ui.observe("story.locale.kit.source");
+        ImGui::TextDisabled("%s",story::label("Export a new folder in Translations","匯出至 Translations 下的新資料夾"));
+        if (menuItem(ctx,"story.locale.kit.source",label("Source by Chapter","按章匯出原文"),
+                     label("Export the original strings grouped by chapter.","按章節匯出原文字串。"))) exportText(true,{});
         if (document.contains("localization")) {
             const auto& config = document.at("localization");
             ImGui::Separator();
-            ImGui::TextDisabled("%s", story::label("Keep translations and list missing keys","保留已有譯文并列出待譯項"));
+            ImGui::TextDisabled("%s", story::label("Keep translations and list missing keys","保留已有譯文並列出待譯項"));
             for (const auto& language : config.at("languages")) {
                 const auto id = language.at("id").get<std::string>();
                 if (id == config.at("source")) continue;
@@ -44,28 +46,11 @@ void story::drawWritingTools(const NodeEdit& ctx,const nlohmann::json& snapshot)
                 ImGui::PushID(id.c_str());
                 if (ImGui::MenuItem(name.c_str())) exportText(true, id);
                 ctx.ui.observe("story.locale.kit.target." + id);
+                hint(label("Export this language and list missing translations.","匯出此語言並列出缺少的譯文。"));
                 ImGui::PopID();
             }
         }
         ImGui::EndPopup();
-    }
-    const auto& modules=snapshot.at("modules");
-    if (modules.empty()) {
-        ui::nextToolbarItem(ui::buttonWidth(story::label("Split chapters","分割章節")));
-        if (ui::button(story::label("Split chapters","分割章節"))) {
-            if (ctx.session.edit("story.source.split")) { ctx.revision=0; ctx.error.clear(); }
-            else ctx.error=ctx.session.lastError();
-        }
-        ctx.ui.observe("story.source.split");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip(story::label("Create one file per chapter. Existing files are protected. Undo rejoins the story.","每章建立一個檔案。保留現有檔案，復原可合併故事。"));
-    } else {
-        ui::nextToolbarItem(ui::buttonWidth(story::label("256 files","256 個檔案")));
-        ImGui::TextDisabled(story::label("%zu files","%zu 個檔案"),modules.size());
-        if (ImGui::IsItemHovered()) {
-            ImGui::BeginTooltip();
-            for (const auto& path : modules) ImGui::TextUnformatted(path.get_ref<const std::string&>().c_str());
-            ImGui::EndTooltip();
-        }
     }
 }
 } // namespace azurerender

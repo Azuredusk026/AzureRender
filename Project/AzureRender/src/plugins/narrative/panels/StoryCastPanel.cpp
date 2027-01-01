@@ -1,5 +1,5 @@
 #include "StoryWritingTools.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
 #include "StoryLineInspector.hpp"
@@ -95,16 +95,20 @@ using Json=nlohmann::json;
 using Draft=story::CastDraft;
 using Mode=Draft::Mode;
 using Kind=ui::ButtonVariant;
-const char* tr(const char* zh,const char* en) {
-    return story::label(en,zh);
-}
+using story::PropertyTable;
+using story::hint;
+using story::label;
 
 template<class Observe>
 void drawRoster(Draft& s,const Json& cast,EditorSession& session,float dpi,Observe observe) {
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.72F);
-    ui::inputText(tr("查找角色","Find"),s.search);
-    observe("search");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",tr("按姓名或識別碼篩選","Filter by name or ID"));
+    {
+        PropertyTable filter("##roster-filter");
+        filter.row(label("Search","搜尋"),[&] {
+            ui::inputText("##search",s.search);
+            observe("search");
+            hint(label("Filter actors by name or ID.","依角色姓名或識別碼篩選。"));
+        });
+    }
     std::vector<std::string> visible;
     for (const auto& [id,actor] : cast.items())
         if (id.find(s.search)!=std::string::npos ||
@@ -115,14 +119,15 @@ void drawRoster(Draft& s,const Json& cast,EditorSession& session,float dpi,Obser
     clip.Begin(static_cast<int>(visible.size()),story::itemPitch(dpi));
     while (clip.Step()) for (int i=clip.DisplayStart;i<clip.DisplayEnd;++i) {
         const auto& key=visible[i];
-        const auto label=cast.at(key).at("name").get<std::string>()+"    "+key;
+        const auto title=cast.at(key).at("name").get<std::string>()+"    "+key;
         const auto* here=s.placed(key);
-        const auto detail=here ? tr("本句出場    ","On stage    ")+here->at("expression").get<std::string>()
-                               : std::string(tr("本句未出場","Off stage"));
-        if (story::listItem(i,s.actor==key,label,detail,dpi) && s.actor!=key) s.select(key,cast,session);
+        const auto detail=here ? label("On stage    ","本句出場    ")+here->at("expression").get<std::string>()
+                               : std::string(label("Off stage","本句未出場"));
+        if (story::listItem(i,s.actor==key,title,detail,dpi) && s.actor!=key) s.select(key,cast,session);
         observe("row."+key);
+        hint(label("Select this actor to edit the staging or make a copy.","選取角色以編輯本句演出或建立副本。"));
     }
-    if (visible.empty()) ImGui::TextDisabled("%s",tr("沒有匹配的角色","No matches"));
+    if (visible.empty()) ImGui::TextDisabled("%s",label("No matching actors.","找不到相符的角色。"));
     ImGui::EndChild();
 }
 
@@ -140,195 +145,238 @@ bool tintValue(const std::string& text,float* rgb=nullptr) {
 template<class Observe>
 void drawNewLayers(Draft& s,Observe observe) {
     const auto& plan=s.plan;
-    const auto theme=ui::ThemeTokens::dark();
-    const auto meter=[](unsigned current,unsigned extra,unsigned limit,const char* name) {
-        const auto text=std::string(name)+"    "+std::to_string(current)+" + "+std::to_string(extra)+
-                        "    /    "+std::to_string(limit);
-        ImGui::ProgressBar(float(current+extra)/float(limit),{-1,0},text.c_str());
-    };
-    ImGui::TextWrapped("%s",tr("複製精靈并沿用圖片、法線和差分。場景與角色庫一起儲存，可一步復原。",
-                                 "Copy sprites using the same images, normals and variants. Undo scene and cast together."));
-    meter(plan.at("items"),static_cast<unsigned>(plan.at("requirements").size()),plan.at("itemLimit"),tr("圖層","Layers"));
-    meter(plan.at("bindings"),plan.at("extraBindings"),plan.at("bindingLimit"),tr("圖像綁定","Image bindings"));
+    ImGui::TextWrapped("%s",label("New sprites share the original images, normals and variants. Undo restores the scene and cast together.",
+                                  "新精靈沿用原有圖片、法線與差分。復原時會一併還原場景與角色。"));
+    {
+        PropertyTable usage("##usage");
+        const auto meter=[&](const char* name,unsigned current,unsigned extra,unsigned limit) {
+            usage.row(name,[&] {
+                const auto text=std::to_string(current)+" + "+std::to_string(extra)+" / "+std::to_string(limit);
+                ImGui::ProgressBar(float(current+extra)/float(limit),{-1,0},text.c_str());
+                hint(label("Current use plus the new actor, up to the scene limit.","目前用量加上新角色所需的數量，以及場景上限。"));
+            });
+        };
+        meter(label("Layers","圖層"),plan.at("items"),static_cast<unsigned>(plan.at("requirements").size()),plan.at("itemLimit"));
+        meter(label("Image Bindings","圖片綁定"),plan.at("bindings"),plan.at("extraBindings"),plan.at("bindingLimit"));
+    }
     if (!plan.at("canInstance").get<bool>()) {
-        ImGui::TextColored(theme.warning,"%s",tr("僅支持精靈組，請核對圖層、綁定和角色容量。",
-                                                "Check sprite type and available layer, binding and cast capacity."));
+        ui::statusText(label("Check the sprite type and the available layers, bindings and cast slots.",
+                             "請確認精靈類型，以及圖層、綁定和角色的可用數量。"),ui::StatusKind::Warning);
         return;
     }
-    ImGui::Separator();
-    ImGui::TextUnformatted(tr("整組色調（可選）","Group tint (optional)"));
-    float rgb[]{1.F,1.F,1.F};
-    tintValue(s.tint,rgb);
-    if (ImGui::ColorEdit3("##tint-picker",rgb,ImGuiColorEditFlags_NoInputs|ImGuiColorEditFlags_NoLabel)) {
-        char hex[8];
-        const auto channel=[](float v){return static_cast<unsigned>(std::lround(std::clamp(v,0.F,1.F)*255.F));};
-        std::snprintf(hex,sizeof(hex),"#%02x%02x%02x",channel(rgb[0]),channel(rgb[1]),channel(rgb[2]));
-        s.tint=hex;
-    }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.44F);
-    ui::inputText("##hex",s.tint);
-    observe("tint");
-    ImGui::SameLine();
-    if (ui::button(tr("保留原色","Original tints"))) s.tint.clear();
-    observe("clearTint");
-    ImGui::TextDisabled("%s",tr("按一下色塊或輸入 #RRGGBB。留空沿用每層原色。",
-                                  "Pick a color or enter #RRGGBB. Leave empty to keep per-layer tints."));
+    const char* help=label("Choose a color or enter #RRGGBB. Leave blank to keep the original colors.",
+                           "請選擇色彩或輸入 #RRGGBB。留空即可保留原色。");
+    PropertyTable tint("##tint");
+    tint.row(label("Group Tint","整組色調"),[&] {
+        float rgb[]{1.F,1.F,1.F};
+        tintValue(s.tint,rgb);
+        if (ImGui::ColorEdit3("##picker",rgb,ImGuiColorEditFlags_NoInputs|ImGuiColorEditFlags_NoLabel)) {
+            char hex[8];
+            const auto channel=[](float v){return static_cast<unsigned>(std::lround(std::clamp(v,0.F,1.F)*255.F));};
+            std::snprintf(hex,sizeof(hex),"#%02x%02x%02x",channel(rgb[0]),channel(rgb[1]),channel(rgb[2]));
+            s.tint=hex;
+        }
+        ImGui::SameLine();
+        const auto* clear=label("Reset Tint","還原色調");
+        const auto reserve=ui::buttonWidth(clear)+ImGui::GetStyle().ItemSpacing.x;
+        const bool together=ImGui::GetContentRegionAvail().x>=reserve+ui::buttonWidth("#RRGGBB");
+        ImGui::SetNextItemWidth(together ? -reserve : -1.F);
+        ui::inputText("##hex",s.tint);
+        observe("tint");
+        hint(help);
+        if (together) ImGui::SameLine();
+        if (ui::button(clear,{Kind::Default,false,s.tint.empty(),s.tint.empty() ?
+                label("Each layer already uses its original color.","各圖層已使用原色。") :
+                label("Restore the original color of each layer.","還原每個圖層的原色。")})) s.tint.clear();
+        observe("clearTint");
+    });
 }
 
 template<class Observe>
 void drawMapping(Draft& s,Observe observe) {
-    const auto theme=ui::ThemeTokens::dark();
     if (!s.plan.is_object() || !s.plan.contains("requirements")) return;
-    if (ui::button(tr("新建獨立圖層","New layers"),{Kind::Toolbar,s.fresh})) { s.fresh=true; s.message.clear(); }
-    observe("fresh");
-    ImGui::SameLine();
-    if (ui::button(tr("分配已有圖層","Map existing"),{Kind::Toolbar,!s.fresh})) { s.fresh=false; s.message.clear(); }
-    observe("existing");
-    const bool fits=s.fresh || s.plan.at("canCopy").get<bool>();
-    if (fits) {
-        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.36F);
-        ui::inputText(tr("新識別碼","New ID"),s.id);
-        observe("id");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.7F);
-        ui::inputText(tr("姓名","Name"),s.name);
-        observe("copy.name");
-        if (s.fresh) { drawNewLayers(s,observe); return; }
-        ImGui::TextWrapped("%s",tr("核對圖片和差分順序。所選圖層將由新角色獨占。",
-                                     "Check artwork and variant order. The new actor will own these layers."));
-    } else {
-        ImGui::TextColored(theme.warning,"%s",tr("目前場景沒有足夠的獨立圖層或角色名額。",
-                                                  "Insufficient free sprite layers or cast capacity."));
-        ImGui::TextWrapped("%s",tr("使用「新建獨立圖層」復用圖片，或準備另一組有對應差分的精靈。",
-                                     "Create new layers to reuse artwork or provide separate sprites with matching variants."));
+    {
+        PropertyTable copy("##copy-settings");
+        copy.row(label("Sprite Layers","精靈圖層"),[&] {
+            if (ui::button(label("New Layers","新增圖層"),{Kind::Toolbar,s.fresh,false,
+                    label("Create a set of layers for this actor.","為新角色建立一組獨立的圖層。")})) {
+                s.fresh=true;
+                s.message.clear();
+            }
+            observe("fresh");
+            const auto* existing=label("Existing Layers","現有圖層");
+            ui::nextToolbarItem(ui::buttonWidth(existing));
+            if (ui::button(existing,{Kind::Toolbar,!s.fresh,false,
+                    label("Assign free sprite layers from this scene.","指定場景中尚未使用的精靈圖層。")})) {
+                s.fresh=false;
+                s.message.clear();
+            }
+            observe("existing");
+        });
+        if (s.fresh || s.plan.at("canCopy").get<bool>()) {
+            copy.row(label("Actor ID","角色識別碼"),[&] {
+                ui::inputText("##id",s.id);
+                observe("id");
+                hint(label("Choose a unique ID for the new actor.","為新角色指定唯一的識別碼。"));
+            });
+            copy.row(label("Display Name","顯示名稱"),[&] {
+                ui::inputText("##name",s.name);
+                observe("copy.name");
+                hint(label("Name shown in dialogue.","對話中顯示的角色名稱。"));
+            });
+        }
     }
+    if (s.fresh) { drawNewLayers(s,observe); return; }
+    if (s.plan.at("canCopy").get<bool>())
+        ImGui::TextWrapped("%s",label("Check the artwork and variant order. Each layer belongs to one actor.",
+                                      "請確認圖片和差分順序。每個圖層只能指派給一位角色。"));
+    else ui::statusText(label("Not enough free sprite layers or cast slots. Create new layers or add sprites with matching variants.",
+                              "可用的圖層或角色名額不足。請新增圖層，或加入差分相符的精靈。"),ui::StatusKind::Warning);
     ImGui::Separator();
+    PropertyTable mapping("##map-layers");
     for (const auto& layer : s.plan.at("requirements")) {
         const auto key=layer.at("id").get<std::string>();
         const auto selected=s.mapping.value(key,"");
         const auto count=layer.at("variants").get<unsigned>();
-        ImGui::PushID(key.c_str());
-        ImGui::Text(tr("%s    至少 %u 張差分","%s    %u variants required"),key.c_str(),count);
-        ImGui::SetNextItemWidth(-1);
-        const bool open=ImGui::BeginCombo("##map",selected.empty() ? tr("選擇目標圖層","Select sprite") : selected.c_str());
-        observe("map."+key);
-        if (open) {
-            if (ImGui::Selectable(tr("清空選擇","None"),selected.empty())) s.mapping.erase(key);
-            for (const auto& slot : s.plan.at("available")) {
-                const auto id=slot.at("id").get<std::string>();
-                const auto capacity=slot.at("variants").get<unsigned>();
-                const bool used=selected!=id && std::find(s.mapping.begin(),s.mapping.end(),id)!=s.mapping.end();
-                ImGui::BeginDisabled(used || count>capacity);
-                const auto label=id+"    "+std::to_string(capacity)+tr(" 張差分    "," variants    ")+
-                                 slot.at("image").get<std::string>();
-                if (ImGui::Selectable(label.c_str(),selected==id)) s.mapping[key]=id;
-                observe("map."+key+"."+id);
-                ImGui::EndDisabled();
+        const auto title=key+"    "+std::to_string(count)+label(" variants"," 張差分");
+        mapping.row(title.c_str(),[&] {
+            if (ImGui::BeginCombo("##map",selected.empty() ? label("Select Sprite","選擇精靈") : selected.c_str())) {
+                if (ImGui::Selectable(label("None","無"),selected.empty())) s.mapping.erase(key);
+                hint(label("Clear the layer assignment.","清除圖層指派。"));
+                for (const auto& slot : s.plan.at("available")) {
+                    const auto id=slot.at("id").get<std::string>();
+                    const auto capacity=slot.at("variants").get<unsigned>();
+                    const bool used=selected!=id && std::find(s.mapping.begin(),s.mapping.end(),id)!=s.mapping.end();
+                    ui::ScopedDisabled disabled(used || count>capacity);
+                    const auto text=id+"    "+std::to_string(capacity)+label(" variants    "," 張差分    ")+
+                                    slot.at("image").get<std::string>();
+                    if (ImGui::Selectable(text.c_str(),selected==id)) s.mapping[key]=id;
+                    observe("map."+key+"."+id);
+                    hint(used ? label("This sprite is assigned to another layer.","此精靈已指派給其他圖層。") :
+                         count>capacity ? label("This sprite has too few variants.","此精靈的差分數量不足。") : text.c_str());
+                }
+                ImGui::EndCombo();
             }
-            ImGui::EndCombo();
-        }
-        ImGui::PopID();
+            observe("map."+key);
+            hint(label("Choose a sprite with at least the listed number of variants.","選擇符合所列差分數量的精靈。"));
+        });
     }
 }
 
 template<class Observe>
-void drawAction(Draft& s,const Json& cast,float dpi,Observe observe) {
+void drawAction(Draft& s,const Json& cast,Observe observe) {
     const auto& actor=cast.at(s.actor);
-    const auto theme=ui::ThemeTokens::dark();
     const auto* here=s.placed(s.actor);
-    ImGui::TextColored(theme.accent,"%s    /    %s",actor.at("name").get_ref<const std::string&>().c_str(),s.actor.c_str());
-    ImGui::TextDisabled(tr("%zu 層立繪    %zu 種表情","%zu layers    %zu expressions"),
+    ImGui::TextColored(ui::ThemeTokens::dark().accent,"%s    /    %s",
+                       actor.at("name").get_ref<const std::string&>().c_str(),s.actor.c_str());
+    ImGui::TextDisabled(label("%zu layers    %zu expressions","%zu 層立繪    %zu 種表情"),
                         actor.at("layers").size(),actor.at("expressions").size());
-    const auto tab=[&](Mode mode,const char* label,const char* key) {
-        if (ui::button(label,{Kind::Toolbar,s.mode==mode})) { s.mode=mode; s.message.clear(); }
+    const auto tab=[&](Mode mode,const char* title,const char* key,const char* tip) {
+        if (ui::button(title,{Kind::Toolbar,s.mode==mode,false,tip})) { s.mode=mode; s.message.clear(); }
         observe(key);
     };
-    if (here) tab(Mode::Expression,tr("表情","Expression"),"edit");
-    else tab(Mode::Place,tr("加入本句","Place"),"add");
+    if (here) tab(Mode::Expression,label("Expression","表情"),"edit",
+                  label("Set the expression at the start of this line.","設定本句開始時的表情。"));
+    else tab(Mode::Place,label("Place","加入本句"),"add",
+             label("Add the actor to this line and set the starting pose.","將角色加入本句並設定初始姿態。"));
     if (here || !s.placements.empty()) {
         ImGui::SameLine();
-        if (here) tab(Mode::Remove,tr("移出本句","Remove"),"remove");
-        else tab(Mode::Replace,tr("替換角色","Replace"),"replace");
+        if (here) tab(Mode::Remove,label("Remove","移出本句"),"remove",
+                      label("Remove the actor from this line only.","只將角色移出本句。"));
+        else tab(Mode::Replace,label("Replace","替換角色"),"replace",
+                 label("Replace an actor already on stage.","替換本句已出場的角色。"));
     }
-    ImGui::SameLine();
-    tab(Mode::Copy,tr("複製角色","Copy actor"),"copy");
+    const auto* copy=label("Copy Actor","複製角色");
+    ui::nextToolbarItem(ui::buttonWidth(copy));
+    tab(Mode::Copy,copy,"copy",label("Create another actor with this artwork.","使用這位角色的立繪建立新角色。"));
     ImGui::Separator();
-    ImGui::Spacing();
     if (s.mode==Mode::Copy) drawMapping(s,observe);
     else if (s.mode==Mode::Replace) {
-        ImGui::TextWrapped("%s",tr("選擇本句原有角色。站位、說話人和角色關鍵幀將隨之轉移。",
-                                     "Choose who to replace. Transfer poses, speaker and animation keys."));
-        ImGui::SetNextItemWidth(std::min(280*dpi,ImGui::GetContentRegionAvail().x*.7F));
-        const bool open=ImGui::BeginCombo(tr("原角色","From"),s.from.c_str());
-        observe("from");
-        if (open) {
-            for (const auto& row : s.placements) {
-                const auto id=row.at("actor").get<std::string>();
-                if (ImGui::Selectable(id.c_str(),s.from==id)) s.from=id;
-                observe("from."+id);
+        ImGui::TextWrapped("%s",label("The new actor inherits the pose, dialogue and animation keys.",
+                                      "替換角色時會一併轉移站位、對話與動畫關鍵影格。"));
+        PropertyTable replacement("##replacement");
+        replacement.row(label("Replace Actor","原角色"),[&] {
+            if (ImGui::BeginCombo("##from",s.from.c_str())) {
+                for (const auto& row : s.placements) {
+                    const auto id=row.at("actor").get<std::string>();
+                    if (ImGui::Selectable(id.c_str(),s.from==id)) s.from=id;
+                    observe("from."+id);
+                    hint(cast.at(id).at("name").get_ref<const std::string&>().c_str());
+                }
+                ImGui::EndCombo();
             }
-            ImGui::EndCombo();
-        }
+            observe("from");
+            hint(label("Choose the actor to replace on this line.","選擇要在本句替換的角色。"));
+        });
     } else if (s.mode==Mode::Remove) {
-        ImGui::TextWrapped("%s",tr("僅移出本句立繪，保留角色資料和畫外發言。移出前需先處理該角色的動畫。",
-                                     "Keep the actor and any off-screen speech. Move animation keys before removing."));
+        ImGui::TextWrapped("%s",label("The actor stays in the cast and can speak off screen. Move animation keys before removing.",
+                                      "保留角色資料與畫外發言。移出前請先調整該角色的動畫關鍵影格。"));
     } else {
-        const float width=std::min(290*dpi,ImGui::GetContentRegionAvail().x*.6F);
-        ImGui::SetNextItemWidth(width);
-        const bool open=ImGui::BeginCombo(tr("初始表情###cast-initial","Initial Expression###cast-initial"),s.expression.c_str());
-        observe("face");
-        if (open) {
-            for (const auto& item : actor.at("expressions").items()) {
-                if (ImGui::Selectable(item.key().c_str(),s.expression==item.key())) s.expression=item.key();
-                observe("face."+item.key());
+        {
+            PropertyTable stage("##stage");
+            stage.row(label("Initial Expression","初始表情"),[&] {
+                if (ImGui::BeginCombo("##cast-initial",s.expression.c_str())) {
+                    for (const auto& item : actor.at("expressions").items()) {
+                        if (ImGui::Selectable(item.key().c_str(),s.expression==item.key())) s.expression=item.key();
+                        observe("face."+item.key());
+                        hint(item.key().c_str());
+                    }
+                    ImGui::EndCombo();
+                }
+                observe("face");
+                hint(label("Set the starting expression. Use the timeline for later changes.",
+                           "設定本句開始時的表情，後續變化可在時間軸編輯。"));
+            });
+            if (!here) {
+                stage.row(label("Offset X","水平偏移"),[&] {
+                    ImGui::InputFloat("##x",&s.x,0,0,"%.1f px");
+                    observe("x");
+                    hint(label("Positive values move right in scene pixels.","正值表示向右移動的場景像素數。"));
+                });
+                stage.row(label("Offset Y","垂直偏移"),[&] {
+                    ImGui::InputFloat("##y",&s.y,0,0,"%.1f px");
+                    observe("y");
+                    hint(label("Positive values move down in scene pixels.","正值表示向下移動的場景像素數。"));
+                });
             }
-            ImGui::EndCombo();
         }
-        if (!here) {
-            ImGui::SetNextItemWidth(width);
-            ImGui::InputFloat(tr("水平偏移","Offset X"),&s.x,0,0,"%.1f");
-            observe("x");
-            ImGui::SetNextItemWidth(width);
-            ImGui::InputFloat(tr("垂直偏移","Offset Y"),&s.y,0,0,"%.1f");
-            observe("y");
-            ImGui::TextDisabled("%s",tr("使用場景像素。向右和向下為正。","Scene pixels. Right and down are positive."));
-        } else {
-            ImGui::TextWrapped("%s",tr("設定本句開始時的表情。後續變化可在時間軸編輯。","Set the initial expression. Use the timeline for changes."));
+        ImGui::SeparatorText(label("Expression Layers","表情圖層"));
+        PropertyTable variants("##variants");
+        for (const auto& item : actor.at("expressions").at(s.expression).items()) {
+            variants.row(item.key().c_str(),[&] {
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextDisabled(label("Variant %s","差分 %s"),item.value().dump().c_str());
+            });
         }
-        ImGui::Separator();
-        for (const auto& [layer,index] : actor.at("expressions").at(s.expression).items())
-            ImGui::Text("%s    /    %s",layer.c_str(),index.dump().c_str());
     }
 }
 
 const char* warning(const Draft& s,const Json& cast) {
     if (s.mode==Mode::Copy) {
         if (!s.plan.is_object() || !s.plan.value(s.fresh ? "canInstance" : "canCopy",false))
-            return tr("請核對場景圖層和角色數量。","Check sprite and cast capacity.");
+            return label("Check the sprite layers and cast capacity.","請確認場景圖層與角色數量。");
         if (s.id.empty() || s.id.size()>64 || s.id.find_first_not_of(
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=std::string::npos || cast.contains(s.id))
-            return tr("請輸入未占用的識別碼，可用 1 至 64 個字母、數字、下劃線或連字符。",
-                      "Choose an unused ID of 1 to 64 ASCII letters, digits, underscores or hyphens.");
-        if (s.name.empty() || s.name.size()>256) return tr("請輸入姓名，最多 256 字節。","Enter a name of up to 256 bytes.");
-        if (s.fresh && !tintValue(s.tint)) return tr("請輸入 #RRGGBB 色值或留空。","Use #RRGGBB or leave the tint empty.");
-        if (!s.fresh && s.mapping.size()!=s.plan.at("requirements").size()) return tr("請為每層選擇獨立精靈。","Map each layer to a unique sprite.");
+            return label("Enter a unique ID of 1 to 64 letters, numbers, underscores or hyphens.",
+                         "請輸入未使用的識別碼，限 1 至 64 個英文字母、數字、底線或連字號。");
+        if (s.name.empty() || s.name.size()>256) return label("Enter a name of up to 256 bytes.","請輸入姓名，最多 256 位元組。");
+        if (s.fresh && !tintValue(s.tint)) return label("Use #RRGGBB or leave the tint blank.","請輸入 #RRGGBB 色值或留空。");
+        if (!s.fresh && s.mapping.size()!=s.plan.at("requirements").size())
+            return label("Assign a different sprite to each layer.","請為每個圖層指派不同的精靈。");
     }
     if (s.mode==Mode::Expression && s.placed(s.actor)->at("expression")==s.expression)
-        return tr("請選擇另一種表情。","Choose a different expression.");
+        return label("Choose a different expression.","請選擇另一種表情。");
     return nullptr;
 }
 } // namespace
 
 void story::drawCast(const NodeEdit& ctx,std::shared_ptr<CastDraft>& dialog,LayeredLineInspector& layers,
-                     const Json& document,const Json& node,bool idle) {
+                     const Json& document,const Json& node,bool idle,bool open) {
     if (!document.contains("cast") || document.at("cast").empty()) return;
     const auto& cast=document.at("cast");
     const auto observe=[&](const std::string& key){ ctx.ui.observe("story.cast."+key); };
-    const auto* label=tr("角色與立繪","Cast");
-    const auto* title=tr("角色與立繪###StoryCast","Cast and staging###StoryCast");
-    ui::nextToolbarItem(ui::buttonWidth(label));
-    if (ui::button(label,{Kind::Default,false,!idle})) {
+    const auto* title=label("Cast and Staging###StoryCast","角色與立繪###StoryCast");
+    if (open && idle) {
         dialog=std::make_shared<Draft>();
         auto& s=*dialog;
         s.node=ctx.id;
@@ -337,19 +385,19 @@ void story::drawCast(const NodeEdit& ctx,std::shared_ptr<CastDraft>& dialog,Laye
         s.select(cast.contains(layers.castId) ? layers.castId : cast.begin().key(),cast,ctx.session);
         ImGui::OpenPopup(title);
     }
-    observe("open");
     if (!dialog || !ImGui::IsPopupOpen(title)) return;
     auto& s=*dialog;
     const auto size=ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowSizeConstraints({std::min(620*ctx.ui.dpi,size.x*.92F),std::min(380*ctx.ui.dpi,size.y*.90F)},size);
     ImGui::SetNextWindowSize({std::min(952*ctx.ui.dpi,size.x*.92F),std::min(596*ctx.ui.dpi,size.y*.90F)},ImGuiCond_Appearing);
     ImGui::SetNextWindowPos({size.x*.5F,size.y*.5F},ImGuiCond_Appearing,{.5F,.5F});
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
     if (s.generation!=ctx.revision || s.node!=ctx.id) {
-        ImGui::TextWrapped("%s",tr("劇本已更新，請關閉後重開。","Story changed. Reopen this window."));
+        ImGui::TextWrapped("%s",label("The story changed. Reopen Cast to continue.","故事已更新，請關閉並重新開啟角色面板。"));
     } else {
         const auto theme=ui::ThemeTokens::dark();
-        ImGui::TextColored(theme.accent,tr("本句    %s       出場 %zu 人       角色庫 %zu / 128",
-                                          "Line    %s       On stage %zu       Cast %zu / 128"),
+        ImGui::TextColored(theme.accent,label("Line    %s       On stage %zu       Cast %zu / 128",
+                                              "本句    %s       出場 %zu 人       角色庫 %zu / 128"),
                            s.node.c_str(),s.placements.size(),cast.size());
         ImGui::Separator();
         const auto room=ImGui::GetContentRegionAvail();
@@ -360,22 +408,24 @@ void story::drawCast(const NodeEdit& ctx,std::shared_ptr<CastDraft>& dialog,Laye
         ImGui::SameLine();
         ImGui::BeginChild("staging",{0,h},ImGuiChildFlags_Borders);
         ImGui::PushID(s.actor.c_str());
-        drawAction(s,cast,ctx.ui.dpi,observe);
+        drawAction(s,cast,observe);
         ImGui::PopID();
         ImGui::EndChild();
         ImGui::Separator();
         const auto* alert=warning(s,cast);
-        if (!s.message.empty()) ImGui::TextColored(theme.error,"%s",s.message.c_str());
-        else if (alert) ImGui::TextColored(theme.warning,"%s",alert);
+        if (!s.message.empty()) ui::statusText(story::message(s.message),ui::StatusKind::Error);
+        else if (alert) ui::statusText(alert,ui::StatusKind::Warning);
         else if (s.mode!=Mode::Expression)
-            ImGui::TextDisabled("%s",tr("修改角色或站位會更新修訂號。舊版本的存檔將無法讀取。",
-                                        "Cast and staging edits update the revision and invalidate older saves."));
-        else ImGui::TextDisabled("%s",tr("表情僅套用於目前角色。","Apply only to this actor."));
-        const auto* confirm=s.mode==Mode::Copy ? tr("確認複製","Create copy") :
-                            s.mode==Mode::Place ? tr("確認上場","Add actor") :
-                            s.mode==Mode::Remove ? tr("確認移出","Remove actor") :
-                            s.mode==Mode::Replace ? tr("確認替換","Replace actor") : tr("應用表情","Apply expression");
-        if (ui::button(confirm,{s.mode==Mode::Remove ? Kind::Danger : Kind::Primary,false,!idle || alert}) &&
+            ui::statusText(label("Cast and staging changes invalidate older saves.","修改角色或站位後，舊版存檔將無法載入。"),
+                           ui::StatusKind::Neutral);
+        else ImGui::TextDisabled("%s",label("Change the expression for this actor only.","只變更目前角色的表情。"));
+        const auto* confirm=s.mode==Mode::Copy ? label("Create Copy","建立副本") :
+                            s.mode==Mode::Place ? label("Add Actor","加入角色") :
+                            s.mode==Mode::Remove ? label("Remove Actor","移出角色") :
+                            s.mode==Mode::Replace ? label("Replace Actor","替換角色") : label("Apply Expression","套用表情");
+        const auto* tip=!idle ? label("Finish the current edit or preview first.","請先結束目前的編輯或預覽。") :
+                        alert ? alert : label("Apply the staging change and close this window.","套用角色或演出變更並關閉視窗。");
+        if (ui::button(confirm,{s.mode==Mode::Remove ? Kind::Danger : Kind::Primary,false,!idle || alert,tip}) &&
             s.submit(cast,ctx.session)) {
             layers.castId=s.mode==Mode::Copy ? s.id : s.actor;
             if (s.mode!=Mode::Copy && s.mode!=Mode::Remove) layers.actor=s.actor;
@@ -386,7 +436,9 @@ void story::drawCast(const NodeEdit& ctx,std::shared_ptr<CastDraft>& dialog,Laye
         observe("apply");
         ImGui::SameLine();
     }
-    if (ui::button(tr("取消","Cancel")) || (ImGui::IsKeyPressed(ImGuiKey_Escape) &&
+    if (ui::button(label("Cancel","取消"),{Kind::Default,false,false,
+            label("Close without changing the cast or staging.","關閉視窗並保留原有角色與演出設定。")}) ||
+        (ImGui::IsKeyPressed(ImGuiKey_Escape) &&
         ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && !ImGui::GetIO().WantTextInput))
         ImGui::CloseCurrentPopup();
     observe("cancel");

@@ -15,6 +15,27 @@ from test_editor_publish_receipt import digest, fill, screenshot
 from test_story_source_reload import changed_pixels, wait_source
 
 
+def wait_for_cue_commit(host, graph, moved, at):
+    # Releasing the key writes the graph. Project checks for changes every
+    # 300 ms and can advance the revision between the version query and Seek.
+    # Observe one stable scan interval before sending the single edit.
+    start = stable_since = time.monotonic()
+    previous = host.workspace()["document"]
+    while True:
+        host.frames(4)
+        state = host.workspace()
+        now = time.monotonic()
+        if state["document"] != previous or state["contentNavigation"]["statistics"]["refreshing"]:
+            previous = state["document"]
+            stable_since = now
+        elif now - stable_since >= .35:
+            assert graph.read_bytes() == moved
+            cursor = state["storyTimeline"]
+            assert cursor["seconds"] == cursor["selectedSeconds"] == at, cursor
+            return
+        assert now - start < 10, ("Project did not settle after the cue drag", previous)
+
+
 def replay(host, project, receipt):
     graph = project / "assets/graph.azluadata"
     schema = project / "assets/commands.azluadata"
@@ -41,7 +62,7 @@ def replay(host, project, receipt):
         click("menu." + command)
 
     def add(name):
-        click("story.command.add")
+        click("story.node.add")
         click("story.command.create." + name)
         selected = host.edit("workbench.sequence")["node"]
         value = next(row for row in read()["nodes"] if row["id"] == selected)
@@ -53,7 +74,8 @@ def replay(host, project, receipt):
         candidate.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
         candidate.replace(schema)
 
-    open_panel(host, "story-writing", "story.workspace.expand")
+    open_panel(host, "story-writing", "story.overflow")
+    click("story.overflow")
     click("story.workspace.expand")
     start = host.edit("story.source.status")
     assert start["bound"] and start["watching"], start
@@ -76,7 +98,7 @@ def replay(host, project, receipt):
     replace(declaration)
     wait_source(host, lambda row: not row["diagnostic"])
     original = graph.read_bytes()
-    click("story.command.add")
+    click("story.node.add")
     shot("catalog")
     click("story.command.create.TestOnly")
     assert read()["nodes"][1]["command"]["type"] == "TestOnly"
@@ -129,6 +151,7 @@ def replay(host, project, receipt):
     history("Undo")
     assert graph.read_bytes() == before_routes
 
+    click("story.overflow")
     click("story.choice.open")
     fill(host, "story.choice.text", "Retry")
     assert "story.choice.target" not in host.workspace()["widgets"]
@@ -187,6 +210,7 @@ def replay(host, project, receipt):
     moved = graph.read_bytes()
     at = read()["nodes"][0]["cues"][0]["time"]
     assert abs(at - .4) < .012 and at == receipt["dragTime"], (at, receipt)
+    wait_for_cue_commit(host, graph, moved, at)
     # A selected diamond keeps its key time while the playhead moves.
     host.edit("workbench.sequence.seek", node="start", seconds=.75)
     host.frames(3)
@@ -228,6 +252,7 @@ def replay(host, project, receipt):
     receipt["timelineEdit"] = dict(page=1, rejected=101, accepted=key["params"]["delta"], conflict=True,
                                    cursor=cursor["seconds"], selected=cursor["selectedSeconds"])
     click("story.mode.writing")
+    click("story.overflow")
     click("story.workspace.expand")
     assert host.workspace()["panels"]["story-writing"]["docked"]
     report = host.edit("story.check")
@@ -264,13 +289,14 @@ def legacy(host, file, receipt):
     # neutral graph. Its local state and legacy projection must stay separate.
     host.edit("project.open", path=str(file))
     host.frames(12)
-    open_panel(host, "story-writing", "story.workspace.expand")
+    open_panel(host, "story-writing", "story.overflow")
     report = host.edit("story.check")
     assert report["errors"] == 0 and report["reachable"] == 2, report
     assert not host.edit("story.command.list")["commands"]
     assert "story.mode.layout" in host.workspace()["widgets"]
     graph = file.parent / "assets/legacy.azluadata"
     before = graph.read_bytes()
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     fill(host, "story.graph.search", "start")
     fill(host, "story.dialogue", "Hi")
@@ -278,6 +304,7 @@ def legacy(host, file, receipt):
     host.click("menu.Edit")
     host.click("menu.Undo")
     assert graph.read_bytes() == before
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     proof = receipt["legacy"] = {"graph": digest(graph)}
     # A project may reopen with the viewport closed. Play must reveal

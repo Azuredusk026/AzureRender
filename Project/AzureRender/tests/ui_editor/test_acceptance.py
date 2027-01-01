@@ -3,7 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from test_window import StudioHost, capture, click, drag, enter, fixture, layout, measure, reopen_saved, save_from_canvas, widgets
+from test_window import (StudioHost, canvas_option, capture, click, drag, enter, fixture, layout, measure,
+                         reopen_saved, save_from_canvas, widgets)
 from player_pixels import run_player
 
 
@@ -12,6 +13,12 @@ def find(frame, name):
 
 
 def mock(host, project):
+    def choose(field, value):
+        control = "ui.mock." + field
+        assert control in widgets(host) and control + "." + value not in widgets(host)
+        click(host, control)
+        click(host, control + "." + value)
+
     def capture_preview(label):
         # Mock data lives in Palette. The rendered document is on its sibling Scene tab.
         click(host, "tab.viewport")
@@ -36,28 +43,28 @@ def mock(host, project):
     colors = {}
     for mode, value in (("hover", "#8b63fc"), ("active", "#ec9656"),
                         ("disabled", "#6e738e"), ("normal", "#3851c5")):
-        click(host, "ui.mock.state." + mode)
+        choose("state", mode)
         frame = measure(host)
         assert frame["mock"]["state"] == mode, frame["mock"]
         colors[mode] = find(frame, "inspect")["computed"]["background-color"]
         assert colors[mode] == value, colors
-    click(host, "ui.mock.language.zh")
+    choose("language", "zh")
     short = measure(host)
     assert short["mock"]["language"] == "zh" and not find(short, "message")["clipped"]
     assert find(short, "message")["text"] == "是否继续？"
     assert find(short, "accept")["text"] == "确定"
     zh = capture_preview("zh")
-    click(host, "ui.mock.length.long")
-    click(host, "ui.mock.state.disabled")
+    choose("length", "long")
+    choose("state", "disabled")
     frame = measure(host)
     label = find(frame, "message")
     assert label["overflowX"] and label["clipped"], label
     click(host, "ui.issue." + str(label["key"]))
     assert host.edit("ui.describe")["id"] == "message"
     shot = capture_preview("clipped")
-    click(host, "ui.mock.language.en")
+    choose("language", "en")
     assert find(measure(host), "message")["clipped"]
-    click(host, "ui.mock.length.normal")
+    choose("length", "normal")
     assert not find(measure(host), "message")["clipped"]
     previous = measure(host)["mock"]
     host.edit("ui.mock", passed=False, file="assets:/../missing.json")
@@ -124,7 +131,7 @@ def novel(host, project):
     host.edit("ui.patch", styles={"background-color": "#ba5039", "font-size": "20px"})
     host.edit("ui.select", id="slots")
     host.frames()
-    click(host, "ui.snap")
+    canvas_option(host, "ui.snap")
     slots = drag(host, "ui.selection", [-60, 24])
     assert css.read_bytes() == original
     before = measure(host)

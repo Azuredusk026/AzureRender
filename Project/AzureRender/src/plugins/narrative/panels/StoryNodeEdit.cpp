@@ -29,7 +29,9 @@ void drawRoute(const NodeEdit& edit, const GraphView& graph, const Json& nodes,
     const auto id=graph.find(next);
     const auto key=output.empty() ? "story.next" : "story.command.output."+output;
     if (id==ui::noGraphId) {
-        ImGui::TextDisabled("%s",label("Drag a connection on the graph.","在圖上拖曳連線。"));
+        ImGui::TextDisabled("%s",label("Not connected","未連線"));
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s",label("Drag a connection on the graph.","在節點圖上拖曳連線。"));
     } else {
         const auto& inputs=graph.inputs(nodes.at(id-1));
         const auto pin=edge.value("input",inputs.front().id);

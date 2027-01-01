@@ -25,7 +25,11 @@ public:
 
 private:
     EditorSession* session_;
-    bool expanded_ = false, placedStageTools_ = false;
+    bool expanded_ = false;
+    bool arrangeStage_ = false;
+    ImGuiID stageDock_ = 0;
+    float previousWidth_ = 0.F, stageWidth_ = 0.F;
+    void arrangeStage(float dpi);
     story::AssetBar assets_;
     std::string storyAsset_;
     int storyLanguage_ = -1;
@@ -42,7 +46,7 @@ private:
     std::shared_ptr<story::ChoiceDraft> storyChoices_;
     std::shared_ptr<story::VariableDraft> storyVariables_;
     std::shared_ptr<story::CastDraft> storyCastDraft_;
-    std::string storyGraphSearch_;
+    ImGuiTextFilter storyGraphSearch_;
     enum class StoryMode { Writing, Timeline, Explore, Layout };
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
@@ -53,6 +57,8 @@ private:
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;
     std::shared_ptr<story::GraphView> storyGraph_;
+    story::Tool drawStoryToolbar(const story::NodeEdit&,const nlohmann::json& line,bool idle,bool layered,bool compact);
+    void setStoryMode(StoryMode);
     void drawStoryWritingPanel(const EditorPanelUi&);
 };
 } // namespace azurerender

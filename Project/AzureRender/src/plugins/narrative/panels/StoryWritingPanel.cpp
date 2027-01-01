@@ -6,7 +6,7 @@
 #include "ui/localization/Localization.hpp"
 #include "StoryGraphView.hpp"
 #include "StoryGraphPane.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 
 #include "ui/Containers.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -33,7 +33,7 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         storyDocumentId_ = session_->context().documentId();
         storySnapshot_ = nullptr;
         storyGraphState_ = {};
-        storyGraphSearch_.clear();
+        storyGraphSearch_.Clear();
         commands_ = {};
         storyChoices_.reset();
         storyVariables_.reset();
@@ -80,27 +80,24 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         storySnapshot_.contains("document") ? storySnapshot_.at("document") : storySnapshot_,
         narrative::sequence(*session_).graph() ? narrative::sequence(*session_).graph()->catalog() : nullptr,
         storySnapshot_.value("positions",Json::object()),!source.asset().empty());
-    const auto reload = [&] {
-        ImGui::BeginDisabled(!idle);
-        const bool requested = ui::button(label("Refresh","重新載入故事"), {ui::ButtonVariant::Default});
-        controls.observe("story.source.reload");
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(label("Reload the story, schemas and stage. Replaced files retire their story edits.","重新載入故事、結構與舞台。替換檔案後會清除其編輯歷程。"));
-        ImGui::EndDisabled();
-        if (requested) {
-            if (session_->edit("story.source.reload")) storySnapshot_ = nullptr;
-            else storyError_ = session_->lastError();
-        }
-        return requested;
-    };
     if (!storySnapshot_.contains("document") || storySnapshot_.at("document").value("storyVersion", 1) != 2) {
         layout_ = {};
         if (storySnapshot_.contains("document"))
             ImGui::TextDisabled("%s",label("Open Workbench to inspect the Story v1 sequence.","請開啟工作台檢視第一版故事序列。"));
         if (!storyError_.empty() || !source.diagnostic().empty()) {
             ui::statusText(storyError_.empty() ? story::message(source.diagnostic()) : story::message(storyError_),ui::StatusKind::Error);
-            if (reload()) return;
-            story::drawChecks(edit,*storyGraph_,storySnapshot_,idle);
+            if (ui::button(label("Refresh","重新整理"),{ui::ButtonVariant::Default,false,!idle,
+                            label("Retry loading this story.","重新嘗試載入故事。")})) {
+                if (session_->edit("story.source.reload")) storySnapshot_=nullptr;
+                else storyError_=session_->lastError();
+                return;
+            }
+            controls.observe("story.source.reload");
+            ImGui::SameLine();
+            const bool check=ui::button(label("Validate Story","驗證故事"),{ui::ButtonVariant::Default,false,!idle,
+                                        label("Inspect the source files for errors.","檢查來源檔案中的錯誤。")});
+            controls.observe("story.check");
+            story::drawChecks(edit,*storyGraph_,storySnapshot_,idle,check);
         }
         assets_.empty(edit,idle);
         return;
@@ -160,112 +157,98 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
         storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
         storyGraphState_.selectedEdge=ui::noGraphId;
     }
-    const auto mode = [&](StoryMode page, const char* label, const char* id) {
-        const auto style = storyMode_ == page ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default;
-        if (ui::button(label, {style}) && storyMode_ != page) {
-            storyTimeline_.stop();
-            storyTimeline_ = {};
-            hotspots_ = {};
-            layout_ = {};
-            storyMode_ = page;
-            if (page == StoryMode::Explore || page == StoryMode::Layout) expanded_ = false;
-            storyError_.clear();
-            pose_={};
-        }
-        controls.observe(id);
-    };
-    if (storyMode_ == StoryMode::Writing || storyMode_ == StoryMode::Timeline) {
-        const auto* expand=expanded_ ? label("Restore","還原") : label("Expand","展開");
-        ui::nextToolbarItem(ui::buttonWidth(expand));
-        if (ui::button(expand))
-            expanded_ = !expanded_;
-        controls.observe("story.workspace.expand");
-        ImGui::SameLine();
+    using story::Tool;
+    const auto area=ImGui::GetContentRegionAvail();
+    const bool compact=area.x<820*controls.dpi || area.y<214*controls.dpi;
+    const auto action=drawStoryToolbar(edit,*current,idle,layered,compact);
+    if (assets_.dialogs(edit,action)) return;
+    if (action==Tool::Refresh) {
+        if (session_->edit("story.source.reload")) storySnapshot_=nullptr;
+        else storyError_=session_->lastError();
+        return;
     }
-    mode(StoryMode::Writing, label("Graph","節點圖"), "story.mode.writing");
-    if (source.asset().empty()) {
-        ui::nextToolbarItem(ui::buttonWidth(label("Story Timeline","故事時間軸")));
-        mode(StoryMode::Timeline, label("Story Timeline","故事時間軸"), "story.mode.timeline");
+    if (action==Tool::Watch && !session_->edit("story.source.watch",{{"enabled",!source.watching()}}))
+        storyError_=session_->lastError();
+    if (action==Tool::Discard) {
+        edit.apply("story.graph.discard",{{"generation",edit.revision}});
+        return;
     }
-    if (layered) {
-        ImGui::SameLine();
-        mode(StoryMode::Explore, label("Explore","探索"), "story.mode.explore");
-        const auto* layoutLabel=label("UI Layout","介面配置");
-        ui::nextToolbarItem(ui::buttonWidth(layoutLabel));
-        mode(StoryMode::Layout,layoutLabel,"story.mode.layout");
+    if (action==Tool::Play || action==Tool::PlayCurrent) {
+        if (action==Tool::PlayCurrent) {
+            if (!narrative::playFrom(*session_,storyDraftNode_)) storyError_=session_->lastError();
+            else {
+                storyError_.clear();
+                if (source.asset().empty()) session_->workspace().setVisible("workbench-presets",true);
+            }
+        } else if (source.asset().empty()) {
+            if (!session_->execute(EditorCommand::Play)) storyError_=session_->lastError();
+        } else edit.apply("story.preview.play",{{"node",document.at("start")}});
+        return;
     }
-    ui::nextToolbarItem(ui::buttonWidth(label("Refresh","重新載入故事")));
-    if (reload()) return;
-    ui::nextToolbarItem(ImGui::GetFrameHeightWithSpacing() + ImGui::CalcTextSize(label("Auto Reload","自動載入")).x);
-    bool watch = source.watching();
-    ImGui::BeginDisabled(!idle);
-    if (ImGui::Checkbox(label("Auto Reload","自動載入"), &watch) && !session_->edit("story.source.watch", {{"enabled", watch}}))
-        storyError_ = session_->lastError();
-    controls.observe("story.source.watch");
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip(label("Watch the manifest, data, chapters and stage. Keep the last good frame on errors.","監看來源檔案。發生錯誤時保留上一次有效的預覽。"));
-    ImGui::EndDisabled();
-    if (storyMode_ == StoryMode::Writing) {
-        ImGui::BeginDisabled(!idle);
-        ui::nextToolbarItem(ui::buttonWidth(label("Play From Here","從這裡播放")));
-        if (ui::button(label("Play From Here","從這裡播放"), {ui::ButtonVariant::Primary})) {
-            if (!narrative::playFrom(*session_, storyDraftNode_)) storyError_ = session_->lastError();
-            else { storyError_.clear(); if (source.asset().empty()) session_->workspace().setVisible("workbench-presets", true); }
-        }
-        controls.observe("story.play-current");
-        ui::nextToolbarItem(ui::buttonWidth(label("Play Story","播放故事")));
-        if (ui::button(label("Play Story","播放故事"))) {
-            if (source.asset().empty()) static_cast<void>(session_->execute(EditorCommand::Play));
-            else edit.apply("story.preview.play",{{"node",document.at("start")}});
-        }
-        controls.observe("story.play-story");
-        const auto located=story::drawChecks(edit,*storyGraph_,storySnapshot_,idle);
-        if (!located.empty()) {
-            select(located);
-            storyGraphState_.focus=ui::GraphFocus::Selected;
-            ImGui::EndDisabled();
-            return;
-        }
-        story::drawChoices(edit,storyChoices_,*storyGraph_,document,*current,idle);
-        const auto reference=story::drawVariables(edit,storyVariables_,*storyGraph_,document,*current,idle);
-        if (!reference.empty()) {
-            select(reference);
-            storyGraphState_.focus=ui::GraphFocus::Selected;
-            ImGui::EndDisabled();
-            return;
-        }
-        if (layered) story::drawCast(edit,storyCastDraft_,inspector_.layers,document,*current,idle);
-        if (source.asset().empty()) story::drawWritingTools(edit,storySnapshot_);
-        ImGui::EndDisabled();
+    if (action==Tool::Expand) expanded_=!expanded_;
+    if (storyGraph_->find(pinnedNode_)==ui::noGraphId) pinnedNode_.clear();
+    if (action==Tool::Focus || action==Tool::Fit || action==Tool::Pin) {
+        setStoryMode(StoryMode::Writing);
+        if (action==Tool::Pin) pinnedNode_=pinnedNode_.empty() ? storyDraftNode_ : "";
+        storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
+        storyGraphState_.focus=action==Tool::Focus ? ui::GraphFocus::Selected : ui::GraphFocus::FitAll;
     }
-    if (storySnapshot_.value("pendingRoutes",false)) {
-        ImGui::TextColored(ui::ThemeTokens::dark().warning,"%s",
-            label("Connect the remaining outputs to finish this draft.","請連接剩餘的輸出以完成草稿。"));
-        controls.observe("story.graph.pending");
-        ui::nextToolbarItem(ui::buttonWidth(label("Discard Draft","放棄草稿")));
-        if (ui::button(label("Discard Draft","放棄草稿"),{ui::ButtonVariant::Default,false,!idle}))
-            edit.apply("story.graph.discard",{{"generation",edit.revision}});
-        controls.observe("story.graph.discard");
+    if (action==Tool::Search) {
+        storyGraphState_.search=storyGraphSearch_.InputBuf;
+        const auto& query=storyGraphState_.search;
+        const auto found=storyGraph_->matches(document,query);
+        if (!found.empty() && !query.empty()) {
+            auto id=storyGraph_->find(query);
+            if (id==ui::noGraphId) id=found.front();
+            if (nodes.at(id-1).at("id")!=edit.id) {
+                storyTimeline_.stop();
+                hotspots_={};
+                select(nodes.at(id-1).at("id"));
+            }
+            storyGraphState_.selectedNode=id;
+            storyGraphState_.focus=pinnedNode_.empty() ? ui::GraphFocus::Selected : ui::GraphFocus::FitAll;
+        }
     }
+    if (current->at("id")!=storyDraftNode_) return;
+
+    // The owning window draws its popups every frame, independent of whether
+    // the menu or the segmented view that launched one is still visible.
+    auto target=story::drawChecks(edit,*storyGraph_,storySnapshot_,idle,action==Tool::Validate);
+    story::drawChoices(edit,storyChoices_,*storyGraph_,document,*current,idle,action==Tool::Choices);
+    const auto reference=story::drawVariables(edit,storyVariables_,*storyGraph_,document,*current,idle,action==Tool::Variables);
+    if (!reference.empty()) target=reference;
+    if (layered) story::drawCast(edit,storyCastDraft_,inspector_.layers,document,*current,idle,action==Tool::Cast);
+    if (source.asset().empty()) story::drawWritingTools(edit,storySnapshot_,action);
+    if (!target.empty()) {
+        setStoryMode(StoryMode::Writing);
+        select(target);
+        storyGraphState_.focus=ui::GraphFocus::Selected;
+        return;
+    }
+    if (!edit.revision) return;
     if (!source.diagnostic().empty() && source.diagnostic() != storyError_)
         ui::statusText(story::message(source.diagnostic()), ui::StatusKind::Error);
     if (storyMode_ != StoryMode::Writing) {
-        ui::nextToolbarItem(120.F * controls.dpi);
-        ImGui::SetNextItemWidth(120.F * controls.dpi);
-        if (ImGui::BeginCombo("##storyNode", storyDraftNode_.c_str())) {
-            for (const auto& item : nodes) {
-                const auto id = item.at("id").get<std::string>();
-                if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
-                    storyTimeline_.stop();
-                    storyTimeline_ = {};
-                    hotspots_ = {};
-                    select(id);
+        {
+            story::PropertyTable node("story.node.select");
+            node.row(label("Node","節點"),[&] {
+                if (ImGui::BeginCombo("##storyNode", storyDraftNode_.c_str())) {
+                    for (const auto& item : nodes) {
+                        const auto id = item.at("id").get<std::string>();
+                        if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
+                            storyTimeline_.stop();
+                            storyTimeline_ = {};
+                            hotspots_ = {};
+                            select(id);
+                        }
+                        controls.observe("story.node." + id);
+                    }
+                    ImGui::EndCombo();
                 }
-                controls.observe("story.node." + id);
-            }
-            ImGui::EndCombo();
+                controls.observe("story.node");
+                story::hint(label("Choose a story node.","選擇故事節點。"));
+            });
         }
-        controls.observe("story.node");
         if (current->at("id") != storyDraftNode_) return;
         if (session_->playing() || session_->building() || !narrative::sequence(*session_).graph()) {
             layout_ = {};
@@ -295,34 +278,44 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
     }
     const auto inspectNode=[&] {
         ImGui::SeparatorText(label("Node Inspector","節點屬性"));
-        ImGui::TextDisabled("%s",storyGraph_->section(storyGraph_->find(storyDraftNode_)).c_str());
-        ImGui::Text(label("Node  %s","節點  %s"), storyDraftNode_.c_str());
+        {
+            story::PropertyTable summary("story.identity");
+            summary.row(label("Section","章節"),[&] {
+                ImGui::TextWrapped("%s",storyGraph_->section(storyGraph_->find(storyDraftNode_)).c_str());
+            });
+            summary.row(label("Node","節點"),[&] { ImGui::TextWrapped("%s",storyDraftNode_.c_str()); });
+        }
         if (current->contains("command")) commands_.inspect(edit,*storyGraph_,current->at("command"),nodes);
         else inspector_.draw(edit,document,*current,*storyGraph_,layered);
     };
-    const auto space=ImGui::GetContentRegionAvail();
-    if (space.x<820*controls.dpi || space.y<180*controls.dpi) {
-        // Small windows can be narrower than both sidebars even in Expand.
-        const auto* inspector=label("Node Inspector…","節點屬性…");
-        ui::nextToolbarItem(ui::buttonWidth(inspector));
-        if (ui::button(inspector,{ui::ButtonVariant::Default,false,!idle}))
-            ImGui::OpenPopup("##story-node-inspector");
-        controls.observe("story.node.inspector");
-        const auto available=ImGui::GetMainViewport()->WorkSize;
-        ImGui::SetNextWindowSize({std::min(385*controls.dpi,available.x*.94F),
-                                  std::min(495*controls.dpi,available.y*.83F)},ImGuiCond_Appearing);
-        if (ImGui::BeginPopup("##story-node-inspector")) {
-            if (ui::button(label("Close","關閉"))) ImGui::CloseCurrentPopup();
-            controls.observe("story.node.inspector.close");
-            inspectNode();
-            ImGui::EndPopup();
-        } else if (!current->contains("command") && space.y>360*controls.dpi) {
-            // Keep direct line editing beside the stage in tall, narrow docks.
-            ImGui::BeginDisabled(!idle);
-            inspector_.draw(edit,document,*current,*storyGraph_,layered,true);
-            ImGui::EndDisabled();
-        }
-        story::drawGraphPane(edit,document,*storyGraph_,storyGraphState_,storyGraphSearch_,pinnedNode_,select);
+    if (action==Tool::Inspector) ImGui::OpenPopup("##story-node-inspector");
+    const auto available=ImGui::GetMainViewport()->WorkSize;
+    ImGui::SetNextWindowSize({std::min(385*controls.dpi,available.x*.94F),
+                              std::min(545*controls.dpi,available.y*.83F)},ImGuiCond_Appearing);
+    const bool popup=ImGui::BeginPopup("##story-node-inspector");
+    if (popup) {
+        if (ui::button(label("Close","關閉"),{ui::ButtonVariant::Toolbar,false,false,
+                        label("Return to the graph.","返回節點圖。")})) ImGui::CloseCurrentPopup();
+        controls.observe("story.node.inspector.close");
+        inspectNode();
+        ImGui::EndPopup();
+    }
+    const auto drawGraph=[&] {
+        story::drawGraphPane(edit,document,*storyGraph_,storyGraphState_,pinnedNode_,select,
+                             storySnapshot_.value("pendingRoutes",false));
+    };
+    if (compact) {
+        // Project-bound stages share a narrow dock with the viewport. Keep
+        // direct dialogue editing at the foot of the graph on tall docks.
+        const auto space=ImGui::GetContentRegionAvail();
+        if (!popup && !current->contains("command") && space.y>360*controls.dpi) {
+            if (ImGui::BeginChild("story.canvas",{0,-106*controls.dpi})) drawGraph();
+            ImGui::EndChild();
+            if (current->at("id")==storyDraftNode_ && edit.revision) {
+                ui::ScopedDisabled disabled(!idle,label("Stop previewing to edit dialogue.","停止預覽後即可編輯對話。"));
+                inspector_.draw(edit,document,*current,*storyGraph_,layered,true);
+            }
+        } else drawGraph();
         return;
     }
     if (ImGui::BeginTable("story.writing.columns", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
@@ -332,26 +325,30 @@ void NarrativeWorkspace::drawStoryWritingPanel(const EditorPanelUi& controls) {
 
         ImGui::TableNextColumn();
         ImGui::BeginChild("story.outline");
-        if (auto created=commands_.create(edit,*storyGraph_); !created.empty()) {
-            narrative::sequence(*session_).seek({created,0});
+        if (auto created=commands_.create(edit,*storyGraph_,document); !created.empty()) {
+            // The insertion owns the undo record. Selecting its result is part of that edit.
+            auto& preview=narrative::sequence(*session_);
+            if (!source.pendingRoutes() && preview.graph() && preview.graph()->contains(created))
+                preview.seek({created,0});
             storyDraftNode_=std::move(created);
+            storyGraphState_.selection.clear();
             storyGraphState_.focus=ui::GraphFocus::Selected;
             ImGui::EndChild();
             ImGui::EndTable();
             return;
         }
-        story::drawOutline(edit,document,*current,layered,select);
+        story::drawOutline(edit,document,select);
         ImGui::EndChild();
 
         ImGui::TableNextColumn();
-        story::drawGraphPane(edit,document,*storyGraph_,storyGraphState_,storyGraphSearch_,pinnedNode_,select);
+        drawGraph();
         if (current->at("id") != storyDraftNode_ || edit.revision==0) {
             ImGui::EndTable();
             return;
         }
         ImGui::TableNextColumn();
         ImGui::BeginChild("story.inspector");
-        inspectNode();
+        if (!popup) inspectNode();
         ImGui::EndChild();
         ImGui::EndTable();
     }

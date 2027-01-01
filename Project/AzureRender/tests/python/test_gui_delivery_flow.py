@@ -278,6 +278,7 @@ def edit_story_opening(executable, project, output, text):
     from PIL import Image, ImageChops
     from editor_test_host import EditorHost
     from test_editor_publish_receipt import fill, screenshot
+    from graph_input import open_panel as open_graph_panel
 
     with EditorHost(executable, project / 'project.azureproject', output) as host:
         story = host.edit('story.describe')
@@ -299,8 +300,8 @@ def edit_story_opening(executable, project, output, text):
                 assert other.read_bytes() == contents, ('Unrelated story table was written', other)
 
         scene_history = host.workspace()['undoCount']
-        host.click('tab.story-writing')
         field = 'story.dialogue'
+        open_graph_panel(host, 'story-writing', field)
         for _ in range(6):
             workspace = host.workspace()
             x, y, w, h = workspace['widgets'][field]
@@ -325,6 +326,7 @@ def edit_story_opening(executable, project, output, text):
 
         original = capture('original')
         fill(host, field, text)
+        host.click('menu.File')
         host.click('save')
         changed = path.read_bytes()
         check_files(changed)
@@ -342,6 +344,7 @@ def edit_story_opening(executable, project, output, text):
             assert host.workspace()['undoCount'] == scene_history, action
             restored = capture(action.lower())
             assert ImageChops.difference(restored, pixels).getbbox() is None, action + ' left stale text'
+        host.click('menu.File')
         host.click('save')
         check_files(changed)
         assert not host.workspace()['dirty']

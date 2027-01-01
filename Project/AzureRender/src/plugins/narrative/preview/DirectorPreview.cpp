@@ -10,6 +10,7 @@
 #include "runtime/StoryDirector.hpp"
 #include "ui/Containers.hpp"
 #include "ui/ThemeTokens.hpp"
+#include "ui/UiScopes.hpp"
 #include "ui/Widgets.hpp"
 #include <algorithm>
 #include <imgui.h>
@@ -61,7 +62,10 @@ void drawDialogue(EditorSession& session, const EditorViewportCanvas& canvas) {
             ImGui::PushTextWrapPos(0);
             ImGui::TextUnformatted(line.text.c_str());
             ImGui::PopTextWrapPos();
-            ImGui::BeginDisabled(session.runtime()->state()!=RuntimeLifecycle::State::Running || !player->canAdvance());
+            const bool running=session.runtime()->state()==RuntimeLifecycle::State::Running;
+            const auto* wait=running ? story::label("Wait for the current action to finish.","請等候目前動作完成。")
+                                     : story::label("Resume Play to continue.","請恢復播放以繼續。");
+            ui::ScopedDisabled disabled(!running || !player->canAdvance(),wait);
             std::optional<std::string> input;
             if (choices.empty() && !line.ending && !line.next && line.cues.empty()) {
                 ImGui::TextWrapped("%s",story::label("No available choices. Check the branch conditions.",
@@ -70,18 +74,20 @@ void drawDialogue(EditorSession& session, const EditorViewportCanvas& canvas) {
                 const auto* action=line.ending ? story::label("Finish","結束") : story::label("Next","下一句");
                 const float button=std::max(ui::buttonWidth(action),7.F*ImGui::GetFontSize());
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX()+std::max(0.F,ImGui::GetContentRegionAvail().x-button));
-                if (ui::button(action,{ui::ButtonVariant::Primary,false,false,{},{button,0}}))
+                const auto* help=line.ending ? story::label("End this story preview.","結束這段故事預覽。")
+                                             : story::label("Continue to the next line.","繼續下一句對話。");
+                if (ui::button(action,{ui::ButtonVariant::Primary,false,false,help,{button,0}}))
                     input = "";
                 canvas.ui.observe("story.play.next");
             } else {
                 for (const auto* choice : choices) {
                     ImGui::PushID(choice->id.c_str());
-                    if (ImGui::Button(choice->text.c_str(),{-1,0})) input = choice->id;
+                    if (ui::button(choice->text.c_str(),{ui::ButtonVariant::Default,false,false,
+                        story::label("Continue along this branch.","沿此分支繼續。"),{-1,0}})) input = choice->id;
                     canvas.ui.observe("story.play.choice."+choice->id);
                     ImGui::PopID();
                 }
             }
-            ImGui::EndDisabled();
             if (input) {
                 ImGui::SetScrollY(0);
                 service->advance(*input);

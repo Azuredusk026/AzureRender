@@ -1,5 +1,5 @@
 #include "StoryLineInspector.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "StoryGraphView.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/plugins/EditorPluginUi.hpp"
@@ -8,7 +8,16 @@
 namespace azurerender::story {
 
 void LineInspector::dialogue(const NodeEdit& edit) {
-    if (ui::inputTextMultiline(story::label("Dialogue","對話"), text_, {0, 88 * edit.ui.dpi})) edit.patch("text", text_, "story.text");
+    // Soft wrapping keeps long lines legible without adding line breaks to the story.
+    const auto resize=[](ImGuiInputTextCallbackData* data) {
+        auto& draft=*static_cast<std::string*>(data->UserData);
+        draft.resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf=draft.data();
+        return 0;
+    };
+    if (ImGui::InputTextMultiline("##dialogue",text_.data(),text_.capacity()+1,{-1,88*edit.ui.dpi},
+        ImGuiInputTextFlags_WordWrap | ImGuiInputTextFlags_CallbackResize,resize,&text_))
+        edit.patch("text",text_,"story.text");
     edit.ui.observe("story.dialogue");
     if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
 }
@@ -25,68 +34,110 @@ void LineInspector::draw(const NodeEdit& edit,const Json& document,const Json& l
         text_=line.value("text",std::string{});
         if (layered) layers.load(document,line);
     }
-    if (dialogueOnly) return dialogue(edit);
-    if (document.contains("cast") && ImGui::BeginCombo(story::label("Speaker actor","說話角色"), line.value("speakerActor", "Narrator").c_str())) {
-        for (const auto& actor : document.at("cast").items())
-            if (ImGui::Selectable(actor.key().c_str(), line.value("speakerActor", "") == actor.key()))
-                edit.patch("speakerActor", actor.key(), "story.speaker.actor");
-        ImGui::EndCombo();
-    }
-    if (ui::inputText(story::label("Speaker","說話者"), speaker_)) edit.patch("speaker", speaker_, "story.speaker");
-    edit.ui.observe("story.speaker");
-    if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
-    dialogue(edit);
     const bool choices=line.contains("choices") && !line.at("choices").empty();
+    const auto count=choices ? line.at("choices").size() : 0;
     bool ending=line.value("ending",false);
-    if (!graph.standalone()) {
-        ImGui::BeginDisabled(line.contains("next") || line.contains("link") || choices);
-        if (ImGui::Checkbox(story::label("Ending","結局"),&ending)) edit.patch("ending",ending);
-        edit.ui.observe("story.ending");
-        ImGui::EndDisabled();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("%s",story::label("Mark an intentional conclusion after clearing the next node, activity and choices.","清除後續節點、活動和選項後即可設為結局。"));
-    } else if (ending) {
-        ImGui::TextDisabled("%s",label("Ends here until connected.","連接下一句前，故事會在此結束。"));
+    {
+        PropertyTable fields("story.line");
+        if (!dialogueOnly) {
+            if (document.contains("cast")) fields.row(label("Actor","角色"),[&] {
+                if (ImGui::BeginCombo("##actor",line.value("speakerActor",label("Narrator","旁白")).c_str())) {
+                    for (const auto& actor : document.at("cast").items())
+                        if (ImGui::Selectable(actor.key().c_str(),line.value("speakerActor","")==actor.key()))
+                            edit.patch("speakerActor",actor.key(),"story.speaker.actor");
+                    ImGui::EndCombo();
+                }
+                hint(label("Use a character from the cast as the speaker.","從角色清單選擇說話者。"));
+            });
+            fields.row(label("Speaker","說話者"),[&] { edit.ui.observe("story.label.speaker"); },[&] {
+                if (ui::inputText("##speaker",speaker_)) edit.patch("speaker",speaker_,"story.speaker");
+                edit.ui.observe("story.speaker");
+                if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
+            });
+        }
+        fields.row(label("Dialogue","對話"),[&] { edit.ui.observe("story.label.dialogue"); },[&] { dialogue(edit); });
+        if (dialogueOnly) return;
+        if (line.contains("duration")) fields.row(label("Duration","持續時間"),[&] { edit.ui.observe("story.label.duration"); },[&] {
+            float duration=line.at("duration").get<float>();
+            if (ImGui::DragFloat("##duration",&duration,.05F,0.F,86400.F,"%.2f s",ImGuiSliderFlags_AlwaysClamp))
+                edit.patch("duration",duration,"story.duration");
+            edit.ui.observe("story.duration");
+            if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
+        });
+        if (!graph.standalone()) fields.row(label("Ending","結局"),[&] {
+            ImGui::BeginDisabled(line.contains("next") || line.contains("link") || choices);
+            if (ImGui::Checkbox("##ending",&ending)) edit.patch("ending",ending);
+            edit.ui.observe("story.ending");
+            ImGui::EndDisabled();
+            hint(label("Clear the next node, activity and choices to mark this as an ending.",
+                       "清除後續節點、活動和選項後即可設為結局。"));
+        });
+        if (!ending || graph.standalone()) {
+            fields.row(line.contains("link") ? label("Activity","活動") : label("Next Node","下一個節點"),[&] {
+                if (ending) {
+                    ImGui::TextDisabled("%s",label("End of story","故事結束"));
+                    hint(label("Drag a connection to continue the story.","拖曳連線來延續故事。"));
+                    edit.ui.observe("story.next");
+                } else drawRoute(edit,graph,document.at("nodes"),line);
+            });
+            fields.row(label("Branches","分支"),[&] { edit.ui.observe("story.label.branches"); },[&] {
+                const bool full=count>=document.value("choiceSlots",512u);
+                if (ui::button(label("+ Add Choice","+ 新增選項"),{ui::ButtonVariant::Default,false,full,full ?
+                    label("This line has reached the choice limit.","此對話的選項數量已達上限。") :
+                    label("Add an output and connect it on the graph.","新增輸出，再於節點圖中連線。"),{-1,0}}))
+                    edit.apply("story.graph.add-choice",{{"node",edit.id},{"generation",edit.revision},{"index",count},
+                               {"value",{{"text",label("Option ","選項 ")+std::to_string(count+1)}}}});
+                edit.ui.observe("story.branch.add");
+            });
+        } else fields.row(label("Branches","分支"),[&] { edit.ui.observe("story.label.branches"); },[&] {
+            ImGui::TextDisabled("%s",label("No outgoing dialogue","沒有後續對話"));
+        });
     }
-    ImGui::SeparatorText(story::label("Branches","分支"));
-    if (!ending || graph.standalone()) {
-        ImGui::TextDisabled("%s",line.contains("link") ? label("Activity","活動") : label("Next Node","下一個節點"));
-        drawRoute(edit,graph,document.at("nodes"),line);
-        const auto count=choices ? line.at("choices").size() : 0;
-        if (ui::button(story::label("+ Add Choice","+ 新增選項"),{ui::ButtonVariant::Default,false,count>=document.value("choiceSlots",512u)}))
-            edit.apply("story.graph.add-choice",{{"node",edit.id},{"generation",edit.revision},{"index",count},
-                       {"value",{{"text",story::label("Option ","選項 ")+std::to_string(count+1)}}}});
-        edit.ui.observe("story.branch.add");
+
+    // Each row has a fixed-height preview, so even a 512-choice branch can
+    // skip off-screen destinations. Full text remains available on hover.
+    if (choices) {
         ImGuiListClipper clip;
         clip.Begin(static_cast<int>(count));
         while (clip.Step()) for (int i=clip.DisplayStart; i<clip.DisplayEnd; ++i) {
             const auto& choice=line.at("choices").at(i);
             const auto number=std::to_string(i+1);
-            ImGui::PushID(static_cast<int>(i));
-            ImGui::Separator();
-            if (ImGui::SmallButton(story::label("Remove Choice","移除選項")))
-                edit.apply("story.choice.edit",{{"node",edit.id},{"action","remove"},{"index",i},{"expected",choice}});
-            edit.ui.observe("story.branch.remove."+number);
-            ImGui::SameLine();
-            const auto& label=choice.at("text").get_ref<const std::string&>();
-            ImGui::Text("%s  %s",number.c_str(),label.substr(0,label.find_first_of("\r\n")).c_str());
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s",choice.value("id",number).c_str(),label.c_str());
-            drawRoute(edit,graph,document.at("nodes"),choice,"choice."+number);
-            ImGui::PopID();
+            ui::ScopedId item(i);
+            PropertyTable branch("story.choice");
+            const auto title=label("Choice ","選項 ")+number;
+            branch.row(title.c_str(),[&] {
+                const auto& text=choice.at("text").get_ref<const std::string&>();
+                const auto* remove=label("Remove","移除");
+                const auto width=std::max(1.F,ImGui::GetContentRegionAvail().x-ui::buttonWidth(remove)-ImGui::GetStyle().ItemSpacing.x);
+                const auto p=ImGui::GetCursorScreenPos();
+                ImGui::PushClipRect(p,{p.x+width,p.y+ImGui::GetFrameHeight()},true);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(text.substr(0,text.find_first_of("\r\n")).c_str());
+                ImGui::PopClipRect();
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s",choice.value("id",number).c_str(),text.c_str());
+                ImGui::SameLine();
+                ImGui::SetCursorScreenPos({p.x+width+ImGui::GetStyle().ItemSpacing.x,p.y});
+                if (ui::button(remove,{ui::ButtonVariant::Toolbar,false,false,
+                        label("Remove this choice and its connection.","移除此選項與連線。")}))
+                    edit.apply("story.choice.edit",{{"node",edit.id},{"action","remove"},{"index",i},{"expected",choice}});
+                edit.ui.observe("story.branch.remove."+number);
+            });
+            branch.row(label("Target","目標"),[&] {
+                drawRoute(edit,graph,document.at("nodes"),choice,"choice."+number);
+            });
         }
-    } else ImGui::TextDisabled(story::label("This ending has no outgoing dialogue.","結局沒有後續對話。"));
-    if (document.contains("hotspots")) for (const auto& area : document.at("hotspots")) {
-        if (area.contains("source") && area.at("source")!=edit.id) continue;
-        const auto& id=area.at("id").get_ref<const std::string&>();
-        ImGui::TextDisabled(story::label("Hotspot  %s  %s","熱點  %s  %s"),id.c_str(),area.value("label","").c_str());
-        drawRoute(edit,graph,document.at("nodes"),{{"next",area.value("node","")}},"hotspot."+id);
+    }
+    if (document.contains("hotspots")) {
+        PropertyTable spots("story.hotspots");
+        for (const auto& area : document.at("hotspots")) {
+            if (area.contains("source") && area.at("source")!=edit.id) continue;
+            const auto& id=area.at("id").get_ref<const std::string&>();
+            ui::ScopedId item(id.c_str());
+            spots.row(area.value("label",id).c_str(),[&] {
+                drawRoute(edit,graph,document.at("nodes"),{{"next",area.value("node","")}},"hotspot."+id);
+            });
+        }
     }
     if (layered) layers.draw(edit,document,line);
-    else {
-        float duration = line.at("duration").get<float>();
-        if (ImGui::DragFloat(story::label("Duration","持續時間"),&duration,.05F,0.F,86400.F,"%.2f s"))
-            edit.patch("duration",duration,"story.duration");
-        if (ImGui::IsItemDeactivatedAfterEdit()) edit.session.edit("history.end-edit");
-    }
 }
 } // namespace azurerender::story

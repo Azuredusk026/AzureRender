@@ -54,6 +54,7 @@ def exercise(host, home, proof, many):
         assert "story.variable.apply" not in host.workspace()["widgets"]
 
     def variable(name):
+        host.click("story.overflow")
         click("open")
         click("row." + name)
 
@@ -63,7 +64,8 @@ def exercise(host, home, proof, many):
     def scan(**args):
         return host.edit("story.variable.references", **args)
 
-    open_panel(host, "story-writing", "story.workspace.expand")
+    open_panel(host, "story-writing", "story.overflow")
+    click("story.overflow")
     click("story.workspace.expand")
     if many:
         # Only a translation contains this name, repeated in one field.
@@ -128,6 +130,7 @@ def exercise(host, home, proof, many):
     assert selected.startswith("assets:/") and selected.endswith(".wav")
     assert (assets / selected.removeprefix("assets:/")).is_file()
     history("Undo", main, original[main])
+    host.click("story.overflow")
     click("open")
     click("entry")
     click("set.ambientPath")
@@ -139,6 +142,7 @@ def exercise(host, home, proof, many):
     assert node["set"]["ambientPath"] == selected
     history("Undo", night, original[night])
     proof["asset"] = selected
+    host.click("story.overflow")
     click("open")
     enter("search", "absent")
     assert "story.variable.initial" not in host.workspace()["widgets"]
@@ -154,6 +158,7 @@ def exercise(host, home, proof, many):
         return read(main)["value"]["variables"]
 
     def create(name, kind, value):
+        host.click("story.overflow")
         click("open")
         click("add")
         enter("name", name)
@@ -192,6 +197,7 @@ def exercise(host, home, proof, many):
     def answer():
         return next(row for row in read(night)["value"]["nodes"] if row["id"] == "answer")
 
+    host.click("story.overflow")
     click("open")
     click("entry")
     click("set.beacon")

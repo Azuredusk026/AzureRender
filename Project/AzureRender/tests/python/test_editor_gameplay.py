@@ -61,10 +61,11 @@ def change_price(host, graph, capture, proof):
     replace(schema, catalog)
     wait_source(host, lambda row: row["generation"] > before["generation"])
     assert host.edit("story.command.list") == catalog["value"]
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     fill(host, "story.graph.search", "intro")
     assert host.edit("workbench.sequence")["node"] == "intro"
-    host.click("story.command.add")
+    host.click("story.node.add")
     host.click("story.command.create.IntroPrice")
     key = host.edit("workbench.sequence")["node"]
     assert key not in ("intro", "shop")
@@ -85,6 +86,7 @@ def change_price(host, graph, capture, proof):
     assert graph.read_bytes() == changed
     report = host.edit("story.check")
     assert report["errors"] == 0 and report["reachable"] == 8, report
+    host.click("story.overflow")
     host.click("story.workspace.expand")
     return changed
 
@@ -124,7 +126,7 @@ def main():
             file = screenshot(host, prefix + "-" + label, keep_pointer=True)
             proof["captures"][label] = dict(file=file.name, sha256=digest(file))
 
-        open_panel(host, "story-writing", "story.workspace.expand")
+        open_panel(host, "story-writing", "story.overflow")
         reload_bindings(host, assets / "shop-gameplay.azluadata", proof)
         changed = change_price(host, graph, capture, proof)
         play(host, capture, proof)

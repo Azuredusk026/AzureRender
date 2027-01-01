@@ -2,6 +2,8 @@
 #include "ecs/AudioMix.hpp"
 #include <array>
 #include <filesystem>
+#include <map>
+#include <memory>
 #include <nlohmann/json.hpp>
 
 namespace azurerender {
@@ -32,14 +34,22 @@ struct MixSettings {
 // Recipes contain bus controls only. They never restore device access or start playback.
 class PresetFile {
 public:
-    const std::string& name() const { return name_; }
-    bool dirty(const MixSettings& mix) const { return mix.encode() != saved_; }
+    const std::string& name() const { return active_->name; }
+    bool dirty(const MixSettings& mix) const { return mix.encode() != active_->saved; }
+    auto checkpoint() { return [this,file=active_] { active_ = file; }; }
     MixSettings load(const Project& project, const std::string& name);
     void save(EditorContext& context, const std::string& name, const MixSettings& mix);
 private:
-    std::filesystem::path path_;
-    std::string name_, bytes_;
-    Json saved_ = MixSettings{}.encode();
+    // History owns bindings and editable values. Only a successful load or
+    // save may change the bytes against which we test for external changes.
+    struct Baseline {
+        std::filesystem::path path;
+        std::string name, bytes;
+        Json saved = MixSettings{}.encode();
+    };
+    std::shared_ptr<Baseline> active_ = std::make_shared<Baseline>();
+    std::map<std::filesystem::path,std::weak_ptr<Baseline>> files_;
+    void remember(const std::filesystem::path&, const std::string&, std::string bytes, Json saved);
 };
 }
 }

@@ -43,6 +43,53 @@ def click(host, target):
     host.click(target)
 
 
+def toolbar(host, panel, prefix, names):
+    state = host.workspace()
+    controls = state["widgets"]
+    x, y, width, height = controls[prefix + ".toolbar"]
+    left, top, w, h = controls["panelrect." + panel]
+    assert left <= x and x + width <= left + w + 1 and top <= y < y + height <= top + h
+    assert abs(height - 28 * state["dpi"]) <= 1, (panel, height)
+    row = [controls[prefix + "." + name] for name in names]
+    assert all(y <= t and t + dh <= y + height and dw > 0 and dh > 0 for _, t, dw, dh in row), row
+    assert all(a[0] + a[2] <= b[0] and abs(a[1] - b[1]) <= 1 for a, b in zip(row, row[1:])), row
+    assert abs(row[-1][0] + row[-1][2] - x - width) <= 2, (x, width, row)
+    if prefix == "ui":
+        save = controls["ui.save"]
+        assert save[1] + save[3] <= y <= save[1] + 2 * save[3], (save, row)
+        assert not any("ui." + name in controls for name in ("up", "down", "delete", "revert", "open", "new"))
+    return row
+
+
+def inspector_fields(host, names):
+    controls = widgets(host)
+    fields = []
+    for name in names:
+        left, top, w, h = controls["ui.label." + name]
+        x, y, width, height = controls["ui." + name]
+        ratio = (x - left) / (x + width - left)
+        assert left + w <= x + 1 and y < top + h and top < y + height, (name, controls["ui." + name])
+        assert .28 <= ratio <= .37, (name, ratio)
+        fields.append((x, width))
+    assert all(abs(x - fields[0][0]) <= 1 and abs(w - fields[0][1]) <= 1 for x, w in fields), fields
+
+
+def menu(host, target):
+    click(host, "ui.overflow")
+    assert {"ui.new", "ui.open", "ui.revert", "ui.up", "ui.down", "ui.nest", "ui.unnest",
+            "ui.duplicate", "ui.delete"} <= widgets(host).keys()
+    click(host, "ui." + target)
+
+
+def canvas_option(host, target):
+    controls = widgets(host)
+    if target.startswith("ui.size.") and "ui.size" in controls:
+        click(host, "ui.size")
+    elif target not in controls:
+        click(host, "ui.inspector.overflow")
+    click(host, target)
+
+
 def reopen_saved(host, path):
     # Saving can trigger the project asset watcher between the version query
     # and the open request. Only repeat an explicitly rejected, clean reload.
@@ -68,9 +115,12 @@ def empty_builder(host, secondary=False):
     shot = capture(host, "empty")
     panels = host.workspace()["panels"]
     assert panels["ui-hierarchy"]["rect"] == panels["viewport"]["rect"]
-    width = widgets(host)["ui.empty"][2]
-    offset = ([0, 48 if secondary else 18] if width < 264 else [75 if secondary else -50, 24])
-    host.click("ui.empty", offset=offset)
+    controls = widgets(host)
+    x, y, w, h = controls["ui.empty"]
+    for name in ("ui.empty.create", "ui.empty.open"):
+        left, top, width, height = controls[name]
+        assert x <= left < left + width <= x + w + 1 and y <= top < top + height <= y + h + 1
+    click(host, "ui.empty.open" if secondary else "ui.empty.create")
     return shot
 
 
@@ -120,6 +170,7 @@ def builder(host, project):
     click(host, "ui.redo")
     click(host, "ui.save")
     assert not host.edit("ui.describe")["dirty"] and b"button-1" in source.read_bytes()
+    toolbar(host, "ui-hierarchy", "ui", ("insert", "undo", "redo", "overflow"))
     shots.append(capture(host, "bound"))
     width = widgets(host)["ui.save"][2]
     host.click("ui.save", offset=[-width-5, 0])
@@ -141,7 +192,22 @@ def builder(host, project):
     click(host, "component.open.azure.game-ui")
     opened = host.edit("ui.describe")
     assert opened["asset"] == fresh["asset"] and opened["nodes"] == inserted["nodes"]
-    return dict(captures=shots, asset=opened["asset"], node=opened["node"], inspector=True, ping=True, selectObject=True)
+    click(host, "ui.insert")
+    click(host, "ui.insert.text")
+    pending = host.edit("ui.describe")
+    assert pending["dirty"] and len(pending["nodes"]) == len(opened["nodes"]) + 1
+    menu(host, "revert")
+    click(host, "ui.cancel")
+    assert host.edit("ui.describe")["nodes"] == pending["nodes"]
+    menu(host, "revert")
+    click(host, "ui.discard")
+    restored = host.edit("ui.describe")
+    assert not restored["dirty"] and restored["nodes"] == opened["nodes"]
+    menu(host, "open")
+    click(host, "ui.document.assets:/hud.rml")
+    assert host.edit("ui.describe")["document"] == "assets:/hud.rml"
+    return dict(captures=shots, asset=opened["asset"], node=opened["node"], inspector=True, ping=True,
+                selectObject=True, insert=True, cancel=True, revert=True, open=True)
 
 
 def picker(host, project):
@@ -177,8 +243,14 @@ def picker(host, project):
         else:
             mix = host.edit("mixer.describe")
             assert mix["preset"] == created[kind] and not mix["dirty"], mix
-            assert "audio.preset" in widgets(host) and "audio.path" not in widgets(host)
+            assert {"audio.save", "audio.overflow"} <= widgets(host).keys()
+            assert "audio.path" not in widgets(host) and "audio.preset" not in widgets(host)
             shots.append(capture(host, "preset"))
+            click(host, "audio.overflow")
+            assert "audio.preset" in widgets(host) and "audio.path" not in widgets(host)
+            click(host, "audio.preset")
+            click(host, "audio.preset." + created[kind])
+            assert host.edit("mixer.describe")["preset"] == created[kind]
     return dict(captures=shots, created=created, doubleClick=True, attached=True)
 
 
@@ -193,6 +265,7 @@ def compact(host, project):
     shots = [empty_builder(host)]
     doc = host.edit("ui.describe")
     assert doc["node"] == "canvas" and doc["asset"]
+    toolbar(host, "ui-hierarchy", "ui", ("insert", "undo", "redo", "overflow"))
     shots.append(capture(host, "compact-document"))
     open_plugin_panel(host, "audio-mixer")
     host.frames()
@@ -248,10 +321,13 @@ def hierarchy(host, project):
     child = next(n for n in new["nodes"] if n["key"] == new["key"])
     assert child["parent"] == group["key"]
     click(host, "tab.ui-hierarchy")
-    click(host, "ui.up")
-    click(host, "ui.unnest")
+    toolbar(host, "ui-hierarchy", "ui", ("insert", "undo", "redo", "overflow"))
+    menu(host, "up")
+    menu(host, "unnest")
     moved = host.edit("ui.describe")
     assert moved["nodes"][0]["children"][-1] == moved["key"]
+    click(host, "ui.overflow")
+    popup = capture(host, "hierarchy-menu")
     controls = widgets(host)
     x, _, width, _ = controls["panelrect.ui-hierarchy"]
     for item in ("ui.delete", "ui.undo", "ui.redo"):
@@ -267,7 +343,13 @@ def hierarchy(host, project):
         host.edit("history.undo")
     assert not host.edit("ui.describe")["dirty"] and path.read_bytes() == before
     host.frames()
-    return dict(capture=capture(host, "hierarchy"), originalNodes=len(state["nodes"]),
+    host.edit("ui.select", id="health")
+    click(host, "tab.ui-inspector")
+    click(host, "tab.ui-hierarchy")
+    toolbar(host, "ui-hierarchy", "ui", ("insert", "undo", "redo", "overflow"))
+    toolbar(host, "ui-inspector", "ui.inspector", ("overflow",))
+    inspector_fields(host, ("attr.id", "attr.class", "attr.data-bind", "opacity"))
+    return dict(capture=capture(host, "hierarchy"), popup=popup, originalNodes=len(state["nodes"]),
                 inserted=child["attributes"]["id"], undoToClean=True)
 
 
@@ -347,6 +429,13 @@ def layout(host, project):
     assert measure(host)["bounds"] == [96, 80, 224, 28]
     controls = widgets(host)
     assert all(f"ui.handle.{i}" in controls for i in range(8)), sorted(k for k in controls if k.startswith("ui."))
+    toolbar(host, "ui-inspector", "ui.inspector", ("overflow",))
+    inspector_fields(host, ("rect.X", "rect.Y", "rect.W", "rect.H", "attr.id", "attr.class", "attr.data-bind", "opacity"))
+    assert "ui.guides" not in controls and "ui.anchor.center" not in controls and "ui.size.9:16" not in controls
+    canvas_option(host, "ui.guides")
+    assert not measure(host)["guides"]
+    canvas_option(host, "ui.guides")
+    assert measure(host)["guides"]
     enter(host, "ui.attr.data-bind", "progress")
     bound = host.edit("ui.describe")
     assert next(n for n in bound["nodes"] if n["key"] == bound["key"])["attributes"]["data-bind"] == "progress"
@@ -358,21 +447,22 @@ def layout(host, project):
     host.frames()
     assert not host.edit("ui.describe")["dirty"]
     click(host, "mode.Hand")  # Keep the scene transform gizmo off the portrait selection.
+    click(host, "ui.anchor")
     click(host, "ui.anchor.center")
     assert measure(host)["bounds"] == [528, 346, 224, 28]
-    click(host, "ui.size.9:16")
+    canvas_option(host, "ui.size.9:16")
     assert measure(host)["bounds"] == [248, 626, 224, 28]
     portrait = capture(host, "portrait")
-    click(host, "ui.size.16:10")
+    canvas_option(host, "ui.size.16:10")
     assert measure(host)["bounds"] == [528, 386, 224, 28]
-    click(host, "ui.size.16:9")
+    canvas_option(host, "ui.size.16:9")
     host.edit("history.undo")
     host.frames()
     assert not host.edit("ui.describe")["dirty"]
     cancelled = drag(host, "ui.selection", [78, 36], cancel=True, check_snap=True)
     assert not host.edit("ui.describe")["dirty"]
     moved = drag(host, "ui.selection", [78, 36], check_snap=True)
-    click(host, "ui.snap")
+    canvas_option(host, "ui.snap")
     resized = drag(host, "ui.handle.4", [54, 18])
     assert resized["end"][:2] == [172, 118]
     assert abs(resized["end"][2] - 278) <= 1 and abs(resized["end"][3] - 46) <= 1

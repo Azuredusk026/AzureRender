@@ -49,14 +49,27 @@ Json parse(const std::string& bytes) {
 }
 }
 
+void PresetFile::remember(const fs::path& path, const std::string& name, std::string bytes, Json saved) {
+    // Keep one baseline per file while either the binding or undo history uses it.
+    for (auto it=files_.begin(); it!=files_.end();) {
+        if (it->second.expired()) it=files_.erase(it);
+        else ++it;
+    }
+    auto& entry = files_[path];
+    auto file = entry.lock();
+    if (!file) {
+        file = std::make_shared<Baseline>();
+        entry = file;
+    }
+    *file = {path,name,std::move(bytes),std::move(saved)};
+    active_ = std::move(file);
+}
+
 MixSettings PresetFile::load(const Project& project, const std::string& name) {
     const auto path = resolve(project,name);
     auto bytes = read(path);
     auto mix = MixSettings::decode(parse(bytes));
-    saved_ = mix.encode();
-    name_ = name;
-    path_ = path;
-    bytes_ = std::move(bytes);
+    remember(path,name,std::move(bytes),mix.encode());
     return mix;
 }
 
@@ -64,9 +77,9 @@ void PresetFile::save(EditorContext& context, const std::string& name, const Mix
     if (!context.isProject()) throw EditRejection("Open a project to save a preset.");
     const auto& project = context.project();
     const auto path = resolve(project,name);
-    const auto replace = path == path_;
+    const auto replace = path == active_->path;
     const auto validate = [&] {
-        if (resolve(project,name) != path || (replace ? read(path) != bytes_ : asset_creation::occupied(path)))
+        if (resolve(project,name) != path || (replace ? read(path) != active_->bytes : asset_creation::occupied(path)))
             throw EditRejection("The preset exists or changed on disk. Reload it or save a new copy.");
     };
     validate();
@@ -112,9 +125,6 @@ void PresetFile::save(EditorContext& context, const std::string& name, const Mix
     fs::remove(payload,ec);
     fs::remove(backup,ec);
     fs::remove(stage,ec);
-    name_ = name;
-    path_ = path;
-    bytes_ = std::move(bytes);
-    saved_ = std::move(data);
+    remember(path,name,std::move(bytes),std::move(data));
 }
 }

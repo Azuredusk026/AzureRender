@@ -47,6 +47,7 @@ def translation_kit(host, project, receipt, click, shot, exported, manifest, pat
     lines["value"]["strings"].pop("line/home")
     lines["value"]["strings"]["line/retired"] = "Keep this translation."
     language.write_bytes(encode(lines))
+    click("story.overflow")
     click("story.locale.kit")
     shot("graph-translation-kit")
     click("story.locale.kit.target.en")
@@ -90,6 +91,7 @@ def translation_kit(host, project, receipt, click, shot, exported, manifest, pat
     assert issue["file"] == descriptor["modules"][1] and issue["severity"] == "warning"
     assert "signals" in issue["message"] and "reply" in issue["message"]
     receipt["kit"]["issue"] = issue
+    click("story.overflow")
     click("story.check")
     click("story.issue." + str(report["issues"].index(issue)))
     shot("graph-translation-issue")
@@ -127,7 +129,9 @@ def check_route_filter(host, click, shot, chapter):
                             next="home" if index == 14 else "relay"))
     try:
         chapter.write_bytes(encode(chapter_data))
+        click("story.overflow")
         click("story.source.reload")
+        click("story.overflow")
         click("story.check")
         fill(host, "story.check.search", "answer")
         click("story.check.routes")
@@ -141,6 +145,7 @@ def check_route_filter(host, click, shot, chapter):
         assert host.edit("workbench.sequence")["node"] == "home"
     finally:
         chapter.write_bytes(original)
+    click("story.overflow")
     click("story.source.reload")
 
 
@@ -162,8 +167,30 @@ def exercise(host, project, receipt, joined):
         receipt["images"][path.name] = digest(path)
 
     assert host.edit("story.describe")["document"] == book
-    open_panel(host, "story-writing", "story.workspace.expand")
+    open_panel(host, "story-writing", "story.overflow")
+    click("story.overflow")
     click("story.workspace.expand")
+    shot("story-workspace")
+    selected = host.workspace()["storyGraph"]["node"]
+    click("story.graph.fit")
+    framed = host.workspace()["storyGraph"]
+    assert framed["node"] == selected and 0 < framed["zoom"] <= 1, framed
+    controls = widgets()
+    x, y, width, height = controls["story.graph"]
+    for index in range(1, len(book["nodes"]) + 1):
+        left, top, w, h = controls[f"story.graph.node.{index}"]
+        assert x <= left < left + w <= x + width and y <= top < top + h <= y + height, index
+    receipt["fit"] = dict(nodes=len(book["nodes"]), zoom=framed["zoom"], selected=selected)
+    shot("story-fitted")
+    assert not host.edit("story.source.status")["watching"]
+    click("story.overflow")
+    click("story.source.watch")
+    assert host.edit("story.source.status")["watching"]
+    click("story.overflow")
+    shot("story-overflow")
+    click("story.source.watch")
+    assert not host.edit("story.source.status")["watching"]
+    click("story.overflow")
     click("story.source.split")
     after = host.edit("story.describe")
     assert len(after["modules"]) == len(book["chapters"]) and after["document"] == book
@@ -178,6 +205,7 @@ def exercise(host, project, receipt, joined):
         else:
             assert expected == [digest(p) for p in paths]
     receipt["chapters"] = after["modules"]
+    click("story.overflow")
     click("story.locale.export")
     exported, = (project / "Translations").glob("*.azluadata")
     receipt["keys"] = len(json.loads(exported.read_bytes())["value"]["strings"])
@@ -186,6 +214,7 @@ def exercise(host, project, receipt, joined):
     assert clean["nodes"] == clean["reachable"] == len(book["nodes"]) and clean["errors"] == 0, clean
     receipt["clean"] = clean
     translation_kit(host, project, receipt, click, shot, exported, manifest, paths, clean)
+    click("story.overflow")
     click("story.check")
     assert "story.check.graph" in widgets()
     click("story.check.fit")
@@ -227,6 +256,7 @@ def exercise(host, project, receipt, joined):
     assert changed["issues"][index]["file"] == after["modules"][-1]
     assert host.edit("story.describe")["document"] == book
     receipt["draft"] = changed
+    click("story.overflow")
     click("story.check")
     click("story.check.filter.1")
     click("story.issue." + str(index))
@@ -237,6 +267,7 @@ def exercise(host, project, receipt, joined):
     assert chapter.read_bytes() == encode(draft) and translation.read_bytes() == encode(lang)
     receipt["located"] = target
     shot("graph-located")
+    click("story.overflow")
     click("story.check")
     chapter.write_bytes(before)
     translation.write_bytes(previous)

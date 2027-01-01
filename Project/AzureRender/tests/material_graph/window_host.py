@@ -112,12 +112,21 @@ def inspect(host, active, paired=False):
 
 def activate(host, paired=False):
     inspect(host, True, paired)
-    open_panel(host, "material-graph", "mg.new")
+    open_panel(host, "material-graph", "mg.overflow")
     host.click("mode.Hand")
     host.edit("viewport.camera-preview", node="base")
     host.edit("node.select", id="sample")
     host.frames(10)
-    open_panel(host, "material-graph", "mg.new")
+    open_panel(host, "material-graph", "mg.overflow")
+
+
+def graph_menu(host, key):
+    """Reach low-frequency commands through the real overflow popup."""
+    show(host, "mg.overflow")
+    assert key not in host.workspace()["widgets"], key
+    host.click("mg.overflow")
+    assert key in host.workspace()["widgets"], key
+    host.click(key)
 
 
 def show(host, widget):

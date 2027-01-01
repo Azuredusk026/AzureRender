@@ -1,5 +1,5 @@
 #include "StoryCommandWidgets.hpp"
-#include "StoryLabels.hpp"
+#include "StoryControls.hpp"
 #include "editor/EditorContext.hpp"
 #include "gameplay/contracts/TypedFields.hpp"
 #include "runtime/AssetTypeRegistry.hpp"
@@ -129,28 +129,28 @@ bool commandFields(const EditorContext& context,const gameplay::TypedFields& fie
         {Kind::Number,numericField<double,ImGuiDataType_Double>}
     };
     bool valid=true;
+    PropertyTable table("command.fields");
     for (const auto& field : fields.entries()) {
-        ImGui::PushID(field.id.c_str());
-        ImGui::TextUnformatted(field.label=="Seconds" ? label("Seconds","秒數") : field.label.c_str());
-        if (field.minimum || field.maximum) {
-            ImGui::SameLine();
-            if (field.minimum && field.maximum) ImGui::TextDisabled("[%g, %g]",*field.minimum,*field.maximum);
-            else if (field.minimum) ImGui::TextDisabled(">= %g",*field.minimum);
-            else ImGui::TextDisabled("<= %g",*field.maximum);
-        }
-        ImGui::SetNextItemWidth(-1);
-        auto& value=draft.at(field.id);
-        if (field.kind==Kind::String && field.options.empty() &&
-            resourceChoice(context,field.id,field.initial.is_string() ? field.initial.get<std::string>() : "",
-                           value.get_ref<std::string&>(),[&](const auto& option){observe(field.id+"."+option);},&field))
-            observe(field.id);
-        else editors.at(field.kind)(field,value,observe);
-        try { field.validate(value); }
-        catch (const std::exception& e) {
-            ui::statusText(e.what(),ui::StatusKind::Error);
-            valid=false;
-        }
-        ImGui::PopID();
+        ui::ScopedId id(field.id.c_str());
+        table.row(field.label=="Seconds" ? label("Seconds","秒數") : field.label.c_str(),[&] {
+            auto& value=draft.at(field.id);
+            if (field.kind==Kind::String && field.options.empty() &&
+                resourceChoice(context,field.id,field.initial.is_string() ? field.initial.get<std::string>() : "",
+                               value.get_ref<std::string&>(),[&](const auto& option){observe(field.id+"."+option);},&field))
+                observe(field.id);
+            else editors.at(field.kind)(field,value,observe);
+            if (ImGui::IsItemHovered()) {
+                if (field.minimum && field.maximum)
+                    ImGui::SetTooltip(label("Range: %g to %g","範圍：%g 至 %g"),*field.minimum,*field.maximum);
+                else if (field.minimum) ImGui::SetTooltip(label("Minimum: %g","最小值：%g"),*field.minimum);
+                else if (field.maximum) ImGui::SetTooltip(label("Maximum: %g","最大值：%g"),*field.maximum);
+            }
+            try { field.validate(value); }
+            catch (const std::exception& e) {
+                ui::statusText(e.what(),ui::StatusKind::Error);
+                valid=false;
+            }
+        });
     }
     return valid;
 }

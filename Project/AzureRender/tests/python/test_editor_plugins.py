@@ -66,18 +66,35 @@ def bare(executable, project, output, cache):
                        binary=hashlib.sha256(executable.read_bytes()).hexdigest())
         original = host.workspace()
         missing = copy_project(project, output / "无工厂", ["narrative"], cache)
+        # Isolate the editor factory from runtime-system availability in a bare build.
+        candidate = dict(manifest, plugins=["narrative"])
+        missing.write_text(json.dumps(candidate, ensure_ascii=False, indent=2), encoding="utf-8")
+        assert "narrative" not in {entry["id"] for entry in host.edit("package.list")["packages"]}
         # Opening schedules a candidate. Registration is checked when the
         # session tries to activate it on a subsequent frame.
         scheduled = host.edit("project.open", path=str(missing))
         assert scheduled["pending"] and scheduled["project"] == original["project"]["id"], scheduled
         host.frames()
         after = host.workspace()
-        failure = [entry for entry in after["feedback"] if entry["source"] == "project.open"]
-        assert len(failure) == 1 and "Unavailable editor plugin: narrative" in failure[0]["message"], failure
+        failure, = [entry for entry in after["feedback"] if entry["source"] == "project.open"
+                    and entry not in original["feedback"]]
+        assert failure["severity"] == "error" and failure["message"] in {
+            "Unavailable editor plugin: narrative",
+            "Unable to load the project. Check the project files and permissions. See the startup log for details.",
+        }, failure
         for key in ("document", "project", "documentGuard", "plugins"):
             assert after[key] == original[key], (key, original[key], after[key])
         assert inspect(host, False)["allCommands"] == receipt["allCommands"]
-        receipt.update(unavailable=failure[0], retained=after["document"])
+        # The shell can localise its error. Reopen the exact same project without
+        # the missing factory to prove the declaration caused the rejection.
+        assert json.loads(missing.read_bytes()) == candidate
+        missing.write_bytes(file.read_bytes())
+        host.edit("project.open", path=str(missing))
+        host.frames(10)
+        opened = host.workspace()
+        assert Path(opened["project"]["path"]).samefile(missing), opened["project"]
+        assert inspect(host, False)["allCommands"] == receipt["allCommands"]
+        receipt.update(unavailable=failure, retained=after["document"], reopened=opened["project"]["path"])
     (output / "bare.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
     print("Empty application catalogs, editor startup and missing factory rollback verified", output)
 
