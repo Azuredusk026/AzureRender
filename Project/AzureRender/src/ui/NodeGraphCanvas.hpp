@@ -19,8 +19,9 @@ enum class GraphTone { Accent, Violet, Amber, Rose, Neutral };
 enum class GraphEdgeStyle { Explicit, RAW, WAR, WAW, Subpass, LocalRead };
 enum class GraphFocus { None, FitAll, Selected, Search };
 enum class GraphPortKind { Generic, Flow, Number, Color, UV };
-enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect, BackgroundContext, NodeContext, EdgeContext };
-enum class GraphContext { None, Background, Node, Edge };
+enum class GraphPart { Node, Input, Output, Wire, Preview, Snap, Rejected, Marquee, Disconnect,
+                       BackgroundContext, NodeContext, EdgeContext, DropLinkContext };
+enum class GraphContext { None, Background, Node, Edge, DropLink };
 const char* graphPartName(GraphPart part);
 ImVec4 graphColor(GraphTone tone);
 
@@ -63,7 +64,7 @@ struct NodeGraphViewData {
 
 // Transient, per-view capture. Never retain pointers into a frame's view model.
 struct NodeGraphDrag {
-    enum class Mode { Idle, Link, Marquee, Move, Context };
+    enum class Mode { Idle, Link, Marquee, Move, Context, Pan };
     Mode mode = Mode::Idle;
     NodeGraphId source = noGraphId, output = noGraphId;
     NodeGraphId target = noGraphId, input = noGraphId;
@@ -85,6 +86,7 @@ struct NodeGraphCanvasState {
     GraphContext contextKind = GraphContext::None;
     NodeGraphId contextNode = noGraphId;
     ImVec2 contextGraphPos{};
+    NodeGraphId contextPort = noGraphId; // Output local to contextNode while DropLink is open.
     bool selected(NodeGraphId id) const;
 
     bool operator==(const NodeGraphCanvasState& other) const;
@@ -134,6 +136,10 @@ struct NodeGraphEditHooks {
     std::function<void(NodeGraphId nodeId)> drawNodeContext;
     std::function<void(const std::vector<NodeGraphId>& nodeIds)> removeNodes;
     std::string emptyHint; // Empty uses the localized default.
+    // Optional popup contents for a wire released on empty space. The owner can use nodeCreateMenu
+    // and commit creation + connection as one edit on selection. The canvas never calls connect
+    // for this drop. Changing revision, removing the output or cancelling dismisses the popup.
+    std::function<void(NodeGraphId fromNode, NodeGraphId fromOutput, ImVec2 graphPos)> drawDropLinkContext;
 };
 
 class NodeGraphCanvas final {

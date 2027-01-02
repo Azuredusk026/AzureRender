@@ -1,6 +1,7 @@
 #pragma once
 #include "UiMetrics.hpp"
 #include "ThemeTokens.hpp"
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -23,6 +24,15 @@ void endToolbarStrip();
 void toolbarSeparator();
 void toolbarOverflowMenu(const char* id, const std::function<void()>& drawItems,
                          const char* tooltip = "More options");
+
+// One line of literal path components. Hidden ancestors remain accessible from the ellipsis.
+// Width is a screen-pixel limit (zero uses available space). A click returns the original zero-based index.
+std::optional<std::size_t> breadcrumbBar(const char* id, const std::vector<std::string>& levels, float width = 0);
+
+enum class ConflictAction { None, ReloadFromDisk, OverwriteDisk, Dismiss };
+// Draw while the document has an external edit. The owner handles all file operations and visibility.
+// Dismiss keeps both copies intact. An empty message uses the localized explanation.
+ConflictAction conflictBanner(const char* id, const std::string& message = {});
 
 // Returns true only for a changed selection. The caller owns the index.
 bool segmentedControl(const char* id, const std::vector<const char*>& labels, int& current);
