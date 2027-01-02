@@ -172,10 +172,11 @@ int main() {
         using azurerender::WindowResolution;
         for (bool background : {false, true}) {
             azurerender::HostFrontendConfig config;
-            config.visible = false;
+            config.visible = background; // Background must override an otherwise visible window.
             if (background) config.background = true;
             config.userPointer = &background;
             auto host = azurerender::makeGlfwHostFrontend(config);
+            require(!IsWindowVisible(glfwGetWin32Window(host->nativeHandle())), "Window visible on creation");
             checkDisplay(*host);
             checkQueue(*host);
             require(glfwGetWindowAttrib(host->nativeHandle(), GLFW_FOCUS_ON_SHOW) == !background,

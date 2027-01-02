@@ -10,6 +10,7 @@ def run(executable, output):
     ctypes.WinDLL('user32').SetProcessDPIAware()
     output=output.resolve();output.mkdir(parents=True,exist_ok=True)
     env=os.environ.copy();env['AZURERENDER_EDITOR_CONFIG']=str(output/'config')
+    env['AZURERENDER_FOREGROUND_WINDOW']='1'
     with (output/'window.log').open('w',encoding='utf-8') as log:
         process=subprocess.Popen([str(executable.resolve())],cwd=output,env=env,stdout=log,stderr=log)
         try:

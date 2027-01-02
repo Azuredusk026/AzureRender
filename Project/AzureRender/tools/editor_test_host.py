@@ -50,6 +50,7 @@ class EditorHost:
         self.endpoint_file=self.output/'endpoint.json'
         self.logs=[(self.output/name).open('w',encoding='utf-8') for name in ('stdout.log','stderr.log')]
         env=dict(os.environ,AZURE_AUTHORING_TEST_TOKEN=self.token,AZURERENDER_EDITOR_CONFIG=str(self.output/'config'),AZURERENDER_EDITOR_DPI='1')
+        env['AZURERENDER_BACKGROUND_WINDOW'] = '1'
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
         command=[str(executable),'--editor-project',str(project),'--editor-close-policy',close_policy,'--width','1920','--height','1080',
             '--fixed-frame-step','--validation-token-env','AZURE_AUTHORING_TEST_TOKEN','--validation-endpoint',str(self.endpoint_file),'--runtime-report',str(self.output/'runtime.json')]

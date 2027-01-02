@@ -93,7 +93,7 @@ GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) : background_(confi
     }
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, config.resizable ? GLFW_TRUE : GLFW_FALSE);
-    glfwWindowHint(GLFW_VISIBLE, config.visible ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_VISIBLE, config.visible && !background_ ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_DECORATED, config.decorated ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_FOCUSED, background_ ? GLFW_FALSE : GLFW_TRUE);
     glfwWindowHint(GLFW_FOCUS_ON_SHOW, background_ ? GLFW_FALSE : GLFW_TRUE);

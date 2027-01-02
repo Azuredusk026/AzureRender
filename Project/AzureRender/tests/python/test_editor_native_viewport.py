@@ -75,6 +75,7 @@ def run(executable, output, workflow, drop_only=False):
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = 1  # SW_SHOWNORMAL
+    env['AZURERENDER_FOREGROUND_WINDOW'] = '1' if startup.wShowWindow else '0'
     logs=[(output/name).open('w',encoding='utf-8') for name in ('stdout.log','stderr.log')]
     process=subprocess.Popen([str(executable),'--editor-project',str(project/'project.azureproject'),'--editor-close-policy','discard',
         '--width','1280','--height','720','--validation-token-env','AZURE_NATIVE_TOKEN',

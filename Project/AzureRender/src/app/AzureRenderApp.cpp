@@ -210,21 +210,22 @@ void AzureRenderApp::fileDropCallback(GLFWwindow* window,int count,const char** 
     auto* app=static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
     if(app&&app->frontend_)app->frontend_->recordFileDrop(count,paths);
 }
-void AzureRenderApp::createFrontend(const azurerender::HostFrontendConfig& config) {
+void AzureRenderApp::createFrontend(const azurerender::HostFrontendConfig& requested) {
+    const auto enabled = [](const char* name) {
+        const char* value = std::getenv(name);
+        return value && std::string_view(value) == "1";
+    };
+    auto config = requested;
+    config.background = !enabled("AZURERENDER_FOREGROUND_WINDOW")
+        && (requested.background || !runOptions_.validationEndpoint.empty() || enabled("AZURERENDER_BACKGROUND_WINDOW"));
     frontend_ = frontendFactory_(config);
     if (!frontend_) throw std::runtime_error("Host frontend factory returned no frontend");
 }
 
 void AzureRenderApp::initWindow() {
-    const auto enabled = [](const char* name) {
-        const char* value = std::getenv(name);
-        return value && std::string_view(value) == "1";
-    };
     azurerender::HostFrontendConfig config;
     config.width = runOptions_.width;
     config.height = runOptions_.height;
-    config.background = !enabled("AZURERENDER_FOREGROUND_WINDOW")
-        && (!runOptions_.validationEndpoint.empty() || enabled("AZURERENDER_BACKGROUND_WINDOW"));
     config.resizable = !captureReplay_.sequence();
     // Deterministic capture uses a hidden surface so framebuffer dimensions
     // are not clamped by the Windows work area (required for native 2K/4K).

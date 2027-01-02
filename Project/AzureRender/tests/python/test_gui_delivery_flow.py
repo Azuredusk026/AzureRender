@@ -33,6 +33,7 @@ class NativeUI:
         self.token = secrets.token_hex(32)
         self.log = (output / 'process.log').open('w', encoding='utf-8')
         env = dict(os.environ, AZURERENDER_EDITOR_CONFIG=str(config),
+                   AZURERENDER_FOREGROUND_WINDOW='0' if replay else '1',
                    AZURERENDER_UI_OBSERVATION=str(self.report))
         env['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
         env.pop('AZURERENDER_RESOURCE_ROOT', None)
