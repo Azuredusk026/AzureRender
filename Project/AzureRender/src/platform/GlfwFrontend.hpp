@@ -53,6 +53,7 @@ public:
 
 private:
     GLFWwindow* window_ = nullptr;
+    const bool background_;
 #ifdef _WIN32
     float windowScale_ = 0; // Zero keeps the GLFW fallback when subclassing is unavailable.
 #endif

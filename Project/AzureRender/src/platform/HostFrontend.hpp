@@ -37,6 +37,7 @@ struct HostFrontendConfig {
     void (*keyCallback)(GLFWwindow*, int, int, int, int) = nullptr;
     void (*scrollCallback)(GLFWwindow*, double, double) = nullptr;
     void (*dropCallback)(GLFWwindow*, int, const char**) = nullptr;
+    bool background = false;
 };
 
 struct HostPointerState {

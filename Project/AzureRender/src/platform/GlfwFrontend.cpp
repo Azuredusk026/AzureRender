@@ -22,6 +22,11 @@ constexpr UINT kTopmostCommand = 8191;
 constexpr UINT_PTR kTopmostSubclassId = 1;
 constexpr UINT_PTR kScaleSubclassId = 2;
 
+void sendToBack(GLFWwindow* window) {
+    SetWindowPos(glfwGetWin32Window(window), HWND_BOTTOM, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
 // The window belongs to this thread. Leave GLFW's user pointer and callbacks to the host.
 LRESULT CALLBACK scaleProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
                                 UINT_PTR subclass, DWORD_PTR data) {
@@ -82,7 +87,7 @@ std::unique_ptr<HostFrontend> makeGlfwHostFrontend(const HostFrontendConfig& con
     return std::make_unique<GlfwFrontend>(config);
 }
 
-GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) {
+GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) : background_(config.background) {
     if (glfwInit() != GLFW_TRUE) {
         throw std::runtime_error("GLFW initialization failed");
     }
@@ -90,6 +95,8 @@ GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) {
     glfwWindowHint(GLFW_RESIZABLE, config.resizable ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_VISIBLE, config.visible ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_DECORATED, config.decorated ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_FOCUSED, background_ ? GLFW_FALSE : GLFW_TRUE);
+    glfwWindowHint(GLFW_FOCUS_ON_SHOW, background_ ? GLFW_FALSE : GLFW_TRUE);
     window_ = glfwCreateWindow(
         static_cast<int>(config.width),
         static_cast<int>(config.height),
@@ -100,6 +107,9 @@ GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) {
         glfwTerminate();
         throw std::runtime_error("GLFW window creation failed");
     }
+#ifdef _WIN32
+    if (background_) sendToBack(window_);
+#endif
     glfwSetWindowUserPointer(window_, config.userPointer);
     glfwSetFramebufferSizeCallback(window_, config.framebufferSizeCallback);
     glfwSetKeyCallback(window_, config.keyCallback);
@@ -220,9 +230,12 @@ void GlfwFrontend::applyWindowPresentation(WindowMode mode, WindowResolution res
         if (glfwGetWindowAttrib(window_, GLFW_MAXIMIZED)) glfwRestoreWindow(window_);
         glfwSetWindowSize(window_, preset.first, preset.second);
     }
-    const auto floating = alwaysOnTop ? GLFW_TRUE : GLFW_FALSE;
+    const auto floating = alwaysOnTop && !background_ ? GLFW_TRUE : GLFW_FALSE;
     if (glfwGetWindowAttrib(window_, GLFW_FLOATING) != floating)
         glfwSetWindowAttrib(window_, GLFW_FLOATING, floating);
+#ifdef _WIN32
+    if (background_) sendToBack(window_);
+#endif
     resolution_ = resolution;
 }
 

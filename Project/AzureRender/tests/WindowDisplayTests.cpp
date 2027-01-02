@@ -168,14 +168,27 @@ void checkDisplay(azurerender::HostFrontend& host) {
 
 int main() {
     try {
-        for (int i = 0; i < 2; ++i) {
+        using azurerender::WindowMode;
+        using azurerender::WindowResolution;
+        for (bool background : {false, true}) {
             azurerender::HostFrontendConfig config;
             config.visible = false;
-            config.userPointer = &i;
+            if (background) config.background = true;
+            config.userPointer = &background;
             auto host = azurerender::makeGlfwHostFrontend(config);
             checkDisplay(*host);
             checkQueue(*host);
-            require(glfwGetWindowUserPointer(host->nativeHandle()) == &i, "Lost host user pointer");
+            require(glfwGetWindowAttrib(host->nativeHandle(), GLFW_FOCUS_ON_SHOW) == !background,
+                    "Unexpected focus-on-show policy");
+            host->applyWindowPresentation(WindowMode::Windowed, WindowResolution::HD, true);
+            require(host->windowPresentation().alwaysOnTop == !background, "Unexpected floating state");
+            if (background) {
+                host->applyWindowPresentation(WindowMode::Borderless, WindowResolution::Custom, true);
+                host->applyWindowPresentation(WindowMode::Windowed, WindowResolution::Custom, true);
+                require(!host->windowPresentation().alwaysOnTop, "Background window became topmost after restore");
+            }
+            require(!IsWindowVisible(glfwGetWin32Window(host->nativeHandle())), "Hidden surface became visible");
+            require(glfwGetWindowUserPointer(host->nativeHandle()) == &background, "Lost host user pointer");
         }
         return 0;
     } catch (const std::exception& error) {
